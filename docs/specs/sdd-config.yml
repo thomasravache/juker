@@ -1,9 +1,11 @@
 # Configuração SDD do Juker — lida pelos agentes (comandos dos gates) e por spec_graph.py.
-# Comandos rodam na raiz do repositório. Enquanto a fundação (SPEC-0001) não for implementada,
-# os comandos ficam "" e os gates correspondentes são N/A apontando a spec que os cria.
+# Comandos rodam na raiz do repositório. Os textos de test, test_integration, arch_test, test_e2e e smoke_test são
+# conferidos por testes (SPEC-0003:CT-01 e SPEC-0025:CT-01): mudar um pede mudar o teste.
+# Comando pesado roda por `bash tools/ci/pesado.sh` (um por vez na máquina, com teto de memória; AGENTS.md). Para um gate:
+# bash tools/ci/pesado.sh python3 tools/sdd/spec_graph.py gate SPEC-NNNN G2 --run --cwd <pasta que `worktree SPEC-NNNN` mostra>
 
 base_branch: main
-max_parallel: 3
+max_parallel: 2   # decisão de 2026-12-24 (ADR-0026): até 2 specs ao mesmo tempo, uma suíte pesada por vez
 
 # --- Build e testes (G2, G5) --- criados por SPEC-0002 / SPEC-0003
 build: "dotnet build Juker.slnx -c Release -warnaserror"
@@ -11,21 +13,96 @@ test: "dotnet test --solution Juker.slnx -c Release"   # Microsoft.Testing.Platf
 test_integration: "dotnet test --solution Juker.slnx -c Release --filter-trait \"Category=Integration\""   # SPEC-0003
 test_e2e: "dotnet test --project tests/Juker.E2ETests -c Release"   # SPEC-0025
 smoke_test: "dotnet test --project tests/Juker.E2ETests -c Release --filter-trait \"Category=Smoke\""   # SPEC-0025 (com JUKER_E2E_BASE_URL roda contra o ambiente)
+# G1 e G2 rodam só as suítes ligadas aos arquivos da mudança; o G5 e o CI rodam sempre tudo (ADR-0026).
+# Arquivo sem suíte (Directory.Packages.props, Juker.slnx, global.json...) roda o `test` inteiro, de propósito.
+affected_gates: [G1, G2]
+test_suites:
+  unit_venues:
+    paths: ["src/Modules/Venues/**", "src/BuildingBlocks/**", "tests/Juker.Modules.Venues.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Modules.Venues.UnitTests -c Release"
+  unit_sessions:
+    paths: ["src/Modules/Sessions/**", "src/BuildingBlocks/**", "tests/Juker.Modules.Sessions.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Modules.Sessions.UnitTests -c Release"
+  unit_catalog:
+    paths: ["src/Modules/Catalog/**", "src/BuildingBlocks/**", "tests/Juker.Modules.Catalog.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Modules.Catalog.UnitTests -c Release"
+  unit_queue:
+    paths: ["src/Modules/Queue/**", "src/BuildingBlocks/**", "tests/Juker.Modules.Queue.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Modules.Queue.UnitTests -c Release"
+  unit_playback:
+    paths: ["src/Modules/Playback/**", "src/BuildingBlocks/**", "tests/Juker.Modules.Playback.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Modules.Playback.UnitTests -c Release"
+  unit_kit:
+    paths: ["src/BuildingBlocks/**", "tests/Juker.BuildingBlocks.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.BuildingBlocks.UnitTests -c Release"
+  web:
+    paths: ["src/Web/**", "src/Modules/*/*.Contracts/**", "tests/Juker.Web.UnitTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.Web.UnitTests -c Release"
+  it_produto:
+    paths: ["src/Modules/**", "src/BuildingBlocks/**", "src/Juker.Host/**", "src/Web/**", "src/Aspire/Juker.ServiceDefaults/**", "tests/Juker.Fakes/**", "tests/Juker.TestKit/**", "tests/fixtures/TestModules.Outbox/**", "tests/Juker.IntegrationTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.IntegrationTests -c Release --filter-not-namespace \"Juker.IntegrationTests.Harness*\" \"Juker.IntegrationTests.Testing*\" \"Juker.IntegrationTests.Tooling*\" \"Juker.IntegrationTests.Package*\" && bash tools/ci/pesado.sh dotnet test --project tests/Juker.IntegrationTests -c Release --no-build --filter-method \"*MigrationsGuardTests.Guard_passa*\""
+  pacote:   # sobe o pacote de verdade com Docker (SPEC-0035); demora, por isso só quando o pacote ou a montagem do host muda
+    paths: ["deploy/**", "docs/piloto.md", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Program.cs", "tests/Juker.IntegrationTests/Package/**"]
+    run: "bash tools/ci/pesado.sh dotnet build Juker.slnx -c Release && bash tools/ci/pesado.sh dotnet test --project tests/Juker.IntegrationTests -c Release --no-build --filter-namespace \"Juker.IntegrationTests.Package*\""
+  harness:   # testa a própria ferramenta de testes; precisa da solução inteira compilada
+    paths: ["tests/Juker.IntegrationTests/Harness/**", "tests/Juker.IntegrationTests/Testing/**", "tests/Juker.IntegrationTests/Tooling/**", "tests/Juker.IntegrationTests/Fixtures/**", "tests/fixtures/**", "tests/Juker.TestKit/**", "tests/Juker.TestKit.E2E/**", "tests/Directory.Build.props", "tests/Directory.Build.targets", "Directory.Build.props", "BannedSymbols.txt", ".config/**", ".editorconfig", "src/Aspire/**", "docs/specs/sdd-config.yml"]
+    run: "bash tools/ci/pesado.sh dotnet build Juker.slnx -c Release && bash tools/ci/pesado.sh dotnet test --project tests/Juker.IntegrationTests -c Release --no-build --filter-namespace \"Juker.IntegrationTests.Harness*\" \"Juker.IntegrationTests.Testing*\" \"Juker.IntegrationTests.Tooling*\""
+  e2e:
+    paths: ["src/Web/**", "src/Juker.Host/**", "src/Aspire/**", "tests/Juker.E2ETests/**", "tests/Juker.TestKit.E2E/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.E2ETests -c Release"
+  arquitetura:
+    paths: ["src/**", "tests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.ArchitectureTests -c Release"
+  ci:
+    paths: [".github/**", "tools/ci/**", "tools/teste-tv/**", "docs/ci.md", "docs/piloto/**", "tests/Juker.CiTests/**"]
+    run: "bash tools/ci/pesado.sh dotnet test --project tests/Juker.CiTests -c Release"
+  docs:
+    paths: ["docs/**", "README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "tools/sdd/**"]
+    run: "python3 tools/sdd/spec_graph.py validate --exclude-drafts"
 lint: "dotnet format Juker.slnx --verify-no-changes"
-coverage: "dotnet build Juker.slnx -c Release && bash tools/ci/coverage.sh artifacts/coverage/unit -- dotnet test --solution Juker.slnx -c Release --filter-trait \"Category=Unit\" --no-build && bash tools/ci/coverage.sh artifacts/coverage/integration -- dotnet test --solution Juker.slnx -c Release --filter-trait \"Category=Integration\" --no-build && dotnet tool run reportgenerator \"-reports:artifacts/coverage/**/*.cobertura.xml\" -targetdir:artifacts/coverage-report -reporttypes:Cobertura && python3 -m venv artifacts/.venv-diff-cover && artifacts/.venv-diff-cover/bin/pip install --quiet --require-hashes --no-deps -r tools/ci/requirements-diff-cover.txt && artifacts/.venv-diff-cover/bin/diff-cover artifacts/coverage-report/Cobertura.xml --compare-branch=origin/main --fail-under=80"   # SPEC-0005 (job coverage do ci.yml; docs/ci.md)
+# A cobertura das linhas mudadas (mínimo 80%) é medida e cobrada pelo job coverage do CI. Aqui ela repetiria a suíte inteira
+# em todo G2; para medir à mão, use os comandos do docs/ci.md, "Rodar localmente".
+coverage: ""
 coverage_min_changed_lines: 80
-mutation: "bash tools/ci/mutation.sh -f tests/Juker.BuildingBlocks.UnitTests/stryker-config.json"   # SPEC-0005 v4 (não bloqueante; workflow mutation.yml semanal)
+mutation: "bash tools/ci/mutation.sh -f tests/Juker.BuildingBlocks.UnitTests/stryker-config.json"   # SPEC-0005 v4 (não bloqueante; só quando pedida: a agenda semanal sai na SPEC-0031)
 
 # --- Arquitetura e segurança (G3, G5) --- criados por SPEC-0003 / SPEC-0004
 arch_test: "dotnet test --project tests/Juker.ArchitectureTests -c Release"   # SPEC-0003
 security_scan: "mkdir -p artifacts && dotnet list Juker.slnx package --vulnerable --include-transitive --format json > artifacts/vulnerable-packages.json && python3 -I tools/ci/vulnerable-packages.py artifacts/vulnerable-packages.json && bash tools/ci/ci-tools.sh gitleaks detect --source . --config .gitleaks.toml --log-opts=HEAD --redact"   # SPEC-0005 (job security do ci.yml)
 
-# --- CI/CD e ambientes (G5, G6) --- criados por SPEC-0004 / SPEC-0005
+# --- Achados que viram proteção (G4) ---
+guardrails:
+  policy: warn                     # um desenvolvedor só: avisa, não trava o piloto automático
+  severities: [blocker, major]
+  repeat_threshold: 2
+  review_days: 180
+
+# --- Casos de abuso (G0), caminhos sensíveis (G4) e varreduras por camada (G5, G6) ---
+security:
+  cases: warn                      # vira fail junto com as specs de 2026-12-24, que já declaram os gatilhos
+  extra: {}
+  waived: {}
+  paths:
+    acesso: ["src/Juker.Host/Security/**", "src/BuildingBlocks/Juker.Infrastructure/Security/**"]
+  scans:
+    secrets: "N/A — já roda no security_scan (gitleaks com --redact) e no job security do CI"
+    dependencies: "N/A — já roda no security_scan (dotnet list package --vulnerable) e no job security do CI"
+    code: "N/A — os analisadores do .NET rodam no build, com aviso tratado como erro"
+    iac: "N/A — sem infraestrutura como código até a SPEC-0006"
+    dynamic: "N/A — não há ambiente no ar até a SPEC-0006"
+
+# --- Propriedades testadas com muitas entradas (G0) ---
+properties:
+  policy: warn
+  triggers: [dinheiro]
+test_property: ""   # as propriedades rodam junto do test, com CsCheck (ADR-0011)
+
+# --- CI/CD e ambientes (G5, G6) --- criados por SPEC-0005
 ci: "gh pr checks --watch"   # SPEC-0005
-deploy_staging: ""        # alvo: "merge em main → workflow deploy (staging)"
-deploy_production: ""     # alvo: "gh workflow run deploy.yml -f env=production (com aprovação do environment)"
-staging_url: ""           # domínio a definir (pré-requisito externo de SPEC-0005)
-production_url: ""
+deploy_staging: ""        # não há ambiente de teste no ar (ADR-0025); o ensaio roda no pacote, nesta máquina (SPEC-0036)
+deploy_production: ""     # à mão, com deploy/atualizar.sh no servidor (SPEC-0035 e SPEC-0006); sempre com confirmação da pessoa
+staging_url: ""
+production_url: ""        # definido na SPEC-0006
 
 # --- Worktrees ---
 # Dentro do repositório por decisão do fundador; a pasta está no .gitignore (não há .dockerignore).
@@ -92,9 +169,26 @@ change_flow_reason: ""
 # --- Aprovações humanas --- H1 sempre no chat. H2: thomas autorizou no chat (2026-10-13) push, PRs e merge
 # quando o CI configurado passar por inteiro. Deploy em produção nunca é coberto: confirmação por release.
 h1_policy: chat
+approvers: [thomas=github:thomasravache]
 h2_policy: auto-on-green
 h2_policy_approved_by: thomas
 h2_policy_approved_at: 2026-10-13
+
+# --- Modo autônomo (mandato) ---
+autonomy:
+  doubt_sources: [adr, padrao, pesquisa]
+  approvals_recheck_minutes: 30
+  rehearsal:
+    - "bash tools/ci/pesado.sh dotnet test --project tests/Juker.ArchitectureTests -c Release"
+    - "bash tools/ci/pesado.sh dotnet test --project tests/Juker.BuildingBlocks.UnitTests -c Release"
+# tools/sdd/machine.py é cópia do script da skill gluon-spec: `vendor` não a atualiza, copie de novo ao atualizar a skill.
+health_command: "python3 tools/sdd/machine.py check"
+agent_command: ""   # só a pessoa preenche
+machine:
+  min_free_memory_mb: 3072    # abaixo disso, uma tarefa por vez; abaixo da metade, o piloto espera
+  max_swap_pct: 90
+  min_free_disk_mb: 10240
+  min_battery_pct: 30
 
 # --- Pull requests ---
 pr_title: "{conv}: {title} [{id}]"
@@ -106,6 +200,16 @@ root_docs:
   - CLAUDE.md
   - README.md
 changelog: CHANGELOG.md
+# INDEX.md, CHANGELOG.md e versão mudam só no PR de fechamento feito por `release`: PRs em paralelo não brigam por eles (ADR-0026).
+index_policy: release
+release_marker: "docs/specs/INDEX.md"   # só o `release` regrava o índice, então ele marca o último fechamento
+release_prepare: ""
+living_docs:
+  journeys: ""
+  system_map: ""
+org_context: ""
+delivery_check:
+  enabled: false
 dod_extra:
   - "Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)"
   - "Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas"
