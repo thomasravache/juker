@@ -31,7 +31,7 @@ O nome de cada check é o id do job no `ci.yml`. São estes 10 os checks que a p
 | `security` | `dotnet list package --vulnerable --include-transitive` e `gitleaks detect` | pacote com vulnerabilidade High/Critical ou segredo no histórico |
 | `coverage` | ReportGenerator junta a cobertura do `unit` e do `integration`; `diff-cover --compare-branch=origin/main --fail-under=80` | menos de 80% das linhas alteradas do PR cobertas |
 | `sdd` | `spec_graph.py validate --exclude-drafts` e, no PR, `spec_graph.py pr-check` | spec inválida; PR sem spec aprovada, sem gates, fora do `touches` ou com título fora do padrão |
-| `image` | imagem do `Juker.Host` pelo SDK container; no push na `main`, publica `ghcr.io/<owner>/juker:<sha>` | falha no publish do container (só roda depois de todos os outros) |
+| `image` | imagem do `Juker.Host` pelo SDK container, só para conferir que ela é montada; não publica (seção "Pacote no GHCR") | falha ao montar a imagem (só roda depois de todos os outros) |
 
 Renomear ou remover um job exige atualizar a lista de checks obrigatórios na proteção da branch (seção
 "Ativar a proteção da main"); um check obrigatório que não existe mais deixa todo PR esperando para sempre.
@@ -83,6 +83,7 @@ Os mesmos comandos dos jobs, na raiz do repositório:
 |---|---|
 | actionlint dos workflows | `bash tools/ci/ci-tools.sh actionlint .github/workflows/*.yml` (baixa o actionlint e o shellcheck fixados por SHA-256) |
 | testes de contrato do CI | `dotnet test --project tests/Juker.CiTests -c Release` |
+| um comando pesado por vez, com teto de memória | `bash tools/ci/pesado.sh <comando>` (repassa o comando sem mudar nada quando roda no CI) |
 | segredos | `bash tools/ci/ci-tools.sh gitleaks detect --source . --config .gitleaks.toml --log-opts=HEAD --redact` |
 | pacotes vulneráveis | `dotnet list Juker.slnx package --vulnerable --include-transitive` |
 | cobertura | `dotnet build Juker.slnx -c Release`, depois `bash tools/ci/coverage.sh artifacts/coverage/unit -- dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Unit" --no-build` e `dotnet tool run reportgenerator "-reports:artifacts/coverage/**/*.cobertura.xml" -targetdir:artifacts/coverage-report -reporttypes:Cobertura`; o diff-cover sai de `pip install --require-hashes --no-deps -r tools/ci/requirements-diff-cover.txt` num venv |
@@ -116,12 +117,13 @@ cobertura falha e todo mutante sobrevive.
 
 ## Cota e custo
 
-O repositório é privado no GitHub Free: 2.000 minutos de Actions por mês e 500 MB de armazenamento de artefatos
+O repositório é público, e em repositório público os runners padrão do Actions são de graça. A conta abaixo vale se ele
+voltar a ser privado no GitHub Free: 2.000 minutos de Actions por mês e 500 MB de armazenamento de artefatos
 (compartilhados com o Packages). As imagens no GHCR hoje não são cobradas (docs.github.com, consultado em
 2026-10-13). O que mantém o CI dentro da cota (emenda v3 da SPEC-0005):
 
 - `concurrency` com `cancel-in-progress`: um push novo num PR cancela a execução anterior; na `main` cada merge vai
-  até o fim (cada SHA tem a sua imagem);
+  até o fim;
 - artefatos com `retention-days: 7`; o `playwright-traces` só existe quando o `e2e` falha;
 - `actions/cache` para `~/.nuget/packages` e `~/.cache/ms-playwright` (o cache do Actions tem cota própria de 10 GB e
   não conta nos 500 MB);
@@ -188,6 +190,10 @@ Ao mudar um nome de job no `ci.yml`, atualize a lista de checks no mesmo PR (e o
 
 ## Pacote no GHCR
 
-O job `image` publica `ghcr.io/<owner>/juker:<sha>` só no push na `main`, com o `GITHUB_TOKEN` (`packages: write`
-apenas nesse job). O label `org.opencontainers.image.source` liga o pacote ao repositório. O pacote nasce privado,
-como o repositório; o deploy (SPEC-0006) usa o output `image_digest` e a tag do SHA.
+O job `image` monta a imagem e **não a publica** (decisão de 2026-12-24): o repositório é público e o pacote também
+seria. Nenhum merge põe nada no GHCR.
+
+Para voltar a publicar `ghcr.io/<owner>/juker:<sha>` no push na `main`, crie a variável de repositório `PUBLISH_IMAGE`
+com o valor `true` (**Settings → Secrets and variables → Actions → Variables**). O job usa o `GITHUB_TOKEN`
+(`packages: write` apenas nele), e o label `org.opencontainers.image.source` liga o pacote ao repositório. As imagens
+publicadas até 2026-10-15 continuam no GHCR até alguém apagá-las na página do pacote.

@@ -388,12 +388,14 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write # só usado no push na main (publicação no GHCR)
+      packages: write # só usado com PUBLISH_IMAGE ligada, no push na main (publicação no GHCR)
     outputs:
       image_digest: ${{ steps.container.outputs.digest }}
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/juker:${{ github.sha }}
-      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # Publicar é opcional e está desligado: o repositório é público e a imagem também seria. Para ligar, crie a
+      # variável de repositório PUBLISH_IMAGE com o valor true (docs/ci.md, "Pacote no GHCR").
+      PUBLISH: ${{ vars.PUBLISH_IMAGE == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -408,12 +410,12 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - name: Restore (uma nova tentativa em falha de rede)
         run: dotnet restore src/Juker.Host || { echo "::warning::restore falhou; tentando de novo"; dotnet restore src/Juker.Host; }
-      - name: Login no GHCR (só no push na main)
+      - name: Login no GHCR (só com PUBLISH_IMAGE ligada, no push na main)
         if: env.PUBLISH == 'true'
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Imagem do Juker.Host (SDK container; publica no GHCR só no push na main)
+      - name: Imagem do Juker.Host (SDK container; publica no GHCR só com PUBLISH_IMAGE ligada)
         id: container
         run: |
           image="${IMAGE,,}" # o GHCR exige minúsculas
