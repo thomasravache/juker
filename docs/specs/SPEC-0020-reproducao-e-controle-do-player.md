@@ -1,200 +1,296 @@
 ---
 id: SPEC-0020
-title: Reprodução e controle do player
+title: Reprodução e TV conectada
 tier: full
 type: feature
-user_facing: true
-status: approved
+user_facing: false
+security: [acesso, integracao]
+status: proposed
 created: 2026-09-30
 parent: SPEC-0010
-depends_on: [SPEC-0007, SPEC-0008, SPEC-0009]
-consumes_contract: [SPEC-0018@1, SPEC-0012@1, SPEC-0022@1]
-contract_version: 1
-touches: [src/Modules/Playback/**, src/Web/Juker.Web.Client/Tv/Playback/**, deploy/observability/alerts.yaml, tests/Juker.Modules.Playback.UnitTests/**, tests/Juker.IntegrationTests/Playback/**, tests/Juker.Web.UnitTests/Tv/Playback/**, tests/Juker.E2ETests/Tv/Playback/**]
-adrs: [ADR-0005, ADR-0006, ADR-0007]
+depends_on: [SPEC-0009, SPEC-0034]
+consumes_contract: []
+contract_version: 2
+touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Modules.Playback.UnitTests/**", "tests/Juker.IntegrationTests/Playback/**", "src/Juker.Host/Testing/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
+adrs: [ADR-0007, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
-# SPEC-0020 — Reprodução e controle do player
+# SPEC-0020 — Reprodução e TV conectada
 
 ## 1. Visão Geral
-O módulo Playback comanda o que a TV toca: mantém o estado do player de cada bar (parado, tocando, pausado), puxa a próxima música da fila justa quando a atual termina, pula quando o vídeo falha, detecta a TV offline e atende o botão de pânico do gerente (**pular**, **pausar/retomar**). A TV só executa: carrega a mídia no `IMediaPlayer` (SPEC-0007), reporta início, progresso, fim e erro, e se ressincroniza ao reconectar.
+O Juker decide o que toca e a TV do bar obedece. Se a TV desligar, recarregar ou perder a conexão, ela volta na mesma música e no mesmo ponto, sem ninguém mexer. Vídeo que não abre dá lugar ao próximo em segundos, e só sai do catálogo quando fica provado que o defeito é dele. O gerente pausa e pula, e o painel sabe quando a TV está muda ou parada.
 
 ## 2. Motivação & Escopo
-**Motivação:** "é uma tela passiva que fica rodando sozinha" — a TV precisa tocar a noite toda sem ninguém encostar, e o gerente precisa conseguir intervir na hora.
+**Motivação:** a TV fica ligada a noite toda sem ninguém cuidando dela. Queda de rede, tomada, reinício do servidor e vídeo removido vão acontecer numa sexta-feira cheia. Se cada aviso da TV fosse único, um aviso perdido pararia a música. Aqui cada batida conta tudo de novo, e a seguinte conserta a que se perdeu.
 
 **Objetivos (dentro do escopo):**
-- Agregado `VenuePlayback` (VenueId, State ∈ {Idle, Playing, Paused}, CurrentRequestId, StartedAt, PositionSeconds, Version) e `TvPresence` (VenueId, DeviceId, LastHeartbeatAt).
-- API da TV (`TvOfVenue`): estado atual, heartbeat a cada 5 s com a posição, `ended` e `failed` (com código) do pedido atual; relatos de um pedido que não é o atual → 409 `STALE_REQUEST` (ignorados).
-- API do gerente (`ManagerOfVenue`): pular, pausar, retomar; estado atual.
-- Público: `GET /api/v1/b/{slug}/now-playing` (usado pela entrada e pela fila).
-- Avanço: fim/erro/pulo → `IQueueModule.FinishAsync` (`Played`/`Failed`/`Skipped`) → `StartNextAsync` → `NowPlayingChanged`; fila vazia → `Idle`; `RequestAdded` com o player `Idle` e a TV online → começa a tocar.
-- TV offline: sem heartbeat por 30 s → `TvStatusChanged(offline)`, gauge `juker.tv.online = 0`; alerta "TV offline por mais de 2 min com fila não vazia" em `alerts.yaml`; ao voltar, a TV relê o estado e continua de onde parou (posição do último heartbeat).
-- Consumidor de `ComandaBlocked` (SPEC-0022): se a música atual é da comanda bloqueada, pula (`Skipped`).
-- Eventos (outbox): `PlaybackFailed` (mediaId, código) e `PlaybackFinished` (requestId, mediaId, motivo `played|skipped`).
-- Controlador da TV (`TvPlaybackController`): escuta `NowPlayingChanged`/`PlaybackStateChanged`/`Resynced`, carrega a mídia com autoplay, envia heartbeats e relatos; na primeira carga, a tela "Toque para iniciar o Juker" libera o autoplay com som (política dos navegadores).
+- Uma rota só entre a TV e o servidor: ela diz o que houve, ele responde o que tocar, sem efeito dobrado.
+- Volta na mesma música e no mesmo ponto depois de queda, recarga ou reinício.
+- Freio depois de três falhas seguidas, e prova antes de tirar um vídeo do catálogo.
+- Pausar, pular, situação da TV, uma TV por bar, QR Code da entrada, e as rotas de teste que as telas vão usar.
 
 **Não-objetivos (fora do escopo):**
-- Layout da TV (letreiro, a seguir, QR, avisos) e pareamento (SPEC-0021).
-- Painel do gerente (SPEC-0023 usa esta API).
-- Volume, mudo e crossfade.
+- Página da TV e player: SPEC-0021. Vigia do vídeo e reserva sem conexão: SPEC-0045. Botões e avisos do painel: SPEC-0023. Previsão no celular: SPEC-0024.
+- Ordem dos pedidos e escolha da música da casa: SPEC-0018. Catálogo: SPEC-0015. Aviso para fora do bar: SPEC-0008.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0007 — `IMediaPlayer` (YouTube e Fake) e a página da TV; SPEC-0008 — `JukerMetrics` e `alerts.yaml`; SPEC-0009 — política `TvOfVenue` e emissor de teste.
-- **Contratos consumidos:** SPEC-0018@1 (`IQueueModule`, `RequestAdded`); SPEC-0012@1 (`IVenueNotifier`, eventos do hub); SPEC-0022@1 (evento `ComandaBlocked`).
-- **Pré-requisitos externos:** N/A.
+- **Implementações necessárias:** SPEC-0009 (acesso `Tv`, `SessionToken`, `Juker:PublicUrl`) e SPEC-0034 (migrations na subida e rotas de teste). Por elas vêm a SPEC-0032 (contratos e dublês) e a SPEC-0033 (kit e host).
+- **Contratos consumidos:** `IVenuesModule`, `ISessionsModule`, `ICatalogModule` e `IQueueModule`, publicados pela SPEC-0032. Quem os implementa pode ainda não estar pronto; aqui eles entram como dublês.
+- **Pré-requisitos externos:** N/A — nenhuma conta, chave ou acesso à internet.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0005 (servidor é a fonte da verdade; TV relê ao reconectar), ADR-0006 (eventos via outbox) e ADR-0007 (a TV conhece só o `MediaRef` e o `IMediaPlayer`).
+**Contexto:** projeto existente. O módulo Playback é uma casca: `PlaybackModule` não registra nada e `MapPlaybackEndpoints` não tem rota. Valem a consulta periódica (ADR-0021), a sessão por código aleatório (ADR-0022) e as regras do player (ADR-0024).
 
-**Decisão:** máquina de estados pura em `Domain/` (`PlaybackStateMachine`), slices por comando (`Skip`, `Pause`, `Resume`, `ReportEnded`, `ReportFailed`, `Heartbeat`) e um `BackgroundService` de presença; concorrência por versão otimista no `VenuePlayback`.
+**Decisão:** a regra da batida é uma classe pura: recebe a batida, a música atual, o estado guardado e a hora; devolve o que encerrar, o que marcar no catálogo, se é para começar a próxima e o estado novo. O handler junta os dados, executa e grava.
+- Quem sabe o que toca é a fila. Playback guarda só posição, falhas, pausa e conexão, numa linha por bar (tabela `players`), criada no primeiro uso.
+- Batida, pular, pausar e conectar travam essa linha no Postgres e chamam os outros módulos um depois do outro. A fila é chamada antes de gravar o estado: se o processo cai no meio, a TV repete a batida e nada dobra.
+- Serviço de outro módulo chega pelo construtor do handler ou com `[FromServices]`. Como parâmetro comum de rota, um serviço ainda sem registro impediria o host de subir.
 
-**Justificativa:** as transições ficam testáveis sem I/O, e a versão otimista resolve relatos duplicados (ex.: TV e gerente pulando ao mesmo tempo).
+**Justificativa:** a TV é a peça que mais falha. Com a decisão no servidor e o estado no banco, qualquer lado pode reiniciar sem o outro perceber.
 
 **Desvio do padrão existente:** Nenhum.
 
-**Alternativas descartadas:** a TV decidir a próxima música (estado espalhado, frágil em queda de rede); cronômetro no servidor para adivinhar o fim do vídeo (dessincroniza com buffering e anúncios).
+**Alternativas descartadas:** rotas separadas para fim, falha e batida (chegam fora de ordem no Wi-Fi ruim); a TV escolher a próxima (depois de uma queda, as duas pontas discordam); marcar o vídeo como quebrado na primeira recusa (uma TV aberta pelo número de IP tem quase todo vídeo recusado e apagaria o catálogo).
 
-**ADRs:** ADR-0005, ADR-0006, ADR-0007.
+**ADRs:** ADR-0007 (a música é `Provider` e `ExternalId`; nada aqui conhece o YouTube), ADR-0021 (batida de 2 s), ADR-0022 (código da TV) e ADR-0024 (freio e prova do defeito).
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** do `ended` à TV receber a próxima mídia p95 < 1 s; pular/pausar refletido na TV em < 1 s — IT-02.
-- **Segurança:** só a TV pareada relata; só o gerente pula/pausa; o `now-playing` público expõe título, artista, tipo, comanda e o tamanho da fila — IT-05.
-- **Privacidade e dados pessoais:** N/A — sem dados pessoais além da comanda.
-- **Disponibilidade e resiliência:** TV que reconecta retoma a mesma música (posição do último heartbeat, tolerância de 10 s); relatos duplicados/atrasados não avançam a fila duas vezes — IT-03 e IT-04.
-- **Acessibilidade (UI):** a tela "Toque para iniciar o Juker" tem botão grande focável — UT-03.
-- **Custo:** N/A — o IFrame não consome cota.
+- **Desempenho e escala:** uma TV por bar e uma batida a cada 2 s. A resposta traz no máximo 3 próximas e 10 da reserva, seja qual for o tamanho da fila — IT-01.
+- **Segurança:** o banco guarda só o hash do código da TV; o código e o passe do QR nunca vão para o log — IT-04. O bar vem da sessão, nunca do corpo — IT-06.
+- **Privacidade e dados pessoais:** N/A — nenhum dado de cliente é guardado; a resposta leva o número da comanda, que já aparece na TV. Sem limpeza diária.
+- **Disponibilidade e resiliência:** reiniciar o servidor não muda o que toca — IT-07. Repetir uma batida não tem efeito dobrado — UT-08 e IT-02.
+- **Acessibilidade (UI):** N/A — sem tela.
+- **Custo:** N/A — sem serviço pago.
 
 ## 6. Artefato A — Contrato
-**Interface:** API da TV, do gerente, pública; máquina de estados e eventos.
+**Interface:** a TV fala com o Juker por uma rota só, `POST /api/v1/tv/sync`: conta o que está acontecendo e recebe o que tocar.
+O QR Code da entrada sai de `GET /api/v1/tv/qr.svg`. As duas rotas exigem o acesso `Tv`; sem ele, 401 `UNAUTHENTICATED`.
+Telas e outros módulos usam `IPlaybackModule`, com os tipos da SPEC-0032.
+A TV chama a cada 2 s e, no fim ou na falha de uma música, na hora; a mesma resposta já traz a próxima.
+Duas rotas `/_test` existem só no ambiente E2E.
 
 ```text
-TV (TvOfVenue):
-  GET  /api/v1/tv/state → 200 { playbackVersion, state: "idle"|"playing"|"paused",
-        current: { requestId, mediaRef:{provider, externalId}, title, artist, kind, comanda,
-                   durationSeconds, positionSeconds } | null }
-  POST /api/v1/tv/playback/heartbeat { requestId|null, positionSeconds, playerState } → 204
-  POST /api/v1/tv/playback/{requestId}/ended                                    → 204 | 409 STALE_REQUEST
-  POST /api/v1/tv/playback/{requestId}/failed { code: "unavailable"|"embed_not_allowed"|"unknown" } → 204 | 409
-Gerente (ManagerOfVenue):
-  GET  /api/v1/admin/playback           → 200 (mesmo corpo de /tv/state + tvOnline: bool)
-  POST /api/v1/admin/playback/skip      → 204 | 409 NOTHING_PLAYING
-  POST /api/v1/admin/playback/pause     → 204 | 409 NOT_PLAYING
-  POST /api/v1/admin/playback/resume    → 204 | 409 NOT_PAUSED
-Público (jukebox ligado):
-  GET  /api/v1/b/{slug}/now-playing     → 200 { title, artist, kind, comanda, positionSeconds, durationSeconds, queueCount } | 204
-
-Transições (PlaybackStateMachine):
-  Idle   --RequestAdded & TV online--> Playing(next)       Idle --Start sem fila--> Idle
-  Playing --ended--> Finish(Played) → next | Idle          Playing --failed--> Finish(Failed) → next | Idle
-  Playing --skip--> Finish(Skipped) → next | Idle          Playing --pause--> Paused --resume--> Playing
-  Paused --skip--> Finish(Skipped) → next | Idle           qualquer --ComandaBlocked(atual)--> skip
-Eventos: PlaybackFailed(venue, requestId, mediaId, code) · PlaybackFinished(venue, requestId, mediaId, reason: played|skipped)
-Hub: NowPlayingChanged, PlaybackStateChanged, TvStatusChanged (SPEC-0012)
-Alerta: juker-tv-offline — juker.tv.online == 0 por 2 min e juker.queue.length > 0 → alto
+POST /api/v1/tv/sync
+{ "playing": "7d0c…", "state": "playing", "position": 63.2, "played": 41.0, "failure": null, "problem": null }
+200
+{ "venue": "Bar do Rock",
+  "now": { "requestId": "7d0c…", "provider": "youtube", "externalId": "dQw4w9WgXcQ", "title": "Evidências", "artist": "Chitãozinho & Xororó",
+           "kind": "clip", "comanda": 12, "startAt": 0 },
+  "next": [ { "title": "Tempo Perdido", "artist": "Legião Urbana", "comanda": 7 } ],
+  "paused": false, "accepting": true, "retryIn": null,
+  "code": "4821", "address": "juker.exemplo/b/rock", "qrUrl": "/api/v1/tv/qr.svg?v=9f2c01ab",
+  "reserve": [ { "provider": "youtube", "externalId": "M7lc1UVf-VE", "title": "Anna Júlia", "artist": "Los Hermanos" } ],
+  "version": "3b1f0c77a2d94e10" }
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+**O que a TV manda,** sempre os seis campos:
+- `playing`: o pedido que ela carregou, ou `null`. `state`: `idle`, `loading`, `playing`, `paused`, `ended` ou `failed`.
+- `position`: ponto do vídeo. `played`: quanto já tocou desde que ela carregou esse pedido. Os dois em segundos, de 0 a 86.400.
+- `failure`, só com `failed`: `unavailable` (o fornecedor recusou o vídeo), `broken` (o player errou) ou `stalled` (parou de avançar). `problem`: `soundBlocked`, `playerNotReady` ou `null`.
+- Campo a mais é ignorado. JSON quebrado, texto fora da lista ou número fora da faixa: 400 `BAD_REQUEST`, "Dados inválidos.", e nada muda.
+
+**O que volta**
+- `now`: a música atual ou `null`. `kind`: `clip`, `karaoke`, `lyric`, `live` ou `other`. `comanda` nula é a playlist da casa. `startAt`: a posição guardada desse pedido, ou 0 se ela é menor que 5 s.
+- `next`: até 3 da ordem justa. `reserve`: as 10 primeiras da playlist da casa. `accepting`: se o bar recebe pedidos. `code`: o de `GetPinAsync`.
+- `retryIn`: segundos que faltam para a próxima tentativa, arredondados para cima, só com nada tocando e o freio esperando; senão `null`.
+- `address`: `Juker:PublicUrl` sem o `https://`, mais `/b/{slug}`; sem a chave, como no ambiente E2E, o host e a porta da requisição.
+- `version`: igual em toda resposta do mesmo programa e diferente quando um arquivo dele muda. São 16 letras do SHA-256 dos arquivos `Juker.*` da pasta do programa (nome e conteúdo, em ordem de nome), calculadas uma vez. A lista de arquivos das telas está entre eles.
+
+**Cada batida**, uma por vez em cada bar, faz nesta ordem:
+1. Guarda a hora e o `problem`.
+2. Se a música atual começou numa noite anterior e a batida de antes desta foi há mais de 10 min (ou nunca houve), encerra como `Skipped`.
+3. Se `playing` é a música atual, trata o que a TV contou, pela tabela abaixo. Se não é, ignora o `state`: é TV que recarregou ou aviso repetido.
+4. Se nada toca, `problem` é nulo e a hora da próxima tentativa já chegou, chama `StartAsync`, com `houseFirst` verdadeiro quando o freio está ligado.
+5. Responde com a situação depois de tudo isso.
+
+| A TV mandou | Situação no servidor | O que ele faz | `now` da resposta |
+|---|---|---|---|
+| `playing` nulo ou de outro pedido, ou a atual com `idle` ou `loading` | há música atual | nada | a atual, com `startAt` |
+| qualquer coisa | nada toca, sem `problem` nem espera, mesmo em pausa | começa a próxima | a que começou, ou `null` se não há o que tocar |
+| qualquer coisa | nada toca, com `problem` | nada começa | `null` |
+| qualquer coisa | nada toca, freio esperando | nada começa | `null`, com `retryIn` |
+| a atual, `paused`, ou `playing` com `played` menor que 5 | qualquer | guarda a posição | a atual |
+| a atual, `playing` | `played` de 5 ou mais | guarda a posição, zera as falhas, solta o freio, chama `MarkUnplayableAsync` para cada vídeo suspeito, menos o que está tocando, e esquece os suspeitos | a atual |
+| a atual, `ended` | começou há menos de 5 s | ignora e anota no log; a TV repete o aviso | a atual |
+| a atual, `ended` | começou há 5 s ou mais | encerra como `Played` e segue para o passo 4 | a próxima |
+| a atual, `failed` | `played` de 30 ou mais | encerra como `Played` e segue para o passo 4 | a próxima |
+| a atual, `failed` | `played` menor que 30, 1ª ou 2ª falha seguida | encerra como `Failed`, soma 1 falha e segue para o passo 4; com `unavailable`, o vídeo vira suspeito | a próxima |
+| a atual, `failed` | `played` menor que 30, 3ª falha seguida ou mais | encerra como `Failed`, soma 1 falha, esquece os suspeitos e marca a próxima tentativa para dali a 30 s | `null`, com `retryIn` 30 |
+
+**Freio:** está ligado com 3 falhas seguidas ou mais. Só uma música que toca 5 s zera a conta; pular não zera. Falhas, suspeitos e hora da próxima tentativa ficam no banco.
+
+**Linhas do tempo**
+- **Vídeo recusado.** 20:00:00 começa A. 20:00:01 o YouTube recusa A e a TV manda `failed`, `unavailable`: 1 falha, A suspeito, e a mesma resposta traz B. 20:00:08 a batida diz que B tocou 5 s: falhas 0 e A sai do catálogo.
+- **Três falhas e freio.** 20:00:01 A falha, 20:00:03 B falha, 20:00:05 C falha: `now` nulo, `retryIn` 30, nenhum vídeo sai do catálogo, D e E continuam esperando. 20:00:07 `retryIn` 28. 20:00:35 começa H, da casa. 20:00:42 H tocou 5 s e o freio solta; no fim de H começa D. Se H falha às 20:00:36, a próxima tentativa é às 20:01:06.
+- **TV recarregada no meio.** 20:01:04 a TV manda A na posição 62,4. 20:01:05 a página recarrega. 20:01:06 a batida vem com `playing` nulo e a resposta traz A com `startAt` 62,4. Se a última posição era 4,9, `startAt` é 0.
+- **Música de ontem.** Sábado, 01:50: a TV é desligada com A tocando. Sábado, 18:00: a primeira batida encerra A como `Skipped` e começa a primeira da nova noite. Com a TV ligada na virada das 06:00, A toca até o fim.
+
+**Situação (`GetStatusAsync`).** `Connected`: há TV com código válido. `Online`: a última batida foi há 15 s ou menos. `Position`: a posição guardada da música atual, ou zero. `Problem` é nulo com a TV fora do ar; senão, o primeiro que valer:
+
+| `Problem` | Quando |
+|---|---|
+| `SoundBlocked` ou `PlayerNotReady` | a última batida informou |
+| `VideosFailing` | o freio está ligado |
+| `NotAdvancing` | há música, sem pausa, e 30 s ou mais sem a posição mudar. A conta recomeça quando a música começa, a pausa ou o `problem` acaba, ou a TV volta depois de ficar fora do ar |
+
+**Controles**
+- `SetPausedAsync`: vale com ou sem TV conectada. Pausar de novo mantém a primeira hora. A pausa de uma noite não vale na seguinte (`VenueRules.NightOf`), sem tarefa agendada. Ela não segura a fila: se nada toca, a próxima começa e a TV a deixa pausada.
+- `SkipAsync`: se o pedido é a música atual, encerra como `Skipped`, tira da pausa e, com a TV `Online`, faz o passo 4 na hora. Se não é a atual, nada muda, nem a pausa.
+- `ConnectTvAsync`: código novo de `SessionToken.Create()`, válido por 365 dias. A TV anterior recebe 401 na batida seguinte. Música, posição, pausa e freio continuam; o `problem` da outra TV é esquecido.
+- `FindTvAsync`: `null` para código desconhecido, trocado ou vencido.
+
+**QR Code.** `GET /api/v1/tv/qr.svg` devolve `image/svg+xml` com `Cache-Control: no-store`: o endereço `{PublicUrl}/b/{slug}#k={passe}`, preto no branco, correção média (`Ecc.Medium`) e margem de 4 módulos, feito pelo `Net.Codecrete.QrCodeGenerator`. O `v` do `qrUrl` são as 8 primeiras letras do SHA-256 do passe: muda quando o código troca e não revela o passe. A rota ignora o valor de `v`.
+
+**Rotas de teste** (só E2E). Bar que não existe: 404 nas duas.
+- `POST /_test/tv` `{ "slug": "rock" }` → 200 `{ "token": "…" }`, de `ConnectTvAsync`.
+- `POST /_test/requests` `{ "slug": "rock", "comanda": 12, "title": "Evidências" }` → 200 `{ "requestId": "…" }`: pedido da comanda 12, de um aparelho novo, da música do catálogo cujo título inteiro é igual a esse. Título que não existe: 404 `MEDIA_NOT_FOUND`. Mais de uma música com ele: 409 `AMBIGUOUS_TITLE`. Pedido recusado: o status e o código que a fila devolveu.
+
+**Cliente de teste** em `tests/Juker.TestKit.E2E`. `TvAnswer` tem os campos da resposta, com os mesmos nomes. `TestTv` manda o cookie da TV (`juker-tv`, em HTTP); status diferente de 200 vira `HttpRequestException` com o status. O servidor ignora fim antes de 5 s: quem usa `TestTv` chama `AdvanceClockAsync` de 5 s antes de mandar `ended`.
+
+```csharp
+public sealed record TvBeat(Guid? Playing = null, string State = "idle", double Position = 0, double Played = 0, string? Failure = null, string? Problem = null);
+public sealed class TestTv { public Task<TvAnswer> SyncAsync(TvBeat beat, CancellationToken cancellationToken); }
+// em TestControlClient
+public Task<TestTv> ConnectTvAsync(string slug, CancellationToken cancellationToken);
+public Task<Guid> AddRequestAsync(string slug, int comanda, string title, CancellationToken cancellationToken);
+```
+
+**Design:** N/A — sem interface.
+
+**Arquivos/módulos afetados:** ver `touches`. As rotas de teste entram em `MapTestEndpoints`, de `src/Juker.Host/Testing/E2ETestingSupport.cs`. O `Juker.Modules.Playback.UnitTests.csproj` ganha `CsCheck` e perde `JukerAllowZeroTests`. O `docs/testing.md` ganha as duas rotas e o `TestTv`.
+
+**Liberdade de implementação:** nomes internos, tabelas, índices, SQL, arranjo de pastas dentro de `touches` e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Transições | cada evento em cada estado da tabela | estado e ação resultantes corretos; evento inválido → erro | UT-01 |
-| Começa sozinho | player Idle, TV online, chega `RequestAdded` | Playing com o pedido; TV recebe `NowPlayingChanged` | IT-01, E2E-01 |
-| Avanço no fim | `ended` do atual | atual `Played`, próximo começa em < 1 s | IT-02, E2E-01 |
-| Vídeo com erro | `failed(unavailable)` | atual `Failed` (não conta como vez), `PlaybackFailed` publicado, próximo começa | IT-02 |
-| Pular | gerente pula | atual `Skipped` (conta como vez), `PlaybackFinished(skipped)`, próximo em < 1 s | IT-02, E2E-01 |
-| Pausar/retomar | gerente pausa e retoma | TV pausa e retoma o player; estado `paused`/`playing` | IT-02, E2E-01 |
-| Operação inválida | pausar com Idle; retomar sem pausa; pular sem música | 409 com o código do contrato | IT-05 |
-| Fila acaba | `ended` sem próximo | `Idle`; `NowPlayingChanged(null)` | IT-01 |
-| Relato atrasado | `ended` de um pedido que não é o atual | 409 `STALE_REQUEST`; fila não avança | IT-03 |
-| Duplicado | dois `ended` simultâneos do atual | avança uma única vez | IT-03 |
-| TV offline | sem heartbeat por 30 s | `TvStatusChanged(offline)`, `juker.tv.online=0`; regra de alerta declarada | IT-04, CT-01 |
-| TV volta | reconecta após 1 min | relê o estado e retoma a mesma música perto da posição do último heartbeat | IT-04, UT-02 |
-| Bloqueio da comanda atual | `ComandaBlocked` da comanda que está tocando | pula a música | IT-06 |
-| Now-playing público | tocando | título, artista, comanda e `queueCount`; com Idle → 204; jukebox desligado → 404 | IT-05 |
-| Autoplay | primeira carga da TV | tela "Toque para iniciar o Juker"; após o toque, carrega com autoplay | UT-03 |
+| Forma do JSON | uma música tocando; nada tocando | os campos, tipos e nulos da seção 6 | CT-01 |
+| TV sem nada para tocar | fila vazia, sem playlist da casa | `now` nulo e `retryIn` nulo | IT-01 |
+| Pedido chega com a TV parada | a comanda 12 pede entre duas batidas | a batida seguinte começa e devolve a música | IT-01 |
+| Limites da resposta | 5 pedidos esperando, 12 músicas da casa | `next` com 3, `reserve` com 10 | IT-01 |
+| Música termina | `ended` da atual | `Played`, e a mesma resposta traz a próxima | UT-01, IT-02 |
+| Fim cedo demais | `ended` com 4,9 s e com 5 s de música | ignorado e anotado; `Played` | UT-01 |
+| Aviso repetido ou de outro pedido | o mesmo `ended` duas vezes; pedido que não é o atual; 10 `failed` iguais juntos | volta a atual e nada muda; idem; uma falha só, uma música nova só | UT-01, IT-02 |
+| Falha perto dos 30 s | `failed` com `played` 29,9 e 30 | `Failed`; `Played` | UT-01 |
+| Vídeo recusado | linha do tempo "Vídeo recusado" | sai do catálogo quando o seguinte toca 5 s | UT-03, IT-02 |
+| Três falhas seguidas ou mais | linha do tempo "Três falhas e freio"; a 4ª falha | espera de 30 s, `houseFirst`, ninguém sai do catálogo; mais 30 s | UT-02, UT-03 |
+| TV recarregada no meio | posição guardada 62,4; 4,9; de outro pedido | `startAt` 62,4; 0; 0 | UT-04, IT-07 |
+| Servidor reiniciado | outro processo no mesmo banco | mesma música, mesmo ponto, mesma espera do freio | IT-07 |
+| Música de ontem | outra noite, com a TV calada há 10 min e 1 s; há 10 min; falando a cada 2 s | `Skipped`; continua; continua | UT-05, IT-07 |
+| Problema de som ou de player | `problem` informado, com e sem música atual | a atual fica; nada começa; a situação mostra o problema | UT-01, UT-06 |
+| Situação da TV | as situações do UT-06 | `Online` e o primeiro `Problem` que vale | UT-06 |
+| Pausar e continuar | às 22:00 e de novo às 22:05; continuar; pausado às 05:59, com batida às 06:00 | `paused` verdadeiro e `PausedAt` 22:00; falso; falso | IT-03 |
+| Pular | a atual; outro pedido; a atual com a TV calada há 16 s | começa a próxima e sai da pausa; nada muda; encerra e espera a TV | IT-03 |
+| Conectar outra TV | `ConnectTvAsync` com uma já conectada; 365 dias depois | a nova segue na mesma música e a antiga recebe 401; a nova também recebe 401 | IT-04 |
+| QR Code | com e sem `Juker:PublicUrl`; depois de o código trocar | desenho do endereço certo; `v` novo | IT-05 |
+| Corpo inválido | JSON quebrado; `state` `dancing`; `position` -1; `played` 86.401 | 400 `BAD_REQUEST`, nada muda | IT-06 |
+| Programa novo | um arquivo `Juker.*` muda; nenhum muda | `version` diferente; igual | UT-07 |
+| Rotas de teste | bar e título certos; título fora do catálogo; duas músicas com o mesmo título; bar que não existe | TV conectada e pedido na fila; 404 `MEDIA_NOT_FOUND`; 409 `AMBIGUOUS_TITLE`; 404 | IT-08 |
+| Cliente de teste | servidor que anota os pedidos e devolve as respostas da seção 6; resposta 401 | caminhos, corpos e cookie certos, com todos os valores lidos; `HttpRequestException` com 401 | IT-09 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | chamar `sync` e `qr.svg` sem cookie, com o do cliente e com o da equipe | 401 `UNAUTHENTICATED`; com o da TV, 200 | `v5.0.0-8.2.1` | IT-06 |
+| AB-02 | acesso | a TV do bar `samba` manda `ended` com o pedido que toca no bar `rock` | a música de `rock` continua; a de `samba` acaba quando ela manda o próprio pedido | `v5.0.0-8.2.2` | IT-06 |
+| AB-03 | acesso | mandar `"venue": "rock"` e `"paused": true` a mais no corpo, pela TV de `samba` | campos ignorados: volta a situação de `samba`, sem pausa | `v5.0.0-15.3.3` | IT-06 |
+| AB-04 | acesso | usar o cookie da TV antiga depois que outra conectou | 401; a nova recebe 200 | `v5.0.0-7.4.1` | IT-04 |
+| AB-05 | acesso | achar o código da TV ou o passe do QR no banco ou no log | só o hash no banco e nenhum dos dois no log; o código devolvido por `ConnectTvAsync` abre a batida | regra do produto | IT-04 |
+| AB-06 | acesso | chamar `/_test/tv` e `/_test/requests` em `Staging` ou `Production` | 404 nas duas; em E2E, 200 | regra do produto | IT-08 |
+| AB-07 | integracao | o YouTube recusa todos os vídeos por defeito de rede, conta ou endereço | na 3ª falha o freio liga e nenhum vídeo sai do catálogo; com um só recusado entre dois que tocam, só ele sai | regra do produto | UT-03, UT-08 |
+| AB-08 | integracao | o player informa posição negativa ou enorme | 400 e a posição guardada não muda; 86.400 é aceito e guardado | `v5.0.0-2.2.1` | IT-06 |
+
+### 6.3 Propriedades
+| ID | Para toda entrada… | Origem | Entradas e bordas | Testes |
+|---|---|---|---|---|
+| INV-01 | um vídeo só sai do catálogo se foi recusado e, antes da 3ª falha seguida, um vídeo diferente tocou 5 s | regra de negócio: defeito de rede não apaga o catálogo (ADR-0024) | sequências de até 200 batidas, com os três motivos de falha, `played` de 0 a 40 e o mesmo vídeo pedido mais de uma vez | UT-08 |
+| INV-02 | mandar a mesma batida duas vezes seguidas, no mesmo instante, dá a mesma resposta e o mesmo estado que mandar uma | regra de negócio: a TV repete o que não teve resposta | as mesmas sequências, com `ended` e `failed` repetidos | UT-08 |
+| INV-03 | com batidas a cada 2 s, sem `problem` e com música que pode começar, `now` nunca fica nulo por mais de 32 s (30 do freio e 2 até a batida seguinte) | regra de negócio: a TV não fica muda | as mesmas sequências, com falhas em série | UT-08 |
 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — funcionalidade nova.
+- N/A — módulo novo; nenhuma rota ou tabela dele existe ainda.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado cada combinação (estado × evento) da tabela de transições, quando `PlaybackStateMachine.Handle` é aplicado, então o novo estado e as ações (`Finish` com motivo, `StartNext`, notificação) são os esperados; combinações inválidas retornam o erro do contrato.
-- **UT-02** — Dado o `TvPlaybackController` com `IMediaPlayer` fake, quando recebe `NowPlayingChanged`, `Resynced` com `positionSeconds=95` e `PlaybackStateChanged(paused)`, então chama `LoadAsync` com autoplay, retoma em 95 s e chama `PauseAsync`; ao `Ended` do player, faz o POST `ended` com o `requestId` atual; envia heartbeat a cada 5 s (FakeTimeProvider).
-- **UT-03** — Dado a primeira carga da TV (bUnit), então aparece "Toque para iniciar o Juker" com um botão focável; após o toque, o controlador inicia e a tela some.
+- **UT-01** — Dado cada linha da tabela da batida, com `ended` a 4,9 s e a 5 s do começo e `failed` com `played` 29,9 e 30, quando a regra roda, então encerra com o motivo da linha, começa ou não a próxima e devolve o `now` e o `retryIn` da linha.
+- **UT-02** — Dado A, B e C falhando às 20:00:01, 20:00:03 e 20:00:05, quando as batidas seguem a cada 2 s, então `retryIn` é 30 e depois 28, nada começa até 20:00:35, a próxima é pedida com `houseFirst` e, se ela falha às 20:00:36, a espera vai até 20:01:06; quando uma música toca 5 s, então a seguinte é pedida sem `houseFirst`.
+- **UT-03** — Dado as sequências "A recusado, B toca 5 s", "A recusado, B com `broken`, C toca 5 s", "A recusado, B toca 4,9 s e falha com `stalled`, C toca 5 s", "A, B e C recusados, D toca 5 s" e "A recusado, outro pedido do mesmo vídeo toca 5 s", quando a regra roda, então saem do catálogo, nessa ordem: A; só A; só A; ninguém; ninguém.
+- **UT-04** — Dado a posição guardada de 62,4 do pedido atual, de 4,9 do atual e de 62,4 de outro pedido, quando a TV bate com `playing` nulo, então `startAt` é 62,4, 0 e 0.
+- **UT-05** — Dado uma música que começou às 01:40 de sábado, quando a TV bate às 18:00 depois de 16 h calada, às 06:05 depois de 10 min e 1 s calada, às 06:05 depois de 10 min exatos e às 06:00:01 sem ter parado de falar, então ela é encerrada como `Skipped` nos dois primeiros casos e continua nos outros dois; às 05:00, depois de 3 h calada, também continua, porque a noite é a mesma.
+- **UT-06** — Dado uma música tocando, quando a situação é lida, então: última batida há 15 s dá `Online`; há 16 s, fora do ar e sem `Problem`; `soundBlocked` com o freio ligado dá `SoundBlocked`; freio ligado e posição parada há 40 s, `VideosFailing`; posição parada há 30 s, `NotAdvancing`; há 29 s, nenhum; parada há 40 s em pausa, com a pausa acabada há 10 s ou com a TV de volta há 2 s, nenhum.
+- **UT-07** — Dado duas pastas com os mesmos arquivos `Juker.*`, quando a versão é calculada, então é a mesma, com 16 letras; quando um byte de um deles muda, ou um arquivo troca de nome, então é outra; quando muda um arquivo que não é `Juker.*`, então é a mesma.
+- **UT-08** — Dado sequências de batidas geradas pelo CsCheck contra uma fila simples em memória, quando a regra roda, então valem INV-01, INV-02 e INV-03.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Com Postgres real, fila e TV de teste: com o player Idle e a TV online, um `RequestAdded` inicia a reprodução e a TV (cliente do hub) recebe `NowPlayingChanged`; com o `ended` do último, o estado volta a Idle com `NowPlayingChanged(null)`.
-- **IT-02** — `ended`, `failed(unavailable)` e `skip` avançam para o próximo com os motivos `Played`, `Failed` e `Skipped` no `IQueueModule`; `PlaybackFailed`/`PlaybackFinished` saem pelo outbox; pausar/retomar geram `PlaybackStateChanged`; do relato à notificação da próxima, p95 < 1 s.
-- **IT-03** — `ended` de um `requestId` antigo → 409 `STALE_REQUEST` sem avançar; dois `ended` simultâneos do atual avançam uma vez só.
-- **IT-04** — Sem heartbeat por 30 s (FakeTimeProvider), `TvStatusChanged(offline)` vai para o grupo `staff` e o gauge fica 0; um heartbeat depois disso volta a `online`, e `GET /tv/state` devolve a mesma música com a posição do último heartbeat.
-- **IT-05** — Pausar com Idle → 409 `NOT_PLAYING`; retomar sem pausa → 409 `NOT_PAUSED`; pular sem música → 409 `NOTHING_PLAYING`; `now-playing` público com música → 200, com Idle → 204, com jukebox desligado → 404; cliente sem token Tv em `/tv/*` → 401.
-- **IT-06** — `ComandaBlocked` (payload do contrato da SPEC-0022) da comanda que está tocando faz o player pular; de outra comanda, não muda nada.
+- **IT-01** — Dado o bar `rock` sem playlist da casa e com a fila vazia, quando a TV bate, então `now` e `retryIn` são nulos. Quando a comanda 12 pede "Evidências" e a TV bate de novo, então `now` é "Evidências", com `comanda` 12 e `startAt` 0. Com mais 5 pedidos e uma playlist da casa de 12, `next` traz os 3 primeiros e `reserve`, as 10 primeiras; `code` é o de `GetPinAsync` e `version` é igual nas três respostas.
+- **IT-02** — Dado A tocando há 3 min e B, C e D esperando, quando a TV avisa `ended` de A duas vezes, então as duas respostas trazem B e A acabou uma vez, como `Played`. Quando 10 avisos iguais, `failed` com `unavailable`, de B chegam ao mesmo tempo, então B acaba uma vez, C começa uma vez e `Problem` é nulo. Quando C diz `played` 5, então B aparece no catálogo com `Playable` falso.
+- **IT-03** — Dado A tocando, quando o bar pausa às 22:00 e às 22:05, então a batida traz `paused` verdadeiro e `PausedAt` é 22:00. Quando o bar continua, então `paused` é falso. Com o bar em pausa de novo, `SkipAsync` com outro pedido não muda nada; com o de A, A acaba como `Skipped`, a pausa some e B já toca antes da batida seguinte. Com a TV calada há 16 s, pular B encerra a música e nada começa até a próxima batida. Pausado às 05:59, a batida das 06:00 traz `paused` falso.
+- **IT-04** — Dado uma TV conectada e tocando A, quando `ConnectTvAsync` roda de novo, então a antiga recebe 401 `UNAUTHENTICATED` e a nova recebe 200 com A; 365 dias depois, a nova também recebe 401. A tabela `players` não tem nenhum dos dois códigos, e um `ILoggerProvider` do teste não guardou os códigos nem o passe do QR.
+- **IT-05** — Dado `Juker:PublicUrl` igual a `https://juker.exemplo`, quando `qr.svg` é pedido, então a resposta é `image/svg+xml`, com `no-store`, igual ao desenho que a biblioteca faz para `https://juker.exemplo/b/rock#k={passe}`, e `address` é `juker.exemplo/b/rock`. Depois de `ResetAsync`, o `v` e o desenho mudam. Sem a chave, os dois usam o host e a porta da requisição.
+- **IT-06** — Dado uma TV em `rock` e outra em `samba`, cada uma com música, quando as duas rotas são chamadas sem cookie, com o do cliente e com o da equipe, então respondem 401. Quando a TV de `samba` manda `ended` com o pedido de `rock` e os campos `venue` e `paused` a mais, então recebe a música de `samba`, sem pausa, e a de `rock` continua. Quando manda cada corpo inválido do mapa, então recebe 400 `BAD_REQUEST` e a posição guardada é a mesma; com 86.400, ela é guardada.
+- **IT-07** — Dado A na posição 62,4 em `rock` e três falhas seguidas em `samba`, com 20 s de espera pela frente, quando um segundo host sobe no mesmo banco, então a batida com `playing` nulo traz A com `startAt` 62,4 em `rock` e `retryIn` 20 em `samba`. Quando a TV de `rock` fica calada de 01:50 até 18:00, então a primeira batida encerra A como `Skipped` e traz a próxima.
+- **IT-08** — Dado o host no ambiente E2E, com "Evidências", "Evidências (Ao Vivo)" e duas músicas "Sozinho" no catálogo, quando `/_test/tv` e `/_test/requests` são chamadas para `rock`, com "Evidências", então o código devolvido abre a batida e ela traz "Evidências", da comanda 12; "Sozinho" dá 409 `AMBIGUOUS_TITLE`, título fora do catálogo dá 404 `MEDIA_NOT_FOUND` e bar que não existe, 404. Em `Staging` e `Production`, as duas rotas respondem 404.
+- **IT-09** — Dado um servidor HTTP local que anota os pedidos e devolve as respostas da seção 6, quando `ConnectTvAsync` e `AddRequestAsync` são chamados e `SyncAsync` manda duas batidas, a segunda só com os valores padrão, então os caminhos e corpos são os da seção 6, as duas batidas levam os seis campos e o cookie `juker-tv` com o código recebido, e `TvAnswer` traz todos os valores do exemplo na primeira e, na segunda, `now` nulo e `retryIn` 30; com 401, `SyncAsync` lança `HttpRequestException` com esse status. Fica em `tests/Juker.E2ETests/Harness`, com a categoria `Integration`, sem subir o AppHost, como o IT-05 da SPEC-0031.
 
 ### 7.4 Testes de Contrato
-- **CT-01** — Snapshot OpenAPI dos endpoints de TV, gerente e público, schemas de `PlaybackFailed`/`PlaybackFinished` (consumidos pelas SPECs 0013, 0016, 0021, 0023 e 0024); validação do consumidor contra `IQueueModule` (SPEC-0018@1) e `ComandaBlocked` (SPEC-0022@1); regra `juker-tv-offline` válida no formato de `alerts.yaml` da SPEC-0008.
+- **CT-01** — Dado uma música tocando, com próximas e reserva, e depois nada tocando com o freio esperando, quando a TV manda o corpo do exemplo da seção 6, então as duas respostas têm todos os campos do exemplo, com os mesmos nomes e tipos, e nulos só em `now`, `comanda` e `retryIn`; campo novo não reprova. O JavaScript da TV lê esses nomes, e nenhum compilador confere. Fica com os de integração.
 
 ### 7.5 Testes E2E
-- **E2E-01** — TV de teste (FakeMediaPlayer, vídeos de 3 s) aberta e iniciada; duas músicas pedidas pela API de teste: a TV toca a 1ª e passa sozinha para a 2ª; o gerente (API) pausa → a TV pausa; retoma → continua; pula → a TV vai para a próxima (ou para o estado parado quando não há próxima).
+- N/A — sem tela nesta spec; a jornada é provada na SPEC-0021.
 
 ### 7.6 Outros
-- Resistência em staging: TV real tocando por 2 horas seguidas com a `DemoPlaylist`/fila de teste, com uma queda de Wi-Fi forçada de 1 min no meio; a TV retoma sozinha (registrar no Relatório de Entrega).
+- N/A — uma TV por bar não pede teste de carga.
 
-**Dublês e dados de teste:** `IMediaPlayer` fake; TV de teste com token do emissor de teste (pareamento real na SPEC-0021); eventos pelos schemas dos contratos.
+**Dublês e dados de teste:** `FakeVenues`, `FakeSessions`, `FakeCatalog` e `FakeQueue`, de `tests/Juker.Fakes`, postos por `AddJukerFake<T>()` só no lugar dos quatro contratos. `AddJukerFakes()` não serve aqui: trocaria também o `IPlaybackModule`, que é o que se prova; o `FakeStaffAccounts` entra só no IT-06. A playlist da casa vem de `FakeCatalog.SetHousePlaylist`, e o `FakeQueue` obedece a `houseFirst`. A TV fala por HTTP, com `UseSession(AccessPolicies.Tv, token)`. No IT-07, o segundo host é `WithWebHostBuilder` com a mesma `ConnectionStrings:juker` e os mesmos objetos dublês do primeiro. No IT-08, `HostEnvironmentFactory` com o ambiente pedido, um banco de `CreateDatabaseAsync` e os mesmos dublês.
 
-**Ambiente de execução:** Testcontainers + host real (IT); AppHost + Playwright (E2E); staging com TV real (7.6).
+**Ambiente de execução:** local com Docker (Testcontainers) e CI.
 
 ## 8. Plano de Rollout
-- **Estratégia:** atrás da flag `JukeboxEnabled` (a TV só toca a fila se o bar estiver com o jukebox ligado).
-- **Dados/schema:** migration aditiva `playback.Initial` (`venue_playback`, `tv_presence`).
-- **Compatibilidade:** N/A.
-- **Observabilidade:** `juker.tv.online`, `juker.playback.errors` por código, alerta `juker-tv-offline`.
-- **Rollback:** redeploy anterior; desligar a flag do bar para a TV voltar a só exibir o estado parado.
-- **Etapas de migração/coexistência:** a página de demonstração `/tv/{slug}` da SPEC-0007 continua até a SPEC-0021 trocar pela TV pareada.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** uma tabela nova, `players`, por migration aditiva: `dotnet ef migrations add InitialPlayback --project src/Modules/Playback/Juker.Modules.Playback --output-dir Infrastructure/Persistence/Migrations`.
+- **Compatibilidade:** N/A — ninguém usa o módulo ainda.
+- **Observabilidade:** uma linha de log, com bar e pedido, para: música começou, música acabou (com o motivo), fim ignorado, freio ligou, freio soltou e vídeo saiu do catálogo.
+- **Rollback:** reverter o merge (a migration aditiva pode ficar).
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-- [x] Pausar/retomar do gerente — entra no MVP (thomas, 2026-09-30)
-- [x] Música pulada conta como vez — sim (thomas, 2026-09-30)
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: regra da batida**
+- [ ] Red: UT-01 a UT-08 com a tag `SPEC-0020:<ID>`, falhando porque as regras não existem
+- [ ] Green: classe pura da batida, situação da TV e versão do programa
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02, UT-03 com a tag `SPEC-0020:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: conexão, batida e controles**
+- [ ] Red: CT-01 e IT-01 a IT-07, falhando porque `IPlaybackModule` não tem registro e as rotas não existem
+- [ ] Green: `DbContext`, migration, os cinco métodos de `IPlaybackModule`, `POST /api/v1/tv/sync` e `qr.svg`, com uma operação por vez em cada bar
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02, IT-03, IT-04, IT-05, IT-06, CT-01 com a tag `SPEC-0020:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
+**Fase 3: kit de teste**
+- [ ] Red: IT-08 e IT-09, falhando porque as rotas `/_test/tv` e `/_test/requests` e o `TestTv` não existem
+- [ ] Green: as duas rotas, `TestTv`, os métodos novos do `TestControlClient` e `docs/testing.md`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 3: Jornada E2E**
-- [ ] Red: escrever E2E-01 com page objects, pré-condições pela API `/_test/*` e jornada pela interface (ADR-0013); confirmar que falham pelo motivo certo
-- [ ] Green: jornada completa passando localmente (cliente em Chromium e WebKit quando aplicável), sem violações axe
-
-**Fase 4: Verificações adicionais (seção 7.6)**
-- [ ] Executar as verificações da seção 7.6 e anexar a evidência ao Relatório de Entrega
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0020` → G0 [SPEC-0020]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect | 2026-09-30 |
+| G0 Spec | PENDING | | |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -205,18 +301,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -230,14 +332,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-24 | Uma rota só, POST /api/v1/tv/sync, troca estado, batida, fim e falha; saem as rotas do gerente e a pública, os eventos e o alerta. Entram freio, vídeo suspeito, reserva da casa, QR Code, uma TV por bar e as rotas de teste. | As telas deixam de usar canal de tempo real (ADR-0021), e a TV precisa voltar sozinha de queda, vídeo recusado e falta de som. | SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0045 | pendente (H1 do lote) |

@@ -4,7 +4,7 @@ title: Tempo real por bar
 tier: full
 type: feature
 user_facing: false
-status: approved
+status: deprecated
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0008, SPEC-0009]
@@ -19,6 +19,8 @@ approved_at: 2026-09-30
 ---
 
 # SPEC-0012 — Tempo real por bar
+
+> Deprecated: as telas passam a consultar o servidor de tempo em tempo (ADR-0021); não há mais canal de tempo real para construir. (2026-12-24)
 
 ## 1. Visão Geral
 Hub SignalR único (`/hubs/venue`) que conecta celulares, TV e painel de cada bar, com grupos por público (clientes, comanda, TV, equipe), o notificador que os módulos usam para avisar mudanças e o cliente de conexão do `Juker.Web.Client` com reconexão automática e releitura do estado. O servidor só **avisa** que algo mudou (com uma versão); quem recebe relê pelo HTTP. O servidor é sempre a fonte da verdade.

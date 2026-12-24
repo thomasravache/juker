@@ -4,11 +4,11 @@ title: Bloqueio de comanda e modo ouvinte
 tier: full
 type: feature
 user_facing: true
-status: approved
+status: deprecated
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0013, SPEC-0018]
-consumes_contract: [SPEC-0020@1]
+consumes_contract: []
 contract_version: 1
 touches: [src/Modules/Sessions/Juker.Modules.Sessions/Features/Blocking/**, src/Modules/Sessions/Juker.Modules.Sessions/Features/Comandas/**, src/Modules/Sessions/Juker.Modules.Sessions/Domain/**, src/Modules/Sessions/Juker.Modules.Sessions/Features/Join/**, src/Modules/Sessions/Juker.Modules.Sessions/Infrastructure/Persistence/Migrations/**, src/Modules/Sessions/Juker.Modules.Sessions.Contracts/**, src/Modules/Queue/Juker.Modules.Queue/Features/Moderation/**, src/Modules/Queue/Juker.Modules.Queue/Features/AddRequest/**, src/Modules/Queue/Juker.Modules.Queue/Features/Vote/**, src/Web/Juker.Web.Client/Guest/Listener/**, tests/Juker.Modules.Sessions.UnitTests/Blocking/**, tests/Juker.IntegrationTests/Moderation/**, tests/Juker.Web.UnitTests/Guest/Listener/**, tests/Juker.E2ETests/Guest/Listener/**]
 adrs: [ADR-0006]
@@ -19,6 +19,8 @@ approved_at: 2026-09-30
 ---
 
 # SPEC-0022 — Bloqueio de comanda e modo ouvinte
+
+> Deprecated: a regra foi para a SPEC-0018, os botões para a SPEC-0023 e o aviso ao cliente para a SPEC-0024. (2026-12-24)
 
 ## 1. Visão Geral
 Quando uma comanda fica sacaneando (áudios de zoeira, spam), o gerente a **bloqueia pela noite**. Efeitos, decididos pelo fundador: todos os celulares dessa comanda entram em **modo ouvinte** (veem a fila e o que está tocando, mas não pedem nem votam), os **pedidos pendentes** dela saem da fila, os **votos** que ela deu deixam de contar e, se a música que está tocando for dela, a TV **pula**. O cliente vê a tela neutra **"Pedidos pausados"**. O bloqueio acaba na virada da noite ou quando o gerente desbloqueia.

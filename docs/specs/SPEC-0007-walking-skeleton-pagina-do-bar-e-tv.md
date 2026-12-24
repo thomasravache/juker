@@ -1,197 +1,251 @@
 ---
 id: SPEC-0007
-title: "Walking skeleton: página do bar e TV tocando"
+title: Base das telas
 tier: full
-type: foundation
+type: feature
 user_facing: true
-status: approved
+security: none
+status: proposed
 created: 2026-09-30
-parent: SPEC-0001
-depends_on: [SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0025]
+parent: SPEC-0010
+depends_on: [SPEC-0009]
 consumes_contract: []
-contract_version: 2
-touches: [src/Modules/Venues/**, src/Web/**, src/Juker.Host/**, tests/Juker.Modules.Venues.UnitTests/**, tests/Juker.IntegrationTests/Venues/**, tests/Juker.IntegrationTests/Web/**, tests/Juker.E2ETests/**, tests/Juker.Web.UnitTests/**]
-adrs: [ADR-0001, ADR-0003, ADR-0004, ADR-0007, ADR-0009, ADR-0013]
+contract_version: 3
+touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Errors/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Web/**", "tests/Juker.E2ETests/Pages/**", "tests/Juker.ArchitectureTests/**", "BannedSymbols.txt", "docs/testing.md"]
+adrs: [ADR-0014, ADR-0020]
 external: []
 size: M
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
-# SPEC-0007 — Walking skeleton: página do bar e TV tocando
+# SPEC-0007 — Base das telas
 
 ## 1. Visão Geral
-A fatia mais fina do produto passando por todas as camadas e chegando à produção pelo pipeline: um bar cadastrado por comando administrativo, a **página pública do bar** (`/b/{slug}`, prerender + WASM) mostrando o nome do bar e "Jukebox ativa" com o visual do Stitch, e a **tela de TV** (`/tv/{slug}`) tocando uma lista fixa de vídeos pelo componente de player, passando para o próximo ao terminar. Inclui o pipeline de Tailwind v4 com os tokens do design system, o orçamento de payload do app do cliente e a verificação manual do YouTube Premium no hardware real.
+As telas do Juker passam a abrir rápido no 4G, com o mesmo visual em todo lugar: fundo escuro, letras grandes e botões fáceis de tocar. Endereço errado e defeito mostram uma página do Juker, em português simples. Esta parte entrega a base que o celular do cliente, o painel do gerente e a TV vão usar.
 
 ## 2. Motivação & Escopo
-**Motivação:** provar cedo os três maiores riscos técnicos (payload do WASM no 4G, player na TV com autoplay e Premium, deploy de ponta a ponta) antes de construir qualquer regra de jukebox.
+**Motivação:** o cliente abre a página uma vez, no 4G do bar, e desiste se demorar. Se cada tela inventasse o próprio botão, a própria cor e a própria página de erro, seriam três produtos para manter.
 
 **Objetivos (dentro do escopo):**
-- Módulo Venues mínimo: entidade `Venue` (Id, Slug, Name, CreatedAt), schema `venues`, primeira migration, comando `juker admin create-venue --slug <slug> --name <nome>`.
-- `GET /api/v1/b/{slug}` → dados públicos do bar.
-- Páginas `/b/{slug}` (InteractiveWebAssembly com prerender) e `/b/{slug}` inexistente → página "Bar não encontrado".
-- `/tv/{slug}` (InteractiveWebAssembly) com o componente `MediaPlayer` (interface) e a implementação `YouTubePlayer` (IFrame Player API via JS interop), tocando a lista de demonstração configurada em `Tv:DemoPlaylist`, sem nada sobreposto ao vídeo.
-- `FakeMediaPlayer` (vídeos locais curtos) selecionado por configuração para os E2E.
-- Tailwind v4 standalone no build do `Juker.Web`, com `@theme` gerado dos tokens do Stitch (cores, Oswald/Inter, raios, espaçamentos).
-- Service worker do cliente cacheando o runtime do WASM.
-- Endpoint de teste `POST /_test/venues { "slug"?, "name"? }` → 201 `{ venueId, slug }` (slug padrão `e2e-<guid>`), registrado pelo `MapTestEndpoints` da SPEC-0025 só no ambiente `E2E`; é o que o `CreateVenueAsync` do `Juker.TestKit.E2E` chama (contrato SPEC-0025@3).
-- Bar fixo **`juker-smoke`** ("Juker Smoke", sem QR público) criado pela CLI (`create-venue`), usado só pelo smoke (ADR-0013).
-- Smoke E2E (`Category=Smoke`) executável contra qualquer host já em execução via `JUKER_E2E_BASE_URL` (SPEC-0025). **Nesta fase (CD adiado), roda contra o host local** (`dotnet run --project src/Aspire/Juker.AppHost -c Release`); a execução pós-deploy em staging/produção entra com a SPEC-0006.
+- Páginas Razor desenhadas no servidor, com um documento, três layouts e sete componentes.
+- Cores, fontes e ícones servidos pelo próprio site; página inicial e páginas de erro.
+- Regras de arquitetura que barram o que não funciona ou não é seguro nessas páginas.
 
 **Não-objetivos (fora do escopo):**
-- Autenticação do gerente e pareamento da TV (SPEC-0009 e SPEC-0021); a `/tv/{slug}` desta spec só toca a lista de demonstração.
-- Entrada do cliente com comanda e PIN, fila e busca (SPEC-0010).
-- Layout final da TV (SPEC-0021).
+- Trecho que se atualiza sozinho, toque único, diálogo de confirmação e todo o JavaScript (SPEC-0048).
+- Telas da TV (SPEC-0021), do painel (SPEC-0023) e do cliente, com o aviso de privacidade (SPEC-0024).
+- Medir o peso das páginas (SPEC-0036), comprimir as respostas (SPEC-0035), tema claro e uso sem rede.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0003 (harness de integração), SPEC-0004 (building blocks), SPEC-0005 (CI), SPEC-0025 (harness de E2E, Playwright e API de teste). A SPEC-0006 (deploy e ambientes) saiu das dependências: CD adiado por decisão do fundador.
-- **Contratos consumidos:** N/A.
-- **Pré-requisitos externos:** uma TV com mini PC ou Fire TV/Chrome e uma conta YouTube Premium de teste para a verificação manual (7.6); a lista de demonstração com vídeos do YouTube que permitem embed (definida pelo fundador em configuração, não no código).
+- **Implementações necessárias:** SPEC-0009 (políticas de acesso, regra de origem, cabeçalhos e rotas de prova). Por ela chegam a SPEC-0032 (contratos e as versões de `Jint` e `CsCheck`) e a SPEC-0033 (JSON de erro).
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** internet só na construção, uma vez, para baixar duas fontes, os ícones e as licenças. Nenhum teste usa a internet.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0001 (módulos), ADR-0003 (render mode por área e Tailwind), ADR-0004 (schema por módulo), ADR-0007 (player isolado atrás de interface), ADR-0009 (deploy) e ADR-0013 (E2E e smoke).
+**Contexto:** projeto existente. `src/Web/Juker.Web` é uma casca, e o host não o referencia. Valem o ADR-0020 (páginas estáticas com JavaScript pequeno) e o ADR-0014 (cor e fonte só no arquivo de tokens).
 
-**Decisão:** primeiro slice do módulo Venues (`Features/GetPublicVenue`) consumido pelo `Juker.Web.Client` via `HttpClient` tipado; o player da TV é o componente `MediaPlayer` com implementações YouTube e Fake.
+**Decisão:**
+- Tela é uma rota de minimal API que devolve `RazorComponentResult<T>`. Não se usa `MapRazorComponents`, `Router` nem `App.razor`.
+- Só a rota chama `.Contracts`, uma chamada depois da outra, e passa um modelo pronto. Componente e layout não injetam módulo nem fazem `await`: dois deles no mesmo `DbContext` ao mesmo tempo dariam erro 500.
+- Sem token de formulário: a origem é conferida pela SPEC-0009.
 
-**Justificativa:** exercita o caminho completo módulo → API → WASM → deploy com o menor código possível e já fixa a fronteira do player exigida pelo ADR-0007.
+**Justificativa:** no 4G lento, a página pronta aparece em meio segundo, contra 15 s do Blazor WebAssembly (medições do ADR-0020). E quem mantém trabalha quase só com .NET, HTML e CSS.
 
 **Desvio do padrão existente:** Nenhum.
 
-**Alternativas descartadas:** skeleton só com `/health` (não prova o WASM nem o player); TV em modo Server (ADR-0003).
+**Alternativas descartadas:** estilo por componente (`.razor.css`), que espalha cor e fonte; `HeadContent` para o CSS da área, porque só o último da página vale; fonte em `data:` dentro do CSS, que a política de segurança bloqueia.
 
-**ADRs:** ADR-0001, ADR-0003, ADR-0004, ADR-0007, ADR-0009, ADR-0013.
+**ADRs:** ADR-0014 e ADR-0020.
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** primeiro acesso a `/b/{slug}` com payload compactado (brotli) ≤ 3,0 MB — IT-03; LCP ≤ 2,5 s com 4G rápido emulado no Lighthouse mobile — 7.6.
-- **Segurança:** endpoint público só expõe `slug`, `name` e `status`; slug validado (`^[a-z0-9-]{3,40}$`) — UT-01.
-- **Privacidade e dados pessoais:** N/A — nenhum dado pessoal.
-- **Disponibilidade e resiliência:** o player da TV, ao receber erro de um vídeo (indisponível ou embed negado), pula para o próximo em até 3 s — E2E-01 (erro simulado no Fake).
-- **Acessibilidade (UI):** `/b/{slug}` sem violações axe de nível A/AA — E2E-01 via `AssertNoA11yViolationsAsync`.
-- **Custo:** N/A — sem chamada à Data API (o player do IFrame não consome cota).
+- **Desempenho e escala:** arquivo com impressão digital e fonte ficam 1 ano no navegador — IT-04.
+- **Segurança:** texto de fora sai sempre como texto — UT-03 e UT-04. Só as miniaturas vêm de outro site, `i.ytimg.com`; a página inicial não pede nada fora — E2E-01.
+- **Privacidade e dados pessoais:** N/A — nenhuma página desta spec lê ou grava dado de pessoa.
+- **Disponibilidade e resiliência:** defeito numa tela vira página de erro, sem derrubar o resto — IT-02.
+- **Acessibilidade (UI):** WCAG 2.2 AA, a partir de 320 px, com zoom liberado — E2E-01. Tamanho de toque, foco e contraste dos componentes são conferidos no navegador pela SPEC-0048.
+- **Custo:** N/A — sem serviço pago.
 
 ## 6. Artefato A — Contrato
-**Interface:** `GET /api/v1/b/{slug}`, páginas `/b/{slug}` e `/tv/{slug}`, contrato do componente de player e comando administrativo.
+**Interface:** cada tela é uma rota que devolve um componente Razor; cada área implementa `IWebEndpoints`, e ninguém edita lista central.
+Formulário que deu certo responde 303 com `Location`; regra que recusou responde a mesma página com o erro, em 422, ou em 429 quando é limite.
+Toda página funciona sem JavaScript, menos a da TV.
+Rotas novas: `/`, `/erro` e os arquivos estáticos.
+Os textos entre aspas são finais.
 
-```text
-GET /api/v1/b/{slug}
-  200 application/json  { "slug": "rock", "name": "Bar do Rock", "status": "active" }
-  404 application/problem+json { "code": "VENUE_NOT_FOUND" }
-  400 application/problem+json { "code": "VENUE_SLUG_INVALID" }   (slug fora do padrão)
+**Onde fica cada peça** (em `src/Web/Juker.Web/`)
 
-Página /b/{slug}   → cabeçalho "JUKER", nome do bar, indicador "Jukebox ativa"
-Página /b/{slug} inexistente → "Bar não encontrado" + texto "Confira o QR Code ou o link na TV"
-Página /tv/{slug}  → área de vídeo 16:9 tocando Tv:DemoPlaylist em sequência
+| Arquivo | O que tem |
+|---|---|
+| `IWebEndpoints.cs`, `WebRegistration.cs`, `AssetLinks.cs` | `interface IWebEndpoints { void Map(IEndpointRouteBuilder routes); }`; `AddJukerWeb()`, que registra `AddRazorComponents()` e `AssetLinks`; `MapJukerWeb()`, que acha no assembly toda classe `IWebEndpoints` com construtor vazio e a põe num grupo com `.DisableAntiforgery()`; `AssetLinks["css/juker.css"]`, que devolve o endereço com impressão digital e dá erro com arquivo que não existe |
+| `Shared/Page.razor` | layout mais externo, com o documento: `<!DOCTYPE html>`, `lang="pt-BR"`, `viewport` que deixa dar zoom, `css/juker.css`, `favicon.svg`, `<HeadOutlet />` e o título "Juker", que a página troca com `<PageTitle>` |
+| `Guest/GuestLayout.razor`, `Admin/AdminLayout.razor`, `Tv/TvLayout.razor` | usam `@layout Page` e põem no corpo o `<link>` do CSS da área e o `<main>` |
+| `Shared/`, um arquivo por componente; `Home/` | os sete componentes; `HomePage.razor`, com "Juker" e "Uma música de cada comanda por rodada. Ninguém paga para passar na frente.", `ErrorPage.razor` e as rotas `/` e `/erro` |
+| `wwwroot/css/` | `juker.css` (tokens, base e componentes) e `guest.css`, `admin.css` e `tv.css`, que nascem só com um comentário |
+| `wwwroot/fonts/`, `wwwroot/favicon.svg` | duas fontes e três licenças; o ícone do site |
 
-Componente de player (Juker.Web.Client.Tv):
-  interface IMediaPlayer {
-    Task LoadAsync(MediaRef media, bool autoplay);   // MediaRef { Provider, ExternalId }
-    Task PauseAsync(); Task ResumeAsync(); Task StopAsync();
-    event Action<MediaRef> Ready; event Action<MediaRef> Ended;
-    event Action<MediaRef, PlayerErrorCode> Failed;   // Unavailable | EmbedNotAllowed | Unknown
-    event Action<TimeSpan, TimeSpan> Progress;        // posição, duração (a cada 1 s)
-  }
+**Padrão de rota e de página.** O `@layout` nunca vai em `_Imports.razor`, porque há componente que sai sem layout.
 
-CLI:
-  juker admin create-venue --slug rock --name "Bar do Rock"
-    exit 0 + "Bar criado: rock" | exit 2 + "Slug já existe" | exit 2 + "Slug inválido"
+```csharp
+internal sealed class HomeEndpoints : IWebEndpoints
+{
+    public void Map(IEndpointRouteBuilder routes) =>
+        routes.MapGet("/", () => new RazorComponentResult<HomePage>()).AllowAnonymous();   // com dados: new RazorComponentResult<T>(new { … }) { StatusCode = 422 }
+}
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+```razor
+@layout GuestLayout
+<PageTitle>Exemplo · Juker</PageTitle>
+<h1>Exemplo</h1>
+<form method="post"><Field Name="nome" Label="Nome" Error="@Error" /><Button Once="true">Enviar</Button></form>
+@code { [Parameter] public string? Error { get; set; } }
+```
+
+**`Program.cs`, nesta ordem:** `UseExceptionHandler` com `ExceptionHandlingPath = "/erro"` e `CreateScopeForErrors = true`; `UseStatusCodePagesWithReExecute("/erro", null, true)`; um passo que desliga `IStatusCodePagesFeature` em `/api/**`; a trava de `/_test/**`, que já existe; `UseJukerSecurity()`; `MapStaticAssets().AllowAnonymous()`; as rotas que já existem; `MapJukerWeb()`.
+- Os dois primeiros não podem ficar dentro de `UseWhen`: ali o ASP.NET não procura a rota `/erro` de novo, e a resposta sai vazia.
+- O `IExceptionHandler` da SPEC-0033 (`src/Juker.Host/Errors/`) passa a responder só quando o endereço pedido é de `/api/**`. Esse endereço está em `IExceptionHandlerPathFeature.Path`; `Request.Path` já virou `/erro`. Nos outros, a `BadHttpRequestException` mantém o status dela (`StatusCodeSelector`) e segue sem registro de erro no log.
+- Em `E2E` e `Testing`, `builder.WebHost.UseStaticWebAssets()` e `builder.Configuration["ReloadStaticAssetsAtRuntime"] = "false"`. Sem o primeiro, fora de `Development` e sem publicar, o arquivo responde 200 com corpo vazio. Sem o segundo, a lista de arquivos do build faz o ASP.NET trocar todo `Cache-Control` por `no-cache` e criar a rota `{**path:file}` sem `AllowAnonymous`, que reprova no IT-04 da SPEC-0009.
+
+**Páginas de erro.** Valem fora de `/api/**`, para resposta de erro sem corpo e para exceção. O status não muda, e nenhum detalhe interno aparece. `/erro` aceita qualquer método, porque a segunda passada mantém o do pedido. `ErrorPage` recebe o texto por parâmetro e o mostra num `<h1>`; assim uma tela pode responder 404 com texto próprio.
+
+| Status | Texto |
+|---|---|
+| 404, e `/erro` aberto direto | "Página não encontrada." |
+| 403 | "Não deu para fazer isso a partir de outro site." |
+| 429 | "Muitos toques em pouco tempo. Espere um minuto e tente de novo." |
+| 500 e qualquer outro | "Algo deu errado. Tente de novo." |
+
+**Componentes**
+
+| Componente | Parâmetros (o primeiro `Kind` é o padrão) | O que desenha |
+|---|---|---|
+| `Button` | `Kind` (`Primary`, `Plain`, `Danger`), `Icon`, `Href`, `Once` | botão de envio ou, com `Href`, um link com a mesma cara; `Once` põe `data-once`, que a SPEC-0048 usa contra toque duplo |
+| `Field` | `Name`, `Label`, `Value`, `Hint`, `Error` | rótulo ligado ao campo pelo `id`, que é o `Name` quando a página não passa outro; com `Error`, `aria-invalid="true"` e o texto ligado por `aria-describedby` |
+| `Notice` | `Kind` (`Info`, `Warning`, `Error`) | faixa com ícone; `role="alert"` em `Error` e `role="status"` nos outros. Erro que não é de um campo sai aqui |
+| `Badge` | `Kind` (`Plain`, `Primary`, `Amber`, `Green`) | selo curto |
+| `SongRow` | `Title`, `Artist`, `Thumbnail` (`Uri`), `Duration` (`TimeSpan`), `Position` (`int`), `Highlight` | miniatura de 96×54 com `loading="lazy"` e `alt=""` (sem ela, o ícone `music` do mesmo tamanho), posição "2ª", duração `4:38` ou `1:02:05` e, no conteúdo, selos e botões; `Highlight` põe borda na cor primária |
+| `Icon` | `Name`, `Label` | SVG da lista; com `Label`, `role="img"` e `aria-label`; sem ele, `aria-hidden="true"`; nome fora da lista dá erro ao desenhar |
+| `Dialog` | `Id`, `Title`, `Confirm`, `Danger` | `<dialog>` fechado, com a pergunta, o conteúdo, o botão `Confirm` e "Cancelar"; quem o abre é a SPEC-0048 |
+
+`Button` e `Field` repassam ao HTML qualquer outro atributo, como `id`, `name`, `value`, `type`, `inputmode`, `autocomplete` e `maxlength`. Ícones: `search`, `list-music`, `music`, `mic`, `play`, `pause`, `skip-forward`, `trash-2`, `ban`, `tv`, `wifi-off`, `volume-x`, `log-out`, `qr-code`, `undo-2`, `rotate-ccw`, `check`, `x`, `info`, `triangle-alert`, `circle-alert` e `lock`.
+
+**Tokens,** em `juker.css`, com estes nomes:
+
+```css
+--color-bg: #131317; --color-surface-1: #1b1b1f; --color-surface-2: #1f1f23; --color-surface-3: #2a292e; --color-surface-4: #353439;
+--color-text: #e5e1e7; --color-text-soft: #e2bdc4; --color-primary-soft: #ffb1c3; --color-primary: #ff4b89; --color-on-primary: #590027;
+--color-amber-soft: #ffd795; --color-amber: #fbb400; --color-green: #00e475; --color-error: #ffb4ab; --color-error-bg: #93000a;
+--font-title: "Oswald", sans-serif; --font-text: "Inter", sans-serif;
+```
+
+**Arquivos baixados** uma vez de `https://cdn.jsdelivr.net/npm/` e guardados em `wwwroot/fonts/`, cada um com o `LICENSE` do pacote ao lado (`inter-LICENSE.txt`, `oswald-LICENSE.txt` e `lucide-LICENSE.txt`). As fontes usam `font-display: swap` e saem com `Cache-Control: max-age=31536000, immutable`, porque a versão está no nome: sem isso a letra piscaria a cada página.
+- `inter-5.3.2.woff2`, de `@fontsource-variable/inter@5.3.2/files/inter-latin-wght-normal.woff2`, sha256 `7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90`;
+- `oswald-5.3.1.woff2`, de `@fontsource-variable/oswald@5.3.1/files/oswald-latin-wght-normal.woff2`, sha256 `bd73278ee0c50041b91b4c03d1229e35b501637f46b6409e7da2d3a758446ea5`. Soma diferente: não use o arquivo;
+- o desenho de cada ícone, de `lucide-static@1.96.0/icons/{nome}.svg`, copiado para dentro de `Icon.razor`, num `@switch` por nome. Se essa versão faltar, vale a mais nova, com o número na primeira linha de `lucide-LICENSE.txt`.
+
+**Regras de arquitetura.** Violação reprova a suíte; as de texto dizem o arquivo e a linha.
+- `.razor` em `src/`: nada de `@rendermode`, `@on…=`, atributo `on…` ou `style`, `<style>`, `<script>` sem `src` ou `<AntiforgeryToken`.
+- `.razor`, `.cs`, `.js` e `.css` em `src/Web/`: nada de `blazor.web.js`, `MarkupString`, `insertAdjacentHTML`, `outerHTML` nem endereço `data:` logo depois de aspas ou de `(`. `innerHTML` só em `js/live.js`; no resto do JavaScript, texto de fora entra por `textContent`. "youtube" em `.js` só em `js/tv/youtube.js`. `MarkupString` entra também em `BannedSymbols.txt`.
+- ARQ-09: tipo que herda de `ComponentBase` não depende de interface de `.Contracts`.
+- Tokens: em `DesignTokenPolicyTests.cs`, o arquivo de tokens da solução passa a ser `src/Web/Juker.Web/wwwroot/css/juker.css`; em `DesignTokenPolicy.cs`, a expressão das linhas 68 a 74 passa a acusar cor colada em outro texto, como numa sombra.
+
+**Design:** tema só escuro (`color-scheme: dark`). Títulos em Oswald 600, 32/38 e 22/28 px; texto em Inter 16/24 e, no mínimo, 14/20; letra de campo com 16 px ou mais, porque abaixo disso o iPhone aproxima a tela. Cantos de 8 e 12 px. Tudo que se toca tem 44×44 px ou mais, com 8 px entre um e outro. Contorno de foco de 3 px. Borda de campo em `--color-text-soft`. `Primary` é `--color-on-primary` sobre `--color-primary`; `Danger` e o aviso de erro, `--color-error` sobre `--color-error-bg`. `--color-primary` não serve para texto sobre `--color-surface-4` (contraste 3,9). Com `prefers-reduced-motion`, nada se move.
+
+**Arquivos/módulos afetados:** ver `touches`. `Juker.Web.csproj` ganha `<StaticWebAssetBasePath>/</StaticWebAssetBasePath>`, o `Juker.SharedKernel` e os cinco `.Contracts`, porque as próximas telas não mexem nele. `Juker.Host.csproj` referencia `Juker.Web`. `Juker.Web.UnitTests.csproj` perde `JukerAllowZeroTests` e já ganha `Jint` e `CsCheck`, que a SPEC-0045 e a SPEC-0048 usam: assim as duas não mexem no mesmo arquivo. `docs/testing.md` ganha o novo arquivo de tokens, a ARQ-09, `UseSession`, `FromSite`, `AddAccessProbes` e a conferência do corpo dos arquivos estáticos. `AGENTS.md` passa a dizer ARQ-01..ARQ-09.
+
+**Liberdade de implementação:** nomes internos, classes de CSS, arranjo de pastas dentro de `touches` e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Bar existe | `GET /api/v1/b/rock` | 200 com slug, nome e status | IT-01, CT-01 |
-| Bar não existe | `GET /api/v1/b/nao-existe` | 404 `VENUE_NOT_FOUND` | IT-02, E2E-02 |
-| Slug inválido | `GET /api/v1/b/AB!` | 400 `VENUE_SLUG_INVALID` | UT-01, IT-02 |
-| Bar de teste | `POST /_test/venues` no ambiente `E2E` | bares distintos `e2e-…`, consultáveis pela API pública | IT-05 |
-| Cadastro de bar | `create-venue` com slug novo | bar criado; slug duplicado → exit 2 "Slug já existe" | UT-02, IT-04 |
-| Página do bar no celular | abrir `/b/rock` em viewport mobile | nome "Bar do Rock" e "Jukebox ativa" visíveis, sem violações de acessibilidade | E2E-01 |
-| Payload do cliente | primeiro acesso a `/b/rock` com `Accept-Encoding: br` | soma dos recursos ≤ 3,0 MB | IT-03 |
-| TV toca em sequência | `/tv/rock` com playlist de 2 itens | item 1 toca; ao terminar, item 2 toca | E2E-01, CT-02 |
-| Vídeo com erro na TV | item 1 falha com `Unavailable` | pula para o item 2 em até 3 s | E2E-01, CT-02 |
-| Visual do design system | componentes renderizados | classes vindas dos tokens (`bg-surface`, `text-primary`, `font-display`) | UT-03 |
-| Smoke contra host em execução | host local (ou, com a SPEC-0006, o ambiente implantado) com o bar `juker-smoke` | `/health/ready` = 200 e `/b/juker-smoke` mostra "Juker Smoke" e "Jukebox ativa" | E2E-03 |
+| Página inicial | `/`, sem entrar | 200 com "Juker" e a frase; fontes e cores do próprio site | IT-01, E2E-01 |
+| Erro numa página | 404, 403, 429, 401, 405, 400 e exceção | o mesmo status, com o texto da tabela e sem detalhe interno | IT-02 |
+| `/erro` aberto direto | GET `/erro` | 404 "Página não encontrada." | IT-02 |
+| Erro em `/api/**` | 404, 405, 401 e exceção | nunca HTML; o JSON da SPEC-0009 e da SPEC-0033 continua igual | IT-03 |
+| Arquivo estático | cada arquivo de `wwwroot` | 200 com o conteúdo do arquivo; 1 ano com impressão digital e nas fontes | IT-04 |
+| Arquivo que não existe | `/css/nada.css`; `AssetLinks["css/nada.css"]` | 404; erro ao desenhar | IT-04 |
+| Campo e botão | com e sem erro; com `Href`; com `Once` | texto ligado ao campo; link; `data-once` | UT-01 |
+| Aviso, selo, ícone e diálogo | cada `Kind`; ícone com e sem `Label`; nome errado | papel certo para leitor de tela; erro ao desenhar | UT-02 |
+| Linha de música | título com `<script>`; com e sem miniatura; 4:38 e 1:02:05 | sai como texto; mesmo tamanho; duração certa | UT-03 |
+| Código proibido numa tela | cada item das regras de arquitetura | a suíte aponta o lugar | UT-04, IT-05 |
+| Cor ou fonte fora do arquivo de tokens | cor em sombra; `href="#add"`; os casos de hoje | acusada; aceito; iguais a hoje | CH-01, UT-05 |
+| Arquivo baixado | fontes e licenças no repositório | sha256 igual ao da seção 6 | UT-06 |
+
+### 6.2 Casos de Abuso
+N/A — `security: none`: nenhuma página lê ou grava dado. Acesso, origem e limite são da SPEC-0009, e texto de fora está no UT-03.
+
+### 6.3 Propriedades
+Nenhuma — esta spec desenha páginas; não há regra que valha para entrada gerada.
 
 ## 7. Artefato B — Plano de Testes (TDD)
-
 ### 7.1 Testes de Caracterização
-- N/A — projeto novo.
+- **CH-01** — Dado os arquivos de exemplo que o `DesignTokenPolicyTests` já usa, quando a política de tokens roda, antes e depois desta spec, então aponta as mesmas 12 linhas e continua aceitando `href="#add"`.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado slugs `rock`, `bar-do-rock` e `AB!`, `a`, quando validados por `VenueSlug.Create`, então os dois primeiros são válidos e os demais retornam `VENUE_SLUG_INVALID`.
-- **UT-02** — Dado um nome vazio ou com mais de 80 caracteres, quando `Venue.Create` é chamado, então retorna `VENUE_NAME_INVALID`.
-- **UT-03** — Dado o componente `VenueHeader` (bUnit) com o nome "Bar do Rock", quando renderizado, então usa as classes de token `font-display` e `text-primary` e exibe "Jukebox ativa".
+- **UT-01** — Dado `Field` com `Name="nome"` e `Label="Nome"`, quando desenhado com `Error="Preencha o nome."` e sem erro, então o rótulo aponta para o campo e só o primeiro tem `aria-invalid="true"` e `aria-describedby` com o `id` do texto; e `Button` sai como botão de envio, com `Once` tem `data-once`, com `Href="/x"` é um link para `/x`, e `id`, `name` e `value` são repassados.
+- **UT-02** — Dado `Notice` nos três tipos, `Badge` nos quatro, `Icon` com e sem `Label="Karaokê"` e `Dialog` com `Id="tirar"` e `Confirm="Tirar"`, quando desenhados, então só `Error` tem `role="alert"`, o ícone sem rótulo fica escondido do leitor de tela, o diálogo nasce fechado com "Tirar" e "Cancelar", e `Icon` com `Name="foguete"` dá erro.
+- **UT-03** — Dado `SongRow` com o título `<script>alert(1)</script>`, posição 2 e durações de 7 s, 4 min 38 s e 1 h 2 min 5 s, quando desenhado com e sem miniatura, então não existe elemento `script`, o texto aparece inteiro, sai "2ª", `0:07`, `4:38` e `1:02:05`, a imagem tem `width="96"`, `height="54"`, `loading="lazy"` e `alt=""`, e sem ela entra o ícone `music`.
+- **UT-04** — Dado arquivos de exemplo com cada item proibido pelas regras de texto, quando elas rodam, então cada um é apontado com arquivo e linha, `<script type="module" src="…">`, `innerHTML` em `js/live.js`, "youtube" em `js/tv/youtube.js`, `<Button Once="true">` e `{ data: 1 }` são aceitos, e a solução não tem nenhum item.
+- **UT-05** — Dado `shadow-[0_0_20px_#ff4b89]`, `drop-shadow-[0_0_12px_rgba(255,75,137,0.4)]`, `box-shadow: 0 0 10px #ff4b89` e `box-shadow:0 0 0 1px#ff4b89`, quando a política roda, então acusa os quatro, aceita `href="#add"`, `&#169;` e `var(--color-primary)`, e a solução passa com `juker.css` como arquivo de tokens.
+- **UT-06** — Dado `wwwroot/fonts/`, quando o sha256 das duas fontes é calculado, então é o da seção 6, cada fonte tem a licença ao lado e a do Lucide está lá.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Com Postgres real e um bar `rock` criado pela migration e pelo handler, `GET /api/v1/b/rock` retorna 200 com o corpo do contrato.
-- **IT-02** — `GET /api/v1/b/nao-existe` → 404 `VENUE_NOT_FOUND`; `GET /api/v1/b/AB!` → 400 `VENUE_SLUG_INVALID`.
-- **IT-03** — Com o host publicado em Release, um cliente HTTP percorre o HTML de `/b/rock` e os recursos de `_framework` referenciados, com `Accept-Encoding: br`, e a soma dos bytes transferidos é ≤ 3,0 MB.
-- **IT-04** — O comando `create-venue` executado duas vezes com o mesmo slug cria o bar na primeira e sai com código 2 e "Slug já existe" na segunda.
-- **IT-05** — Com o host no ambiente `E2E`, duas chamadas a `POST /_test/venues` sem corpo criam bares distintos com slug `e2e-…` (201 com `venueId` e `slug`), e `GET /api/v1/b/{slug}` de cada um responde 200; com `slug` e `name` informados, o bar é criado com eles.
+- **IT-01** — Dado o host em `Testing`, quando `/` é aberta sem sessão, então responde 200 em `text/html`, com `lang="pt-BR"`, título "Juker", a frase da página inicial, `viewport` sem `user-scalable` nem `maximum-scale` e nenhum endereço de outro site.
+- **IT-02** — Dado as rotas de prova da SPEC-0009 e, postas pelo teste, `/quebra`, que lança exceção com o texto "segredo", e `/formulario`, que lê um número de `[FromForm]`, quando se pedem `/nada`, um POST de outro site em `/admin/_prova`, a 121ª abertura de `/b/rock/_prova` no mesmo minuto, `/_prova/sem-declaracao`, DELETE em `/`, `/quebra`, `/formulario` com `abc` e `/erro`, então os status são 404, 403, 429, 401, 405, 500, 400 e 404, cada um com o texto da tabela, sem "segredo" nem nome de classe; e só `/quebra` deixa registro de erro no log.
+- **IT-03** — Dado o mesmo host, quando se pedem `/api/nada`, DELETE em `/api/v1/tv/_prova`, `/api/v1/tv/_prova` sem sessão e `/api/_prova/quebra`, posta pelo teste, então respondem 404 e 405 sem corpo, 401 com `UNAUTHENTICATED` e 500 com `UNEXPECTED`, nenhum em `text/html`.
+- **IT-04** — Dado o host em `Testing`, quando a folha de estilo citada em `/` e cada arquivo de `wwwroot` são baixados, então o corpo é igual ao do arquivo no repositório; o endereço com impressão digital e as fontes têm `max-age=31536000` e `immutable`; `/css/nada.css` dá 404 e `AssetLinks["css/nada.css"]` dá erro.
+- **IT-05** — Dado, no fixture de violações, um componente que recebe a interface de um `.Contracts` e outro que recebe só um tipo de dado dele, quando a ARQ-09 roda, então aponta o primeiro e aceita o segundo; e a solução passa.
 
 ### 7.4 Testes de Contrato
-- **CT-01** — A resposta de `GET /api/v1/b/{slug}` valida contra o schema OpenAPI publicado em `/openapi/v1.json` (consumido pelas SPECs 0013 e 0021).
-- **CT-02** — O `FakeMediaPlayer` e o `YouTubePlayer` passam a mesma suíte de contrato de `IMediaPlayer` (ordem Ready → Progress → Ended; Failed com o código mapeado), com o YouTube exercitado contra um stub do objeto `YT.Player` no bUnit/JS; o contrato é consumido pela SPEC-0020.
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
 
 ### 7.5 Testes E2E
-- **E2E-01** — Com um bar criado pela API de teste, o celular 390×844 (Chromium e WebKit) abre `/b/{slug}` e vê o nome do bar e "Jukebox ativa", sem violações axe; a TV 1920×1080 abre `/tv/{slug}` com o `FakeMediaPlayer` e a playlist [falha, ok1, ok2]: o item com falha é pulado, `ok1` toca até o fim e `ok2` começa.
-- **E2E-02** — Celular (Chromium e WebKit) abre `/b/nao-existe` e vê "Bar não encontrado".
-- **E2E-03** — (Smoke) Contra um host já em execução indicado por `JUKER_E2E_BASE_URL` (nesta fase, o host local em Release com o bar `juker-smoke` criado pela CLI): `/health/ready` = 200 e o celular abre `/b/juker-smoke` e vê "Juker Smoke" e "Jukebox ativa". A execução após cada deploy em staging e produção é responsabilidade da SPEC-0006.
+- **E2E-01** — Dado o Juker no ar, quando `/` é aberta em Chromium e em WebKit, com 390 e com 320 px de largura, então aparecem "Juker" e a frase, com Oswald e Inter carregadas, sem rolagem lateral, sem violação no axe, sem erro no console e sem pedido a outro endereço.
 
 ### 7.6 Outros
-- **Verificação manual do YouTube Premium (obrigatória antes do SPEC-0010):** na TV real do piloto, com o navegador em kiosk logado numa conta Premium e cookies do YouTube liberados, abrir `/tv/rock` com a `DemoPlaylist` real de 10 vídeos e confirmar: autoplay após uma única interação inicial, 10 vídeos seguidos **sem anúncio** e sem intervenção. Evidência: vídeo/foto e hardware usado, registrados no Relatório de Entrega. Se houver anúncios, abrir impedimento `decisão` para o fundador.
-- Performance: Lighthouse mobile em `/b/rock` com o host local em Release e throttling de 4G, LCP ≤ 2,5 s — relatório anexado (a repetição em staging entra com a SPEC-0006).
+- N/A — o peso das páginas é medido no pacote, na SPEC-0036, e a compressão, na SPEC-0035.
 
-**Dublês e dados de teste:** `FakeMediaPlayer` com vídeos MP4 de 3 s em `wwwroot/test-media` (só no ambiente `E2E`); bar próprio por teste criado pela API de teste (`e2e-…`) nos E2E e por builder nos IT; bar fixo `juker-smoke` nos ambientes implantados.
+**Dublês e dados de teste:** `AddJukerFakes()` e `AddAccessProbes()` no `JukerApiFactory`; as rotas do próprio teste entram por `IStartupFilter`, como as de prova. O HTML é comparado depois de `WebUtility.HtmlDecode`. No IT-01 e no IT-04, o host é o do build, como nos outros testes: é nele que o corpo vazio e o `no-cache` apareceriam.
 
-**Ambiente de execução:** IT com Testcontainers; E2E local pelo AppHost e no CI (SPEC-0005); smoke contra o host local (staging depois, com a SPEC-0006).
+**Ambiente de execução:** local com Docker (Testcontainers, AppHost e Playwright) e CI.
 
 ## 8. Plano de Rollout
-- **Estratégia:** sem deploy nesta fase (CD adiado; ver SPEC-0006): a entrega é o merge na `main` com o CI verde. A `/tv/{slug}` de demonstração não expõe dados (só toca a playlist configurada); ela é substituída pela TV pareada da SPEC-0021.
-- **Dados/schema:** migration `venues.Initial` (tabela `venues`, índice único em `slug`), só aditiva.
-- **Compatibilidade:** `/api/v1` é o prefixo de versão pública.
-- **Observabilidade:** logs estruturados do handler; o smoke E2E-03 roda contra o host local (e após cada deploy, quando a SPEC-0006 existir).
-- **Rollback:** revert do merge na `main`; a migration é aditiva.
-- **Etapas de migração/coexistência:** N/A.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** N/A — nenhuma tabela.
+- **Compatibilidade:** erro sem corpo ou em JSON, fora de `/api/**`, passa a sair em página.
+- **Observabilidade:** a exceção continua no log, com a pilha; a página não mostra nada dela.
+- **Rollback:** reverter o merge.
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-- [x] Qual hardware roda a TV? — Mini PC ou Fire TV/Chrome em modo kiosk, a ser confirmado na verificação manual do Premium (recomendação aceita pelo fundador em 2026-09-30)
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: arquivos, tokens e regras**
+- [ ] CH-01 passando antes de qualquer mudança; Red: UT-04 a UT-06 e IT-05, com a tag `SPEC-0007:<ID>`, falhando porque arquivos e regras não existem
+- [ ] Green: fontes, licenças, `juker.css`, regras novas, `BannedSymbols.txt`, `DesignTokenPolicy.cs` e `AGENTS.md`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02, UT-03 com a tag `SPEC-0007:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: páginas, componentes e erros**
+- [ ] Red: UT-01 a UT-03, IT-01 a IT-04 e E2E-01, falhando porque não há página nem componente
+- [ ] Green: `Page`, layouts, componentes, `Home/`, `AssetLinks`, `MapJukerWeb()`, a ordem do `Program.cs` e `docs/testing.md`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02, IT-03, IT-04, IT-05, CT-01, CT-02 com a tag `SPEC-0007:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
-
-**Fase 3: Jornada E2E**
-- [ ] Red: escrever E2E-01, E2E-02, E2E-03 com page objects, pré-condições pela API `/_test/*` e jornada pela interface (ADR-0013); confirmar que falham pelo motivo certo
-- [ ] Green: jornada completa passando localmente (cliente em Chromium e WebKit quando aplicável), sem violações axe
-
-**Fase 4: Verificações adicionais (seção 7.6)**
-- [ ] Executar as verificações da seção 7.6 e anexar a evidência ao Relatório de Entrega
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0007` → G0 [SPEC-0007]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect (revisão ADR-0012/0013) | 2026-09-30 |
+| G0 Spec | PENDING | | |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -202,18 +256,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -227,16 +287,21 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 - [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
 | escopo | 2026-10-13 | Implementa o endpoint de teste `POST /_test/venues` (bar com slug e nome) e o IT-05 | A SPEC-0025 (emenda v3) deixou o endpoint para a spec que cria a entidade `Venue`; os E2E desta spec já criam bares pela API de teste | Nenhuma | thomas — no chat em 2026-10-13 ("Aprovado") |
 | 2 | 2026-09-30 | E2E-03 (smoke) passa a rodar contra o host local via `JUKER_E2E_BASE_URL`; dependência da SPEC-0006 removida; Lighthouse local em Release; rollout sem deploy nesta fase | Fundador decidiu deixar a infraestrutura/CD de fora por enquanto: testar localmente até o fim, com o CI do GitHub antes do CD | SPEC-0006 (recebe a execução pós-deploy do smoke e do Lighthouse) | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
+| 3 | 2026-12-24 | Saem WebAssembly, service worker, Tailwind, página do bar e player da TV; entram páginas Razor estáticas, layouts, componentes, página inicial e de erro e a ARQ-09. O trecho ao vivo fica na SPEC-0048; cliente, painel e TV, na SPEC-0024, na SPEC-0023 e na SPEC-0021 | Abrir rápido no 4G (ADR-0020), voltar sozinha quando a rede cai (ADR-0021) e dar uma base só às três telas | SPEC-0048, SPEC-0045, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | pendente (H1 do lote) |

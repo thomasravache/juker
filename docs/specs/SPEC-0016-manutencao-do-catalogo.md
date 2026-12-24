@@ -1,177 +1,262 @@
 ---
 id: SPEC-0016
-title: Manutenção do catálogo
+title: Montar o catálogo a partir do YouTube
 tier: full
 type: feature
 user_facing: false
-status: approved
+security: [integracao, recurso-caro]
+status: proposed
 created: 2026-09-30
 parent: SPEC-0010
-depends_on: [SPEC-0014]
-consumes_contract: [SPEC-0020@1, SPEC-0018@1]
-contract_version: 1
-touches: [src/Modules/Catalog/Juker.Modules.Catalog/Features/Refresh/**, src/Modules/Catalog/Juker.Modules.Catalog/Features/Quality/**, src/Modules/Catalog/Juker.Modules.Catalog/Features/Seed/**, src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Persistence/Migrations/**, seeds/**, tests/Juker.Modules.Catalog.UnitTests/Maintenance/**, tests/Juker.IntegrationTests/Catalog/Maintenance/**]
-adrs: [ADR-0007]
+depends_on: [SPEC-0015]
+consumes_contract: []
+contract_version: 2
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "tests/Juker.TestKit/**", "tools/recordings/**"]
+adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
-# SPEC-0016 — Manutenção do catálogo
+# SPEC-0016 — Montar o catálogo a partir do YouTube
 
 ## 1. Visão Geral
-Mantém o catálogo saudável e em conformidade: atualiza os dados vindos da API antes de completarem 30 dias, marca como indisponível o vídeo que foi removido ou teve o embed desligado, apaga os dados da API que não puderam ser atualizados, ajusta a **qualidade** de cada mídia pelos sinais do bar (tocou até o fim, foi pulada pelo gerente, saiu por votos, deu erro na TV) e **semeia** o catálogo antes do piloto com uma lista curada de músicas de bar de rock, respeitando a cota diária.
+Digitar 300 músicas à mão levaria dias. Com este comando, quem instala o Juker aponta uma playlist ou um canal do YouTube e recebe a planilha pronta: título, canal, link e duração de cada vídeo. O que não tocaria na TV do bar já fica de fora, e o Juker conta quantos e por quê. A pessoa confere a planilha e só então a põe no catálogo.
 
 ## 2. Motivação & Escopo
-**Motivação:** sem manutenção, a TV tentaria tocar vídeos que não existem mais, o catálogo violaria a regra dos 30 dias do YouTube e a primeira noite do piloto dependeria de buscas externas.
+**Motivação:** as playlists do bar já existem no YouTube. Ler uma playlist inteira quase não gasta a cota gratuita, enquanto a busca do YouTube só pode ser usada 100 vezes por dia. E é melhor descobrir antes da noite que um vídeo não toca fora do YouTube do que ver a TV pular a música.
 
 **Objetivos (dentro do escopo):**
-- Job diário (05:00 America/Sao_Paulo): seleciona mídias com `FetchedAt` com mais de 25 dias, em lotes de 50 via `IMediaProvider.GetDetailsAsync` (1 unidade por lote), usando a reserva de manutenção; atualiza título, canal, duração, embed e miniatura; vídeo inexistente, privado ou sem embed → `Unavailable`.
-- Dados da API com mais de 30 dias que não puderam ser atualizados (cota) → `RawTitle`, `ChannelTitle` e `ThumbnailUrl` apagados; a mídia fica `Unavailable` até ser atualizada (a identidade `Song` e o `MediaRef` permanecem).
-- Consumidores de eventos:
-  - `PlaybackFailed` (SPEC-0020): `Unavailable`/`EmbedNotAllowed` → mídia `Unavailable` na hora; `Unknown` → qualidade -1.
-  - `PlaybackFinished` (SPEC-0020): tocou até o fim → +1; pulada pelo gerente → -2.
-  - `RequestRemoved` com motivo `votes` (SPEC-0018) → -3.
-  - `QualityScore` limitado a [-20, +20].
-- Semeadura: `juker admin seed-catalog --file seeds/rock-bar.csv [--daily-units 5000]` cria uma fila de semeadura (artista; título; tipos `clip|karaoke|both`) processada em segundo plano dentro do orçamento diário, retomável; `juker admin seed-status` mostra o progresso.
-- Arquivo inicial `seeds/rock-bar.csv` com ~300 músicas clássicas de bar de rock (nacionais e internacionais), revisado pelo fundador antes do piloto.
+- Comando `youtube-csv`: escreve o CSV do `import-catalog` a partir de uma playlist ou de um canal.
+- Deixar de fora o que não toca no bar e contar os motivos.
+- Cliente da API do YouTube, com chave, tempo limite e nova tentativa, que a SPEC-0014 e a SPEC-0038 também vão usar.
 
 **Não-objetivos (fora do escopo):**
-- Correção manual do tipo de mídia pelo gerente (fora do MVP).
-- Curadoria automática por popularidade externa.
+- Gravar no catálogo: quem grava é o `import-catalog` (SPEC-0015), depois que uma pessoa olhou a planilha.
+- Deduzir se o vídeo é clipe ou karaokê: a regra da API proíbe, e quem escolhe é a pessoa, em `--kind`.
+- Buscar por texto (SPEC-0014) e conferir se os vídeos continuam no ar (SPEC-0038).
+- Criar a chave e montar o catálogo de verdade: SPEC-0044.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0014 — `IMediaProvider`, `QuotaLedger` (reserva de manutenção) e ingestão.
-- **Contratos consumidos:** SPEC-0020@1 (eventos `PlaybackFailed`/`PlaybackFinished`); SPEC-0018@1 (evento `RequestRemoved` com motivo).
-- **Pré-requisitos externos:** revisão da lista `seeds/rock-bar.csv` pelo fundador.
+- **Implementações necessárias:** SPEC-0015 (formato do CSV, leitor de `tipo` e comando `import-catalog`). Por ela chegam os comandos de administração e o `RunAdminAsync` (SPEC-0034).
+- **Contratos consumidos:** N/A — tudo o que esta spec usa já está implementado.
+- **Pré-requisitos externos:** N/A — construída e testada sem chave e sem internet, contra o servidor falso; a chave de verdade é da SPEC-0044.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0007 (regra de 30 dias, catálogo próprio).
+**Contexto:** projeto existente. O módulo Catalog tem o catálogo e o `import-catalog`; nada nele fala com o YouTube. Só `Juker.Modules.Catalog.Infrastructure` pode conhecê-lo (ADR-0007, ARQ-07).
 
-**Decisão:** slices `Features/Refresh` (job), `Features/Quality` (consumidores idempotentes via inbox) e `Features/Seed` (CLI + processador em segundo plano) no módulo Catalog.
+**Decisão:** o cliente da API fica em `Infrastructure`, atrás de uma interface interna de nome neutro. O comando usa essa interface, decide o que fica de fora com uma função pura e escreve o CSV. Nada passa pelo banco.
 
-**Justificativa:** a manutenção fica isolada no módulo dono dos dados, e os sinais de qualidade chegam por eventos, sem acoplar Playback/Queue ao Catalog.
+**Justificativa:** a planilha no meio deixa a pessoa corrigir título, artista e tipo antes de a música aparecer para os clientes.
 
 **Desvio do padrão existente:** Nenhum.
 
-**Alternativas descartadas:** atualizar só sob demanda na hora do pedido (a TV já receberia o vídeo quebrado); semear manualmente pela interface (lento e sujeito a erro).
+**Alternativas descartadas:** gravar direto no catálogo (vídeo sem revisão apareceria para o cliente); usar `search.list` para achar as músicas (100 chamadas por dia, e o resultado muda a cada vez); biblioteca `Google.Apis.YouTube.v3` (três chamadas simples não pagam um pacote novo).
 
-**ADRs:** ADR-0007.
+**ADRs:** ADR-0007 (fonte de vídeo trocável) e ADR-0024 (planilha a partir de canal ou playlist, sem `search.list`; tipo escolhido por uma pessoa). O limite de 5 s com 1 nova tentativa é do ADR-0018.
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** atualização de 10.000 mídias usa ≤ 200 unidades por dia (lotes de 50) — IT-01.
-- **Segurança:** CLI só roda no servidor (acesso SSH do fundador).
-- **Privacidade e dados pessoais:** N/A — sem dados de pessoas.
-- **Disponibilidade e resiliência:** job e semeadura param sozinhos quando a reserva do dia acaba e continuam no dia seguinte, sem gastar a cota das buscas dos clientes — IT-03.
-- **Acessibilidade (UI):** N/A — sem telas.
-- **Custo:** dentro da cota gratuita (reserva de 1.000 unidades/dia; a semeadura só usa o saldo que sobra ao fim do dia, ou o `--daily-units` antes do piloto).
+- **Desempenho e escala:** cada chamada termina em até 5 s — IT-04.
+- **Segurança:** a chave não aparece na saída, no erro nem no log — IT-05. O que vem em `--source` é lido como texto, nunca aberto — UT-01 e IT-03.
+- **Privacidade e dados pessoais:** N/A — só dados públicos de vídeo; nada de cliente ou equipe.
+- **Disponibilidade e resiliência:** com qualquer erro o CSV não sai pela metade: o stdout fica vazio — IT-03 e IT-04.
+- **Acessibilidade (UI):** N/A — sem tela.
+- **Custo:** cota gratuita: cada chamada gasta 1 das 10.000 unidades do dia; uma playlist de 200 vídeos pede 8 chamadas, e nenhum comando passa de 21, fora as repetidas; nenhuma busca — IT-01, IT-02 e IT-05.
 
 ## 6. Artefato A — Contrato
-**Interface:** job de atualização, regras de qualidade, CLI de semeadura e formato do arquivo.
+**Interface:** o comando `youtube-csv` e duas configurações, `YouTube:ApiKey` e `YouTube:BaseUrl`.
+O CSV sai no stdout, no formato do `import-catalog` da SPEC-0015; a conta do que entrou e do que ficou de fora sai no stderr.
+O comando só lê: não grava nada no banco nem no catálogo.
+Título e canal saem como vieram do YouTube, e o tipo é sempre o que a pessoa escolheu.
+Com erro, a saída é 1, o stdout fica vazio e o motivo sai no stderr.
 
 ```text
-Job "catalog-refresh": diário 05:00 America/Sao_Paulo
-  seleção: Status=Available && FetchedAt < agora-25d, ordem FetchedAt asc, lotes de 50
-  retenção: FetchedAt < agora-30d && não atualizada → apaga RawTitle/ChannelTitle/ThumbnailUrl, Status=Unavailable
+juker admin youtube-csv --source <link de playlist, link de canal ou @nome> --kind clipe|karaoke|letra|ao-vivo|outro [--limit 200] [--house]
 
-Qualidade (QualityScore ∈ [-20, +20]):
-  PlaybackFinished(reason=played) +1 · PlaybackFinished(reason=skipped) -2
-  RequestRemoved(reason=votes) -3 · PlaybackFailed(code=unknown) -1
-  PlaybackFailed(code=unavailable|embed_not_allowed) → Status=Unavailable
+$ juker admin youtube-csv --source "https://www.youtube.com/playlist?list=PLjukerTESTE01" --kind clipe --house > casa.csv
+Escritas 187 músicas. Ficaram de fora 13: 8 sem permissão de tocar fora do YouTube, 3 acima de 10 min, 2 privadas.
 
-CLI:
-  juker admin seed-catalog --file seeds/rock-bar.csv [--daily-units N]   → "N itens enfileirados"
-  juker admin seed-status → "Semeadura: 120/300 concluídos, 3 sem resultado, próximo lote amanhã"
-Arquivo CSV (UTF-8, separador ';'): artista;titulo;tipos      ex.: Raul Seixas;Maluco Beleza;both
+$ head -2 casa.csv
+titulo;artista;tipo;youtube;duracao;casa
+Evidências (Ao Vivo);Chitãozinho & Xororó Oficial;clipe;https://youtu.be/abcDEF123_-;4:38;sim
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+**Opções**
+
+| Opção | Aceita | Texto do erro |
+|---|---|---|
+| `--kind` | os cinco tipos, lidos como a coluna `tipo` da planilha ("Karaokê" vale, e no CSV sai `karaoke`) | "--kind aceita clipe, karaoke, letra, ao-vivo ou outro." |
+| `--limit` | 1 a 500; sem ela, 200 | "--limit vai de 1 a 500." |
+| `--source` | a tabela abaixo | "Não achei essa playlist ou canal." |
+| `--house` | sem valor: põe `sim` na coluna `casa` de todas as linhas | — |
+
+Vale o primeiro erro, nesta ordem, com a falta da chave logo depois de `--limit`. Sem `--source` ou `--kind`, quem recusa é o leitor de comandos (SPEC-0034), também com saída 1.
+
+| `--source` | O que lê |
+|---|---|
+| `https://www.youtube.com/playlist?list=PLjukerTESTE01` · `youtube.com/watch?v=abcDEF123_-&list=PLjukerTESTE01` · `https://youtu.be/abcDEF123_-?list=PLjukerTESTE01` | a playlist |
+| `https://www.youtube.com/channel/UCjukerTESTE02`, com ou sem `/videos` no fim | os vídeos do canal, pelo código |
+| `@jukerteste` · `https://www.youtube.com/@jukerteste` · `http://m.youtube.com/@jukerteste/videos?x=1` | os vídeos do canal, pelo nome |
+| código sem link · `jukerteste` sem `@` · `/c/jukerteste` · `/user/jukerteste` · link de um vídeo só · `https://vimeo.com/1` · `https://youtube.com.evil.com/playlist?list=PLjukerTESTE01` · `https://www.youtube.com@evil.com/playlist?list=PLjukerTESTE01` · vazio | recusa, sem chamar o YouTube |
+
+Os endereços aceitos são os mesmos da coluna `youtube` na SPEC-0015. O código da playlist e o do canal têm só letras, números, `_` e `-`.
+
+**O CSV**
+- UTF-8 com BOM, para a planilha abrir com os acentos certos. Uma linha por vídeo, na ordem da playlist; no canal, do mais novo para o mais antigo.
+- `titulo` é o título do vídeo; `artista`, o nome do canal; `tipo`, o de `--kind`; `youtube`, `https://youtu.be/{código}`, porque código solto a planilha pode ler como fórmula ou número; `duracao`, `m:ss`.
+- Título ou canal que começa com `=`, `+`, `-`, `@` ou `'` ganha um `'` na frente, contra fórmula de planilha; o `import-catalog` tira. Quebra de linha e o caractere `U+FFFD` viram espaço, e os espaços das pontas saem: um título estranho não pode travar a planilha inteira.
+- `--limit` é quantos itens da playlist são lidos, do primeiro em diante. Vídeo repetido na playlist sai uma vez só e não entra em nenhuma conta.
+
+**O que fica de fora.** Cada vídeo conta só no primeiro motivo que vale para ele:
+
+| Motivo | Na conta (com 1) |
+|---|---|
+| o `videos.list` não devolveu o vídeo, ou `privacyStatus` é `private`; o não listado (`unlisted`) entra | "privadas" ("1 privada") |
+| `embeddable` falso, ou `contentDetails.contentRating.ytRating` igual a `ytAgeRestricted` (vídeo com restrição de idade) | "sem permissão de tocar fora do YouTube" |
+| `regionRestriction.blocked` tem `BR`, ou `regionRestriction.allowed` existe e não tem `BR` | "bloqueadas no Brasil" ("1 bloqueada no Brasil") |
+| `madeForKids` verdadeiro | "feitas para crianças" ("1 feita para crianças") |
+| `liveBroadcastContent` é `live` ou `upcoming`, ou a duração é zero (`P0D`) ou não veio | "ao vivo agora" |
+| mais de 10 min: 10:00 entra, 10:01 não | "acima de 10 min" |
+
+Campo de sim ou não que não veio vale "não". No stderr os motivos vão do maior número para o menor; no empate, na ordem da tabela. Motivo sem nenhum vídeo não aparece. Com 1: "Escrita 1 música. Ficou de fora 1: 1 privada." Sem nada de fora, só "Escritas 187 músicas." Se nenhum vídeo serviu, a conta começa em "Escritas 0 músicas.", a saída é 0 e o CSV tem só o cabeçalho.
+
+**Chamadas ao YouTube,** nesta ordem. Todas levam `key={YouTube:ApiKey}`, e nenhuma é `search`:
+
+```text
+GET {YouTube:BaseUrl}channels?part=contentDetails&forHandle=@jukerteste          (só para canal; pelo código: id=UCjukerTESTE02)
+    lê items[0].contentDetails.relatedPlaylists.uploads: a playlist com os vídeos do canal · canal que não existe: 200 sem items
+GET {YouTube:BaseUrl}playlistItems?part=contentDetails&playlistId={playlist}&maxResults=50[&pageToken={nextPageToken}]
+    lê items[].contentDetails.videoId e nextPageToken · para no limite ou quando não vem nextPageToken
+GET {YouTube:BaseUrl}videos?part=snippet,contentDetails,status&id={até 50 códigos separados por vírgula}
+    lê items[] { id, snippet { title, channelTitle, liveBroadcastContent: none|live|upcoming },
+      contentDetails { duration: "PT4M38S", contentRating { ytRating: ausente | "ytAgeRestricted" }, regionRestriction { allowed: ["BR"] | blocked: ["BR"] } },
+      status { privacyStatus: public|unlisted|private, embeddable, madeForKids } } · a ordem pode ser outra; vídeo removido ou privado não vem
+erro: { "error": { "code": 403, "errors": [{ "reason": "quotaExceeded" }] } }
+```
+
+- `YouTube:BaseUrl` termina em barra; sem ela na configuração, vale `https://www.googleapis.com/youtube/v3/`. Chave em branco é o mesmo que sem chave.
+- Cada chamada tem 5 s, medidos pelo `TimeProvider`, com a nova tentativa dentro deles. Resposta 5xx ou falha de conexão ganha 1 nova tentativa, depois de uma espera sorteada de até 500 ms; só essa espera corre no relógio do sistema, porque com o relógio parado dos testes ela não acabaria. Resposta 4xx não se repete.
+
+| O que aconteceu | Texto no stderr |
+|---|---|
+| sem `YouTube:ApiKey` (nenhuma chamada sai) | "Falta a chave do YouTube (YouTube:ApiKey)." |
+| 403 com motivo `quotaExceeded` ou `dailyLimitExceeded` | "A cota de hoje do YouTube acabou. Tente amanhã." |
+| 404, 403 com motivo `playlistItemsNotAccessible`, ou canal sem `items` | "Não achei essa playlist ou canal." |
+| 400, 401 ou 403 com outro motivo | "O YouTube recusou a chave (YouTube:ApiKey). Confira se ela está certa e ativa." |
+| 5xx duas vezes, sem conexão, mais de 5 s, 429, 403 com motivo `rateLimitExceeded`, ou resposta que não é o JSON esperado | "O YouTube não respondeu. Tente de novo." |
+
+**Design:** N/A — sem interface.
+
+**Arquivos/módulos afetados:** ver `touches`. Pela ARQ-07, `CatalogModule` e o comando não podem citar tipo com "YouTube" no nome ou no namespace: a classe de `Infrastructure` que registra o cliente e as opções fica sem essa palavra nos dois. A planilha sai pelo `CsvHelper` 34, que mudou de API: `CsvWriter.Create(TextWriter, new CsvWriterOptions { Separator = ';' }, leaveOpen)`, com `WriteField` e `EndRecord`; não existe `NextRecord`. As gravações ficam em `tests/Juker.TestKit/Recordings/`, e o `README.md` dessa pasta passa a dizer que as `youtube-csv-*` são escritas à mão, com vídeos inventados. `tools/recordings/refresh-youtube.sh` ganha `channels` (`forHandle=@GoogleDevelopers`) e `playlistItems` com os parâmetros acima; rodar esse script exige chave e não faz parte desta spec.
+
+**Liberdade de implementação:** nomes internos, arranjo de pastas dentro de `touches`, divisão das gravações em arquivos e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Regras de qualidade | sequência de sinais | score correto e limitado a [-20, +20] | UT-01 |
-| Seleção para atualizar | mídias de 10, 26 e 31 dias | só as de 26 e 31 selecionadas, mais antigas primeiro | UT-02 |
-| Atualização | lote com um vídeo removido e um sem embed | ambos `Unavailable`; os demais atualizados com `FetchedAt` novo | IT-01 |
-| Retenção de 30 dias | mídia de 31 dias sem cota para atualizar | dados da API apagados e `Unavailable` | IT-02 |
-| Erro na TV | `PlaybackFailed(unavailable)` | mídia `Unavailable` imediatamente, fora da busca | IT-04 |
-| Sinais do bar | `PlaybackFinished` played/skipped e `RequestRemoved` votes | score +1/-2/-3; evento repetido não conta duas vezes (inbox) | IT-04 |
-| Semeadura no orçamento | 300 itens com `--daily-units 1010` | 10 buscas no dia, o resto fica para os próximos dias; retomada após reinício | IT-03 |
-| Semeadura sem resultado | item que não acha vídeo tocável | marcado "sem resultado", não trava a fila | IT-03 |
-| Arquivo inválido | linha sem título | CLI rejeita com "Linha 12: título obrigatório" | UT-03 |
-| Contrato dos eventos consumidos | schemas de `PlaybackFailed`, `PlaybackFinished` e `RequestRemoved` | consumidores aceitam os payloads dos contratos | CT-01 |
+| Playlist | 52 vídeos, 7 que não servem | 45 linhas na ordem da playlist, a conta dos 7 e 4 chamadas | IT-01, IT-05 |
+| Da planilha ao catálogo | a saída vai direto para o `import-catalog` | 45 músicas importadas | IT-01 |
+| Canal | pelo nome e pelo código | os vídeos do canal | UT-01, IT-02 |
+| Limite e repetido | `--limit 3` com um vídeo repetido entre os três | 2 linhas; a página seguinte não é pedida | IT-02 |
+| Playlist da casa | `--house` | `sim` em todas as linhas | IT-02 |
+| O que fica de fora | cada linha da tabela de motivos | fora, contado só no primeiro motivo | UT-02 |
+| A conta | números iguais, 1, nenhum de fora, nenhuma escrita | ordem, singular e frases da seção 6 | UT-03 |
+| Título estranho | `;`, aspas, `=`, `'`, quebra de linha | o `import-catalog` lê o mesmo título | UT-04 |
+| Endereço padrão | nenhuma configuração | `https://www.googleapis.com/youtube/v3/` e sem chave | UT-05 |
+| `--source` recusado | última linha da tabela | "Não achei essa playlist ou canal.", sem chamada | UT-01, IT-03 |
+| Opção inválida | `--kind show`; `--limit` 0, 501 e `x` | o texto da opção | IT-03 |
+| Erro do YouTube | cada linha da tabela de erros | o texto da linha, saída 1 e stdout vazio | IT-03, IT-04, IT-05 |
+| YouTube instável | 503 e depois 200 | funciona | IT-04 |
+| Falta a chave | sem `YouTube:ApiKey`, ou em branco | "Falta a chave do YouTube (YouTube:ApiKey)." | IT-05 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | integracao | título `=HYPERLINK("http://evil.com")` ou com `;` e quebra de linha, para virar fórmula ou outra linha na planilha | sai como texto, numa linha só, e o `import-catalog` devolve o título original | regra do produto | UT-04, IT-01 |
+| AB-02 | integracao | `--source` com link que imita o YouTube, para o servidor abrir outro endereço | recusado sem nenhuma chamada; o link verdadeiro passa | v5.0.0-2.2.1 | UT-01, IT-03 |
+| AB-03 | integracao | procurar a chave na saída, no erro ou no log | a chave não aparece, e o comando funciona com ela | v5.0.0-13.3.1 | IT-05 |
+| AB-04 | recurso-caro | `--limit 501`, ou canal com milhares de vídeos, para gastar a cota | recusado; com limite válido, para nele e não pede a página seguinte | v5.0.0-2.4.1 | IT-02, IT-03 |
+
+### 6.3 Propriedades
+| ID | Para toda entrada… | Origem | Entradas e bordas | Testes |
+|---|---|---|---|---|
+| INV-01 | o `import-catalog` lê do CSV o mesmo título e o mesmo canal, só sem os espaços das pontas e com espaço no lugar da quebra de linha | contrato (o CSV de um comando entra no outro) | 1 a 20 vídeos; textos de 1 a 100 caracteres com letra, acento, emoji, `;`, aspas, `=`, `+`, `-`, `@`, `'`, espaço e quebra de linha, com pelo menos uma letra | UT-04 |
 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — funcionalidade nova.
+- N/A — comando novo; o `import-catalog` não muda e já tem testes.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado uma mídia com score 19, quando recebe `played` duas vezes, então fica 20; dado score -19, quando recebe `votes`, então fica -20.
-- **UT-02** — Dado mídias com `FetchedAt` de 10, 26 e 31 dias atrás, quando `RefreshSelector.Select` roda, então retorna a de 31 e a de 26, nessa ordem.
-- **UT-03** — Dado um CSV com uma linha sem título na linha 12, quando `SeedFileParser.Parse` roda, então retorna o erro "Linha 12: título obrigatório"; e linhas válidas com `both` geram dois itens (clip e karaoke).
+- **UT-01** — Dado cada `--source` da tabela da seção 6, quando é lido, então os três primeiros grupos dão a playlist `PLjukerTESTE01`, o canal `UCjukerTESTE02` e o nome `@jukerteste`, e o último grupo não dá nada.
+- **UT-02** — Dado vídeos bons mudados num campo só (não devolvido, `private`, `unlisted`, `embeddable` falso e ausente, `ytAgeRestricted`, `blocked` com BR, `allowed` sem BR, `allowed` com BR, `madeForKids` verdadeiro, `live`, `upcoming`, `P0D`, sem duração, `PT10M`, `PT10M1S`, `PT1H2M3S`) e um com `embeddable` falso e 12 min, quando a regra roda, então cada um cai no motivo da tabela, o último só em "sem permissão de tocar fora do YouTube", e passam o não listado, o de `allowed` com BR e o de `PT10M`, que sai "10:00"; `PT45S` sai "0:45".
+- **UT-03** — Dado 187 escritas com 2 privadas, 8 sem permissão e 3 acima de 10 min; 45 com 3 sem permissão, 2 acima de 10 min, 1 privada e 1 feita para crianças; 1 com 1 privada; 187 sem nada de fora; e 0 com 5 privadas, quando a conta é escrita, então sai "Escritas 187 músicas. Ficaram de fora 13: 8 sem permissão de tocar fora do YouTube, 3 acima de 10 min, 2 privadas.", "Escritas 45 músicas. Ficaram de fora 7: 3 sem permissão de tocar fora do YouTube, 2 acima de 10 min, 1 privada, 1 feita para crianças.", "Escrita 1 música. Ficou de fora 1: 1 privada.", "Escritas 187 músicas." e "Escritas 0 músicas. Ficaram de fora 5: 5 privadas."
+- **UT-04** — Dado listas de vídeos geradas pelo CsCheck, quando o CSV é escrito e lido pelo leitor do `import-catalog`, então INV-01 vale e o número de linhas é o de vídeos mais o cabeçalho.
+- **UT-05** — Dado nenhuma configuração do YouTube, quando as opções são lidas, então o endereço é `https://www.googleapis.com/youtube/v3/` e não há chave.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Com Postgres real e o `FakeHttpServer`: 120 mídias vencidas são atualizadas em 3 lotes (3 unidades no `QuotaLedger`); um vídeo removido e um sem embed viram `Unavailable`.
-- **IT-02** — Mídia com 31 dias e reserva de manutenção esgotada: após o job, título/canal/miniatura ficam nulos e o status `Unavailable`; a `Song` continua existindo.
-- **IT-03** — Semeadura de 300 itens com `--daily-units 1010`: no primeiro dia, 10 buscas; o processo é reiniciado e continua de onde parou no dia seguinte (FakeTimeProvider); um item sem resultado fica marcado e o processamento segue.
-- **IT-04** — Eventos `PlaybackFailed(unavailable)`, `PlaybackFinished(played)`, `PlaybackFinished(skipped)` e `RequestRemoved(votes)` entregues pelo outbox ajustam status e score; o mesmo evento entregue duas vezes conta uma vez.
+- **IT-01** — Dado a playlist `PLjukerTESTE01` com 52 vídeos em duas páginas, 7 deles fora (3 com `embeddable` falso, 2 longos, 1 que o `videos.list` não devolve e 1 infantil) e um bom com o título `=HYPERLINK("http://evil.com")`, quando `youtube-csv --source "https://www.youtube.com/playlist?list=PLjukerTESTE01" --kind karaoke` roda, então saem o BOM, o cabeçalho e 45 linhas na ordem da playlist, com `karaoke` e `casa` vazia, o título da fórmula com `'` na frente, e o stderr do segundo caso do UT-03; essa saída, passada a `import-catalog --file -`, dá "Importadas 45 músicas (45 novas, 0 atualizadas)."
+- **IT-02** — Dado o canal `@jukerteste`, de código `UCjukerTESTE02`, com os vídeos A, B, A e C na primeira página e um `nextPageToken` sem gravação, quando o comando roda com `--kind Karaokê --limit 3 --house` pelo nome, pelo link do nome e pelo link do código, então as três saídas são iguais: A e B, com `karaoke` e `sim`, e "Escritas 2 músicas."
+- **IT-03** — Dado o servidor falso, quando o comando lê uma playlist que responde 404 `playlistNotFound` na primeira vez e 200 na segunda, uma com 403 `playlistItemsNotAccessible`, uma com 403 `quotaExceeded`, uma com 400 `badRequest`, uma com 403 `rateLimitExceeded`, uma com 200 e uma página HTML no corpo, e o canal `@ninguem`, sem `items`, então cada uma dá o texto da tabela, saída 1 e stdout vazio, e o 404 não é repetido. Com `YouTube:BaseUrl` numa porta fechada (`http://127.0.0.1:1/`), cada `--source` recusado dá "Não achei essa playlist ou canal.", `--kind show`, `--limit 0`, `--limit 501` e `--limit x` dão o texto da opção, e só um link válido dá "O YouTube não respondeu. Tente de novo."
+- **IT-04** — Dado uma playlist que responde 503 e depois 200, uma que responde 503, 503 e depois 200, e uma cuja resposta demora 10 s, quando o comando lê cada uma, então a primeira funciona, a segunda dá "O YouTube não respondeu. Tente de novo.", e a terceira também, assim que o relógio falso passa de 5 s.
+- **IT-05** — Dado um host sem `YouTube:ApiKey`, um com ela em branco e um com `chave-de-teste`, os três com um registrador de log em que cabe tudo, quando o comando lê a playlist do IT-01, uma com 403 `quotaExceeded` e uma com 403 `forbidden`, então os dois primeiros dizem "Falta a chave do YouTube (YouTube:ApiKey)."; no terceiro sai o CSV, "A cota de hoje do YouTube acabou. Tente amanhã." e "O YouTube recusou a chave (YouTube:ApiKey). Confira se ela está certa e ativa."; e `chave-de-teste` não aparece em stdout, stderr nem log, e o log tem exatamente 6 linhas de chamada: 4 da playlist do IT-01 (2 de `playlistItems` e 2 de `videos`) e 1 de cada recusa.
 
 ### 7.4 Testes de Contrato
-- **CT-01** — Os consumidores validam os payloads contra os schemas publicados por SPEC-0020@1 (`PlaybackFailed`, `PlaybackFinished`) e SPEC-0018@1 (`RequestRemoved`).
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
 
 ### 7.5 Testes E2E
-- N/A — jobs de manutenção do catálogo em segundo plano; nenhuma tela ou API pública muda.
+- N/A — não há tela; o caminho do YouTube ao catálogo está no IT-01, e o uso com chave de verdade é da SPEC-0044.
 
 ### 7.6 Outros
-- Antes do piloto: executar a semeadura em staging e em produção com a lista revisada e registrar o resultado do `seed-status` (itens concluídos e sem resultado).
+- N/A — a carga é limitada por `--limit`.
 
-**Dublês e dados de teste:** `FakeHttpServer` com respostas de `videos.list` (existente, removido, sem embed); eventos construídos pelos schemas dos contratos.
+**Dublês e dados de teste:** nenhum módulo falso. O YouTube é o `FakeHttpServer` do TestKit, com gravações escritas à mão no formato da seção 6 e vídeos inventados, em `tests/Juker.TestKit/Recordings/youtube-csv-*.json`. O que as faz provar as chamadas:
+- cada gravação exige todos os parâmetros, inclusive `key=chave-de-teste`; chamada diferente, ou página que não devia ser pedida, dá 404, e o comando falha. A mesma chamada repetida responde de novo, e por isso o IT-05 conta as linhas do log;
+- valor com vírgula (`part` e `id`) precisa ir codificado (`%2C`): com a vírgula crua, o WireMock parte o valor em pedaços e a gravação não casa;
+- o WireMock ignora parâmetro a mais; por isso a gravação com `pageToken` tem prioridade (`Priority`) sobre a da primeira página;
+- 404 ou 503 na primeira vez e outra resposta na seguinte usam `Scenario`, `WhenStateIs` e `SetStateTo`; a demora usa `Delay`, e o teste adianta o relógio falso de 1 em 1 s até o comando acabar.
 
-**Ambiente de execução:** Testcontainers + WireMock.Net.
+O host recebe `YouTube:ApiKey` e `YouTube:BaseUrl` (`{BaseUrl do FakeHttpServer}youtube/v3/`) por configuração, com o `UseSetting` do `JukerApiFactory` (SPEC-0034).
+
+**Ambiente de execução:** local com Docker (Testcontainers) e CI.
 
 ## 8. Plano de Rollout
-- **Estratégia:** deploy direto; o job começa a rodar no deploy; a semeadura é disparada manualmente pelo fundador.
-- **Dados/schema:** migration aditiva `catalog.Maintenance` (`seed_items`, índices em `fetched_at`).
-- **Compatibilidade:** N/A.
-- **Observabilidade:** contadores `juker.catalog.refreshed`, `juker.catalog.unavailable`, `juker.catalog.seed.pending`; log de resumo do job.
-- **Rollback:** redeploy anterior; o job é idempotente.
-- **Etapas de migração/coexistência:** N/A.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006. Sem `YouTube:ApiKey`, o comando só avisa que ela falta, e o resto do Juker não muda.
+- **Dados/schema:** N/A — nenhuma tabela.
+- **Compatibilidade:** N/A — comando novo.
+- **Observabilidade:** uma linha de log por chamada ao YouTube, com a operação, a duração e o resultado, sem a chave.
+- **Rollback:** reverter o merge.
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-Nenhuma.
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: regras puras**
+- [ ] Red: UT-01 a UT-05 com a tag `SPEC-0016:<ID>`, falhando porque o leitor de `--source`, a regra do que fica de fora, a conta e o escritor do CSV não existem
+- [ ] Green: as quatro regras e as opções de configuração
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02, UT-03 com a tag `SPEC-0016:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: cliente e comando**
+- [ ] Red: IT-01 a IT-05 e as gravações, falhando porque `youtube-csv` não existe
+- [ ] Green: cliente da API, comando `youtube-csv`, `README.md` das gravações e `refresh-youtube.sh`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02, IT-03, IT-04, CT-01 com a tag `SPEC-0016:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
-
-**Fase 3: Verificações adicionais (seção 7.6)**
-- [ ] Executar as verificações da seção 7.6 e anexar a evidência ao Relatório de Entrega
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0016` → G0 [SPEC-0016]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect | 2026-09-30 |
+| G0 Spec | PENDING | | |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -182,18 +267,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -207,14 +298,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-24 | Saem a semeadura por busca, a nota de qualidade e a atualização de 30 dias (vai para a SPEC-0038); entra o comando youtube-csv, que lê playlist ou canal e escreve a planilha do import-catalog, com os motivos do que ficou de fora | Semear por busca gastaria a cota de 100 buscas por dia; ler playlist ou canal custa 2 unidades a cada 50 vídeos e deixa a escolha com uma pessoa | SPEC-0014, SPEC-0036, SPEC-0044 | pendente (H1 do lote) |

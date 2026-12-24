@@ -15,6 +15,8 @@ pillars: [qualidade-codigo]
 
 # ADR-0014 — Qualidade de código
 
+> **Mudou em 2026-12-24:** regra 5: `src/Web` fica fora dos 80%. Regra 6: mutação só quando pedida. Regra 7: os tokens ficam em `src/Web/Juker.Web/wwwroot/css/juker.css`, sem Tailwind (ADR-0020 e ADR-0026). O resto continua valendo.
+
 ## Contexto e Problema
 A SPEC-0002 já prevê `.editorconfig`, `dotnet format`, `Nullable`, `TreatWarningsAsErrors` e `AnalysisLevel=latest-recommended`, mas não decide: quais analisadores extras usar, como transformar as regras dos ADRs em verificação automática (tempo via `TimeProvider`, `HttpClient` pela factory, sem `sleep`), como medir cobertura, se haverá mutation testing, como proteger o design system do Stitch e se entra uma plataforma externa de qualidade. Ligar analisadores depois que o código existe custa caro (centenas de avisos de uma vez); decidir agora sai quase de graça.
 

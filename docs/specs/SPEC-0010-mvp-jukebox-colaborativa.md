@@ -1,120 +1,119 @@
 ---
 id: SPEC-0010
-title: MVP Jukebox colaborativa
+title: Primeira noite: o Juker num bar de verdade
 tier: epic
 type: feature
-status: approved
+status: proposed
 created: 2026-09-30
-depends_on: [SPEC-0001]
-adrs: [ADR-0001, ADR-0003, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0012, ADR-0013]
+depends_on: []
+adrs: [ADR-0001, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026]
 external: []
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
-# SPEC-0010 — MVP Jukebox colaborativa (Épico)
+# SPEC-0010 — Primeira noite: o Juker num bar de verdade (Épico)
 
 ## 1. Visão
-O Juker rodando numa sexta-feira real no bar piloto: o cliente lê o QR, digita a comanda e o código da TV e, sem cadastro, busca músicas (clipe ou karaokê), pede e vota nas músicas das outras mesas. A fila se organiza sozinha de forma justa, a TV toca tudo em sequência com o letreiro "Tocando agora – Pedido pela Comanda X" e as próximas 3, e o gerente tem o botão de pânico (pular, remover, bloquear comanda, pausar) no tablet ou no celular. Posicionamento: *"o único jukebox com vídeo, karaokê e fila justa automática — a galera vota, ninguém monopoliza e você não precisa aprovar nada"*.
+Numa sexta-feira real, o cliente aponta a câmera para o QR Code da TV, digita a comanda e pede uma música, sem cadastro. A TV toca os clipes em sequência, uma música de cada comanda por rodada. O gerente pula, pausa, tira música da fila e bloqueia quem abusa, pelo tablet ou pelo celular. Quando ninguém pede nada, toca a playlist da casa. Se a internet cair, a música volta sozinha junto com ela.
+
+Frase do produto: "Uma música de cada comanda por rodada. Ninguém paga para passar na frente."
+
+O épico termina com tudo pronto e ensaiado numa máquina só, sem servidor, domínio, chave ou conta. Ligar no bar de verdade é o épico SPEC-0042, que depende do dono.
 
 ## 2. Escopo
 **Objetivos (dentro do escopo):**
-- Configurações do bar e termos de uso aceitos pelo gerente (SPEC-0011).
-- Tempo real por bar (SPEC-0012).
-- Entrada do cliente com comanda + PIN rotativo, vários celulares por comanda e o shell do app do cliente (SPEC-0013).
-- Catálogo próprio com busca local instantânea, "Mais pedidas neste bar" e "Em alta no Juker" (SPEC-0015).
-- Busca externa no YouTube com ingestão no catálogo e controle de cota (SPEC-0014).
-- Manutenção do catálogo: atualização de 30 dias, mídia indisponível, sinais de qualidade e semeadura (SPEC-0016).
-- Modo karaokê (SPEC-0017).
-- Fila justa com limite por comanda, sem duplicar e sem repetir em 60 min, remover o próprio pedido (SPEC-0018).
-- Telas Fila, Minhas (com "Pedir de novo") e o pedido pela busca (SPEC-0024).
-- Votos com auto-remoção (SPEC-0019).
-- Reprodução: pareamento da TV, avanço automático, pular, pausar/retomar, erro de vídeo e TV offline (SPEC-0020).
-- Tela da TV completa, pareamento da TV e link curto do bar (SPEC-0021).
-- Moderação: bloqueio de comanda com modo ouvinte (SPEC-0022).
-- Painel do gerente para tablet e celular, instalável como PWA (SPEC-0023).
+- Base acertada para construir sem ninguém por perto: testes confiáveis, contratos entre os módulos, kit corrigido e comandos (SPEC-0031, SPEC-0032, SPEC-0033, SPEC-0034).
+- Segurança básica (SPEC-0009), base das telas (SPEC-0007) e telas que se atualizam sozinhas (SPEC-0048).
+- Bar, equipe e regras da noite, criados por comando (SPEC-0011).
+- Entrada com a comanda e o código da TV (SPEC-0013).
+- Catálogo do bar por planilha, com busca que perdoa erro de digitação (SPEC-0015), e a planilha montada a partir de canais e playlists do YouTube (SPEC-0016).
+- Fila justa e bloqueio de comanda (SPEC-0018).
+- Reprodução decidida pelo servidor e TV que volta sozinha (SPEC-0020).
+- As três telas: TV (SPEC-0021, com a decisão do que fazer em cada falha na SPEC-0045), cliente (SPEC-0024) e gerente (SPEC-0023).
+- Pacote que sobe com dois comandos, com cópia de segurança e volta para a versão anterior (SPEC-0035).
+- Ensaio de uma sexta-feira inteira, com quedas (SPEC-0036).
 
 **Não-objetivos (fora do escopo):**
-- Música VIP / prioridade paga, créditos e qualquer pagamento.
-- Spotify, Deezer, Soundtrack ou outro provedor (a interface existe; ADR-0007).
-- Integração com PDV/comandas do bar.
-- Autocadastro de bares, cobrança da mensalidade e planos.
-- Motivo do bloqueio, alerta de "comanda suspeita" por votos negativos e correção manual do tipo de mídia (ideias registradas para depois do piloto).
-- Push notifications e app de loja.
+- Votos, busca no YouTube pelo cliente, link colado, modo karaokê, resumo da noite, ajustes pela tela, termos de uso e avisos de problema: épico SPEC-0037.
+- Teste na TV do bar, chave do YouTube, servidor e domínio: épico SPEC-0042.
+- Cobrança, cadastro próprio de bares, deploy automático, aplicativo instalável, Spotify, ranking, pedido pago, telão com letra própria e chamada de cantor: só se o piloto der certo.
 
 ## 3. Arquitetura Alvo
-**Contexto:** projeto novo; stack e arquitetura nos ADRs da fundação (SPEC-0001).
+**Contexto:** projeto existente. A espinha dorsal fica: um servidor .NET 10, cinco módulos, PostgreSQL 18, regras de arquitetura e CI. Mudam as telas (ADR-0020), a atualização delas (ADR-0021), as sessões (ADR-0022) e a execução (ADR-0025).
 
 ```
-Cliente (/b/{slug}, WASM)     TV (/tv, WASM)           Painel (/admin, Server)
-      │  HTTP + SignalR            │ HTTP + SignalR           │ HTTP + SignalR
-      └────────────────────── Juker.Host ───────────────────────┘
-   Venues ── settings, termos, equipe          Sessions ── PIN, comanda, sessão, bloqueio
-   Catalog ── músicas, mídias, busca, karaokê  Queue ── pedidos, fila justa, votos
-   Playback ── TV pareada, estado do player, avanço, pular/pausar
-   (interfaces síncronas em *.Contracts + eventos via outbox — ADR-0006)
+Celular do cliente (/b/{bar})     TV do bar (/tv)        Painel do gerente (/admin)
+        │ páginas prontas               │ pergunta a cada 2 s     │ páginas prontas
+        │ + JavaScript pequeno          │ + player do YouTube     │ + JavaScript pequeno
+        └───────────────────────── Juker.Host ────────────────────┘
+   Venues ── bar, equipe, regras da noite     Sessions ── código da TV, comanda, aparelho
+   Catalog ── músicas, busca, vetos           Queue ── pedidos, ordem justa, bloqueio
+   Playback ── TV conectada, o que toca, pausa
+        (os módulos conversam por chamada direta aos .Contracts, SPEC-0032)
 ```
 
 Fluxos principais:
-1. **Pedido:** cliente → `Queue.AddRequest` (consulta Sessions: participante e não bloqueado; Catalog: mídia disponível e dentro da duração; Venues: limites) → `RequestAdded` → notificação → celulares, TV e painel releem a fila.
-2. **Tocar:** TV reporta `ended` → `Playback` marca como tocada e pede `Queue.DequeueNext` → `NowPlayingChanged` → TV carrega a próxima mídia.
-3. **Bloqueio:** gerente → `Sessions.BlockComanda` → `ComandaBlocked` (outbox) → Queue remove os pendentes e anula os votos; Playback pula se a música atual for da comanda; as sessões da comanda viram modo ouvinte.
+1. **Pedir:** celular → Queue confere o bar, a comanda, o bloqueio, a música e os limites → a fila mostra a posição na atualização seguinte.
+2. **Tocar:** a TV avisa o fim da música → Playback encerra o pedido e pede o próximo à Queue → a resposta já traz a próxima música.
+3. **Bloquear:** o gerente bloqueia a comanda → a Queue, numa operação só, grava o bloqueio, tira os pedidos dela e encerra a música dela, se estiver tocando → a TV recebe a próxima na batida seguinte.
 
-Regra da fila justa (decidida pelo fundador em 2026-09-30): a "vez" (rodada) de cada pedido = músicas da comanda já tocadas na noite + posição do pedido entre os pendentes da comanda. A fila ordena por (vez ↑, saldo de votos ↓, horário do pedido ↑). **Os votos só reordenam dentro da mesma vez.**
+**Decisões (ADRs):** ADR-0001 e ADR-0004 continuam. Novas: ADR-0020 (telas), ADR-0021 (atualização por consulta), ADR-0022 (sessões e separação entre bares), ADR-0023 (chamadas diretas), ADR-0024 (YouTube), ADR-0025 (execução) e ADR-0026 (processo).
 
-**Decisões (ADRs):** ADR-0001, ADR-0003, ADR-0005, ADR-0006, ADR-0007, ADR-0008; testes de todas as filhas seguem o ADR-0012 (integração) e o ADR-0013 (E2E: pré-condições pela API `/_test/*`, jornada pela interface, cliente em Chromium e WebKit). Todas da fundação; nenhuma decisão transversal nova.
-
-**Regras de arquitetura a garantir (G3):** ARQ-01..ARQ-07 da SPEC-0001 continuam valendo para cada módulo novo; ARQ-07 garante que só `Catalog.Infrastructure` e o player da TV conhecem o YouTube.
+**Regras de arquitetura a garantir (G3):** ARQ-01 a ARQ-08 continuam valendo; a ARQ-07 fica mais estreita (SPEC-0032). A SPEC-0007 acrescenta a ARQ-09 e as regras de texto das telas.
 
 ## 4. Decomposição
 | Spec | Título | Tier | Tipo | Tamanho | Depende de | Consome contrato de |
 |---|---|---|---|---|---|---|
-| SPEC-0011 | Bar, configurações da noite e termos de uso | full | feature | M | SPEC-0007, SPEC-0008, SPEC-0009 | — |
-| SPEC-0012 | Tempo real por bar | full | feature | M | SPEC-0008, SPEC-0009 | — |
-| SPEC-0013 | Entrada do cliente com comanda e PIN da TV | full | feature | M | SPEC-0008, SPEC-0009 | SPEC-0011@1, SPEC-0012@1, SPEC-0020@1 |
-| SPEC-0015 | Catálogo e busca local | full | feature | M | SPEC-0007, SPEC-0008, SPEC-0009 | SPEC-0011@1, SPEC-0013@1, SPEC-0018@1 |
-| SPEC-0014 | Busca externa no YouTube com controle de cota | full | feature | M | SPEC-0015 | SPEC-0008@1 |
-| SPEC-0016 | Manutenção do catálogo | full | feature | M | SPEC-0014 | SPEC-0020@1, SPEC-0018@1 |
-| SPEC-0018 | Fila justa (domínio e API) | full | feature | M | SPEC-0013, SPEC-0015 | SPEC-0011@1, SPEC-0012@1 |
-| SPEC-0024 | Telas da fila, Minhas e pedido pela busca | full | feature | M | SPEC-0018 | SPEC-0020@1, SPEC-0012@1 |
-| SPEC-0019 | Votos e auto-remoção | full | feature | M | SPEC-0024 | — |
-| SPEC-0020 | Reprodução e controle do player | full | feature | M | SPEC-0007, SPEC-0008, SPEC-0009 | SPEC-0018@1, SPEC-0012@1, SPEC-0022@1 |
-| SPEC-0021 | Tela da TV (e pareamento) | full | feature | M | SPEC-0020 | SPEC-0013@1, SPEC-0011@1, SPEC-0018@1 |
-| SPEC-0017 | Modo karaokê | full | feature | M | SPEC-0014, SPEC-0020, SPEC-0024 | — |
-| SPEC-0022 | Bloqueio de comanda e modo ouvinte | full | feature | M | SPEC-0013, SPEC-0018 | SPEC-0020@1 |
-| SPEC-0023 | Painel do gerente | full | feature | M | SPEC-0021, SPEC-0022 | SPEC-0019@1, SPEC-0011@1 |
+| SPEC-0031 | Testes prontos para o piloto automático | full | foundation | M | — | — |
+| SPEC-0032 | Contratos entre os módulos | full | foundation | M | SPEC-0031 | — |
+| SPEC-0033 | Kit e host sem armadilhas | full | foundation | M | SPEC-0031 | — |
+| SPEC-0034 | Comandos, banco atualizado e tarefas diárias | full | foundation | M | SPEC-0032, SPEC-0033 | — |
+| SPEC-0009 | Segurança básica e sessões | full | feature | M | SPEC-0032, SPEC-0033 | — |
+| SPEC-0007 | Base das telas | full | feature | M | SPEC-0009 | — |
+| SPEC-0011 | Bar, regras da noite e equipe | full | feature | M | SPEC-0009, SPEC-0034 | — |
+| SPEC-0013 | Entrada com comanda e código da TV | full | feature | M | SPEC-0009, SPEC-0034 | — |
+| SPEC-0015 | Catálogo: importar e buscar | full | feature | M | SPEC-0011, SPEC-0032, SPEC-0034 | — |
+| SPEC-0018 | Fila justa e bloqueio de comanda | full | feature | M | SPEC-0032, SPEC-0034 | — |
+| SPEC-0020 | Reprodução e TV conectada | full | feature | M | SPEC-0009, SPEC-0034 | — |
+| SPEC-0048 | Trecho ao vivo e formulários | full | feature | M | SPEC-0007 | — |
+| SPEC-0045 | Decisão da TV | full | feature | M | SPEC-0007, SPEC-0020 | — |
+| SPEC-0021 | Tela da TV | full | feature | M | SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045 | — |
+| SPEC-0024 | Telas do cliente | full | feature | M | SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020 | — |
+| SPEC-0023 | Painel do gerente | full | feature | M | SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020 | — |
+| SPEC-0035 | Pacote de execução | full | foundation | M | SPEC-0007, SPEC-0034 | — |
+| SPEC-0016 | Montar o catálogo a partir do YouTube | full | feature | M | SPEC-0015 | — |
+| SPEC-0036 | Ensaio geral | full | feature | M | SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | — |
+
+Descontinuadas, com o motivo em cada uma: SPEC-0012 (tempo real por bar) e SPEC-0022 (bloqueio de comanda).
 
 ## 5. Estratégia de Entrega
-- **Ambientes:** staging automático a cada merge; produção pelo pipeline com aprovação (G6), ao fim de cada onda.
-- **Entrega por onda:** cada onda vai para produção, mas a jornada do cliente só fica visível para o bar piloto quando a flag do bar for ligada.
-- **Feature flags:** `Venue.JukeboxEnabled` (por bar, padrão desligado) — controla se `/b/{slug}` aceita entrada e se a TV pareada toca a fila; ligada em staging desde o início; ligada no piloto quando os critérios de aceite estiverem verdes e o teste de Premium (SPEC-0007) aprovado; removida quando houver autocadastro de bares.
-- **Rollback:** redeploy da versão anterior (SPEC-0006); as migrations de cada spec são aditivas; desligar a flag do bar tira o jukebox do ar sem deploy.
-- **Métricas de sucesso pós-release:** no piloto, durante 4 sextas/sábados: % de comandas da noite que entram no Juker; músicas pedidas por noite; nenhuma comanda com mais de 1 música seguida enquanto outras esperam; nº de intervenções do gerente; TV sem queda maior que 2 min; feedback do dono ("acabaram as brigas?").
+- **Ambientes:** só esta máquina e o CI. Não há ambiente no ar até a SPEC-0006.
+- **Entrega por onda:** cada spec entra na `main` por um PR com a CI verde. Nenhum merge publica nada.
+- **Feature flags:** N/A — não há bar usando o Juker durante a construção.
+- **Rollback:** reverter o merge; as migrations só acrescentam.
+- **Métricas de sucesso pós-release:** nas quatro primeiras sextas do piloto, pelo resumo da noite (SPEC-0039): das comandas que entram, pelo menos 60% pedem música; no máximo 1 música pulada a cada 10 tocadas; e nem silêncio nem música parada no meio acima de 10 s (linhas "Maior silêncio" e "Música parada no meio"). Com o número de comandas abertas, que o dono informa, pelo menos 25% delas pedem música. E a pergunta que decide: o dono quer de novo na sexta que vem?
 
 ## 6. Riscos & Mitigações
-- Cota do YouTube esgota numa noite cheia — catálogo semeado antes do piloto (SPEC-0016), cache de consultas, limite de buscas externas por comanda e degradação para "busque no catálogo" (SPEC-0014).
-- YouTube restringe o uso ou revoga a chave — catálogo continua tocando o que já existe; fonte plugável (ADR-0007); risco aceito pelo fundador.
-- Wi-Fi/4G ruim no bar — WASM com cache, reconexão do SignalR com releitura do estado (SPEC-0012), telas que funcionam com a rede lenta.
-- Comanda falsa ou de fora do bar — PIN rotativo (15 min, aceita o anterior) e faixa de comandas configurada (SPEC-0013).
-- Monopólio pelos votos — votos só reordenam dentro da vez (regra do fundador).
+- O YouTube recusar o uso em bar ou mudar as regras — risco aceito pelo dono em 2026-09-30; a fonte de vídeo é trocável (ADR-0007) e o teste na TV real (SPEC-0043) pode ser feito já, antes de tudo ficar pronto.
+- Anúncio aparecer mesmo com a conta Premium — só o teste na TV real responde (SPEC-0043).
+- Internet do bar cair — a música para, porque o vídeo vem do YouTube; o bar usa o plano B de `docs/piloto.md`, e a TV volta sozinha (SPEC-0021).
+- Juker cair — a TV termina a música e toca as da casa que já recebeu (SPEC-0020, SPEC-0045 e SPEC-0036).
+- Defeito que só aparece com tudo junto — ensaio de uma noite inteira, com quedas, antes de ir para o bar (SPEC-0036).
+- Agente sozinho escolher errado — contratos, textos e testes fechados antes; dúvida sem resposta vira impedimento, não invenção.
 
 ## 7. Critérios de Aceite do Épico
-- [ ] O cliente entra sem cadastro, só com a comanda e o código da TV, e vários celulares da mesma comanda compartilham o limite — SPEC-0013:E2E-01
-- [ ] A busca mostra resultados do catálogo enquanto o cliente digita — SPEC-0015:E2E-01
-- [ ] "Não achou? Buscar no YouTube" traz músicas novas e elas passam a existir no catálogo — SPEC-0014:E2E-01
-- [ ] Com o modo karaokê ligado, o pedido toca a versão karaokê na TV — SPEC-0017:E2E-01
-- [ ] Uma comanda com 3 pedidos não toca a 2ª música antes da 1ª de quem chegou depois — SPEC-0024:E2E-01
-- [ ] Votos reordenam dentro da mesma vez e saldo -5 tira a música da fila — SPEC-0019:E2E-01
-- [ ] A TV toca a fila em sequência sozinha e o gerente consegue pular e pausar — SPEC-0020:E2E-01
-- [ ] A TV mostra "Tocando agora – Pedido pela Comanda X", as próximas 3, o QR e o código — SPEC-0021:E2E-01
-- [ ] A comanda bloqueada vira ouvinte, perde os pedidos pendentes e os votos dela deixam de contar — SPEC-0022:E2E-01
-- [ ] O gerente modera tudo pelo painel no tablet e no celular — SPEC-0023:E2E-01
-- [ ] Mudanças na fila chegam a todos os aparelhos em menos de 1 s (p95) — SPEC-0012:IT-02
+- [ ] O cliente entra só com a comanda e o código da TV, busca uma música e a vê na fila com a posição — SPEC-0024:E2E-01
+- [ ] A TV conecta com o usuário e a senha do painel, toca a fila em sequência e segue sozinha quando um vídeo é recusado — SPEC-0021:E2E-01
+- [ ] O gerente pula, pausa, remove, bloqueia uma comanda e recomeça a fila pelo tablet — SPEC-0023:E2E-01
+- [ ] Uma sexta-feira simulada com várias comandas toca em ordem justa, sem duas seguidas da mesma comanda enquanto outra espera — SPEC-0036:E2E-01
+- [ ] Com o servidor caindo e voltando no meio da noite, a TV continua tocando e a fila não se perde — SPEC-0036:E2E-02
 
 ## 8. Questões em Aberto
+Respostas do fundador que continuam valendo:
 - [x] Limite por comanda — 3 músicas pendentes por comanda, compartilhado entre os celulares dela (thomas, 2026-09-30)
 - [x] Duração máxima do vídeo — 10 min, configurável pelo bar (thomas, 2026-09-30)
-- [x] Auto-remoção por votos — sim, saldo ≤ -5, configurável (thomas, 2026-09-30)
+- [x] Auto-remoção por votos — sim, saldo ≤ -5, configurável; vai para o épico SPEC-0037 (thomas, 2026-09-30)
 - [x] Rotação do PIN — a cada 15 min, aceitando o anterior (thomas, 2026-09-30)
 - [x] Vários celulares por comanda — sim, dividem o limite e 1 voto por música por comanda (thomas, 2026-09-30)
 - [x] Peso do voto — só reordena dentro da mesma vez (thomas, 2026-09-30)
@@ -123,22 +122,35 @@ Regra da fila justa (decidida pelo fundador em 2026-09-30): a "vez" (rodada) de 
 - [x] Bloqueado vota? — não; modo ouvinte só leitura (thomas, 2026-09-30)
 - [x] Bloqueio remove os pedidos pendentes? — sim (thomas, 2026-09-30)
 - [x] Bloqueio anula os votos já dados? — sim (thomas, 2026-09-30)
-- [x] Pausar/retomar do gerente — entra no MVP (thomas, 2026-09-30)
-- [x] "Pedir de novo" — entra no MVP e conta no limite normalmente (thomas, 2026-09-30)
+- [x] Pausar/retomar do gerente — entra na primeira noite (thomas, 2026-09-30)
+- [x] "Pedir de novo" — conta no limite normalmente; vai para o épico SPEC-0037 (thomas, 2026-09-30)
 - [x] Fonte de mídia — YouTube Premium do bar, player embutido, risco dos termos aceito (thomas, 2026-09-30)
-- [x] Buscas no YouTube por comanda — 5 por noite, configurável (thomas, 2026-09-30)
+- [x] Buscas no YouTube por comanda — 5 por noite, configurável; vai para o épico SPEC-0037 (thomas, 2026-09-30)
 - [x] Repetição — sem duplicar na fila e bloqueio de 60 min após tocar, configurável (thomas, 2026-09-30)
 - [x] Música pulada pelo gerente conta como a vez da comanda — sim (thomas, 2026-09-30)
+
+Escolhas novas, propostas por claude em 2026-12-24, que passam a valer com a aprovação deste épico:
+- [x] Como a fila escolhe a próxima? — A comanda que está há mais tempo sem começar uma música; quem ainda não ouviu nada passa na frente. Troca a regra "tocadas na noite + posição", em que quem chegava às 23h tocava três seguidas (proposta de claude, 2026-12-24)
+- [x] O que fica para depois da primeira noite? — Votos, busca no YouTube pelo cliente e modo karaokê; as músicas de karaokê do catálogo já podem ser pedidas (proposta de claude, 2026-12-24)
+- [x] Quem cria o bar e muda as regras da noite? — Quem instala, por comando; a tela de ajustes vem no épico SPEC-0037 (proposta de claude, 2026-12-24)
+- [x] O mesmo celular pode usar quantas comandas? — Uma por noite, com uma correção de número (proposta de claude, 2026-12-24)
+- [x] Quantas TVs por bar? — Uma conectada; para mais telas, um divisor HDMI (proposta de claude, 2026-12-24)
+- [x] Por quanto tempo ficam os dados da noite? — 30 dias; depois são apagados sozinhos (proposta de claude, 2026-12-24)
+- [x] E se alguém ficar chutando o código da TV? — O bar aceita 300 códigos digitados em 12 h; depois disso, naquela noite só se entra pelo QR Code (proposta de claude, 2026-12-24)
 
 ## 9. Aprovação (H1)
 Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com ele. Registrada no frontmatter (`approved_by`, `approved_at`) do épico e de cada filha.
 
 ## 10. Registro de Impedimentos
+<!-- Problemas que envolvem várias filhas (conflito de integração da onda, CI quebrado, decisão transversal). Impedimento que trava uma filha específica vai na própria filha. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 11. Relatório de Entrega
+<!-- Preenchido ao fechar o épico: o que foi entregue, como (ondas e deploys com versão/data), resultado dos critérios de aceite com os testes que os provam, métricas pós-release, pendências como novas specs. `spec_graph.py report SPEC-0010` ajuda a montar. -->
 
 ## 12. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| escopo | 2026-12-24 | O épico vira "Primeira noite": 19 filhas em nova ordem; votos, busca no YouTube e modo karaokê vão para a SPEC-0037; servidor, chave e teste na TV vão para a SPEC-0042; a próxima música é da comanda que está há mais tempo sem começar uma | Construir primeiro o menor produto que roda numa sexta-feira real, sem servidor, chave ou conta | todas as filhas; SPEC-0012 e SPEC-0022 descontinuadas | pendente (H1 do lote) |

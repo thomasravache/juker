@@ -16,6 +16,8 @@ enforced_by: Estimativa neste ADR; alerta de gasto no console da Hetzner (SPEC-0
 
 # ADR-0019 — Custo — piloto abaixo de €20/mês com duas VPS, Object Storage e planos gratuitos, revisão mensal da fatura
 
+> **Mudou em 2026-12-24:** um servidor em vez de dois, sem Object Storage (ADR-0025). O resto continua valendo.
+
 ## Contexto e Problema
 O Juker é um produto de um fundador, ainda sem receita, que vai para um piloto num bar. Custos fixos altos inviabilizam o piloto; custos variáveis escondidos (cota do YouTube, minutos de CI, ingestão de telemetria) aparecem de surpresa.
 

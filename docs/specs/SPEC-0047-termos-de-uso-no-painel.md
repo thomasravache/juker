@@ -1,0 +1,259 @@
+---
+id: SPEC-0047
+title: Termos de uso no painel
+tier: full
+type: feature
+user_facing: true
+security: [acesso, dados-usuario]
+status: proposed
+created: 2026-12-24
+parent: SPEC-0037
+depends_on: [SPEC-0040]
+consumes_contract: []
+contract_version: 1
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "tests/Juker.IntegrationTests/Sessions/**", "tests/Juker.IntegrationTests/Alerts/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.Fakes/FakeStaffAccounts.cs"]
+adrs: [ADR-0020, ADR-0022, ADR-0024]
+external: []
+size: M
+approved_by:
+approved_at:
+---
+
+# SPEC-0047 — Termos de uso no painel
+
+## 1. Visão Geral
+Na primeira vez que o painel abre, alguém da equipe lê e aceita, em nome do bar, o que é responsabilidade do bar: ECAD, conta do YouTube Premium, regras do YouTube e não cobrar pela fila. Sem o aceite o painel não abre, mas a TV, a fila e o celular do cliente continuam.
+
+## 2. Motivação & Escopo
+**Motivação:** o bar precisa saber, por escrito e antes de usar, o que é dele. Sem isso, uma cobrança do ECAD ou uma conta do YouTube cortada vira discussão com quem instalou o Juker.
+
+**Objetivos (dentro do escopo):**
+- Página "Antes de começar", com o texto inteiro, a caixa de aceite e o botão.
+- Trava que manda o painel inteiro para essa página enquanto o bar não aceitar a versão em vigor.
+- Registro de quem aceitou, quando e qual versão, com um aceite só por bar.
+
+**Não-objetivos (fora do escopo):**
+- Contrato assinado, cobrança e nota fiscal.
+- Aceite do cliente: a tela Entrar já traz a frase dele (SPEC-0024).
+- Mudar o texto pelo painel: ele fica no código, com número de versão.
+
+## 3. Dependências
+- **Implementações necessárias:** SPEC-0040 (página "Ajustes", que ganha o link dos termos). Por ela chegam o painel (SPEC-0023), a equipe e o bar (SPEC-0011) e a TV (SPEC-0021).
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — sem conta nem serviço.
+
+## 4. Decisão Arquitetural
+**Contexto:** projeto existente. Segue as páginas do painel da SPEC-0023: endpoint em `src/Web/Juker.Web/Admin`, componente que recebe o modelo pronto, formulário comum, 303 quando dá certo e 422 quando a regra recusa.
+
+**Decisão:** a trava vale para o grupo de rotas do painel inteiro, e não página por página. O bar vem sempre da sessão. O texto e a versão ficam no código: mudou o texto, a versão sobe e cada bar aceita de novo.
+
+**Justificativa:** uma rota nova do painel já nasce fechada até o aceite, e o aceite guardado aponta sempre para um texto que o Git mostra.
+
+**Desvio do padrão existente:** Nenhum.
+
+**Alternativas descartadas:** aceite no comando de instalação (quem aceita é o bar, não quem instala); trava também na TV e no celular do cliente (o bar ficaria mudo no meio da noite por causa de um formulário); aceite por pessoa da equipe (o garçom novo não decide pelo bar).
+
+**ADRs:** ADR-0020 (telas), ADR-0022 (sessões) e ADR-0024 (o que o bar assume com o YouTube).
+
+## 5. Requisitos Não-Funcionais
+- **Desempenho e escala:** a trava custa no máximo uma consulta por requisição do painel, que pergunta a cada 3 s; aceite dado não volta atrás e pode ficar em memória.
+- **Segurança:** ver 6.2.
+- **Privacidade e dados pessoais:** o aceite guarda o nome de quem aceitou, a hora e a versão, enquanto o bar usar o Juker, porque é a prova dele. Nenhum dado do cliente.
+- **Disponibilidade e resiliência:** sem aceite, a TV, a fila e as páginas do cliente continuam — IT-01.
+- **Acessibilidade (UI):** título, lista e caixa com rótulo; toque de 44×44 px; página sem violação do axe — UT-01 e E2E-01.
+- **Custo:** N/A — sem serviço pago.
+
+## 6. Artefato A — Contrato
+**Interface:** o painel ganha a página `/admin/termos`, com a política Staff, em GET e POST.
+Enquanto o bar não aceitar a versão em vigor, o painel só mostra essa página.
+Um aceite vale para a equipe inteira do bar; o primeiro fica guardado.
+A TV, a fila e o celular do cliente nunca esperam o aceite.
+Os textos entre aspas e o texto da versão 1 são finais.
+
+Membros acrescentados a `Juker.Modules.Venues.Contracts` (o dublê de `tests/Juker.Fakes` ganha os mesmos):
+
+```csharp
+// Os termos em vigor e o aceite deste bar para esta versão, se houver.
+public sealed record VenueTerms(int Version, string? AcceptedBy, DateTimeOffset? AcceptedAt)
+{
+    public const int CurrentVersion = 1;
+    public bool Accepted => AcceptedAt is not null;
+}
+// IVenuesModule
+Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken);
+//   Falha: TERMS_OUTDATED se a versão não é a em vigor. Já aceito: sucesso, e vale o primeiro aceite.
+Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken);
+```
+
+```text
+GET  /admin/termos                       a página "Antes de começar"
+POST /admin/termos (versao, aceito=1)    → 303 /admin | 422
+```
+
+**Trava.** Sem aceite da versão em vigor, toda rota de `/admin` e `/admin/**` com a política Staff, menos `/admin/termos` e `/admin/sair`, responde 303 `/admin/termos` sem executar nada. Conectar a TV e as páginas do cliente não pedem aceite.
+
+**Depois do aceite,** `/admin/termos` mostra o texto e "Aceito por Ana em 01/01/2030, às 09h00.", na hora do bar e sem formulário, e o pé de "Ajustes" tem o link "Termos de uso". Mudou o texto, `CurrentVersion` sobe e o bar aceita de novo.
+
+**Texto da versão 1,** inteiro:
+
+> **Antes de começar**
+>
+> O Juker organiza a fila. Quem toca os vídeos é o YouTube, na conta do bar. Para abrir o painel, alguém da equipe precisa concordar com isto em nome do bar:
+>
+> - **Direitos autorais.** Tocar música em público no Brasil depende de autorização do ECAD. Quem contrata e paga é o bar.
+> - **Conta do YouTube.** A TV usa uma conta do YouTube Premium que é do bar. O Juker não pede nem guarda a senha dela.
+> - **Regras do YouTube.** Os Termos do YouTube são para uso pessoal, e tocar num bar fica fora deles. O YouTube pode limitar ou cortar a conta, e o bar aceita esse risco.
+> - **Cobrança.** O bar não cobra do cliente para ver, pedir ou passar música na frente.
+> - **Falhas.** Um vídeo pode sair do ar ou não tocar. O Juker não promete que toda música toca.
+> - **Este aceite.** Guardamos o nome de quem aceitou, a data e a hora.
+
+Abaixo do texto: link "Termos do YouTube" (`https://www.youtube.com/t/terms?gl=BR&hl=pt-BR`), a caixa "Li e aceito em nome do bar.", o botão "Aceitar e abrir o painel" e "Sair". Sem marcar a caixa: 422 "Marque a caixa para continuar."
+
+Erro: `TERMS_OUTDATED` (Conflict) "O texto mudou. Leia de novo antes de aceitar."
+
+**Design:** uma coluna no celular (390×844) e no tablet (1280×800), com os componentes `Field`, `Button` e `Notice` e os tokens de `juker.css`; texto em 16 px, largura de leitura de até 640 px.
+
+**Arquivos/módulos afetados:** ver `touches`.
+- Os testes que já existem entram no painel com os termos aceitos: `FakeVenues` nasce com eles aceitos, o preparo dos testes de integração de `tests/Juker.IntegrationTests/Web` chama `AcceptTermsAsync` e o page object de entrada em `tests/Juker.E2ETests/Pages/Admin` aceita a página quando ela aparece.
+- As classes de teste de outras specs que implementam `IVenuesModule` (SPEC-0008, SPEC-0013 e SPEC-0018) ganham os membros novos, que só repassam a chamada.
+
+**Liberdade de implementação:** nomes internos, tabelas, índices, SQL, arranjo de pastas dentro de `touches` e classes privadas.
+
+### 6.1 Mapa de Comportamentos
+| Cenário | Condição / Entrada | Resultado esperado | Testes |
+|---|---|---|---|
+| Painel sem aceite | bar novo, qualquer rota do painel | 303 `/admin/termos`, sem executar; TV e cliente funcionam | IT-01, E2E-01 |
+| Aceitar | caixa marcada e versão 1 | 303 `/admin`; ficam guardados Ana, a hora e a versão; o colega entra direto | IT-02, E2E-01 |
+| Caixa desmarcada | formulário sem `aceito` | 422 "Marque a caixa para continuar."; nada gravado | IT-02, E2E-01 |
+| Versão velha | `versao=0`; `versao=abc` | 422 com o texto de `TERMS_OUTDATED`; nada gravado | IT-02 |
+| Aceitar duas vezes | Beto aceita depois da Ana | sucesso; continua valendo o aceite da Ana | IT-02 |
+| Texto dos termos | versão 1, antes e depois do aceite | o texto inteiro da seção 6; depois, "Aceito por Ana em …" sem formulário | UT-01 |
+| Link em Ajustes | bar com aceite | "Termos de uso" no pé da página, que abre `/admin/termos` | IT-02 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | abrir e enviar `/admin/termos` sem ter entrado | 303 `/admin/entrar` e nada gravado; com a sessão da equipe, funciona | v5.0.0-8.2.1 | IT-02 |
+| AB-02 | acesso | fugir dos termos chamando POST `/admin/pular` direto | 303 `/admin/termos` e a música continua; depois do aceite, pula | regra do produto | IT-01 |
+| AB-03 | dados-usuario | aceitar por outro bar, com `venueId` do Bar do Samba e `nome` de outra pessoa no formulário | os campos são ignorados: vale o bar e o nome da sessão, e o Samba continua sem aceite | v5.0.0-15.3.3 | IT-02 |
+
+### 6.3 Propriedades
+Nenhuma — a regra é uma pergunta de sim ou não, com todos os casos no IT-01 e no IT-02.
+
+## 7. Artefato B — Plano de Testes (TDD)
+
+### 7.1 Testes de Caracterização
+- N/A — as rotas do painel já são presas pelos testes da SPEC-0023 e da SPEC-0040, que continuam verdes com os termos aceitos no preparo.
+
+### 7.2 Testes Unitários
+- **UT-01** — Dado a página dos termos (bUnit), quando desenhada sem aceite, então traz o texto da versão 1 palavra por palavra, o link dos Termos do YouTube, a caixa, os botões e `versao=1`; quando aceita por Ana em 01/01/2030 09:00 de São Paulo, então mostra "Aceito por Ana em 01/01/2030, às 09h00." e nenhum formulário.
+
+### 7.3 Testes de Integração
+- **IT-01** — Dado um bar sem aceite, com TV conectada, música tocando e um cliente dentro, quando Ana chama cada rota de `/admin` e `/admin/**` com a política Staff (tiradas da lista de rotas do host, menos `/admin/termos` e `/admin/sair`), então todas respondem 303 `/admin/termos` e nada muda; a batida da TV e um pedido do cliente funcionam, e outra TV se conecta; depois do aceite, POST `/admin/pular` pula a música.
+- **IT-02** — Dado Ana e Beto no Bar do Rock e o Bar do Samba sem aceite, quando `/admin/termos` é aberta e enviada sem sessão, então as duas respostas são 303 `/admin/entrar` e nada é gravado. Quando Ana manda o formulário sem a caixa, com `versao=0`, com `versao=abc` e depois certo, este com `venueId` do Samba e `nome=Outro`, e Beto aceita em seguida, então os três primeiros dão 422 com o texto de cada caso, o certo dá 303 `/admin`, `GetTermsAsync` guarda Ana, a hora e a versão 1 mesmo depois do Beto, "Ajustes" traz o link "Termos de uso" e o Samba continua sem aceite.
+
+### 7.4 Testes de Contrato
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
+
+### 7.5 Testes E2E
+- **E2E-01** — Dado um bar criado por comando, sem aceite, com a TV tocando, quando Ana entra no celular (390×844), então vê "Antes de começar"; tocando em "Aceitar e abrir o painel" sem marcar a caixa, vê "Marque a caixa para continuar."; marcando, chega ao painel, e Beto, no tablet, entra direto. A TV não para em nenhum momento, e a página dos termos passa no axe.
+
+### 7.6 Outros
+- N/A — sem requisito de carga; a acessibilidade está no E2E-01.
+
+**Dublês e dados de teste:** módulos de verdade, porque a spec depende de todos; Bar do Rock e Bar do Samba, equipe Ana e Beto criados por comando; relógio falso.
+
+**Ambiente de execução:** local com Docker (Testcontainers e Aspire) e CI.
+
+## 8. Plano de Rollout
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** uma migration aditiva no módulo Venues, para o aceite.
+- **Compatibilidade:** depois desta versão, cada bar vê os termos na próxima vez que abrir o painel; a TV e a fila não param.
+- **Observabilidade:** uma linha de log por aceite, com o bar, o identificador de quem aceitou e a versão.
+- **Rollback:** reverter o merge; a tabela do aceite pode ficar.
+- **Etapas de migração/coexistência:** N/A — não é migração.
+
+## 9. Questões em Aberto
+Nenhuma
+
+## 10. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
+
+## 11. Checklist de Implementação
+**Fase 1: aceite e trava**
+- [ ] Red: IT-01 e IT-02 com a tag `SPEC-0047:<ID>`, falhando porque a rota e a trava não existem
+- [ ] Green: migration, `GetTermsAsync`, `AcceptTermsAsync`, a trava no grupo de rotas do painel, as rotas com o formulário e o link em "Ajustes"; os testes que já existem, inclusive os E2E, entram com os termos aceitos
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: página e jornada**
+- [ ] Red: UT-01 e E2E-01 falhando pelo motivo certo
+- [ ] Green: texto inteiro da página, o aviso de quem aceitou e page object, sem violação do axe
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+
+## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PENDING | | |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
+
+### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+
+### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+
+### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Todos os testes do plano passando e listados na Verificação
+- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
+- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
+- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
+- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+
+### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+
+### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+
+## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
+| Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|

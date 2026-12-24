@@ -15,6 +15,8 @@ pillars: [testes]
 
 # ADR-0012 — Estratégia de testes de integração
 
+> **Mudou em 2026-12-24:** na regra 5, o teste usa o cookie de sessão de verdade; na regra 8, além das gravações, vale um servidor falso local com a resposta escrita no próprio teste, nunca a internet; a regra 9 perde o uso, porque não há SignalR (ADR-0021 e ADR-0022). O resto continua valendo.
+
 ## Contexto e Problema
 Quase toda spec do Juker tem testes de integração (IT). As regras mais importantes do produto dependem da infraestrutura real: busca com `pg_trgm`, lock por bar na fila, filtro de tenant entre bares, autorização por esquema, entrega de eventos pelo outbox e o hub SignalR. O ADR-0011 escolhe as ferramentas, mas não diz **como** os IT isolam dados, sobem o banco, autenticam, lidam com tempo e com eventos assíncronos. Sem isso, cada agente faria de um jeito, e os testes ficariam lentos ou instáveis.
 

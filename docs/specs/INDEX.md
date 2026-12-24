@@ -1,18 +1,12 @@
 # Índice de Specs
 
-> Gerado por `spec_graph.py index` em 2026-10-15 — não edite manualmente.
+> Gerado por `spec_graph.py index` em 2026-12-24 — não edite manualmente.
 
 ## Saúde
 
-- Validação (G0): **0 erro(s), 7 aviso(s)** — rode `spec_graph.py validate`
-- Specs: proposed 2, approved 18, implemented 8
-- Impedimentos: **1 aberto(s)**, 8 resolvido(s)
-
-## Impedimentos Abertos
-
-| Spec | ID | Tipo | Fase/Gate | Responsável | Aberto em | Idade | Descrição |
-|---|---|---|---|---|---|---|---|
-| SPEC-0006 | IMP-01 | externo | G1 | thomas (provisionar a infraestrutura e cadastrar os segredos) | 2026-09-30 | 15d | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real |
+- Validação (G0): **0 erro(s), 9 aviso(s)** — rode `spec_graph.py validate`
+- Specs: proposed 32, implemented 8, deprecated 4
+- Impedimentos: **0 aberto(s)**, 9 resolvido(s)
 
 ## Cobertura de Pilares
 
@@ -37,37 +31,51 @@ Perfil: **padrao**
 
 **Em andamento:** —  
 **Paradas por impedimento:** —  
-**Próximo lote:** SPEC-0007
+**Próximo lote:** —
 
 | Onda | Spec | Título | Tier/Tam. | Status | Prontidão | Observação |
 |---|---|---|---|---|---|---|
-| 1 | SPEC-0006 | Ambientes, IaC, segredos, migrations e backup | full/M | approved | ⛔ impedimento IMP-01 (externo → thomas (provisionar a infraestrutura e cadastrar os segredos), 15d) |  |
-| 1 | SPEC-0007 | Walking skeleton: página do bar e TV tocando | full/M | approved | ✅ pronta |  |
-| 1 | SPEC-0030 | Reforço dos testes do Juker.Infrastructure (mutation score) | lite/S | proposed | ⏳ aguardando aprovação (H1) |  |
-| 2 | SPEC-0008 | Observabilidade básica | full/M | approved | ⛔ aguarda implementação de SPEC-0007 |  |
-| 2 | SPEC-0009 | Segurança básica e autorização | full/M | approved | ⛔ aguarda implementação de SPEC-0007 |  |
-| 3 | SPEC-0011 | Bar, configurações da noite e termos de uso | full/M | approved | ⛔ aguarda implementação de SPEC-0007; aguarda implementação de SPEC-0008; aguarda implementação de SPEC-0009 |  |
-| 3 | SPEC-0012 | Tempo real por bar | full/M | approved | ⛔ aguarda implementação de SPEC-0008; aguarda implementação de SPEC-0009 |  |
-| 3 | SPEC-0013 | Entrada do cliente com comanda e PIN da TV | full/M | approved | ⛔ aguarda implementação de SPEC-0008; aguarda implementação de SPEC-0009 |  |
-| 4 | SPEC-0015 | Catálogo e busca local | full/M | approved | ⛔ aguarda implementação de SPEC-0007; aguarda implementação de SPEC-0008; aguarda implementação de SPEC-0009 | saiu da onda 3: max_parallel=3 |
-| 4 | SPEC-0020 | Reprodução e controle do player | full/M | approved | ⛔ aguarda implementação de SPEC-0007; aguarda implementação de SPEC-0008; aguarda implementação de SPEC-0009 | saiu da onda 3: max_parallel=3 |
-| 5 | SPEC-0014 | Busca externa no YouTube com controle de cota | full/M | approved | ⛔ aguarda implementação de SPEC-0015 |  |
-| 5 | SPEC-0018 | Fila justa | full/M | approved | ⛔ aguarda implementação de SPEC-0013; aguarda implementação de SPEC-0015 |  |
-| 5 | SPEC-0021 | Tela da TV | full/M | approved | ⛔ aguarda implementação de SPEC-0020 |  |
-| 6 | SPEC-0016 | Manutenção do catálogo | full/M | approved | ⛔ aguarda implementação de SPEC-0014 |  |
-| 6 | SPEC-0022 | Bloqueio de comanda e modo ouvinte | full/M | approved | ⛔ aguarda implementação de SPEC-0013; aguarda implementação de SPEC-0018 |  |
-| 6 | SPEC-0024 | Telas da fila, Minhas e pedido pela busca | full/M | approved | ⛔ aguarda implementação de SPEC-0018 |  |
-| 7 | SPEC-0023 | Painel do gerente | full/M | approved | ⛔ aguarda implementação de SPEC-0021; aguarda implementação de SPEC-0022 |  |
-| 7 | SPEC-0017 | Modo karaokê | full/M | approved | ⛔ aguarda implementação de SPEC-0014; aguarda implementação de SPEC-0020; aguarda implementação de SPEC-0024 |  |
-| 7 | SPEC-0019 | Votos e auto-remoção | full/M | approved | ⛔ aguarda implementação de SPEC-0024 |  |
-| 8 | SPEC-0029 | Pendências do review da SPEC-0025 | lite/S | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 1: arquivos em comum com SPEC-0007; saiu da onda 2: arquivos em comum com SPEC-0009; saiu da onda 3: arquivos em comum com SPEC-0011, SPEC-0013; saiu da onda 4: arquivos em comum com SPEC-0015, SPEC-0020; saiu da onda 5: arquivos em comum com SPEC-0014, SPEC-0021; saiu da onda 6: arquivos em comum com SPEC-0022, SPEC-0024; saiu da onda 7: arquivos em comum com SPEC-0023, SPEC-0017, SPEC-0019 |
+| 1 | SPEC-0031 | Testes prontos para o piloto automático | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 1 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | proposed | ⏳ aguardando aprovação (H1) |  |
+| 2 | SPEC-0032 | Contratos entre os módulos | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 2 | SPEC-0033 | Kit e host sem armadilhas | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 3 | SPEC-0009 | Segurança básica e sessões | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 3 | SPEC-0034 | Comandos, banco atualizado e tarefas diárias | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 4 | SPEC-0007 | Base das telas | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 4 | SPEC-0011 | Bar, regras da noite e equipe | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 5 | SPEC-0013 | Entrada com comanda e código da TV | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 4: max_parallel=2 |
+| 5 | SPEC-0015 | Catálogo: importar e buscar | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 6 | SPEC-0016 | Montar o catálogo a partir do YouTube | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 6 | SPEC-0018 | Fila justa e bloqueio de comanda | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 4: max_parallel=2; saiu da onda 5: max_parallel=2 |
+| 7 | SPEC-0020 | Reprodução e TV conectada | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 4: arquivos em comum com SPEC-0007; saiu da onda 5: max_parallel=2; saiu da onda 6: max_parallel=2 |
+| 7 | SPEC-0035 | Pacote de execução | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 5: max_parallel=2; saiu da onda 6: max_parallel=2 |
+| 8 | SPEC-0045 | Decisão da TV | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 8 | SPEC-0048 | Trecho ao vivo e formulários | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 5: max_parallel=2; saiu da onda 6: max_parallel=2; saiu da onda 7: arquivos em comum com SPEC-0020 |
+| 9 | SPEC-0021 | Tela da TV | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 9 | SPEC-0023 | Painel do gerente | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 10 | SPEC-0024 | Telas do cliente | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 9: max_parallel=2 |
+| 11 | SPEC-0036 | Ensaio geral | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 12 | SPEC-0008 | Saber antes do dono do bar | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 12 | SPEC-0014 | Buscar no YouTube | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 13 | SPEC-0006 | Servidor, domínio e segredos | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 13 | SPEC-0017 | Modo karaokê | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 14 | SPEC-0038 | Conferir as músicas do YouTube todo dia | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 13: arquivos em comum com SPEC-0017 |
+| 14 | SPEC-0041 | Minhas músicas e pedir de novo | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 12: arquivos em comum com SPEC-0014; saiu da onda 13: arquivos em comum com SPEC-0017 |
+| 15 | SPEC-0039 | Resumo da noite e pedido para apagar dados | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 15 | SPEC-0044 | Chave do YouTube e catálogo de verdade | lite/S | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 12: max_parallel=2; saiu da onda 13: max_parallel=2; saiu da onda 14: max_parallel=2 |
+| 16 | SPEC-0019 | Votos | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 17 | SPEC-0040 | Ajustes no painel | full/M | proposed | ⏳ aguardando aprovação (H1) |  |
+| 18 | SPEC-0046 | Colar o link do YouTube | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 13: arquivos em comum com SPEC-0017; saiu da onda 14: arquivos em comum com SPEC-0038, SPEC-0041; saiu da onda 15: arquivos em comum com SPEC-0039; saiu da onda 16: arquivos em comum com SPEC-0019; saiu da onda 17: arquivos em comum com SPEC-0040 |
+| 19 | SPEC-0047 | Termos de uso no painel | full/M | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 18: arquivos em comum com SPEC-0046 |
 
 ## Épicos
 
 | Épico | Título | Status | Progresso |
 |---|---|---|---|
-| SPEC-0001 | Fundação do Juker | approved | 8/14 implementadas |
-| SPEC-0010 | MVP Jukebox colaborativa | approved | 0/14 implementadas |
+| SPEC-0001 | Fundação do Juker | deprecated | 8/8 implementadas |
+| SPEC-0010 | Primeira noite: o Juker num bar de verdade | proposed | 0/19 implementadas |
+| SPEC-0037 | Logo depois da primeira noite | proposed | 0/10 implementadas |
+| SPEC-0042 | Depende de você: YouTube, chave e servidor | proposed | 0/3 implementadas |
 
 ## Grafo de Dependências
 
@@ -75,98 +83,111 @@ Seta contínua: depende da implementação. Seta tracejada: consome contrato.
 
 ```mermaid
 flowchart LR
-  subgraph E0001["SPEC-0001 · Fundação do Juker"]
-    S0003["SPEC-0003<br/>Harness de testes de integração e suíte…"]:::implemented
-    S0004["SPEC-0004<br/>Building blocks dos módulos"]:::implemented
-    S0005["SPEC-0005<br/>Pipeline de CI"]:::implemented
-    S0006["SPEC-0006<br/>Ambientes, IaC, segredos, migrations e …"]:::approved
-    S0007["SPEC-0007<br/>Walking skeleton: página do bar e TV to…"]:::approved
-    S0008["SPEC-0008<br/>Observabilidade básica"]:::approved
-    S0009["SPEC-0009<br/>Segurança básica e autorização"]:::approved
-    S0025["SPEC-0025<br/>Harness de E2E e ambiente de teste cont…"]:::implemented
-    S0029["SPEC-0029<br/>Pendências do review da SPEC-0025"]:::proposed
-    S0030["SPEC-0030<br/>Reforço dos testes do Juker.Infrastruct…"]:::proposed
+  subgraph E0010["SPEC-0010 · Primeira noite: o Juker num bar de verdade"]
+    S0007["SPEC-0007<br/>Base das telas"]:::proposed
+    S0009["SPEC-0009<br/>Segurança básica e sessões"]:::proposed
+    S0011["SPEC-0011<br/>Bar, regras da noite e equipe"]:::proposed
+    S0013["SPEC-0013<br/>Entrada com comanda e código da TV"]:::proposed
+    S0015["SPEC-0015<br/>Catálogo: importar e buscar"]:::proposed
+    S0016["SPEC-0016<br/>Montar o catálogo a partir do YouTube"]:::proposed
+    S0018["SPEC-0018<br/>Fila justa e bloqueio de comanda"]:::proposed
+    S0020["SPEC-0020<br/>Reprodução e TV conectada"]:::proposed
+    S0021["SPEC-0021<br/>Tela da TV"]:::proposed
+    S0023["SPEC-0023<br/>Painel do gerente"]:::proposed
+    S0024["SPEC-0024<br/>Telas do cliente"]:::proposed
+    S0031["SPEC-0031<br/>Testes prontos para o piloto automático"]:::proposed
+    S0032["SPEC-0032<br/>Contratos entre os módulos"]:::proposed
+    S0033["SPEC-0033<br/>Kit e host sem armadilhas"]:::proposed
+    S0034["SPEC-0034<br/>Comandos, banco atualizado e tarefas di…"]:::proposed
+    S0035["SPEC-0035<br/>Pacote de execução"]:::proposed
+    S0036["SPEC-0036<br/>Ensaio geral"]:::proposed
+    S0045["SPEC-0045<br/>Decisão da TV"]:::proposed
+    S0048["SPEC-0048<br/>Trecho ao vivo e formulários"]:::proposed
   end
-  subgraph E0010["SPEC-0010 · MVP Jukebox colaborativa"]
-    S0011["SPEC-0011<br/>Bar, configurações da noite e termos de…"]:::approved
-    S0012["SPEC-0012<br/>Tempo real por bar"]:::approved
-    S0013["SPEC-0013<br/>Entrada do cliente com comanda e PIN da…"]:::approved
-    S0014["SPEC-0014<br/>Busca externa no YouTube com controle d…"]:::approved
-    S0015["SPEC-0015<br/>Catálogo e busca local"]:::approved
-    S0016["SPEC-0016<br/>Manutenção do catálogo"]:::approved
-    S0017["SPEC-0017<br/>Modo karaokê"]:::approved
-    S0018["SPEC-0018<br/>Fila justa"]:::approved
-    S0019["SPEC-0019<br/>Votos e auto-remoção"]:::approved
-    S0020["SPEC-0020<br/>Reprodução e controle do player"]:::approved
-    S0021["SPEC-0021<br/>Tela da TV"]:::approved
-    S0022["SPEC-0022<br/>Bloqueio de comanda e modo ouvinte"]:::approved
-    S0023["SPEC-0023<br/>Painel do gerente"]:::approved
-    S0024["SPEC-0024<br/>Telas da fila, Minhas e pedido pela bus…"]:::approved
+  subgraph E0037["SPEC-0037 · Logo depois da primeira noite"]
+    S0008["SPEC-0008<br/>Saber antes do dono do bar"]:::proposed
+    S0014["SPEC-0014<br/>Buscar no YouTube"]:::proposed
+    S0017["SPEC-0017<br/>Modo karaokê"]:::proposed
+    S0019["SPEC-0019<br/>Votos"]:::proposed
+    S0038["SPEC-0038<br/>Conferir as músicas do YouTube todo dia"]:::proposed
+    S0039["SPEC-0039<br/>Resumo da noite e pedido para apagar da…"]:::proposed
+    S0040["SPEC-0040<br/>Ajustes no painel"]:::proposed
+    S0041["SPEC-0041<br/>Minhas músicas e pedir de novo"]:::proposed
+    S0046["SPEC-0046<br/>Colar o link do YouTube"]:::proposed
+    S0047["SPEC-0047<br/>Termos de uso no painel"]:::proposed
   end
-  S0003 -. contrato v2 .-> S0004
-  S0025 --> S0005
-  S0003 -. contrato v2 .-> S0005
-  S0025 -. contrato v3 .-> S0005
-  S0005 -. contrato v4 .-> S0006
-  S0003 --> S0007
-  S0004 --> S0007
-  S0005 --> S0007
-  S0025 --> S0007
-  S0007 --> S0008
-  S0007 --> S0009
-  S0007 --> S0011
-  S0008 --> S0011
+  subgraph E0042["SPEC-0042 · Depende de você: YouTube, chave e servidor"]
+    S0006["SPEC-0006<br/>Servidor, domínio e segredos"]:::proposed
+    S0043["SPEC-0043<br/>Testar o YouTube na TV do bar"]:::proposed
+    S0044["SPEC-0044<br/>Chave do YouTube e catálogo de verdade"]:::proposed
+  end
+  S0008 --> S0006
+  S0036 --> S0006
+  S0009 --> S0007
+  S0036 --> S0008
+  S0032 --> S0009
+  S0033 --> S0009
   S0009 --> S0011
-  S0008 --> S0012
-  S0009 --> S0012
-  S0008 --> S0013
+  S0034 --> S0011
   S0009 --> S0013
-  S0011 -. contrato v1 .-> S0013
-  S0012 -. contrato v1 .-> S0013
-  S0020 -. contrato v1 .-> S0013
-  S0015 --> S0014
-  S0008 -. contrato v1 .-> S0014
-  S0007 --> S0015
-  S0008 --> S0015
-  S0009 --> S0015
-  S0011 -. contrato v1 .-> S0015
-  S0013 -. contrato v1 .-> S0015
-  S0018 -. contrato v1 .-> S0015
-  S0014 --> S0016
-  S0020 -. contrato v1 .-> S0016
-  S0018 -. contrato v1 .-> S0016
+  S0034 --> S0013
+  S0016 --> S0014
+  S0023 --> S0014
+  S0024 --> S0014
+  S0036 --> S0014
+  S0011 --> S0015
+  S0032 --> S0015
+  S0034 --> S0015
+  S0015 --> S0016
   S0014 --> S0017
-  S0020 --> S0017
-  S0024 --> S0017
-  S0013 --> S0018
-  S0015 --> S0018
-  S0011 -. contrato v1 .-> S0018
-  S0012 -. contrato v1 .-> S0018
-  S0024 --> S0019
-  S0007 --> S0020
-  S0008 --> S0020
+  S0032 --> S0018
+  S0034 --> S0018
+  S0021 --> S0019
+  S0039 --> S0019
   S0009 --> S0020
-  S0018 -. contrato v1 .-> S0020
-  S0012 -. contrato v1 .-> S0020
-  S0022 -. contrato v1 .-> S0020
+  S0034 --> S0020
+  S0007 --> S0021
+  S0011 --> S0021
+  S0013 --> S0021
+  S0015 --> S0021
+  S0018 --> S0021
   S0020 --> S0021
-  S0013 -. contrato v1 .-> S0021
-  S0011 -. contrato v1 .-> S0021
-  S0018 -. contrato v1 .-> S0021
-  S0013 --> S0022
-  S0018 --> S0022
-  S0020 -. contrato v1 .-> S0022
-  S0021 --> S0023
-  S0022 --> S0023
-  S0019 -. contrato v1 .-> S0023
-  S0011 -. contrato v1 .-> S0023
+  S0045 --> S0021
+  S0048 --> S0023
+  S0011 --> S0023
+  S0013 --> S0023
+  S0015 --> S0023
+  S0018 --> S0023
+  S0020 --> S0023
+  S0048 --> S0024
+  S0011 --> S0024
+  S0013 --> S0024
+  S0015 --> S0024
   S0018 --> S0024
-  S0020 -. contrato v1 .-> S0024
-  S0012 -. contrato v1 .-> S0024
-  S0003 --> S0025
-  S0025 --> S0029
-  S0004 --> S0030
-  S0005 --> S0030
+  S0020 --> S0024
+  S0031 --> S0032
+  S0031 --> S0033
+  S0032 --> S0034
+  S0033 --> S0034
+  S0007 --> S0035
+  S0034 --> S0035
+  S0016 --> S0036
+  S0021 --> S0036
+  S0023 --> S0036
+  S0024 --> S0036
+  S0035 --> S0036
+  S0014 --> S0038
+  S0038 --> S0039
+  S0019 --> S0040
+  S0024 --> S0041
+  S0036 --> S0041
+  S0036 --> S0044
+  S0043 --> S0044
+  S0007 --> S0045
+  S0020 --> S0045
+  S0014 --> S0046
+  S0040 --> S0047
+  S0007 --> S0048
   classDef proposed fill:#fef3c7,stroke:#d97706,color:#111
   classDef approved fill:#dbeafe,stroke:#2563eb,color:#111
   classDef inprogress fill:#ede9fe,stroke:#7c3aed,color:#111
@@ -178,36 +199,54 @@ flowchart LR
 
 | ID | Título | Tier | Tipo | Status | Criada | Épico | Depende de | Consome contrato |
 |---|---|---|---|---|---|---|---|---|
-| [SPEC-0001](SPEC-0001-fundacao-do-juker.md) | Fundação do Juker | epic | foundation | approved | 2026-09-30 | — | — | — |
+| [SPEC-0001](SPEC-0001-fundacao-do-juker.md) | Fundação do Juker | epic | foundation | deprecated | 2026-09-30 | — | — | — |
 | [SPEC-0002](SPEC-0002-repositorio-solucao-e-tooling.md) | Repositório, solução e tooling | full | foundation | implemented | 2026-09-30 | SPEC-0001 | — | — |
 | [SPEC-0003](SPEC-0003-harness-de-testes-e-suite-de-arquitetura.md) | Harness de testes de integração e suíte de arquitetura | full | foundation | implemented | 2026-09-30 | SPEC-0001 | SPEC-0002 | — |
 | [SPEC-0004](SPEC-0004-building-blocks-dos-modulos.md) | Building blocks dos módulos | full | foundation | implemented | 2026-09-30 | SPEC-0001 | SPEC-0002 | SPEC-0003@2 |
 | [SPEC-0005](SPEC-0005-pipeline-de-ci.md) | Pipeline de CI | full | foundation | implemented | 2026-09-30 | SPEC-0001 | SPEC-0002, SPEC-0027, SPEC-0025 | SPEC-0003@2, SPEC-0025@3 |
-| [SPEC-0006](SPEC-0006-ambientes-iac-segredos-migrations-e-backup.md) | Ambientes, IaC, segredos, migrations e backup | full | foundation | approved | 2026-09-30 | SPEC-0001 | — | SPEC-0005@4 |
-| [SPEC-0007](SPEC-0007-walking-skeleton-pagina-do-bar-e-tv.md) | Walking skeleton: página do bar e TV tocando | full | foundation | approved | 2026-09-30 | SPEC-0001 | SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0025 | — |
-| [SPEC-0008](SPEC-0008-observabilidade-basica.md) | Observabilidade básica | full | foundation | approved | 2026-09-30 | SPEC-0001 | SPEC-0007 | — |
-| [SPEC-0009](SPEC-0009-seguranca-basica-e-autorizacao.md) | Segurança básica e autorização | full | foundation | approved | 2026-09-30 | SPEC-0001 | SPEC-0007 | — |
-| [SPEC-0010](SPEC-0010-mvp-jukebox-colaborativa.md) | MVP Jukebox colaborativa | epic | feature | approved | 2026-09-30 | — | SPEC-0001 | — |
-| [SPEC-0011](SPEC-0011-bar-configuracoes-da-noite-e-termos.md) | Bar, configurações da noite e termos de uso | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0007, SPEC-0008, SPEC-0009 | — |
-| [SPEC-0012](SPEC-0012-tempo-real-por-bar.md) | Tempo real por bar | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0008, SPEC-0009 | — |
-| [SPEC-0013](SPEC-0013-entrada-do-cliente-com-comanda-e-pin.md) | Entrada do cliente com comanda e PIN da TV | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0008, SPEC-0009 | SPEC-0011@1, SPEC-0012@1, SPEC-0020@1 |
-| [SPEC-0014](SPEC-0014-busca-externa-youtube-com-controle-de-cota.md) | Busca externa no YouTube com controle de cota | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0015 | SPEC-0008@1 |
-| [SPEC-0015](SPEC-0015-catalogo-e-busca-local.md) | Catálogo e busca local | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0007, SPEC-0008, SPEC-0009 | SPEC-0011@1, SPEC-0013@1, SPEC-0018@1 |
-| [SPEC-0016](SPEC-0016-manutencao-do-catalogo.md) | Manutenção do catálogo | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0014 | SPEC-0020@1, SPEC-0018@1 |
-| [SPEC-0017](SPEC-0017-modo-karaoke.md) | Modo karaokê | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0014, SPEC-0020, SPEC-0024 | — |
-| [SPEC-0018](SPEC-0018-fila-justa.md) | Fila justa | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0013, SPEC-0015 | SPEC-0011@1, SPEC-0012@1 |
-| [SPEC-0019](SPEC-0019-votos-e-auto-remocao.md) | Votos e auto-remoção | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0024 | — |
-| [SPEC-0020](SPEC-0020-reproducao-e-controle-do-player.md) | Reprodução e controle do player | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0007, SPEC-0008, SPEC-0009 | SPEC-0018@1, SPEC-0012@1, SPEC-0022@1 |
-| [SPEC-0021](SPEC-0021-tela-da-tv.md) | Tela da TV | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0020 | SPEC-0013@1, SPEC-0011@1, SPEC-0018@1 |
-| [SPEC-0022](SPEC-0022-bloqueio-de-comanda-e-modo-ouvinte.md) | Bloqueio de comanda e modo ouvinte | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0013, SPEC-0018 | SPEC-0020@1 |
-| [SPEC-0023](SPEC-0023-painel-do-gerente.md) | Painel do gerente | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0021, SPEC-0022 | SPEC-0019@1, SPEC-0011@1 |
-| [SPEC-0024](SPEC-0024-telas-da-fila-minhas-e-pedido.md) | Telas da fila, Minhas e pedido pela busca | full | feature | approved | 2026-09-30 | SPEC-0010 | SPEC-0018 | SPEC-0020@1, SPEC-0012@1 |
+| [SPEC-0006](SPEC-0006-ambientes-iac-segredos-migrations-e-backup.md) | Servidor, domínio e segredos | full | foundation | proposed | 2026-09-30 | SPEC-0042 | SPEC-0008, SPEC-0036 | — |
+| [SPEC-0007](SPEC-0007-walking-skeleton-pagina-do-bar-e-tv.md) | Base das telas | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0009 | — |
+| [SPEC-0008](SPEC-0008-observabilidade-basica.md) | Saber antes do dono do bar | full | foundation | proposed | 2026-09-30 | SPEC-0037 | SPEC-0036 | — |
+| [SPEC-0009](SPEC-0009-seguranca-basica-e-autorizacao.md) | Segurança básica e sessões | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0032, SPEC-0033 | — |
+| [SPEC-0010](SPEC-0010-mvp-jukebox-colaborativa.md) | Primeira noite: o Juker num bar de verdade | epic | feature | proposed | 2026-09-30 | — | — | — |
+| [SPEC-0011](SPEC-0011-bar-configuracoes-da-noite-e-termos.md) | Bar, regras da noite e equipe | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
+| [SPEC-0012](SPEC-0012-tempo-real-por-bar.md) | Tempo real por bar | full | feature | deprecated | 2026-09-30 | SPEC-0010 | SPEC-0008, SPEC-0009 | — |
+| [SPEC-0013](SPEC-0013-entrada-do-cliente-com-comanda-e-pin.md) | Entrada com comanda e código da TV | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
+| [SPEC-0014](SPEC-0014-busca-externa-youtube-com-controle-de-cota.md) | Buscar no YouTube | full | feature | proposed | 2026-09-30 | SPEC-0037 | SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036 | — |
+| [SPEC-0015](SPEC-0015-catalogo-e-busca-local.md) | Catálogo: importar e buscar | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0011, SPEC-0032, SPEC-0034 | — |
+| [SPEC-0016](SPEC-0016-manutencao-do-catalogo.md) | Montar o catálogo a partir do YouTube | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0015 | — |
+| [SPEC-0017](SPEC-0017-modo-karaoke.md) | Modo karaokê | full | feature | proposed | 2026-09-30 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0018](SPEC-0018-fila-justa.md) | Fila justa e bloqueio de comanda | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0032, SPEC-0034 | — |
+| [SPEC-0019](SPEC-0019-votos-e-auto-remocao.md) | Votos | full | feature | proposed | 2026-09-30 | SPEC-0037 | SPEC-0021, SPEC-0039 | — |
+| [SPEC-0020](SPEC-0020-reproducao-e-controle-do-player.md) | Reprodução e TV conectada | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
+| [SPEC-0021](SPEC-0021-tela-da-tv.md) | Tela da TV | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045 | — |
+| [SPEC-0022](SPEC-0022-bloqueio-de-comanda-e-modo-ouvinte.md) | Bloqueio de comanda e modo ouvinte | full | feature | deprecated | 2026-09-30 | SPEC-0010 | SPEC-0013, SPEC-0018 | — |
+| [SPEC-0023](SPEC-0023-painel-do-gerente.md) | Painel do gerente | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020 | — |
+| [SPEC-0024](SPEC-0024-telas-da-fila-minhas-e-pedido.md) | Telas do cliente | full | feature | proposed | 2026-09-30 | SPEC-0010 | SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020 | — |
 | [SPEC-0025](SPEC-0025-harness-de-e2e-e-ambiente-de-teste-controlavel.md) | Harness de E2E e ambiente de teste controlável | full | foundation | implemented | 2026-09-30 | SPEC-0001 | SPEC-0003 | — |
 | [SPEC-0026](SPEC-0026-pendencias-do-review-da-spec-0002.md) | Pendências do review da SPEC-0002 | lite | fix | implemented | 2026-09-30 | SPEC-0001 | SPEC-0002 | — |
 | [SPEC-0027](SPEC-0027-pendencias-do-review-da-spec-0003.md) | Pendências do review da SPEC-0003 | lite | refactor | implemented | 2026-10-01 | SPEC-0001 | SPEC-0003 | — |
 | [SPEC-0028](SPEC-0028-pendencias-do-review-da-spec-0026.md) | Pendências do review da SPEC-0026 | lite | fix | implemented | 2026-10-01 | SPEC-0001 | SPEC-0026 | — |
-| [SPEC-0029](SPEC-0029-pendencias-do-review-da-spec-0025.md) | Pendências do review da SPEC-0025 | lite | fix | proposed | 2026-10-13 | SPEC-0001 | SPEC-0025 | — |
-| [SPEC-0030](SPEC-0030-reforco-dos-testes-do-juker-infrastructure-mutation-score.md) | Reforço dos testes do Juker.Infrastructure (mutation score) | lite | refactor | proposed | 2026-10-15 | SPEC-0001 | SPEC-0004, SPEC-0005 | — |
+| [SPEC-0029](SPEC-0029-pendencias-do-review-da-spec-0025.md) | Pendências do review da SPEC-0025 | lite | fix | deprecated | 2026-10-13 | SPEC-0001 | SPEC-0025 | — |
+| [SPEC-0030](SPEC-0030-reforco-dos-testes-do-juker-infrastructure-mutation-score.md) | Reforço dos testes do Juker.Infrastructure (mutation score) | lite | refactor | deprecated | 2026-10-15 | SPEC-0001 | SPEC-0004, SPEC-0005 | — |
+| [SPEC-0031](SPEC-0031-testes-prontos-para-o-piloto-automatico.md) | Testes prontos para o piloto automático | full | foundation | proposed | 2026-12-24 | SPEC-0010 | — | — |
+| [SPEC-0032](SPEC-0032-contratos-entre-os-modulos.md) | Contratos entre os módulos | full | foundation | proposed | 2026-12-24 | SPEC-0010 | SPEC-0031 | — |
+| [SPEC-0033](SPEC-0033-kit-e-host-sem-armadilhas.md) | Kit e host sem armadilhas | full | foundation | proposed | 2026-12-24 | SPEC-0010 | SPEC-0031 | — |
+| [SPEC-0034](SPEC-0034-comandos-banco-atualizado-e-tarefas-diarias.md) | Comandos, banco atualizado e tarefas diárias | full | foundation | proposed | 2026-12-24 | SPEC-0010 | SPEC-0032, SPEC-0033 | — |
+| [SPEC-0035](SPEC-0035-pacote-de-execucao.md) | Pacote de execução | full | foundation | proposed | 2026-12-24 | SPEC-0010 | SPEC-0007, SPEC-0034 | — |
+| [SPEC-0036](SPEC-0036-ensaio-geral.md) | Ensaio geral | full | feature | proposed | 2026-12-24 | SPEC-0010 | SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | — |
+| [SPEC-0037](SPEC-0037-logo-depois-da-primeira-noite.md) | Logo depois da primeira noite | epic | feature | proposed | 2026-12-24 | — | — | — |
+| [SPEC-0038](SPEC-0038-conferir-as-musicas-do-youtube-todo-dia.md) | Conferir as músicas do YouTube todo dia | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0039](SPEC-0039-resumo-da-noite-e-pedido-para-apagar-dados.md) | Resumo da noite e pedido para apagar dados | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0038 | — |
+| [SPEC-0040](SPEC-0040-ajustes-no-painel.md) | Ajustes no painel | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0019 | — |
+| [SPEC-0041](SPEC-0041-minhas-musicas-e-pedir-de-novo.md) | Minhas músicas e pedir de novo | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0024, SPEC-0036 | — |
+| [SPEC-0042](SPEC-0042-depende-de-voce-youtube-chave-e-servidor.md) | Depende de você: YouTube, chave e servidor | epic | feature | proposed | 2026-12-24 | — | — | — |
+| [SPEC-0043](SPEC-0043-testar-o-youtube-na-tv-do-bar.md) | Testar o YouTube na TV do bar | lite | feature | proposed | 2026-12-24 | SPEC-0042 | — | — |
+| [SPEC-0044](SPEC-0044-chave-do-youtube-e-catalogo-de-verdade.md) | Chave do YouTube e catálogo de verdade | lite | feature | proposed | 2026-12-24 | SPEC-0042 | SPEC-0036, SPEC-0043 | — |
+| [SPEC-0045](SPEC-0045-decisao-da-tv.md) | Decisão da TV | full | feature | proposed | 2026-12-24 | SPEC-0010 | SPEC-0007, SPEC-0020 | — |
+| [SPEC-0046](SPEC-0046-colar-o-link-do-youtube.md) | Colar o link do YouTube | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0047](SPEC-0047-termos-de-uso-no-painel.md) | Termos de uso no painel | full | feature | proposed | 2026-12-24 | SPEC-0037 | SPEC-0040 | — |
+| [SPEC-0048](SPEC-0048-trecho-ao-vivo-e-formularios.md) | Trecho ao vivo e formulários | full | feature | proposed | 2026-12-24 | SPEC-0010 | SPEC-0007 | — |
 
 ## ADRs
 
@@ -232,3 +271,10 @@ flowchart LR
 | [ADR-0017](../adr/ADR-0017-dependencias-e-ciclo-de-vida-da-stack.md) | Dependências e ciclo de vida — varredura no CI, Dependabot semanal, versões centralizadas e calendário de fim de suporte | accepted | SPEC-0005 (job security com `dotnet list package --vulnerable`, `dependabot.yml`); gerenciamento central de pacotes (SPEC-0002); `verify` avisa manifesto alterado sem ADR |
 | [ADR-0018](../adr/ADR-0018-resiliencia-e-recuperacao.md) | Resiliência e recuperação — backup diário com restauração testada, RPO 24 h, RTO 4 h e degradação das integrações externas | accepted | SPEC-0006:IT-03 (backup e restauração), SPEC-0014:IT-04 (timeout e retry do YouTube), SPEC-0004:IT-02 (outbox exatamente uma vez) |
 | [ADR-0019](../adr/ADR-0019-custo.md) | Custo — piloto abaixo de €20/mês com duas VPS, Object Storage e planos gratuitos, revisão mensal da fatura | accepted | Estimativa neste ADR; alerta de gasto no console da Hetzner (SPEC-0006); revisão mensal registrada em docs/operations.md |
+| [ADR-0020](../adr/ADR-0020-telas-em-paginas-razor-estaticas-desenhadas-no-servidor-com-javascript-pequeno.md) | Telas em páginas Razor estáticas desenhadas no servidor, com JavaScript pequeno | proposed | Regras de texto e de dependência da SPEC-0007 na suíte de arquitetura; testes do JavaScript na SPEC-0045 e na SPEC-0048; orçamento de peso na SPEC-0036 |
+| [ADR-0021](../adr/ADR-0021-telas-ao-vivo-por-consulta-periodica.md) | Telas ao vivo por consulta periódica | proposed | Testes do trecho ao vivo da SPEC-0048, da batida da TV na SPEC-0020 e da TV sem servidor na SPEC-0045; revisão G4 |
+| [ADR-0022](../adr/ADR-0022-sessoes-por-codigo-aleatorio-origem-das-requisicoes-e-separacao-entre-bares.md) | Sessões por código aleatório, origem das requisições e separação entre bares | proposed | SPEC-0009 (política em todas as rotas, origem e cookies) e SPEC-0033 (separação entre bares) |
+| [ADR-0023](../adr/ADR-0023-chamadas-diretas-entre-modulos-e-outbox-por-opcao.md) | Chamadas diretas entre módulos e outbox por opção | proposed | ARQ-01/ARQ-02 e testes da SPEC-0033 para módulo com e sem outbox |
+| [ADR-0024](../adr/ADR-0024-youtube-no-piloto-cota-catalogo-do-bar-e-regras-do-player.md) | YouTube no piloto: cota, catálogo do bar e regras do player | proposed | ARQ-07, regra de texto da SPEC-0007 e testes das SPEC-0014, SPEC-0016, SPEC-0020, SPEC-0045 e SPEC-0046 |
+| [ADR-0025](../adr/ADR-0025-execucao-do-piloto-num-servidor-so-com-docker-compose-escrito-a-mao.md) | Execução do piloto num servidor só, com Docker Compose escrito à mão | proposed | Testes do pacote na SPEC-0035 e do ensaio na SPEC-0036 |
+| [ADR-0026](../adr/ADR-0026-processo-enxuto-para-um-desenvolvedor.md) | Processo enxuto para um desenvolvedor | proposed | Testes da SPEC-0031 sobre o CI e chaves do sdd-config.yml |

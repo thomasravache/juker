@@ -15,6 +15,8 @@ pillars: [testes]
 
 # ADR-0013 — Estratégia de E2E e testes de interface
 
+> **Mudou em 2026-12-24:** regras 1 e 12: não há ambiente no ar até a SPEC-0006, e o smoke só lê páginas públicas. Regras 4 e 5: bar e equipe nascem por comando, e as classes rodam em sequência. Regra 6: o player falso entra no lugar do `iframe_api` (ADR-0026). O resto continua valendo.
+
 ## Contexto e Problema
 Todas as specs com tela têm E2E, e as jornadas do Juker dependem de tempo (PIN a cada 15 min, virada da noite, TV offline após 30 s, avisos da TV a cada 20 s), de um provedor externo (YouTube) e de vários aparelhos ao mesmo tempo (celulares, TV, painel). Sem uma estratégia única, os E2E seriam lentos, instáveis ou dependeriam de rede e de relógio real.
 

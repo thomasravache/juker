@@ -16,6 +16,8 @@ enforced_by: SPEC-0005:IT-03 (gitleaks bloqueia segredo), SPEC-0006 (segredos po
 
 # ADR-0016 — Segredos e dados sensíveis — GitHub Environments, .env 600 na VPS, gitleaks no CI e nenhum dado pessoal do cliente
 
+> **Mudou em 2026-12-24:** segredos só no `.env` do servidor, sem GitHub Environments; da equipe se guarda nome, usuário e hash da senha, sem e-mail; a cópia do banco fica no servidor e numa máquina do dono (ADR-0022 e ADR-0025). A SPEC-0006 emendada tem outros testes: a cópia diária é o IT-03 e a restauração, o IT-02. O resto continua valendo.
+
 ## Contexto e Problema
 Credencial em código ou log e dado pessoal sem controle são as falhas de segurança e de conformidade mais comuns. O Juker guarda credenciais de banco, da API do YouTube, do Object Storage e do backend de observabilidade; os únicos dados pessoais são os do staff do bar (e-mail e hash de senha). O cliente entra só com número da comanda e o PIN da TV, sem cadastro.
 

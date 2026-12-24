@@ -4,189 +4,225 @@ title: Tela da TV
 tier: full
 type: feature
 user_facing: true
-status: approved
+security: [acesso, integracao]
+status: proposed
 created: 2026-09-30
 parent: SPEC-0010
-depends_on: [SPEC-0020]
-consumes_contract: [SPEC-0013@1, SPEC-0011@1, SPEC-0018@1]
-contract_version: 1
-touches: [src/Modules/Playback/Juker.Modules.Playback/Features/Pairing/**, src/Modules/Playback/Juker.Modules.Playback/Infrastructure/Persistence/Migrations/**, src/Modules/Playback/Juker.Modules.Playback.Contracts/Pairing*, src/Web/Juker.Web.Client/Tv/Screen/**, src/Web/Juker.Web.Client/Tv/Pairing/**, src/Web/Juker.Web/ShortLinks/**, tests/Juker.Modules.Playback.UnitTests/Pairing/**, tests/Juker.IntegrationTests/Playback/Pairing/**, tests/Juker.IntegrationTests/Web/ShortLinks/**, tests/Juker.Web.UnitTests/Tv/Screen/**, tests/Juker.E2ETests/Tv/Screen/**]
-adrs: [ADR-0003, ADR-0007, ADR-0008]
+depends_on: [SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045]
+consumes_contract: []
+contract_version: 2
+touches: ["src/Web/Juker.Web/Tv/**", "src/Web/Juker.Web/wwwroot/js/tv/**", "src/Web/Juker.Web/wwwroot/css/tv.css", "tests/Juker.Web.UnitTests/Tv/**", "tests/Juker.IntegrationTests/Web/Tv/**", "tests/Juker.E2ETests/Tv/**", "tests/Juker.E2ETests/Pages/Tv/**", "tests/Juker.TestKit.E2E/FakePlayer/**", "docs/testing.md"]
+adrs: [ADR-0007, ADR-0020, ADR-0021, ADR-0024]
 external: []
 size: M
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
 # SPEC-0021 — Tela da TV
 
 ## 1. Visão Geral
-A tela passiva do bar, no layout aprovado no Stitch: o vídeo em 16:9 **sem nada sobreposto**, a barra lateral **"A SEGUIR"** com as próximas 3 músicas e as comandas, o letreiro neon **"TOCANDO AGORA: Música – Artista • Pedido pela Comanda X"** (com o ícone de karaokê quando for o caso), o **QR Code** com o link curto e o **código de 4 dígitos**, os **avisos do bar** em rodízio, "N mesas conectadas", o relógio e o **estado de fila vazia**. Inclui o **pareamento da TV** com um código gerado no painel e o **link curto** do bar (`/{slug}` → `/b/{slug}`).
+A TV do bar mostra o clipe que toca, de que comanda ele é, o que vem depois e o QR Code para pedir. A equipe conecta uma vez, com o usuário e a senha do painel, e não mexe mais. Vídeo que trava é trocado sozinho. Se o Juker cair, a TV termina a música e segue com as da casa. Se a internet do bar cair, a música para e volta sozinha com ela. Se faltar som, a TV diz o que apertar.
 
 ## 2. Motivação & Escopo
-**Motivação:** a TV é o que todo o bar vê; ela precisa explicar sozinha como participar e deixar claro quem pediu cada música.
+**Motivação:** a TV é o Juker para quem está na mesa. Ela passa a noite ligada sem ninguém no computador, com um player que não é nosso e que às vezes recusa, trava ou fica mudo. Silêncio numa sexta-feira é a pior falha que o Juker pode ter.
 
 **Objetivos (dentro do escopo):**
-- Pareamento: o gerente gera um código de 6 caracteres (A–Z sem O/I, 2–9), válido por 10 min e de uso único; a TV abre `/tv`, digita o código e recebe o token de dispositivo (implementação real de `ITvTokenIssuer`, cookie HttpOnly de 1 ano); o gerente lista e revoga TVs pareadas (API; a tela fica na SPEC-0023).
-- `/tv` substitui a página de demonstração `/tv/{slug}` (que passa a redirecionar para `/tv`).
-- Layout 1920×1080: cabeçalho (logo, bar, "N mesas conectadas" via `ISessionsModule`, relógio), vídeo à esquerda (~75%) com o `IMediaPlayer` e o `TvPlaybackController` da SPEC-0020, lateral "A SEGUIR" (até 3 itens de `GET /api/v1/tv/queue?take=3`: miniatura, TÍTULO, artista, "COMANDA X", badge), letreiro abaixo do vídeo com barra de progresso, bloco do QR (SVG gerado no servidor com QRCoder, MIT) + "Peça sua música pelo celular" + link curto + "Código: 4821" (atualizado por `PinRotated`), avisos (`VenueRules.Announcements`) trocando a cada 20 s.
-- Estado pausado: letreiro mostra "PAUSADO" (nada sobre o vídeo).
-- Estado de fila vazia: área central com "A FILA ESTÁ VAZIA!", "Escaneie o QR Code e peça a primeira música da noite", QR grande, código e link curto.
-- Tamanhos mínimos para leitura a 5 m (títulos ≥ 40 px, textos ≥ 28 px a 1080p).
-- Link curto: `GET /{slug}` → 302 `/b/{slug}` para slugs válidos, exceto rotas reservadas (`b`, `tv`, `admin`, `api`, `hubs`, `health`, `openapi`, `_framework`, `_content`).
-- Textos ajustados na revisão do design: sem "AO VIVO", "TV DISPLAY", "SALÃO PRINCIPAL", "Tempo restante", "Palco disponível" e "Milhões de clipes".
+- Conectar a TV do bar com o usuário e a senha do painel.
+- Tocar o que o servidor manda, com quem pediu, as próximas, o código e o QR Code sempre à vista.
+- Obedecer à decisão da SPEC-0045 no navegador e avisar som bloqueado, pausa, queda e janela repetida.
+- Player falso, para os testes desta e das próximas specs.
 
 **Não-objetivos (fora do escopo):**
-- Tela de pareamento no painel (SPEC-0023).
-- Temas por bar (cores/logo próprios).
-- Anúncios de terceiros na TV.
+- O que toca, freio, vídeo que sai do catálogo e desenho do QR Code: SPEC-0020. Vídeo parado, reserva sem o Juker e escolha do aviso: SPEC-0045. Avisos no painel: SPEC-0023. Teste com o YouTube de verdade: SPEC-0043. Mais de uma TV por bar: usa-se divisor HDMI.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0020 — controlador da TV, estado e eventos de reprodução.
-- **Contratos consumidos:** SPEC-0013@1 (`GET /api/v1/tv/pin`, `PinRotated`, `ISessionsModule.CountConnectedComandasAsync`); SPEC-0011@1 (`VenueRules.Announcements`, `VenueSettingsChanged`); SPEC-0018@1 (`GET /api/v1/tv/queue?take=3`).
-- **Pré-requisitos externos:** N/A.
+- **Implementações necessárias:** SPEC-0007 (base das telas), SPEC-0011 (senha da equipe), SPEC-0013 (código da TV), SPEC-0015 (catálogo), SPEC-0018 (fila), SPEC-0020 (batida, conexão da TV e rotas de teste) e SPEC-0045 (`core.js`, `statusOf` e `errorOf`).
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — nenhuma conta ou chave; nenhum teste sai para a internet.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0003 (TV em WASM), ADR-0007 (nada sobreposto ao vídeo) e ADR-0008 (token de dispositivo por pareamento).
+**Contexto:** projeto existente. A SPEC-0007 deixou `Tv/TvLayout.razor` pronto e `css/tv.css` vazio; a SPEC-0009 já libera o YouTube na política de segurança de `/tv`; a SPEC-0045 deixou a decisão pronta em `js/tv/core.js`.
 
-**Decisão:** o pareamento fica no módulo Playback (dono da TV), com `Features/Pairing`; a tela é composta de componentes em `Juker.Web.Client/Tv/Screen`; o QR e o link curto são endpoints do `Juker.Web`.
+**Decisão:** uma página Razor com todo o HTML e cinco módulos em `wwwroot/js/tv/`. O `core.js` decide; os outros quatro só contam o que houve e executam o que ele manda. Há um player só, a noite toda.
+- Todo texto fixo nasce no HTML, escondido. O `screen.js` mostra o bloco certo e preenche os espaços com `textContent`.
+- A palavra "youtube" só pode aparecer no `youtube.js` (SPEC-0007). Por isso o `main.js` importa o player pelo endereço que está no atributo `data-player` da página.
 
-**Justificativa:** a TV é um recurso de reprodução; manter o pareamento junto evita outro módulo só para dispositivos.
+**Justificativa:** o que é difícil de testar no navegador já foi provado fora dele. Trocar de fonte de vídeo mexe num arquivo só.
 
-**Desvio do padrão existente:** Nenhum.
+**Desvio do padrão existente:** Nenhum. A TV continua perguntando com a aba escondida, como manda o ADR-0021.
 
-**Alternativas descartadas:** login do gerente na TV (senha digitada num controle remoto, sessão curta); QR gerado no navegador (mais JS no WASM da TV sem ganho).
+**Alternativas descartadas:** um player novo por música (perde a permissão de som); código de pareamento na TV (mais um código para a equipe).
 
-**ADRs:** ADR-0003, ADR-0007, ADR-0008.
+**ADRs:** ADR-0007 (só um arquivo conhece o fornecedor), ADR-0020 (página estática com JavaScript pequeno), ADR-0021 (batida de 2 s) e ADR-0024 (regras do player).
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** a TV roda 8 h sem crescimento de memória acima de 20% — 7.6; troca de música refletida no letreiro e na lateral em < 1 s — E2E-01.
-- **Segurança:** código de pareamento de uso único, expira em 10 min, 5 tentativas erradas por IP em 10 min → 429; token armazenado como hash; TV revogada perde o acesso na próxima chamada — IT-01 e IT-02.
-- **Privacidade e dados pessoais:** a TV mostra só números de comanda e músicas.
-- **Disponibilidade e resiliência:** sem conexão, a TV mantém o vídeo atual e mostra "Reconectando…" no cabeçalho (fora do vídeo) — UT-03.
-- **Acessibilidade (UI):** contraste AA para leitura à distância; sem texto só em cor (o karaokê tem ícone e palavra) — UT-01 e E2E-01 (axe).
-- **Custo:** N/A.
+- **Desempenho e escala:** cada chamada tem limite de 5 s — E2E-02.
+- **Segurança:** ver 6.2. O computador da TV fica só com o cookie da TV — IT-02.
+- **Privacidade e dados pessoais:** N/A — a tela mostra o número da comanda e nada de quem pediu; o navegador não guarda nada além do cookie da TV.
+- **Disponibilidade e resiliência:** vídeo que trava volta sozinho e, sem o Juker, toca a reserva — E2E-02.
+- **Acessibilidade (UI):** WCAG 2.2 AA na conexão e na tela conectada; o botão de ligar o som recebe o foco e funciona pelo teclado — E2E-01 e E2E-03.
+- **Custo:** N/A — o player não gasta cota nem pede chave.
 
 ## 6. Artefato A — Contrato
-**Interface:** pareamento, link curto, QR e o fluxo de tela da TV.
+**Interface:** a equipe abre `/tv` no computador da TV, entra uma vez com o usuário e a senha do painel, e a página toca sozinha a noite toda.
+`GET /tv` mostra a conexão ou a tela; `POST /tv/entrar` conecta. As duas rotas são anônimas (SPEC-0009).
+Conectada, a página só fala com `/api/v1/tv/**` (SPEC-0020) e com o player do YouTube.
+O `core.js` da SPEC-0045 decide tudo: entram eventos, saem comandos, e os outros módulos executam.
+Nos testes, um player falso entra no lugar do YouTube. Os textos entre aspas são finais.
 
-```text
-POST   /api/v1/admin/tv/pairing-codes            (ManagerOfVenue) → 201 { "code": "K7M2QX", "expiresAt": "…" }
-GET    /api/v1/admin/tv/devices                  (ManagerOfVenue) → 200 [ { deviceId, name, pairedAt, lastSeenAt, online } ]
-DELETE /api/v1/admin/tv/devices/{deviceId}       (ManagerOfVenue) → 204
-POST   /api/v1/tv/pair { "code": "K7M2QX", "name": "TV do salão" } (anônimo)
-  201 + Set-Cookie (token Tv) | 422 PAIRING_CODE_INVALID "Código inválido ou expirado." | 429 TOO_MANY_ATTEMPTS
-GET /{slug}              → 302 /b/{slug}   (slug válido e não reservado) | 404
-GET /api/v1/tv/qr.svg    (TvOfVenue) → image/svg+xml com a URL https://<domínio>/{slug}
+| Rota | Situação | Resposta |
+|---|---|---|
+| `GET /tv` | aberta por número de IP | 200, só "Abra {endereço}/tv. Pelo número, o YouTube não toca.", sem formulário nem script |
+| `GET /tv` | sem TV conectada neste navegador, ou com código que não vale mais | 200, a página "Conectar esta TV" |
+| `GET /tv` | com o cookie de uma TV válida | 200, a tela conectada |
+| `POST /tv/entrar` (`usuario`, `senha`) | deu certo | 303 `/tv`, com o cookie da TV |
+| `POST /tv/entrar` | senha errada; tentativas demais | 422, "Usuário ou senha inválidos."; 429, "Muitas tentativas. Espere 15 minutos e tente de novo." (texto da TV, que não tem dados móveis; o do painel não muda) |
+| `POST /tv/entrar` | por número de IP | 422, o mesmo texto do `GET`, sem conferir a senha |
 
-Tela /tv (1920×1080):
-  sem token → "Parear esta TV" · "Digite o código mostrado no painel do gerente" · 6 caixas · [Parear]
-  cabeçalho: JUKER | BAR DO ROCK | "8 Mesas Conectadas" | 20:56
-  vídeo 16:9 (esquerda) — nada sobreposto
-  lateral: "A SEGUIR" · 1..3 itens (miniatura, TÍTULO, Artista, "COMANDA 14", badge)
-  aviso em rodízio (20 s): "🍺 CHOPP EM DOBRO ATÉ 21H"
-  bloco QR: "PEÇA SUA MÚSICA PELO CELULAR" · QR · "juker.bar/rock" · "CÓDIGO: 4821"
-  letreiro: "TOCANDO AGORA" | "ENTER SANDMAN — METALLICA" | "PEDIDO PELA COMANDA 12" | 🎤 se karaokê | barra de progresso
-  pausado: letreiro "PAUSADO"
-  fila vazia: "A FILA ESTÁ VAZIA!" · "Escaneie o QR Code e peça a primeira música da noite" · QR grande · código · link
+- **Número de IP** é o host da requisição escrito como IPv4 ou IPv6, `127.0.0.1` também; `localhost` vale. O YouTube recusa quase todo vídeo de página aberta assim. `{endereço}` é `Juker:PublicUrl` sem o `https://`; sem a chave, o texto é "Abra esta página pelo endereço do Juker, não pelo número."
+- **"Conectar esta TV":** "Entre com o usuário e a senha do painel.", campos "Usuário" e "Senha", botão "Conectar", "Esta TV vai continuar conectada. A anterior será desligada." e "Se o navegador oferecer para salvar a senha, escolha Nunca." Depois de um erro, o texto vem em `Notice` de erro, o usuário continua no campo e a senha volta vazia.
+- **`POST /tv/entrar`,** nesta ordem: confere o IP; `SignInAsync`, com `NetworkKey.Of` do endereço da conexão; `ConnectTvAsync` do bar da pessoa; `SignOutAsync` da sessão que acabou de abrir, mesmo que conectar falhe; grava só o cookie da TV, até o `ExpiresAt`. Se este navegador tem uma sessão do painel, ela também é encerrada e o cookie dela some; como a rota é anônima, ela é lida por `AuthenticateAsync(AccessPolicies.Staff)`, e o código vem de `TokenOf` (SPEC-0009).
+
+**Tela conectada.** No alto, o nome do bar. O vídeo ocupa 70% ou mais da largura; ao lado ficam "A seguir" e o convite; embaixo, a faixa. Nada aparece por cima do vídeo. "Vídeos do YouTube" fica sempre à vista. Quem escolhe o bloco é a `view` da SPEC-0045; os textos são daqui.
+
+| Quando | Onde | O que aparece |
+|---|---|---|
+| `screen` é `song` | faixa | "Tocando agora", título, artista, selo ("Clipe", "Karaokê", "Letra" ou "Ao vivo"; outro tipo, sem selo) e "Pedido da comanda 12" ou "Playlist da casa" |
+| `next` tem itens | ao lado | "A seguir", até 3, com título, artista e "Comanda 7" |
+| `invite` é `open` | ao lado | "Peça sua música", o QR Code, "Código 4821" e o endereço por extenso |
+| `invite` é `closed` | ao lado | "Pedidos pausados", no lugar do convite inteiro |
+| `screen` é `empty` | no lugar do vídeo e do lado | "A fila está vazia", "Aponte a câmera e peça a primeira música" e o QR Code grande, com código e endereço; com pedidos pausados, só "A fila está vazia" |
+| `invite` é `askStaff` | no convite | "Peça o código à equipe do bar", no lugar do QR Code e do código; o endereço fica |
+| `screen` é `waiting` | no lugar do vídeo | nada: fica escuro |
+| `notice` é `playerNotReady` | faixa | "O YouTube não abriu. Tentando de novo…" |
+| `notice` é `soundBlocked` | faixa | botão "Aperte Enter para ligar o som", com o foco |
+| `notice` é `offline` | faixa | "Sem conexão com o Juker. Tentando de novo…" |
+| `notice` é `paused` | faixa | "Pausado pelo bar" |
+| `notice` é `retry` | faixa | "O vídeo não tocou. Tentando de novo em {n} s…", com os segundos de `retryIn` |
+| outra janela assumiu | tela toda | "O Juker está aberto em outra janela." |
+
+**Os outros módulos**
+- `main.js`: a cada 0,5 s, a cada aviso do player e na hora em que a aba volta a aparecer, manda ao `core.js` o que o player diz e um `tick`. O `at` é `performance.now()` em segundos, que não pula quando o relógio do computador é acertado. Pede a trava `juker-tv` do `navigator.locks` com `steal`: a janela mais nova toca; a antiga para o vídeo e a batida, avisa e espera a trava. Quando a recebe, segura por 5 s: se outra janela a tomar nesse tempo (era só uma recarga), volta a esperar; senão, abre `/tv` de novo assim que o Juker responder. Mantém a tela acesa com `navigator.wakeLock`, quando existir, pedido de novo quando a aba volta.
+- `api.js`: faz a chamada, com limite de 5 s, e devolve `answer` ou `silence`. 401: abre `/tv` de novo, que pede para conectar. `screen.js`: escreve a `view`. O clique em "Aperte Enter para ligar o som" manda tocar ali mesmo, sem esperar a batida: o navegador só libera o som dentro do clique.
+- `youtube.js`: o único que conhece o YouTube. Importá-lo não toca na página nem na rede. Usa `https://www.youtube.com/iframe_api`, `loadVideoById` para trocar de música e `getVideoUrl` para saber de que vídeo é o estado. Posição que não é número vira 0: a SPEC-0020 a recusaria. Guarda o último `load` até o player abrir e, ao abrir, tira o mudo e põe o volume em 100. Abre o player com `controls: 0`, `disablekb: 1`, `fs: 0`, `rel: 0`, `playsinline: 1` e o `origin` da página.
+  - Os estados e erros do player viram eventos por `statusOf` e `errorOf`. `onAutoplayBlocked` é o problema `soundBlocked`. Player que não abre em 15 s é `playerNotReady`; se abrir depois, o problema vira `null`. `retryPlayer` tenta abrir de novo ou, se já abriu, tocar.
+
+**Player falso** em `tests/Juker.TestKit.E2E/FakePlayer`. O script falso é um texto dentro do C#, com só o que o `youtube.js` usa. O teste escolhe o comportamento de cada vídeo pelo código que põe no catálogo.
+
+```csharp
+public enum FakePlayerMode { Ready, SoundBlocked, NeverOpens }
+public enum FakeVideo { Normal, Refused, Stalls, RepeatsEnd }
+// membros públicos de FakePlayer
+public static Task<FakePlayer> InstallAsync(IPage page, FakePlayerMode mode = FakePlayerMode.Ready);
+public static string VideoId(FakeVideo video = FakeVideo.Normal, int seconds = 180);
+public Task<IReadOnlyList<string>> GetLoadsAsync();
+public Task EndVideoAsync();
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+- `InstallAsync`, antes de abrir `/tv`, troca o `iframe_api` naquela página e barra todo outro endereço de fora. `SoundBlocked`: só toca depois do primeiro clique ou tecla na tela conectada; dali em diante toca sempre, também depois de recarregar a página. `NeverOpens`: o player nunca abre.
+- `VideoId` devolve 11 letras: modo, segundos, hífen e 4 letras sorteadas, porque o catálogo é um só para todos os testes. `nor012-k3f9` toca 12 s; `blq` dá erro 150; `trv` para na metade e, recarregado, vai até o fim; `rep` diz "acabou" por 1 s depois do `load`, já com o próprio endereço, e então toca. Outro código é normal, com 180 s.
+- `GetLoadsAsync`: os vídeos que a página mandou carregar, em ordem, contando os de antes de uma recarga da página. `EndVideoAsync`: o vídeo que toca acaba agora.
+
+**Design:** tokens e fontes da SPEC-0007, sem cor nova. Medidas relativas à tela, para 1920×1080 e 1280×720. Em 1920×1080: títulos com 40 px ou mais, em até 2 linhas com reticências; outros textos com 28 px ou mais; QR Code com 320 px ou mais ao lado do vídeo e 480 px ou mais na tela vazia. Sem letreiro correndo, relógio ou anúncio. Na tela vazia o player fica escondido, sem ser destruído.
+
+**Arquivos/módulos afetados:** ver `touches`. O `core.js` não muda aqui; defeito achado nele volta como teste novo na SPEC-0045, por emenda. O `docs/testing.md` ganha o player falso e os modos dele.
+
+**Liberdade de implementação:** nomes internos, componentes Razor, classes de CSS, funções privadas do JavaScript, arranjo de pastas dentro de `touches` e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Letreiro | tocando "Enter Sandman" da comanda 12 | "ENTER SANDMAN — METALLICA" e "PEDIDO PELA COMANDA 12"; com karaokê, ícone 🎤 + "KARAOKÊ" | UT-01, E2E-01 |
-| A seguir | 5 pendentes | só os 3 primeiros da ordem justa, com comanda e badge | UT-01, E2E-01 |
-| Fila vazia | Idle sem pendentes | estado "A FILA ESTÁ VAZIA!" com QR, código e link | UT-02, E2E-02 |
-| Pausado | estado `paused` | letreiro "PAUSADO"; nada sobre o vídeo | UT-02 |
-| Avisos | 2 avisos configurados | alternam a cada 20 s; sem avisos, o bloco some | UT-02 |
-| PIN atualizado | `PinRotated` | "CÓDIGO" muda sem recarregar | UT-03 |
-| Mesas conectadas | 8 comandas com sessão na noite | "8 Mesas Conectadas" | UT-03 |
-| Reconectando | hub fora por 5 s | "Reconectando…" no cabeçalho; vídeo continua | UT-03 |
-| Pareamento | código válido | 201, token Tv, TV passa a exibir a tela do bar | IT-01, E2E-01 |
-| Código inválido/expirado/usado | código errado, 10 min depois ou reutilizado | 422 `PAIRING_CODE_INVALID` | IT-01 |
-| Força bruta | 6ª tentativa errada do IP em 10 min | 429 | IT-01 |
-| Revogação | gerente revoga a TV | próxima chamada da TV → 401; TV volta à tela "Parear esta TV" | IT-02 |
-| Link curto | `/rock` | 302 para `/b/rock`; `/admin` e `/api` não são capturados; slug inexistente → 404 | UT-04, IT-03 |
-| QR | `qr.svg` | SVG que decodifica para `https://<domínio>/rock` | IT-03 |
-| Demonstração antiga | `/tv/rock` | 302 para `/tv` | IT-03 |
+| Abrir `/tv` | sem cookie; TV trocada por outra; TV válida; por número de IP, com e sem `Juker:PublicUrl` | "Conectar esta TV" nas duas primeiras; a tela conectada; só o texto do número de IP | IT-01, UT-01 |
+| Conectar | usuário e senha da Ana; painel já aberto no mesmo navegador | 303 `/tv`, só o cookie da TV, nenhuma sessão da equipe de pé, TV anterior desligada | IT-02, E2E-01 |
+| Conexão recusada | senha errada; 6ª tentativa; por número de IP | 422; 429; 422, cada um com o seu texto | IT-03 |
+| Música normal e vídeo recusado | A de 12 s, B recusado e C na fila | toca A, passa por B e segue com C, sem ninguém mexer | E2E-01 |
+| Vídeo que trava; fim repetido | para na metade; o player repete o fim do anterior | volta do mesmo ponto; a música nova não é pulada | E2E-02 |
+| Juker fora do ar | chamadas presas, sem resposta nem erro | aviso, a música vai até o fim, toca uma da casa e, na volta, obedece | E2E-02 |
+| Som bloqueado | o navegador não deixa tocar | botão com o foco; Enter liga o som | E2E-03 |
+| Player que não abre | 15 s | "O YouTube não abriu. Tentando de novo…" | E2E-03 |
+| O que a tela mostra | as linhas da tabela da tela conectada | o texto de cada linha, que nasce no HTML; aviso só quando vale | UT-01, E2E-01, E2E-02 |
+| Segunda janela | outra aba de `/tv` no mesmo navegador; ela recarrega; ela fecha | a nova toca e a antiga avisa; continua assim; a antiga volta a tocar | E2E-03 |
+| TV desligada por outra | outra TV conecta | a página volta para "Conectar esta TV" | E2E-03 |
+| Leitura de longe | 1920×1080 e 1280×720 | vídeo com 70% ou mais, nada por cima, tamanhos do Design, tela que não apaga | E2E-01 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | chutar a senha pela página da TV | 422 e, da 6ª em diante, 429 mesmo com a senha certa; sem erros antes, a senha certa conecta | v5.0.0-6.3.1 | IT-03, IT-02 |
+| AB-02 | acesso | usar no computador da TV a sessão da equipe que conectou, ou a do painel que já estava aberta ali | as duas acabaram e nenhum cookie da equipe fica; o cookie da TV abre a batida | v5.0.0-7.4.1 | IT-02 |
+| AB-03 | acesso | outro site envia o formulário para trocar a TV do bar | 403 e a TV do bar continua tocando; pelo próprio site, conecta | v5.0.0-3.5.1 | IT-03, IT-02 |
+| AB-04 | acesso | continuar tocando na TV antiga depois que outra conectou | 401 na batida e volta para a conexão; a nova toca | v5.0.0-7.4.1 | IT-02, E2E-03 |
+| AB-05 | integracao | título de vídeo com `<b>` e `<script>` | aparece escrito, letra por letra; título comum aparece igual | v5.0.0-1.2.1 | E2E-01 |
+| AB-06 | integracao | abrir a TV por número de IP, com que o YouTube recusa quase tudo | não conecta nem abre o player; por `localhost`, conecta | regra do produto | IT-01, IT-02, IT-03 |
+
+### 6.3 Propriedades
+Nenhuma — as regras que valem para qualquer noite são da decisão e estão na SPEC-0045 (INV-01 a INV-03).
 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — funcionalidade nova (a página de demonstração da SPEC-0007 é substituída de propósito; o CT-02 da SPEC-0007 continua valendo para o player).
+- N/A — nenhuma página ou script da TV existe ainda.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado o `NowPlayingMarquee` e o `UpNextList` (bUnit) com "Enter Sandman" da comanda 12 (clipe) e 5 pendentes, então o letreiro mostra os textos do contrato e a lista exibe só 3 itens com "COMANDA X"; com mídia karaokê, aparece "🎤 KARAOKÊ".
-- **UT-02** — Dado a `TvScreen` (bUnit) nos estados Idle sem fila, `paused` e com 2 avisos, então mostra o estado de fila vazia, o letreiro "PAUSADO" e os avisos alternando a cada 20 s (FakeTimeProvider); sem avisos, o bloco não é renderizado.
-- **UT-03** — Dado `PinRotated`, contagem de 8 comandas e o hub em `Reconnecting` por 5 s, então o código muda, o cabeçalho mostra "8 Mesas Conectadas" e "Reconectando…", e o player não é recarregado.
-- **UT-04** — Dado os caminhos `/rock`, `/admin`, `/api`, `/_framework` e `/Rock!`, quando o `ShortLinkMatcher` avalia, então só `/rock` é tratado como link curto.
+- **UT-01** — Dado as três páginas de `/tv` desenhadas pelo bUnit, quando o HTML é lido, então todo texto fixo da seção 6 está nele, letra por letra; na tela conectada os avisos nascem escondidos, e a página do número de IP não tem formulário nem script.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Com Postgres real: o gerente gera o código; `POST /tv/pair` com ele → 201 e cookie Tv aceito em `/api/v1/tv/state`; o mesmo código de novo → 422; código gerado há 11 min → 422; 6 tentativas erradas do mesmo IP → 429 na 6ª.
-- **IT-02** — Gerente lista as TVs (com `lastSeenAt`) e revoga uma; a TV revogada recebe 401 na chamada seguinte.
-- **IT-03** — `GET /rock` → 302 `/b/rock`; `GET /inexistente` → 404; `GET /tv/rock` → 302 `/tv`; `qr.svg` decodificado (ZXing.Net no teste) contém `https://<domínio configurado>/rock`.
+- **IT-01** — Dado uma TV conectada e depois trocada por outra, quando `GET /tv` é pedido sem cookie, com o da TV antiga e com o da nova, então vêm "Conectar esta TV", "Conectar esta TV" e a tela conectada. Com os hosts `192.168.0.10`, `127.0.0.1` e `[::1]`, vem só o texto do número de IP, mesmo com o cookie válido: com `Juker:PublicUrl` `https://juker.exemplo`, "Abra juker.exemplo/tv. Pelo número, o YouTube não toca."; sem a chave, o outro. Com `localhost`, vem o formulário.
+- **IT-02** — Dado a Ana criada pelo comando `staff` e uma TV já conectada, quando `POST /tv/entrar`, em `localhost`, recebe o usuário e a senha dela, então responde 303 `/tv` e grava só o cookie da TV, que abre a batida do bar dela; a TV anterior recebe 401; e a sessão que `SignInAsync` abriu, guardada por um registrador em volta de `IStaffAccounts`, não vale mais. Com uma sessão do painel já aberta no mesmo navegador, ela deixa de valer e o cookie dela some.
+- **IT-03** — Dado uma TV conectada, quando `POST /tv/entrar` recebe senha errada, então responde 422 com o texto, o usuário no campo, a senha vazia e nenhum cookie; a 6ª tentativa seguida, com a senha certa, responde 429 com o texto da TV, sem falar em dados móveis. Pelo host `192.168.0.10`, responde 422 com o texto do número de IP e `SignInAsync` não é chamado. De outro site, responde 403. No fim, a TV conectada ainda recebe 200 na batida.
 
 ### 7.4 Testes de Contrato
-- **CT-01** — Snapshot OpenAPI do pareamento e da lista/revogação de TVs (consumido pela SPEC-0023); validação dos clientes da TV contra `GET /api/v1/tv/pin` (SPEC-0013@1), `GET /api/v1/tv/queue` (SPEC-0018@1) e o schema de `VenueSettingsChanged` (SPEC-0011@1).
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
 
 ### 7.5 Testes E2E
-- **E2E-01** — Gerente gera o código pela API de teste; a TV (1920×1080) abre `/tv`, digita o código e pareia; 4 músicas são pedidas por 3 comandas (uma karaokê); a TV mostra "TOCANDO AGORA" com "PEDIDO PELA COMANDA X", a lateral "A SEGUIR" com as 3 próximas na ordem justa, o QR, o link curto e o código; quando a música termina (vídeos de 3 s), o letreiro e a lateral atualizam em < 1 s; sem violações axe.
-- **E2E-02** — Com a fila vazia, a TV pareada mostra "A FILA ESTÁ VAZIA!" com o QR e o código; um pedido feito pelo celular tira a TV desse estado e ela começa a tocar.
+- **E2E-01** — Dado A de 12 s (comanda 12), B recusado (comanda 7) e C (comanda 30) com o título `<b>Evidências</b><script>`, quando a equipe conecta a TV pelo formulário, então a tela mostra A com "Pedido da comanda 12", passa sozinha para C, com o título escrito letra por letra, e o player recebeu A, B e C, nessa ordem. Em 1920×1080 e em 1280×720 o vídeo tem 70% ou mais da largura, nenhum ponto dele está coberto (`elementFromPoint`) e os textos têm o tamanho do Design. A página pediu `navigator.wakeLock` (o teste observa a chamada). A conexão e a tela passam no axe.
+- **E2E-02** — Dado A no modo `trv`, de 40 s, B no modo `rep` e uma playlist da casa, quando A trava, então ela volta do mesmo ponto sem ninguém mexer. Quando as chamadas a `/api/v1/tv/sync` ficam presas, sem resposta nem erro, então aparece "Sem conexão com o Juker. Tentando de novo…" (é o limite de 5 s que a faz aparecer), A vai até o fim e depois toca uma da casa, com "Playlist da casa". Quando as chamadas voltam a passar, então B toca, sem ser pulado.
+- **E2E-03** — Dado o player no modo `SoundBlocked`, quando a TV conecta, então o botão "Aperte Enter para ligar o som" tem o foco e Enter faz a música tocar. Quando outra aba, no modo `Ready`, abre `/tv`, então ela toca e a primeira mostra "O Juker está aberto em outra janela."; a segunda recarrega e continua sendo a que toca; quando ela fecha, a primeira volta a tocar. Quando outra TV conecta, então a página volta para "Conectar esta TV". Em outro navegador, no modo `NeverOpens`, aparece "O YouTube não abriu. Tentando de novo…".
 
 ### 7.6 Outros
-- Na TV real do piloto: leitura a 5 m do letreiro, da lateral e do código (checklist com fotos), e 8 h ligada sem crescimento de memória acima de 20% (DevTools/`performance.memory` registrado a cada hora).
+- N/A — o YouTube de verdade, com conta e propaganda, é conferido por uma pessoa na SPEC-0043.
 
-**Dublês e dados de teste:** `FakeMediaPlayer`; pedidos via API de teste; `FakeTimeProvider` para a rotação dos avisos e do PIN.
+**Dublês e dados de teste:** módulos reais; bar, equipe e catálogo por `RunAdminAsync` (a senha gerada sai na saída do comando `staff`), pedidos por `AddRequestAsync` da SPEC-0020. Cada caso cria o próprio bar e importa músicas com títulos só dele, com 4 letras sorteadas no fim: a rota de teste acha a música pelo título, e o catálogo é um só. O UT-01 fica em `tests/Juker.Web.UnitTests/Tv`. Nos E2E o tempo é o real, porque adiantar o relógio do navegador faria toda chamada passar de 5 s; vídeo de teste tem 8 s ou mais, porque o servidor ignora fim antes de 5 s. Page object em `tests/Juker.E2ETests/Pages/Tv`.
 
-**Ambiente de execução:** bUnit; Testcontainers (IT); AppHost + Playwright (E2E); TV real em staging (7.6).
+**Ambiente de execução:** local com Docker (Testcontainers) e Chromium; no CI, os E2E rodam no job `e2e`.
 
 ## 8. Plano de Rollout
-- **Estratégia:** atrás da flag `JukeboxEnabled`; a TV do piloto é pareada em staging primeiro.
-- **Dados/schema:** migration aditiva `playback.Pairing` (`tv_pairing_codes`, `tv_devices`).
-- **Compatibilidade:** `/tv/{slug}` redireciona para `/tv`, preservando links antigos da demonstração.
-- **Observabilidade:** contador de pareamentos e revogações; `lastSeenAt` por TV no painel.
-- **Rollback:** redeploy anterior (a demonstração da SPEC-0007 volta); TVs pareadas continuam válidas na nova tentativa.
-- **Etapas de migração/coexistência:** a rota de demonstração é removida quando a TV do piloto estiver pareada e estável por uma semana.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** N/A — nenhuma tabela.
+- **Compatibilidade:** N/A — páginas novas.
+- **Observabilidade:** N/A — o que a TV faz já vira log na SPEC-0020.
+- **Rollback:** reverter o merge.
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-Nenhuma.
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: página e conexão**
+- [ ] Red: UT-01 e IT-01 a IT-03 com a tag `SPEC-0021:<ID>`, falhando porque `/tv` responde 404
+- [ ] Green: as três páginas, `POST /tv/entrar` e `css/tv.css`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02, UT-03, UT-04 com a tag `SPEC-0021:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: no navegador**
+- [ ] Red: player falso e E2E-01 a E2E-03 com a tag `SPEC-0021:<ID>`, falhando porque a tela conectada não toca nada
+- [ ] Green: `main.js`, `api.js`, `screen.js`, o resto do `youtube.js` e `docs/testing.md`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02, IT-03, CT-01 com a tag `SPEC-0021:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
-
-**Fase 3: Jornada E2E**
-- [ ] Red: escrever E2E-01, E2E-02 com page objects, pré-condições pela API `/_test/*` e jornada pela interface (ADR-0013); confirmar que falham pelo motivo certo
-- [ ] Green: jornada completa passando localmente (cliente em Chromium e WebKit quando aplicável), sem violações axe
-
-**Fase 4: Verificações adicionais (seção 7.6)**
-- [ ] Executar as verificações da seção 7.6 e anexar a evidência ao Relatório de Entrega
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0021` → G0 [SPEC-0021]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect | 2026-09-30 |
+| G0 Spec | PENDING | | |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -197,18 +233,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -222,14 +264,19 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 - [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-24 | Saem o pareamento por código, o link curto, os avisos em rodízio e a contagem de mesas. Entram GET /tv, POST /tv/entrar, aviso de som, trava de uma janela e player falso para os testes. O que a TV decide em cada falha fica no core.js, da SPEC-0045. | A TV passa a ser página do servidor com JavaScript pequeno (ADR-0020) e a conectar com o usuário do painel, sem código de pareamento. | SPEC-0045, SPEC-0036 | pendente (H1 do lote) |

@@ -4,7 +4,7 @@ title: Pendências do review da SPEC-0025
 tier: lite
 type: fix
 user_facing: false
-status: proposed
+status: deprecated
 created: 2026-10-13
 parent: SPEC-0001
 depends_on: [SPEC-0025]
@@ -18,6 +18,8 @@ approved_at:
 ---
 
 # SPEC-0029 — Pendências do review da SPEC-0025
+
+> Deprecated: os itens 1 e 3 foram para a SPEC-0031 e a SPEC-0033; o item 2 congelaria o outbox, que o ADR-0023 deixa desligado. (2026-12-24)
 
 ## 1. Problema
 O review independente da SPEC-0025 (G4 aprovado em 3476a61) deixou quatro pendências no harness de E2E:

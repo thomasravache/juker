@@ -1,0 +1,310 @@
+---
+id: SPEC-0036
+title: Ensaio geral
+tier: full
+type: feature
+user_facing: true
+security: none
+status: proposed
+created: 2026-12-24
+parent: SPEC-0010
+depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
+consumes_contract: []
+contract_version: 1
+touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "docs/testing.md"]
+adrs: [ADR-0013, ADR-0025]
+external: []
+size: M
+approved_by:
+approved_at:
+---
+
+# SPEC-0036 — Ensaio geral
+
+## 1. Visão Geral
+Antes de ir para o bar, uma sexta-feira inteira é ensaiada: quatro celulares, três comandas, a TV e o gerente. Um vídeo falha, uma música é pulada, uma comanda é bloqueada e a noite vira. Em outra noite, o Juker cai no meio da música e volta sem perder pedido. No fim, o pacote que vai para o bar toca uma música e tem o peso e a rapidez medidos.
+
+## 2. Motivação & Escopo
+**Motivação:** cada peça já foi provada sozinha. Falta o defeito que só aparece com tudo junto, e a primeira noite no bar é o pior lugar para achá-lo.
+
+**Objetivos (dentro do escopo):**
+- "Sexta-feira": uma noite inteira nas três telas, com a ordem justa conferida até o fim.
+- "Noite ruim": o servidor cai duas vezes e nenhum pedido se perde.
+- "Jornada curta": entrar, pedir, tocar e pular, também contra o pacote da SPEC-0035.
+- Peso e tempo de abertura da página de entrada, medidos no pacote.
+- Host que não sobe com registro de serviço faltando, em qualquer ambiente.
+
+**Não-objetivos (fora do escopo):**
+- Vídeo de verdade, propaganda e som da TV do bar: SPEC-0043.
+- Carga com muitos celulares ao mesmo tempo.
+- Consertar tela ou módulo dentro deste PR: defeito em código de outra spec é corrigido antes, num PR daquela spec, contra o contrato dela. Se o contrato precisar mudar, vira impedimento.
+
+## 3. Dependências
+- **Implementações necessárias:** SPEC-0021 (TV e player falso; por ela, a decisão da TV, da SPEC-0045), SPEC-0023 (painel), SPEC-0024 (telas do cliente), SPEC-0035 (pacote) e SPEC-0016 (última peça do catálogo). Por elas chegam todos os módulos.
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — nenhuma conta, chave ou servidor; só Docker com Compose e Chromium nesta máquina. Montar o pacote baixa as imagens públicas citadas na SPEC-0035.
+
+## 4. Decisão Arquitetural
+**Contexto:** projeto existente. Os E2E rodam no AppHost com relógio de teste, em sequência (ADR-0013). O pacote sobe com o compose e roda em `Production`, sem `/_test` e sem relógio de teste (ADR-0025). O host sobe hoje sem conferir os registros (`ValidateOnBuild = false`), porque os módulos entraram um por vez.
+
+**Decisão:** as três jornadas ficam em `tests/Juker.E2ETests/Rehearsal` e usam os page objects que as telas já têm; o que faltar neles fica na mesma pasta. A queda é de verdade: o recurso `juker-host` é parado e iniciado pelos comandos do Aspire (`ResourceCommands`, como `tests/Juker.IntegrationTests/Tooling/AppHostTests.cs` já faz com o Postgres). Contra o pacote, um teste de integração cria o bar pelo comando do pacote e roda a mesma jornada num `dotnet test` aninhado, com o endereço em `JUKER_E2E_BASE_URL`, como o teste de smoke já faz, também com `--no-build`: a suíte `pacote` do `sdd-config.yml` e o CI compilam a solução inteira antes, e compilar de novo ali desfaria a medida de cobertura do CI.
+
+**Justificativa:** o mesmo roteiro prova o código e o pacote, e o que é medido é o que vai para o bar.
+
+**Desvio do padrão existente:** Nenhum.
+
+**Alternativas descartadas:** simular a queda só cortando a rede do navegador (não prova que a fila sobrevive ao reinício); subir o pacote no ambiente E2E para ter relógio de teste (seria outro pacote); Lighthouse para medir (pede Node, que o projeto não usa).
+
+**ADRs:** ADR-0013 (E2E) e ADR-0025 (pacote).
+
+## 5. Requisitos Não-Funcionais
+- **Desempenho e escala:** página de entrada com até 130 KB e JavaScript do cliente com até 35 KB — IT-04. O tempo até ela responder ao toque na rede lenta tem meta de 3 s, é só informado e não reprova — IT-05. Cada jornada termina em até 5 min — E2E-01 a E2E-03.
+- **Segurança:** o navegador de teste só aceita certificado interno no host `localhost` — UT-02.
+- **Privacidade e dados pessoais:** N/A — só dados inventados, em bancos descartados no fim.
+- **Disponibilidade e resiliência:** queda e volta não perdem pedido — E2E-02. Registro faltando aparece na subida, e não no primeiro toque do cliente — IT-02.
+- **Acessibilidade (UI):** N/A — nenhuma tela nova; cada tela tem a verificação na própria spec.
+- **Custo:** N/A — sem serviço pago.
+
+## 6. Artefato A — Contrato
+**Interface:** no produto muda uma coisa só: o host confere todos os registros de serviço ao subir, em qualquer ambiente.
+O resto é ensaio: "Sexta-feira" e "Noite ruim" no AppHost, com relógio de teste, e a jornada curta no AppHost e no pacote.
+Peso e tempo são medidos só no pacote, que é o que vai para o bar.
+O vídeo é sempre o player falso da SPEC-0021, e o navegador de teste não sai para a internet.
+Tempo que passa é relógio adiantado ou condição esperada na tela, nunca espera fixa.
+
+**Conferência ao subir.** `Program.cs` usa `ValidateOnBuild = true` sempre, e sai o comentário que a SPEC-0033 deixou ali; `ValidateScopes` continua só em `Development`. Falta um registro: o processo termina com o erro do .NET, que cita o serviço e o tipo que faltou. Dois testes antigos mudam por causa disso:
+- em `tests/Juker.IntegrationTests/Host`, sai a parte que mostra o host de `Development` subindo com um registro faltando, que a SPEC-0033 escreveu como provisória; o IT-02 daqui prova o contrário;
+- em `tests/Juker.IntegrationTests/Security`, o teste que tira um módulo do registro de propósito desliga a conferência só no host dele (`UseDefaultServiceProvider` na factory do teste).
+
+**Kit de E2E**
+
+| Peça | O que faz |
+|---|---|
+| `AspireAppFixture.StopHostAsync()` | para o `juker-host` e volta quando ele não responde mais; o Postgres continua no ar |
+| `AspireAppFixture.StartHostAsync()` | sobe o host no mesmo endereço, espera `/health/ready` e adianta o relógio de novo pela soma de tudo o que a execução já adiantou, porque o relógio de teste vive na memória do processo |
+| `TestControlClient.AdvanceClockToAsync(TimeOnly)` | adianta o relógio do host até a próxima vez em que forem essas horas em São Paulo. A hora do host é a da máquina de teste mais aquela soma, que fica no `SharedAppHost`, porque cada classe tem o próprio `TestControlClient` |
+| `PlaywrightFixture` | aceita certificado interno (`IgnoreHTTPSErrors`) só quando `JUKER_E2E_BASE_URL` é `https` e o host é exatamente `localhost` |
+
+| Variável da jornada curta | Uso |
+|---|---|
+| `JUKER_E2E_BASE_URL` | ausente: a jornada usa o AppHost e cria o próprio bar. Presente: usa o endereço dela e as três abaixo |
+| `JUKER_E2E_VENUE`, `JUKER_E2E_USER` e `JUKER_E2E_PASSWORD` | bar e equipe já criados. Faltou uma: o teste falha com "Falta a variável JUKER_E2E_VENUE.", citando a primeira que faltou |
+
+**"Sexta-feira"** (E2E-01). Bar com comandas 1–300, gerente `gil`, 8 músicas de 3:00 para pedir (P1 a P8) e 3 na playlist da casa (C1 a C3), com títulos sem palavra em comum e códigos de vídeo que nenhum outro teste usa. Celulares: Ana e Beto na comanda 12, Carla na 7, Davi na 30. O player falso recusa o vídeo de P4. Para acabar uma música, o teste adianta 5 s o relógio do servidor, que ignora fim antes disso, e manda o player falso encerrar o vídeo.
+
+Com C1 tocando, os pedidos entram nesta ordem:
+
+| Pedido | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 |
+|---|---|---|---|---|---|---|---|---|
+| Quem | Ana (12) | Beto (12) | Ana (12) | Carla (7) | Carla (7) | Davi (30) | Davi (30) | Davi (30) |
+| Posição mostrada ao pedir | 1ª | 2ª | 3ª | 2ª | 4ª | 3ª | 6ª | 8ª |
+
+| Passo | O que acontece | Depois disso | "Próximas" no celular do Davi |
+|---|---|---|---|
+| 1 | `gil` conecta a TV em `/tv` e abre o painel; os quatro entram com o código que a TV mostra | a TV toca C1, com "Playlist da casa" | vazia |
+| 2 | os oito pedidos; depois Beto pede C2, que não está na fila | C2 é recusada: "Sua comanda já tem 3 músicas esperando. Quando uma tocar, dá para pedir outra. Não foi você? Fale com a equipe do bar." | P1, P4, P6, P2, P5, P7, P3, P8 |
+| 3 | C1 acaba | a TV toca P1, com "Pedido da comanda 12" | P4, P6, P2, P5, P7, P3, P8 |
+| 4 | P1 acaba; o player recusa P4 na hora | a TV toca P5: a falha não gastou a vez da 7. Carla lê "O vídeo não tocou. Pode pedir outra." | P6, P2, P7, P3, P8 |
+| 5 | P5 toca 5 s | P4 não aparece mais na busca da Carla, que volta para a Fila | igual |
+| 6 | `gil` toca em "Pausar" e depois em "Continuar" | a TV mostra "Pausado pelo bar" e os celulares, "A música está pausada pelo bar."; depois P5 segue | igual |
+| 7 | P5 acaba | a TV toca P6 | P2, P7, P3, P8 |
+| 8 | `gil` toca em "Pular" | a TV toca P2. Davi lê "O bar pulou." | P7, P3, P8 |
+| 9 | `gil` confirma "Não tocar mais aqui" em P7 | P2 continua. Davi lê "O bar tirou." | P8, P3 |
+| 10 | `gil` abre "Bloquear comanda 12", lê "Pediram por ela 2 aparelhos." e confirma | P2 para e a TV toca P8. Ana e Beto leem o texto de bloqueio, não têm "Pedir" nem "Sair" em Buscar e voltam para a Fila | vazia |
+| 11 | P8 acaba | a TV toca uma da casa | vazia |
+| 12 | com a Fila aberta nos quatro celulares, o relógio vai a 06:01 | a TV segue na playlist da casa e os quatro voltam sozinhos para a tela Entrar | — |
+| 13 | Ana entra de novo com a 12, já sem bloqueio, e pede P3 | "Pedido feito! É a 1ª da fila."; P7 continua fora da busca | — |
+| 14 | `gil` remove o pedido da Ana | Ana lê "O bar tirou." | — |
+| 15 | `gil` confirma "Recomeçar a fila" | Ana volta para a tela Entrar e lê "Sua entrada acabou e os pedidos saíram da fila. Digite a comanda e o código da TV para entrar de novo." A música da casa continua | — |
+
+Resultado da noite: tocaram P1, P5 e P8; falhou P4; foram puladas P6 e P2; saíram P7 e P3. Nenhuma comanda tocou duas seguidas enquanto outra esperava.
+
+**"Noite ruim"** (E2E-02). Outro bar, com a TV conectada pela página, 3 músicas na playlist da casa e dois celulares com a Fila aberta: Ana na 12 e Carla na 7. Enquanto toca uma da casa, Ana pede Q1, Carla pede Q2 e Ana pede Q3. A da casa acaba e Q1 começa.
+
+| Passo | O que acontece | O que se confere |
+|---|---|---|
+| 1 | Q1 está em 0:08 do vídeo e o host é parado | a TV continua em Q1 e mostra "Sem conexão com o Juker. Tentando de novo…"; os celulares mantêm a fila e mostram "Sem conexão. Tentando de novo…" |
+| 2 | Q1 acaba com o host parado | 10 s depois a TV toca uma da casa, com "Playlist da casa" |
+| 3 | o host volta | a TV avisa o fim de Q1 e passa para Q2; Ana lê Q1 com "Tocou às" e Q3 ainda espera, na 1ª posição; ninguém precisou entrar de novo |
+| 4 | Q2 está em 0:08 do vídeo; o host para e volta | a TV continua em Q2 e o player falso não recebe outra ordem de carregar vídeo |
+| 5 | Q2 e Q3 acabam | em "Já passaram", com "Tocou às" e uma vez cada, estão Q1 e Q3 para Ana e Q2 para Carla; a TV volta à playlist da casa |
+
+Enquanto o host sobe e o relógio ainda não foi acertado, o teste deixa as páginas sem rede (`SetOfflineAsync`): sem isso, uma batida chegaria com a hora errada.
+
+**Limite e arrumação.** O limite de 5 min de cada jornada é um `CancellationTokenSource` do teste, conferido a cada passo, e nunca o `Timeout` do xUnit: ele passa para o teste seguinte sem esperar a arrumação. A arrumação fica no `DisposeAsync` da classe, com limite próprio e sem o cancelamento do teste. Passando ou falhando, a da "Sexta-feira" adianta o relógio até as 20:00 seguintes, para não deixar outra classe perto da virada, e a da "Noite ruim" sobe o host, se ele está parado, porque as outras classes usam o mesmo.
+
+**Jornada curta** (E2E-03). O bar tem "Evidências", com o artista "Ensaio Geral", e nenhuma playlist da casa, para o pedido tocar na hora. A TV conecta pela página com usuário e senha; o celular entra com a comanda 12 e o código lido na tela da TV, busca "evidencias" e pede a desse artista (o catálogo é um só, e outros testes importam a mesma música); a TV toca com "Pedido da comanda 12"; no painel, "Pular"; a TV mostra "A fila está vazia". Não usa `/_test` quando `JUKER_E2E_BASE_URL` existe; nesse caso confere também que o cookie da sessão se chama `__Host-juker-cliente` e só anda em HTTPS.
+
+**Medidas no pacote,** em Chromium, 390×844, com cache vazio a cada abertura:
+
+| Medida | Como | Limite |
+|---|---|---|
+| Peso da entrada | bytes recebidos pela rede (`encodedDataLength` do CDP) de tudo o que `/b/{slug}` carrega, fontes incluídas | 133.120 bytes (130 KB) |
+| JavaScript do cliente | o mesmo, só dos arquivos `.js` de Entrar, Buscar e Fila, cada arquivo contado uma vez | 35.840 bytes (35 KB) |
+| Tempo até responder | pelo CDP, rede de 1,6 Mbps (200.000 bytes/s nos dois sentidos) com 150 ms (`Network.emulateNetworkConditions`) e processador 4 vezes mais lento (`Emulation.setCPUThrottlingRate`). Vai do início da navegação até um toque em "Número da comanda" pôr o foco no campo; o toque só é dado depois do `DOMContentLoaded`, quando os módulos da página já rodaram. Mediana de 3 aberturas | nenhum; a meta é 3 s |
+
+Peso acima do limite: o teste falha e mostra o total, o limite e os 5 arquivos mais pesados. O tempo nunca reprova: na máquina dividida do CI, ele passa da meta sem defeito nenhum. A saída traz sempre os três números e, sem limite, o tamanho comprimido de `/b/{slug}/fila/trecho` com 3 pedidos; os quatro vão para o Relatório de Entrega.
+
+**Design:** N/A — nenhuma tela nova.
+
+**Arquivos/módulos afetados:** ver `touches`. O kit muda em `tests/Juker.TestKit.E2E/AspireAppFixture.cs`, `tests/Juker.TestKit.E2E/SharedAppHost.cs`, `tests/Juker.TestKit.E2E/TestControlClient.cs` e `tests/Juker.TestKit.E2E/PlaywrightFixture.cs`. `docs/testing.md` ganha a seção "Ensaio geral", com o comando de cada jornada, as quatro variáveis e como rodar contra o pacote, com a solução compilada antes.
+
+**Liberdade de implementação:** nomes internos, page objects, títulos das músicas, arranjo de pastas dentro de `touches` e classes privadas.
+
+### 6.1 Mapa de Comportamentos
+| Cenário | Condição / Entrada | Resultado esperado | Testes |
+|---|---|---|---|
+| Host completo | `Development`, `Testing`, `E2E` e `Production`, cada um com a configuração que exige | sobe e `/health/live` responde 200 | IT-01 |
+| Registro faltando | serviço que pede no construtor um tipo não registrado | o host não sobe; o erro cita os dois tipos | IT-02 |
+| Noite inteira | os 15 passos da "Sexta-feira" | as ordens e os textos da tabela | E2E-01 |
+| Noite com quedas | os 5 passos da "Noite ruim" | três pedidos tocados, uma vez cada | E2E-02 |
+| Queda e volta do host no kit | parar e subir com o relógio adiantado | mesmo endereço, mesma hora de teste e sessões ainda abertas | E2E-02 |
+| Hora certa no kit | `AdvanceClockToAsync` com 06:01 e, no fim, com 20:00 | a noite vira; a classe seguinte começa às 20:00 | E2E-01 |
+| Jornada curta no AppHost | nenhuma variável | entra, pede, toca e pula | E2E-03 |
+| Jornada curta no pacote | as quatro variáveis | a mesma jornada passa em `https://localhost`, numa porta livre | IT-03 |
+| Variável faltando | só `JUKER_E2E_BASE_URL` | "Falta a variável JUKER_E2E_VENUE." | UT-02 |
+| Certificado interno | `https://localhost:20443`; `https://localhost.exemplo` e `https://juker.exemplo` | aceito; recusado | UT-02 |
+| Conta do peso | 133.120 e 133.121 bytes; 35.840 e 35.841 de JavaScript | passa; falha com os 5 arquivos mais pesados | UT-01 |
+| Peso no pacote | página de entrada e telas do cliente | dentro dos dois limites | IT-04 |
+| Tempo no pacote | rede e processador lentos | a saída traz a mediana e a meta de 3 s; não reprova | IT-05 |
+| Medida fora do pacote | sem `JUKER_E2E_BASE_URL` | teste pulado: "Só roda contra o pacote (JUKER_E2E_BASE_URL)." | UT-02 |
+
+### 6.2 Casos de Abuso
+N/A — nenhuma rota, dado ou acesso novo; os abusos são provados nas specs das telas e dos módulos.
+
+### 6.3 Propriedades
+Nenhuma — a ordem justa para toda entrada é provada na SPEC-0018; aqui um exemplo inteiro é seguido passo a passo.
+
+## 7. Artefato B — Plano de Testes (TDD)
+
+### 7.1 Testes de Caracterização
+- N/A — a única mudança no produto é de propósito: o teste antigo que mostrava o contrário sai (seção 6), e o IT-01 mostra que os quatro ambientes continuam subindo.
+
+### 7.2 Testes Unitários
+- **UT-01** — Dado listas de arquivos recebidos que somam 133.120 e 133.121 bytes, e 35.840 e 35.841 de JavaScript, com o mesmo arquivo carregado em três telas, quando a conta do peso é feita, então o primeiro de cada par passa, o segundo falha com o total, o limite e os 5 mais pesados em ordem, e o arquivo repetido conta uma vez.
+- **UT-02** — Dado as variáveis ausentes, as quatro presentes, só `JUKER_E2E_BASE_URL`, e os endereços `https://localhost:20443`, `https://localhost.exemplo` e `https://juker.exemplo`, quando a configuração da jornada é lida, então o destino é o AppHost, o pacote ou o erro "Falta a variável JUKER_E2E_VENUE.", as medidas só rodam com endereço definido e o certificado interno só é aceito no primeiro endereço.
+
+### 7.3 Testes de Integração
+- **IT-01** — Dado o host real em `Development`, `Testing`, `E2E` e `Production` (este com `Juker:PublicUrl` e `Juker:Contact`), quando sobe, então `/health/live` responde 200 nos quatro (guarda: passa antes da mudança, porque hoje o host sobe sem conferir os registros).
+- **IT-02** — Dado um serviço de teste, posto por `ConfigureServices`, que pede no construtor uma interface sem registro, quando o host sobe em `Development`, `Testing` e `Production`, então falha nos três antes de atender, com os nomes do serviço e da interface na mensagem.
+- **IT-03** — Dado o pacote no ar em `https://localhost`, numa porta livre, com bar, equipe e "Evidências" criados pelo comando do pacote, quando a jornada curta roda num `dotnet test` aninhado com as quatro variáveis, então o cookie `__Host-juker-cliente` existe no celular e o resultado mostra 1 teste executado, 1 aprovado e nenhum pulado.
+- **IT-04** — Dado o mesmo pacote e outro bar, sem TV conectada, quando a página de entrada abre com cache vazio e o cliente entra com o código lido no painel, pede 3 músicas em Buscar e abre a Fila, então os dois totais ficam dentro do limite e a saída traz os números, também com 1 teste executado e nenhum pulado.
+- **IT-05** — Dado o mesmo pacote e outro bar, com rede e processador lentos pelo CDP, quando a página de entrada abre 3 vezes com cache vazio, então a saída traz os três tempos até responder ao toque, a mediana e a meta de 3 s, com 1 teste executado, 1 aprovado seja qual for o tempo e nenhum pulado.
+
+### 7.4 Testes de Contrato
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
+
+### 7.5 Testes E2E
+- **E2E-01** — Dado o bar da "Sexta-feira", com os quatro celulares em Chromium, quando os 15 passos acontecem pelas telas, então cada passo mostra o que a tabela diz na TV (1920×1080), no painel (1280×800) e nos celulares (390×844), e a lista "Próximas" é a da tabela depois de cada mudança.
+- **E2E-02** — Dado o bar da "Noite ruim" e o player falso no modo normal, quando o host para e volta duas vezes, então os 5 passos se confirmam e os três pedidos tocam uma vez cada.
+- **E2E-03** — Dado o destino escolhido pelas variáveis, quando a jornada curta é feita pelas três telas, então a TV toca "Evidências" com "Pedido da comanda 12" e, depois de "Pular", mostra "A fila está vazia".
+
+### 7.6 Outros
+- N/A — carga e aparelho de verdade ficam para o teste no bar.
+
+**Dublês e dados de teste:** nenhum módulo falso. Bar, equipe e catálogo nascem por comando: no AppHost, `RunAdminAsync`; no pacote, `docker compose exec -T juker dotnet Juker.Host.dll admin …`. Slug e usuário ganham um final sorteado a cada rodada, porque usuário não se repete entre bares. Os títulos das duas noites também, colado na palavra (`Aurora7k2f`), porque o catálogo é um só e uma palavra comum faria a busca trazer outras músicas. `gil`, P1 e Q1 são os nomes no roteiro. As miniaturas de `i.ytimg.com` são respondidas com uma imagem local. IT-03, IT-04 e IT-05 ficam em `tests/Juker.IntegrationTests/Package`, no namespace da pasta, e na coleção `NestedTestRun`, que roda sozinha depois das outras; sobem um pacote só para os três com as peças dos testes da SPEC-0035 (pasta temporária, nome de projeto, sub-redes e portas livres próprias, tudo desfeito no fim). O nome do site ali é `localhost`, que o navegador abre sem DNS, com a porta em `JUKER_PUBLIC_URL`. Cada teste cria o próprio bar, com 4 músicas e nenhuma playlist da casa. Todo projeto de teste aceita terminar com zero testes; por isso eles conferem a contagem, e não só o código de saída. A parte deles que roda no navegador fica em `Rehearsal`, com as mesmas tags `SPEC-0036:IT-04` e `SPEC-0036:IT-05`; nenhuma leva `Category=Smoke`.
+
+**Ambiente de execução:** local com Docker e Chromium; no CI, as jornadas rodam no job `e2e` e o pacote, no job `integration`. Só Chromium: o WebKit é provado na SPEC-0024.
+
+## 8. Plano de Rollout
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** N/A — nenhuma tabela.
+- **Compatibilidade:** host com registro de serviço faltando deixa de subir; antes, o erro só aparecia no uso.
+- **Observabilidade:** N/A — sem comportamento novo em execução.
+- **Rollback:** reverter o merge.
+- **Etapas de migração/coexistência:** N/A — não é migração.
+
+## 9. Questões em Aberto
+Nenhuma
+
+## 10. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
+
+## 11. Checklist de Implementação
+**Fase 1: conferência ao subir**
+- [ ] Red: IT-02 com a tag `SPEC-0036:IT-02`, falhando porque o host sobe com o registro faltando; IT-01 (guarda) escrito junto e já verde
+- [ ] Green: `ValidateOnBuild = true` no `Program.cs`, sem o comentário antigo, e os dois testes antigos da seção 6 ajustados
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: kit**
+- [ ] Red: UT-01 e UT-02, falhando porque a conta do peso e a leitura das variáveis não existem
+- [ ] Green: conta do peso, variáveis, certificado interno, `StopHostAsync`, `StartHostAsync` e `AdvanceClockToAsync`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 3: as noites no AppHost**
+- [ ] Red: E2E-03, E2E-01 e E2E-02, nessa ordem, falhando no primeiro passo que falta
+- [ ] Green: roteiros completos, com o limite e a arrumação; defeito de outra spec corrigido no PR dela
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 4: o pacote**
+- [ ] Red: IT-03, IT-04 e IT-05, falhando porque nada roda contra o pacote
+- [ ] Green: criação do bar no contêiner, execução aninhada e medidas; seção "Ensaio geral" em `docs/testing.md`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+
+## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PENDING | | |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
+
+### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+
+### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+
+### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Todos os testes do plano passando e listados na Verificação
+- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
+- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
+- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
+- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+
+### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+
+### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+
+## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
+| Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|

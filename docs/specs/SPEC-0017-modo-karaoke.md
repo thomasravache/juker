@@ -4,171 +4,218 @@ title: Modo karaokê
 tier: full
 type: feature
 user_facing: true
-status: approved
+security: [acesso, recurso-caro]
+status: proposed
 created: 2026-09-30
-parent: SPEC-0010
-depends_on: [SPEC-0014, SPEC-0020, SPEC-0024]
+parent: SPEC-0037
+depends_on: [SPEC-0014]
 consumes_contract: []
-contract_version: 1
-touches: [src/Modules/Catalog/Juker.Modules.Catalog/Features/Karaoke/**, src/Modules/Catalog/Juker.Modules.Catalog/Domain/Classification/**, src/Modules/Catalog/Juker.Modules.Catalog/Features/ExternalSearch/KaraokeQuery*, src/Web/Juker.Web.Client/Guest/Search/KaraokeToggle*, src/Web/Juker.Web.Client/Shared/MediaKindBadge*, tests/Juker.Modules.Catalog.UnitTests/Karaoke/**, tests/Juker.IntegrationTests/Catalog/Karaoke/**, tests/Juker.E2ETests/Guest/Karaoke/**]
-adrs: [ADR-0007]
+contract_version: 2
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/FakeCatalog.cs", "tests/Juker.Fakes/FakeExternalCatalog.cs"]
+adrs: [ADR-0007, ADR-0020, ADR-0024]
 external: []
 size: M
-approved_by: thomas
-approved_at: 2026-09-30
+approved_by:
+approved_at:
 ---
 
 # SPEC-0017 — Modo karaokê
 
 ## 1. Visão Geral
-Com o botão **"🎤 Modo Karaokê"** ligado, o cliente busca a música normalmente e o Juker entrega a **versão karaokê** (instrumental com letra) dessa música, sem o cliente precisar caçar o vídeo certo. Se o catálogo ainda não tem a versão karaokê, a busca no YouTube já procura por ela. O pedido chega à fila e à TV com o badge "🎤 Karaokê", e a TV toca essa versão.
+Quem quer cantar liga o "Modo karaokê" no alto da busca e passa a ver só versões karaokê, até a noite acabar. Em cada clipe aparece "Cantar esta", que procura a versão para cantar daquela música. Se o bar não tiver, dá para procurar no YouTube. A fila continua uma só: sem fila de cantores, sem microfone e sem pontuação.
 
 ## 2. Motivação & Escopo
-**Motivação:** o karaokê é o diferencial contra o concorrente (só Spotify, só áudio) e é pedido explícito do fundador.
+**Motivação:** hoje quem quer cantar procura no meio dos clipes, e quem acha o clipe não descobre que existe a versão para cantar.
 
 **Objetivos (dentro do escopo):**
-- `KaraokeResolver`: dada uma música, escolhe a melhor mídia `Karaoke` por (canal na lista `Catalog:KaraokeChannels` → `QualityScore` → duração mais próxima do clipe da mesma música).
-- Lista inicial configurável de canais preferidos (ex.: Sing King, KaraFun, canais brasileiros de karaokê definidos na configuração pelo fundador).
-- Refinamento do classificador: canal na lista = Karaoke mesmo sem a palavra no título; título com "karaoke" + "cover" sem "instrumental/letra" → Other (evita covers cantados).
-- Busca local com `karaoke=true` agrupando por música e usando o `KaraokeResolver`.
-- Busca externa com `karaoke=true` acrescenta " karaoke" à consulta quando o termo não contém a palavra (cache separado por modo).
-- Componente compartilhado `MediaKindBadge` ("Clipe" / "🎤 Karaokê") usado na busca, na fila, em "Minhas", na TV e no painel.
-- Toggle com estado lembrado durante a sessão (armazenamento local do navegador, sem dado pessoal).
+- Botão "Modo karaokê" no topo de Buscar, lembrado no aparelho durante a noite.
+- Botão "Cantar esta" em cada clipe da busca.
+- Busca no YouTube pela versão karaokê, com o tipo Karaokê gravado quando a pessoa pede.
 
 **Não-objetivos (fora do escopo):**
-- Fila de cantores, microfone ou pontuação de canto (conceito descartado).
-- Letra sincronizada própria (a letra vem no próprio vídeo).
-- Correção manual do tipo pelo gerente.
+- Fila de cantores, microfone, pontuação e letra própria: decisão do fundador. A letra é a do vídeo.
+- Descobrir pelo título que um vídeo é karaokê: a regra da API do YouTube proíbe; só a escolha de uma pessoa vale.
+- Selo "Karaokê" na busca, na fila, na TV e no painel: já existe e só repete o tipo gravado.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0014 (classificador e busca externa); SPEC-0020 (a TV toca a mídia do pedido — necessário para o E2E); SPEC-0024 (tela Buscar com o botão "Pedir" e a fila do cliente).
-- **Contratos consumidos:** N/A.
-- **Pré-requisitos externos:** lista de canais de karaokê preferidos definida pelo fundador na configuração (pode começar vazia).
+- **Implementações necessárias:** SPEC-0014 (`IExternalCatalog`, página de resultados do YouTube e servidor falso dos testes). Por ela chegam a tela Buscar (SPEC-0024), o catálogo (SPEC-0015) e a fila (SPEC-0018).
+- **Contratos consumidos:** N/A — tudo o que esta spec usa vem de specs já implementadas.
+- **Pré-requisitos externos:** N/A — construída e testada sem chave e sem internet.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0007 (classificação e `MediaKind` no catálogo próprio).
+**Contexto:** projeto existente. Buscar é uma página do servidor (ADR-0020) e mostra clipe e karaokê juntos. `ICatalogModule.SearchAsync` já sabe trazer só karaokê (`karaokeOnly`), mas nenhuma tela usa.
 
-**Decisão:** slice `Features/Karaoke` com o `KaraokeResolver` e extensões na busca local/externa; o badge é um componente compartilhado do Web.Client.
+**Decisão:** o modo passa a ser um estado do aparelho, num cookie que o servidor lê ao desenhar Buscar. O módulo Catalog guarda se cada busca no YouTube foi de karaokê, e só com isso aceita marcar como Karaokê um vídeo que a comanda pediu dali.
 
-**Justificativa:** a escolha da versão fica num único lugar do Catalog; a fila e a TV só recebem o `mediaId` já resolvido.
+**Justificativa:** o cookie funciona sem JavaScript e sobrevive à troca de tela; a marca nasce da escolha de quem pediu, e não do título.
 
 **Desvio do padrão existente:** Nenhum.
 
-**Alternativas descartadas:** o cliente escolher o vídeo karaokê manualmente (é exatamente a dor a resolver); marcação manual pelo bar (trabalho para o bar).
+**Alternativas descartadas:** guardar o modo por comanda no banco (dois celulares da mesma comanda podem querer coisas diferentes); marcar como Karaokê todos os vídeos achados (ninguém os escolheu); abrir uma fila só de karaokê (contraria a decisão do fundador).
 
-**ADRs:** ADR-0007.
+**ADRs:** ADR-0007 (fonte de vídeo trocável), ADR-0020 (telas) e ADR-0024 (cota e tipo escolhido por uma pessoa).
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** busca local com `karaoke=true` mantém p95 < 150 ms — IT-01.
-- **Segurança:** N/A — sem nova superfície além da busca existente.
-- **Privacidade e dados pessoais:** o estado do toggle fica só no navegador — revisão G4.
-- **Disponibilidade e resiliência:** sem versão karaokê tocável → mensagem "Ainda não temos a versão karaokê dessa música" com o atalho para a busca no YouTube — E2E-01.
-- **Acessibilidade (UI):** badge com texto (não só o ícone); toggle `role="switch"` — UT-02.
-- **Custo:** a busca externa no modo karaokê custa o mesmo (101 unidades).
+- **Desempenho e escala:** N/A — usa as mesmas buscas, com um filtro que já existe.
+- **Segurança:** o modo não dá busca a mais no YouTube, e uma comanda não muda o tipo do vídeo que outra achou — IT-03 e IT-04.
+- **Privacidade e dados pessoais:** o cookie guarda só a data da noite e some ao fechar o navegador — IT-01.
+- **Disponibilidade e resiliência:** sem YouTube, o modo continua valendo para o catálogo do bar — IT-02.
+- **Acessibilidade (UI):** botão com `role="switch"` e `aria-checked`, que funciona pelo teclado e sem JavaScript; Buscar com o modo ligado passa no axe — UT-03 e E2E-01.
+- **Custo:** as buscas de karaokê saem da mesma cota da SPEC-0014 — IT-03.
 
 ## 6. Artefato A — Contrato
-**Interface:** regras de escolha, parâmetro `karaoke` nas buscas e componente de badge.
+**Interface:** "Modo karaokê" é um estado do aparelho, guardado num cookie, que muda o que a tela Buscar mostra.
+Ligado, a busca, as sugestões da casa e a busca no YouTube trazem só karaokê; desligado, tudo fica como antes desta spec.
+"Cantar esta" leva de um clipe para a busca da versão karaokê da mesma música, já com o modo ligado.
+O vídeo que a pessoa pede de uma busca de karaokê no YouTube entra na fila com o tipo Karaokê, porque foi ela que escolheu.
+A fila, os limites da comanda e a cota do YouTube são os mesmos: cantar não passa na frente nem ganha busca a mais.
 
-```text
-KaraokeResolver.Pick(song) → Media? :
-  candidatos: Kind=Karaoke && Playable && QualityScore > -10
-  ordem: canal ∈ Catalog:KaraokeChannels desc, QualityScore desc, |Duration - Duration(clipe)| asc
-
-GET  /api/v1/b/{slug}/catalog/search?q=&karaoke=true   → 1 item por música, com a mídia do resolver
-POST /api/v1/b/{slug}/catalog/external-search { q, karaoke: true }
-     → consulta enviada ao provedor: q + " karaoke" (se q não contiver "karaok")
-
-<MediaKindBadge Kind="MediaKind.Karaoke" />  → "🎤 Karaokê"   ·   Kind=Clip → "Clipe"
-Vazio no modo karaokê: "Ainda não temos a versão karaokê dessa música" + "Buscar karaokê no YouTube"
+```csharp
+// Juker.Modules.Catalog.Contracts
+public sealed record ExternalResults(Guid SearchId, string Text, IReadOnlyList<MediaItem> Items, int SearchesLeft, bool Karaoke);
+public interface IExternalCatalog    // SearchAsync muda, MarkKaraokeAsync é novo; os outros membros ficam iguais
+{
+    Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, bool karaoke, CancellationToken cancellationToken);
+    // A comanda pediu esta música de uma busca de karaokê: o tipo dela passa a ser Karaokê.
+    Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken);
+}
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+**Rota:** `POST /b/{slug}/karaoke` (`ligado=1|0`, `q`), política `Guest` → 303 `/b/{slug}/buscar?q={q}`, ou sem `?q=` quando `q` vem vazio. Outro valor em `ligado` não muda o modo e responde o mesmo 303.
+
+**Cookie `juker-karaoke`:** o valor é a data da noite do bar (`VenueRules.NightOf`), como `2030-01-01`. HttpOnly, SameSite=Lax, Path `/b/{slug}`, sem validade (some ao fechar o navegador) e Secure, menos em HTTP, que só existe em `localhost`. O modo está ligado se o valor é a noite atual do bar; qualquer outro valor é modo desligado. `ligado=0` apaga o cookie.
+
+**Tela Buscar**
+- O botão "Modo karaokê" fica acima do campo de busca: `role="switch"`, `aria-checked` com o estado, num formulário próprio que leva o texto da busca que está na tela.
+- O pedido recusado redesenha a busca com o modo do cookie.
+- Com o modo ligado, a busca chama `ICatalogModule.SearchAsync` com `karaokeOnly`, e "Sugestões da casa" traz só as de karaokê (sem nenhuma, a seção não aparece).
+- "Cantar esta" aparece com o modo desligado, em cada item do tipo Clipe da busca e das sugestões. Envia `ligado=1` e o título limpo em `q`. Comanda bloqueada não vê o botão.
+- Nada achado com o modo ligado: "Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê.", no lugar do texto de nada achado.
+- Com o modo ligado, o botão que procura fora se chama "Procurar karaokê no YouTube", com as mesmas condições e a mesma contagem de buscas da SPEC-0014.
+
+**Título limpo:** saem os trechos entre `(` e `)` e entre `[` e `]`, com os sinais; sem o sinal que fecha, sai até o fim. Espaços repetidos viram um, os das pontas saem e o resultado é cortado em 80 caracteres. Se não sobra nada, vale o título inteiro, com o mesmo corte.
+
+| Título do clipe | Texto de "Cantar esta" |
+|---|---|
+| "Evidências (Ao Vivo)" | "Evidências" |
+| "Boate Azul [Clipe Oficial] (2019)" | "Boate Azul" |
+| "Fio de Cabelo (Ao Vivo" | "Fio de Cabelo" |
+| "Amor (Remix (2020)) Final" | "Amor Final" |
+| "(Ao Vivo)" | "(Ao Vivo)" |
+
+**Busca no YouTube com `karaoke` verdadeiro**
+- Depois do corte em 80, o texto ganha " karaokê" no fim, a não ser que já tenha a palavra "karaokê", sem contar acento, maiúscula nem pontuação: "Evidências" → "Evidências karaokê"; "KARAOKE evidências" e "evidências (karaokê)" ficam iguais; "karaokezinho" → "karaokezinho karaokê". `Text` continua sendo o que a pessoa digitou.
+- O resultado guardado é separado por modo e vale para o texto que foi enviado: com o modo ligado, "Evidências" e "evidencias karaoke" usam o mesmo.
+- As regras e os limites da SPEC-0014 não mudam: as 5 buscas da comanda somam os dois modos.
+- `Karaoke` diz de que modo foi a busca, também em `FindSearchAsync`. A página de resultados segue a busca, não o cookie: desligar o modo não muda uma busca já feita.
+
+**Pedir um vídeo dessa busca:** `POST /b/{slug}/pedidos` com `busca` de uma busca de karaokê chama `MarkKaraokeAsync` antes de `IQueueModule.AddAsync`, que copia o tipo para o pedido. `MarkKaraokeAsync` só muda vídeo que veio de fora, do tipo Outro, trazido por uma busca de karaokê desta comanda, neste bar e nesta noite; nos outros casos não faz nada, e não é erro. A marca fica no vídeo, e uma consulta nova ao YouTube não a desfaz.
+
+**Design:** o botão usa os tokens e o tamanho dos outros botões; ligado, tem a cor primária e um sinal que não depende só da cor. Em 320 px, botão e campo cabem sem rolagem lateral.
+
+**Arquivos/módulos afetados:** ver `touches`. `FakeExternalCatalog` acompanha o contrato. Os testes que já chamam `IExternalCatalog.SearchAsync` passam `karaoke` falso.
+
+**Liberdade de implementação:** nomes internos, tabelas, índices, SQL, arranjo de pastas dentro de `touches` e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Canal preferido vence | duas mídias karaokê, uma de canal preferido com score menor | a do canal preferido é escolhida | UT-01 |
-| Desempate por duração | dois karaokês sem canal preferido e mesmo score | o de duração mais próxima do clipe | UT-01 |
-| Cover cantado | título "Sweet Child O' Mine karaoke cover (cantado)" | classificado como Other, não Karaoke | UT-03 |
-| Canal da lista sem a palavra | canal "Sing King", título "Sweet Child O' Mine" | classificado como Karaoke | UT-03 |
-| Busca local karaokê | `karaoke=true` para "sweet child" | um item por música com a mídia do resolver | IT-01 |
-| Busca externa karaokê | `karaoke=true`, "sweet child" | consulta enviada ao provedor com " karaoke"; cache separado do modo normal | IT-02 |
-| Sem versão karaokê | música só com clipe | mensagem de vazio e atalho para a busca externa de karaokê | E2E-01 |
-| Pedido toca karaokê na TV | toggle ligado, pedir a música | a TV carrega o `MediaRef` da versão karaokê e o letreiro mostra "🎤" | E2E-01 |
-| Badge | `Kind=Karaoke` e `Kind=Clip` | textos "🎤 Karaokê" e "Clipe" | UT-02 |
+| Modo desligado | comanda que nunca tocou em karaokê | Buscar e a busca no YouTube como antes, com "Cantar esta" a mais nos clipes | CH-01, UT-03 |
+| Ligar | `ligado=1`, `q=evidencias` | 303 para a mesma busca, cookie gravado, botão ligado e só versões karaokê | IT-01 |
+| Desligar | `ligado=0` | cookie apagado; as duas versões voltam | IT-01 |
+| Valor estranho | `ligado=x`; cookie com outro texto | 303 e nada muda; modo desligado | IT-01 |
+| Lembrado durante a noite | outra tela e de volta a Buscar; depois da virada | continua ligado; desligado | IT-01 |
+| Sugestões no modo karaokê | playlist com e sem karaokê | só as de karaokê; seção some | IT-01, UT-03 |
+| "Cantar esta" | cada título da tabela | o texto da segunda coluna, com o modo ligado | UT-01, IT-02, E2E-01 |
+| Onde "Cantar esta" aparece | cada tipo de vídeo, com o modo ligado e desligado; comanda bloqueada | só em Clipe, com o modo desligado e a comanda livre | UT-03 |
+| Bar não tem a versão | nada achado no modo karaokê | o texto e "Procurar karaokê no YouTube"; com o YouTube desligado, só o texto | UT-03, IT-02 |
+| Buscar karaokê no YouTube | "Evidências"; texto que já tem a palavra | "Evidências karaokê" enviado; palavra não se repete | UT-02, IT-03 |
+| Mesmo texto nos dois modos | "Evidências" ligado e desligado | duas buscas; repetir em cada modo não gasta | IT-03 |
+| Limite somado | 6ª busca, em qualquer modo | `EXTERNAL_LIMIT_REACHED`, sem chamada | IT-03 |
+| Pedir da busca de karaokê | vídeo de fora | entra na fila com o tipo Karaokê | IT-04 |
+| Pedir a versão karaokê do bar | "Pedir" com o modo ligado | a TV recebe a versão karaokê | E2E-01 |
+| Vídeo que não muda de tipo | busca normal, música importada, outra comanda | o tipo continua o mesmo | IT-04 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | enviar `ligado=1` sem ter entrado no bar | 303 `/b/rock` e nenhum cookie; com entrada válida, o modo liga | v5.0.0-8.2.1 | IT-01 |
+| AB-02 | acesso | a comanda 7 marca como karaokê um vídeo que só a comanda 12 achou | o tipo não muda; a comanda 12 consegue | v5.0.0-8.2.2 | IT-04 |
+| AB-03 | recurso-caro | ligar e desligar o modo para ganhar mais buscas no YouTube | a 6ª é recusada sem chamada nos dois modos; a comanda 7 ainda busca | v5.0.0-2.4.1 | IT-03 |
+
+### 6.3 Propriedades
+Nenhuma — são regras curtas de texto e de estado, e as tabelas do UT-01, UT-02 e UT-03 cobrem todas as bordas.
 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — funcionalidade nova.
+- **CH-01** — Dado "Evidências" em clipe e em karaokê, uma playlist da casa com os dois tipos e o YouTube falso, quando a comanda 12 abre Buscar sem texto, busca "evidencias" e procura "Boate Azul" no YouTube sem ligar o modo, então vê as sugestões dos dois tipos, as duas versões com selo e "Pedir", e o `q` enviado é "Boate Azul" (guarda: passa antes da mudança).
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado as mídias karaokê A (canal preferido, score 0), B (score 5) e C/D (sem canal, mesmo score, durações 5:40 e 7:10, com o clipe de 5:56), quando `KaraokeResolver.Pick` é aplicado, então escolhe A; sem A, escolhe B; sem A e B, escolhe C.
-- **UT-02** — Dado o `MediaKindBadge` (bUnit) com Karaoke e Clip, então renderiza "🎤 Karaokê" e "Clipe"; o toggle tem `role="switch"` e `aria-checked` coerente.
-- **UT-03** — Dado os casos "karaoke cover (cantado)", canal "Sing King" sem a palavra no título e "Instrumental com letra", quando o classificador refinado roda, então retorna Other, Karaoke e Karaoke.
+- **UT-01** — Dado cada título da tabela da seção 6, um de 100 letras sem sinais e um com três espaços seguidos, quando é limpo, então dá o texto da segunda coluna, as 80 primeiras letras e um espaço só.
+- **UT-02** — Dado "Evidências", "evidencias karaoke", "KARAOKÊ evidências", "evidências (karaokê)", "karaokezinho" e um texto de 80 letras, quando o texto da busca de karaokê é montado, então o primeiro e os dois últimos ganham " karaokê" no fim e os outros ficam iguais.
+- **UT-03** — Dado Buscar no bUnit com um item de cada `MediaKind`, quando o modo está desligado, então o botão tem `aria-checked="false"` e só o Clipe tem "Cantar esta"; quando está ligado, `aria-checked="true"` e nenhum tem. Com a comanda bloqueada, nenhum tem. Sem resultado no modo ligado, aparece "Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê.", com "Procurar karaokê no YouTube" só se a busca de fora está ligada; sem sugestão de karaokê, a seção some.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Com Postgres real e a semente com clipes e karaokês: `search?karaoke=true&q=sweet child` retorna um item por música com a mídia escolhida pelo resolver; p95 < 150 ms com 50.000 mídias.
-- **IT-02** — Com o `FakeHttpServer`: a busca externa com `karaoke=true` envia `q=sweet child karaoke`; com `q=sweet child karaoke`, não duplica a palavra; o cache de "sweet child" no modo normal não é usado no modo karaokê.
+- **IT-01** — Dado o bar `rock` com "Evidências" em clipe e em karaokê, uma playlist da casa com 3 clipes e 1 karaokê e um cliente HTTP em `https://localhost`, quando a comanda 12 envia `ligado=1` com `q=evidencias`, então recebe 303 `/b/rock/buscar?q=evidencias` e o cookie com `2030-01-01`, HttpOnly, Secure, SameSite=Lax, Path `/b/rock` e sem validade; a busca mostra só a versão karaokê; Buscar aberto de novo, sem texto, só a sugestão de karaokê; `ligado=x` não muda nada; `ligado=0` apaga o cookie e as duas versões voltam. Com o cookie de 2030-01-01 numa entrada feita às 06:00 de 2030-01-02, e com o valor `sim`, o modo está desligado. Sem sessão, 303 `/b/rock` e nenhum cookie.
+- **IT-02** — Dado só o clipe "Fio de Cabelo (Ao Vivo)" e um host com `YouTube:ApiKey`, quando a comanda 12 busca "fio de cabelo" e envia o formulário de "Cantar esta" como veio na página, então chega a Buscar com "Fio de Cabelo" no campo, o modo ligado, "Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê." e "Procurar karaokê no YouTube"; com `SetEnabledAsync` falso, o texto continua e o botão some.
+- **IT-03** — Dado o YouTube falso, quando a comanda 12 busca "Evidências" com `karaoke` verdadeiro, então o `q` enviado é "Evidências karaokê", `Text` é "Evidências" e `Karaoke` é verdadeiro, também em `FindSearchAsync`; "evidencias karaoke" no mesmo modo não gera chamada nem gasta; "Evidências" com `karaoke` falso gera outra chamada, com `q` "Evidências"; depois de mais três textos, a 6ª busca dá `EXTERNAL_LIMIT_REACHED` nos dois modos, sem chamada, e a comanda 7 ainda busca.
+- **IT-04** — Dado uma busca de karaokê da comanda 12 com três vídeos, quando ela pede o primeiro pela página de resultados, então o pedido está na fila com o tipo Karaokê e os outros dois vídeos continuam Outro; uma busca normal que traz o primeiro de novo o mantém Karaokê. Quando `MarkKaraokeAsync` é chamado pela comanda 7 para o segundo vídeo e pela 12 para um vídeo pedido de uma busca normal e um clipe importado, então nenhum muda de tipo; pela 12 para o segundo, muda.
 
 ### 7.4 Testes de Contrato
-- N/A — não há contrato novo entre specs; o parâmetro `karaoke` já faz parte dos contratos das SPECs 0014 e 0015.
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
 
 ### 7.5 Testes E2E
-- **E2E-01** — Cliente liga o "Modo Karaokê", busca "sweet child", vê o item com "🎤 Karaokê" e toca em "Pedir"; a TV (FakeMediaPlayer) carrega o `MediaRef` da versão karaokê e o letreiro exibe o ícone de karaokê; em seguida, busca uma música que só tem clipe e vê "Ainda não temos a versão karaokê dessa música" com o atalho para a busca no YouTube.
+- **E2E-01** — Dado um bar criado por comando com "Serenata de Ensaio (Ao Vivo)" em clipe (`E2Eclipe001`) e "Serenata de Ensaio" em karaokê (`E2Ekaraoke1`), sem playlist da casa, e a comanda 12 dentro, em Chromium, quando ela busca "serenata" e toca em "Cantar esta" no clipe, então o campo tem "Serenata de Ensaio", "Modo karaokê" aparece ligado e a lista tem só a versão karaokê; quando toca em "Pedir" e a TV de mentira fala, então a TV recebe o vídeo `E2Ekaraoke1`; Buscar com o modo ligado passa no axe.
 
 ### 7.6 Outros
-- Verificação manual em staging: 20 músicas da lista do piloto no modo karaokê, com pelo menos 17 trazendo uma versão instrumental com letra correta (registrar a taxa no Relatório de Entrega; abaixo disso, ajustar a lista de canais).
+- N/A — sem requisito de carga; a acessibilidade está no E2E-01.
 
-**Dublês e dados de teste:** semente com pares clipe/karaokê; `FakeHttpServer` para a busca externa; `FakeMediaPlayer` na TV.
+**Dublês e dados de teste:** módulos reais; bar e catálogo por `RunAdminAsync` (`venue` e `import-catalog --file -`). O YouTube falso dos testes de integração é o servidor WireMock.Net que a SPEC-0014 deixou em `tests/Juker.IntegrationTests/Catalog/`. Os textos das páginas são comparados depois de `WebUtility.HtmlDecode`, com `AllowAutoRedirect` desligado para ver o 303. No E2E, os títulos são só deste teste, porque o catálogo é um só para todos os bares; a TV é o `TestTv`, e o Playwright responde às miniaturas de `i.ytimg.com` com uma imagem local.
 
-**Ambiente de execução:** Testcontainers (IT); AppHost + Playwright (E2E).
+**Ambiente de execução:** local com Docker (Testcontainers e Aspire) e CI; o E2E roda em Chromium.
 
 ## 8. Plano de Rollout
-- **Estratégia:** atrás da flag `JukeboxEnabled`.
-- **Dados/schema:** N/A — usa o modelo existente; a lista de canais fica na configuração.
-- **Compatibilidade:** N/A.
-- **Observabilidade:** contador de buscas no modo karaokê sem resultado (sinal para ajustar canais ou semear).
-- **Rollback:** redeploy anterior.
-- **Etapas de migração/coexistência:** N/A.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** migration aditiva no Catalog: as buscas guardadas ganham a marca de karaokê, com padrão "não".
+- **Compatibilidade:** `SearchAsync` ganha um parâmetro; o único uso é a página da SPEC-0014, que muda junto.
+- **Observabilidade:** N/A — a chamada ao YouTube já é registrada pela SPEC-0014.
+- **Rollback:** reverter o merge (a migration aditiva pode ficar).
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-Nenhuma.
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: contrato e módulo Catalog**
+- [ ] Red: CH-01 passando antes de qualquer mudança; UT-02, IT-03 e IT-04 com a tag `SPEC-0017:<ID>`, falhando porque `SearchAsync` não conhece karaokê e `MarkKaraokeAsync` não existe
+- [ ] Green: contrato, migration, texto enviado, resultado por modo, marca do tipo, pedido a partir da busca e `FakeExternalCatalog`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02, UT-03 com a tag `SPEC-0017:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: tela Buscar**
+- [ ] Red: UT-01, UT-03, IT-01 e IT-02 falhando porque a rota e os botões não existem
+- [ ] Green: rota, cookie, "Modo karaokê", "Cantar esta" e textos
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02 com a tag `SPEC-0017:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
+**Fase 3: jornada**
+- [ ] Red: E2E-01 com o page object de Buscar, falhando porque "Cantar esta" não existe
+- [ ] Green: ajustes de disposição e foco em 320 px
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 3: Jornada E2E**
-- [ ] Red: escrever E2E-01 com page objects, pré-condições pela API `/_test/*` e jornada pela interface (ADR-0013); confirmar que falham pelo motivo certo
-- [ ] Green: jornada completa passando localmente (cliente em Chromium e WebKit quando aplicável), sem violações axe
-
-**Fase 4: Verificações adicionais (seção 7.6)**
-- [ ] Executar as verificações da seção 7.6 e anexar a evidência ao Relatório de Entrega
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0017` → G0 [SPEC-0017]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect | 2026-09-30 |
+| G0 Spec | PENDING | | |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -179,18 +226,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -204,14 +257,19 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 - [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-24 | Saem KaraokeResolver e canais preferidos. Entram POST /b/{slug}/karaoke, cookie juker-karaoke, "Cantar esta", karaoke em SearchAsync, ExternalResults.Karaoke e MarkKaraokeAsync. | O tipo do vídeo não pode mais ser deduzido do título, e o modo passa a viver na página Buscar do servidor, com a busca da SPEC-0014. | nenhuma | pendente (H1 do lote) |

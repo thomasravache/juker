@@ -15,6 +15,8 @@ pillars: [testes]
 
 # ADR-0011 — Ferramentas de teste
 
+> **Mudou em 2026-12-24:** dublês de módulo escritos à mão em `tests/Juker.Fakes`, sem NSubstitute; no E2E, o Playwright troca o `iframe_api` do YouTube por um player falso (ADR-0026). O resto continua valendo.
+
 ## Contexto e Problema
 A SDD exige UT, IT com dependências reais, CT, E2E e testes de arquitetura, todos marcados com tags `SPEC-NNNN:<ID>`. É preciso escolher ferramentas atuais e com licença adequada para produto comercial.
 
