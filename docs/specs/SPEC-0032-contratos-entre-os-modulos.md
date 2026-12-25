@@ -414,8 +414,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 334f808 | 2026-12-25 |
-| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.17); suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 0 (duration: 1m 33s 215ms); lint exit 0 () — 48d9707 | 2026-12-25 |
-| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 572ms) — 48d9707 | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.36); suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 0 (duration: 1m 47s 916ms); lint exit 0 () — cc20a70 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 437ms) — cc20a70 | 2026-12-25 |
 | G4 Review | FAIL | CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
