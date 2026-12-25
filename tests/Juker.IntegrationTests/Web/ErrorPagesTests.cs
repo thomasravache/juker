@@ -163,8 +163,9 @@ public sealed class ErrorPagesTests(PostgresFixture db)
 
     private static async Task ShouldBeBareApiAsync(HttpResponseMessage response, HttpStatusCode status)
     {
-        await response.ShouldBeBareAsync(status);
+        response.StatusCode.Should().Be(status);
         response.Content.Headers.ContentType.Should().BeNull();
+        (await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
     }
 
     private static async Task<HttpResponseMessage> PostNumberAsync(HttpClient client, string number)
