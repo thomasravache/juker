@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
@@ -11,6 +12,7 @@ internal sealed class SnakeCaseNamingConvention : IModelFinalizingConvention
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
+        // Todas as tabelas antes das colunas: o EF compara os nomes das tabelas para saber quem divide a mesma.
         foreach (var entity in modelBuilder.Metadata.GetEntityTypes())
         {
             var tableName = entity.GetTableName();
@@ -18,10 +20,15 @@ internal sealed class SnakeCaseNamingConvention : IModelFinalizingConvention
             {
                 entity.SetTableName(ToSnakeCase(tableName));
             }
+        }
 
+        foreach (var entity in modelBuilder.Metadata.GetEntityTypes())
+        {
+            // Pela tabela: num objeto do OwnsOne, só assim o nome sai com o prefixo e a chave cai na coluna do dono.
+            var table = StoreObjectIdentifier.Create(entity, StoreObjectType.Table);
             foreach (var property in entity.GetProperties())
             {
-                var columnName = property.GetColumnName();
+                var columnName = table is { } identifier ? property.GetColumnName(identifier) : property.GetColumnName();
                 if (columnName is not null)
                 {
                     property.SetColumnName(ToSnakeCase(columnName));
@@ -70,14 +77,14 @@ internal sealed class SnakeCaseNamingConvention : IModelFinalizingConvention
             var c = input[i];
             if (char.IsUpper(c))
             {
-                if (i > 0 && (char.IsLower(input[i - 1]) || (i + 1 < input.Length && char.IsLower(input[i + 1]))))
+                if (i > 0 && input[i - 1] != '_' && (char.IsLower(input[i - 1]) || (i + 1 < input.Length && char.IsLower(input[i + 1]))))
                 {
                     sb.Append('_');
                 }
 
                 sb.Append(char.ToLowerInvariant(c));
             }
-            else
+            else if (c != '_' || sb.Length == 0 || sb[^1] != '_')
             {
                 sb.Append(c);
             }

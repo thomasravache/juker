@@ -2,7 +2,7 @@ namespace Juker.Infrastructure.Outbox;
 
 internal sealed class OutboxRegistry(IEnumerable<ModuleDbContextDescriptor> descriptors)
 {
-    private readonly List<Type> _dbContextTypes = [.. descriptors.Select(d => d.DbContextType)];
+    private readonly List<Type> _dbContextTypes = [.. descriptors.Where(d => d.UsesOutbox).Select(d => d.DbContextType)];
 
     public IReadOnlyList<Type> DbContextTypes
     {
