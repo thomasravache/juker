@@ -1,3 +1,4 @@
+#pragma warning disable MA0025, CA1822 // Esqueleto do contrato (SPEC-0020): lança NotImplementedException até a implementação
 using System.Net;
 using System.Net.Http.Json;
 
@@ -37,6 +38,13 @@ public sealed class TestControlClient
         await EnsureStatusAsync(response, HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<AdminResult>())!;
     }
+
+    /// <summary>Conecta uma TV ao bar (<c>POST /_test/tv</c>); a anterior deixa de valer.</summary>
+    public Task<TestTv> ConnectTvAsync(string slug, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+    /// <summary>Pede a música com este título, por um aparelho novo da comanda (<c>POST /_test/requests</c>), e devolve o pedido.</summary>
+    public Task<Guid> AddRequestAsync(string slug, int comanda, string title, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)
     {
