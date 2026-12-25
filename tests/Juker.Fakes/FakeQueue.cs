@@ -1,30 +1,262 @@
 using System.Diagnostics.CodeAnalysis;
+using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Juker.Fakes;
 
-#pragma warning disable MA0025 // Esqueleto da SPEC-0032: sai junto com os NotImplementedException
 /// <summary>Fila em memória, por ordem de chegada (a ordem justa é da SPEC-0018).</summary>
+/// <remarks>
+/// Recusa pedido com os pedidos pausados, de comanda bloqueada e de música que não existe ou não toca. As outras recusas
+/// (limite por comanda, duração, repetição) também são da SPEC-0018.
+/// </remarks>
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Nome do contrato (SPEC-0032, seção 6).")]
-public sealed class FakeQueue : IQueueModule
+public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : IQueueModule, IDisposable
 {
-    public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+    // Uma operação por vez, também enquanto pergunta a outro módulo: dois StartAsync juntos começam uma música só.
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Dictionary<VenueId, VenueQueue> _queues = [];
 
-    public Task<Result<QueueItem>> AddAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) =>
+        WithQueueAsync(venue, queue => new QueueSnapshot(queue.Now, queue.Next(), queue.PausedAt is null), cancellationToken);
 
-    public Task<Result> RemoveOwnAsync(GuestIdentity guest, Guid requestId, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public Task<Result<QueueItem>> AddAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync(
+            guest.Venue,
+            async (queue, modules) =>
+            {
+                if (queue.PausedAt is not null)
+                {
+                    return Refuse("REQUESTS_PAUSED", "O bar pausou os pedidos por enquanto.", ErrorType.Forbidden);
+                }
 
-    public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) => throw new NotImplementedException();
+                // Opcional: há teste que troca só a fila, sem bloqueio de comanda registrado.
+                if (modules.GetService<IComandaBlocks>() is { } blocks && await blocks.IsBlockedAsync(guest.Venue, guest.Comanda, cancellationToken))
+                {
+                    return Refuse(
+                        "COMANDA_BLOCKED",
+                        "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.",
+                        ErrorType.Forbidden);
+                }
 
-    public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) => throw new NotImplementedException();
+                var media = await modules.GetRequiredService<ICatalogModule>().FindAsync(guest.Venue, mediaId, cancellationToken);
+                if (media is null)
+                {
+                    return Refuse("MEDIA_NOT_FOUND", "Não achamos essa música.", ErrorType.NotFound);
+                }
 
-    public Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken) => throw new NotImplementedException();
+                if (!media.Playable)
+                {
+                    return Refuse("MEDIA_UNAVAILABLE", "Essa música não está disponível agora.", ErrorType.BusinessRule);
+                }
 
-    public Task ClearAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+                var request = queue.Waiting.Find(item => item.Comanda == guest.Comanda && item.Media.MediaId == mediaId);
+                if (request is null)
+                {
+                    request = NewItem(media) with { Comanda = guest.Comanda, DeviceId = guest.DeviceId };
+                    queue.Waiting.Add(request);
+                }
 
-    public Task<QueueItem?> StartAsync(VenueId venue, bool houseFirst, CancellationToken cancellationToken) => throw new NotImplementedException();
+                return Result<QueueItem>.Success(queue.Next().Single(item => item.RequestId == request.RequestId));
+            },
+            cancellationToken);
 
-    public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken) => throw new NotImplementedException();
+        static Result<QueueItem> Refuse(string code, string message, ErrorType type) =>
+            Result<QueueItem>.Failure(new Error(code, message, type));
+    }
+
+    public Task<Result> RemoveOwnAsync(GuestIdentity guest, Guid requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync(
+            guest.Venue,
+            queue => Remove(
+                queue,
+                item => item.RequestId == requestId && item.Comanda == guest.Comanda && item.DeviceId == guest.DeviceId,
+                reason: null),
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync<IReadOnlyList<FinishedItem>>(
+            guest.Venue,
+            queue =>
+            [
+                .. queue.Finished
+                    .AsEnumerable()
+                    .Reverse()
+                    .Where(finished => finished.Item.Comanda == guest.Comanda && finished.Reason is not null)
+                    .Take(limit)
+                    .Select(finished => new FinishedItem(finished.Item.RequestId, finished.Item.Media, finished.Reason!.Value, finished.At)),
+            ],
+            cancellationToken);
+    }
+
+    public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
+        WithQueueAsync(venue, queue => Remove(queue, item => item.RequestId == requestId, FinishReason.Removed), cancellationToken);
+
+    public Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken) =>
+        WithQueueAsync(venue, queue => queue.PausedAt = accepting ? null : time.GetUtcNow(), cancellationToken);
+
+    public Task ClearAsync(VenueId venue, CancellationToken cancellationToken) =>
+        WithQueueAsync(
+            venue,
+            queue =>
+            {
+                queue.Finished.AddRange(queue.Waiting.Select(item => new Finished(item, FinishReason.Removed, time.GetUtcNow())));
+                queue.Waiting.Clear();
+                return true;
+            },
+            cancellationToken);
+
+    public Task<QueueItem?> StartAsync(VenueId venue, bool houseFirst, CancellationToken cancellationToken) =>
+        WithQueueAsync(
+            venue,
+            async (queue, modules) =>
+            {
+                if (queue.Now is not null)
+                {
+                    return queue.Now;
+                }
+
+                var request = queue.Waiting.FirstOrDefault();
+                if (request is null || houseFirst)
+                {
+                    // A da casa que está há mais tempo sem começar; a que nunca começou (-1) vem primeiro.
+                    var playlist = await modules.GetRequiredService<ICatalogModule>().GetHousePlaylistAsync(venue, cancellationToken);
+                    var house = playlist.MinBy(media => queue.Started.LastIndexOf(media.MediaId));
+                    request = house is null ? request : NewItem(house);
+                }
+
+                if (request is null)
+                {
+                    return null;
+                }
+
+                queue.Waiting.Remove(request);
+                queue.Started.Add(request.Media.MediaId);
+                queue.Now = request with { StartedAt = time.GetUtcNow() };
+                return queue.Now;
+            },
+            cancellationToken);
+
+    public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken) =>
+        WithQueueAsync(
+            venue,
+            queue =>
+            {
+                if (queue.Now is null || queue.Now.RequestId != requestId)
+                {
+                    return false;
+                }
+
+                queue.Finished.Add(new Finished(queue.Now, reason, time.GetUtcNow()));
+                queue.Now = null;
+                return true;
+            },
+            cancellationToken);
+
+    public void Dispose() => _gate.Dispose();
+
+    private Result Remove(VenueQueue queue, Predicate<QueueItem> match, FinishReason? reason)
+    {
+        var request = queue.Waiting.Find(match);
+        if (request is null)
+        {
+            var known = (queue.Now is not null && match(queue.Now)) || queue.Finished.Exists(finished => match(finished.Item));
+            return Result.Failure(known
+                ? new Error("NOT_WAITING", "Essa música não está mais esperando.", ErrorType.Conflict)
+                : new Error("REQUEST_NOT_FOUND", "Esse pedido não existe.", ErrorType.NotFound));
+        }
+
+        queue.Waiting.Remove(request);
+        queue.Finished.Add(new Finished(request, reason, time.GetUtcNow()));
+        return Result.Success();
+    }
+
+    private QueueItem NewItem(MediaItem media) => new()
+    {
+        RequestId = Guid.NewGuid(),
+        Media = media,
+        RequestedAt = time.GetUtcNow(),
+        Position = 0,
+        WaitAhead = TimeSpan.Zero,
+    };
+
+    private Task<T> WithQueueAsync<T>(VenueId venue, Func<VenueQueue, T> use, CancellationToken cancellationToken) =>
+        WithQueueAsync(venue, (queue, _) => Task.FromResult(use(queue)), cancellationToken);
+
+    private async Task<T> WithQueueAsync<T>(VenueId venue, Func<VenueQueue, IServiceProvider, Task<T>> use, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!_queues.TryGetValue(venue, out var queue))
+            {
+                queue = new VenueQueue();
+                _queues[venue] = queue;
+            }
+
+            // Um escopo por operação: o dublê é singleton e os outros módulos podem ser os de verdade, scoped.
+            await using var scope = scopes.CreateAsyncScope();
+            var rules = await scope.ServiceProvider.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
+            queue.ForgetOtherNights(rules, time.GetUtcNow());
+            return await use(queue, scope.ServiceProvider);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    // Reason nulo: o próprio cliente tirou, e isso não aparece no que já acabou.
+    private sealed record Finished(QueueItem Item, FinishReason? Reason, DateTimeOffset At);
+
+    private sealed class VenueQueue
+    {
+        public QueueItem? Now { get; set; }
+
+        // Por ordem de chegada; Position e WaitAhead só valem no que Next devolve.
+        public List<QueueItem> Waiting { get; } = [];
+
+        // Do fim mais antigo para o mais novo.
+        public List<Finished> Finished { get; } = [];
+
+        // As músicas que já começaram, da casa ou de comanda, na ordem.
+        public List<Guid> Started { get; } = [];
+
+        public DateTimeOffset? PausedAt { get; set; }
+
+        public List<QueueItem> Next()
+        {
+            var ahead = TimeSpan.Zero;
+            var next = new List<QueueItem>(Waiting.Count);
+            foreach (var item in Waiting)
+            {
+                next.Add(item with { Position = next.Count + 1, WaitAhead = ahead });
+                ahead += item.Media.Duration;
+            }
+
+            return next;
+        }
+
+        // A virada da noite: só a música que toca continua.
+        public void ForgetOtherNights(VenueRules rules, DateTimeOffset now)
+        {
+            var night = rules.NightOf(now);
+            Waiting.RemoveAll(item => rules.NightOf(item.RequestedAt) != night);
+            Finished.RemoveAll(finished => rules.NightOf(finished.At) != night);
+            if (PausedAt is { } pausedAt && rules.NightOf(pausedAt) != night)
+            {
+                PausedAt = null;
+            }
+        }
+    }
 }
