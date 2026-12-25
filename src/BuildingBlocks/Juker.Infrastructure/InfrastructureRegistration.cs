@@ -21,7 +21,8 @@ public static class InfrastructureRegistration
     /// <summary>
     /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), TenantScope e ITenantContext (TryAdd),
     /// OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer, OutboxDispatcher (hosted service só com
-    /// <c>DispatcherEnabled</c>) e os decorators.
+    /// <c>DispatcherEnabled</c>), os decorators, o executor dos comandos de administração, a atualização do banco, as
+    /// tarefas diárias (hosted service, menos com <c>DailyJobs:Enabled</c> falsa) e o log do console no stderr.
     /// </summary>
     public static IServiceCollection AddJukerInfrastructure(this IServiceCollection s, IConfiguration c)
     {
@@ -53,6 +54,10 @@ public static class InfrastructureRegistration
         s.TryAddSingleton<AdminCommandRunner>();
         s.TryAddSingleton<DatabaseUpdater>();
         s.TryAddSingleton<DailyJobRunner>();
+        if (c.GetValue("DailyJobs:Enabled", defaultValue: true))
+        {
+            s.AddHostedService<DailyJobService>();
+        }
 
         return s;
     }

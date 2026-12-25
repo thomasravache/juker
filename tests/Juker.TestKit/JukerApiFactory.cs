@@ -24,6 +24,9 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
     // O banco da factory já nasce migrado (SPEC-0034).
     private const string MigrateOnStartupKey = "Database:MigrateOnStartup";
 
+    // Nos IT as tarefas diárias só rodam pelo RunDailyJobsAsync (SPEC-0034).
+    private const string DailyJobsKey = "DailyJobs:Enabled";
+
     // Instante fixo e conhecido: o teste avança o relógio explicitamente (ADR-0012, regra 7). Fica à frente do relógio
     // da máquina, que o cliente HTTP usa para jogar fora cookie vencido (SPEC-0031).
     private static readonly DateTimeOffset Epoch = new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -70,6 +73,7 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
         builder.UseSetting(ConnectionStringKey, _db.CreateDatabase());
         builder.UseSetting(OutboxDispatcherKey, bool.FalseString);
         builder.UseSetting(MigrateOnStartupKey, bool.FalseString);
+        builder.UseSetting(DailyJobsKey, bool.FalseString);
 
         builder.ConfigureTestServices(services =>
         {
