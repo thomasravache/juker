@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 
 namespace Juker.Infrastructure;
 
@@ -45,6 +46,9 @@ public static class InfrastructureRegistration
         {
             s.AddHostedService<OutboxDispatcher>();
         }
+
+        // O log do console vai inteiro para o stderr: o stdout fica só com o resultado dos comandos (SPEC-0034).
+        s.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
         s.TryAddSingleton<AdminCommandRunner>();
         s.TryAddSingleton<DailyJobRunner>();
