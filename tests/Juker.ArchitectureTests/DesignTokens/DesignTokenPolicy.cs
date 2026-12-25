@@ -5,7 +5,7 @@ namespace Juker.ArchitectureTests.DesignTokens;
 /// <summary>
 /// Política do design system (ADR-0014, regra 7): nenhuma cor literal (<c>#rgb</c>, <c>#rrggbb</c>, <c>rgb(</c>,
 /// <c>hsl(</c>, valores arbitrários como <c>bg-[#…]</c>) nem <c>font-family</c> em <c>.razor</c>, <c>.razor.css</c>
-/// e <c>.css</c>, exceto no arquivo de tokens (<c>src/Web/Juker.Web/Styles/theme.css</c> na solução).
+/// e <c>.css</c>, exceto no arquivo de tokens (<c>src/Web/Juker.Web/wwwroot/css/juker.css</c> na solução).
 /// </summary>
 public static partial class DesignTokenPolicy
 {
@@ -57,18 +57,18 @@ public static partial class DesignTokenPolicy
     /// Em ordem de preferência (a primeira alternativa que casa vence, então <c>bg-[#fff]</c> sai inteiro):
     /// <list type="number">
     /// <item>valor arbitrário do Tailwind com cor;</item>
-    /// <item>cor hexadecimal depois de espaço, <c>:</c>, <c>[</c>, <c>(</c>, <c>,</c>, <c>=</c> ou aspas
-    /// (<c>fill="#ff007a"</c>, <c>stroke='#fff'</c>, <c>Color="#ff007a"</c>). O que decide é o contexto, porque
-    /// <c>#add</c> também é hexadecimal válido: o valor de atributos de URL ou fragmento (<c>href</c>,
-    /// <c>xlink:href</c>, <c>src</c>, <c>action</c>, <c>formaction</c>) é âncora, não cor;</item>
+    /// <item>cor hexadecimal, também colada em outro texto (<c>0_20px_#ff4b89</c>, <c>1px#ff4b89</c>). Ficam de fora a
+    /// entidade HTML (<c>&amp;#169;</c>) e o valor de atributos de URL ou fragmento (<c>href</c>, <c>xlink:href</c>,
+    /// <c>src</c>, <c>action</c>, <c>formaction</c>) e de <c>url(</c> com arquivo: <c>#add</c> também é hexadecimal válido,
+    /// mas ali é âncora;</item>
     /// <item>funções de cor;</item>
     /// <item><c>font-family</c>.</item>
     /// </list>
     /// </summary>
     [GeneratedRegex(
         @"[\w-]+-\[(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^\]]*\))\]" +
-        @"|(?<=[\s:\[(,=""']|^)(?<!\b(?:href|xlink:href|src|action|formaction)\s*=\s*[""']?)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b" +
-        @"|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(" +
+        @"|(?<!&)(?<!\b(?:href|xlink:href|src|action|formaction)\s*=\s*(?:""[^""]*|'[^']*|[^\s""'>]*)|\burl\([^)]+)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![^\W_])" +
+        @"|(?<![^\W_])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(" +
         @"|font-family",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         matchTimeoutMilliseconds: 1_000)]

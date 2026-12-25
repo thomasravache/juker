@@ -1,0 +1,334 @@
+/* Tokens, base e componentes de todas as telas. Cor literal e font-family só podem aparecer neste arquivo (ADR-0014). */
+
+:root {
+  --color-bg: #131317;
+  --color-surface-1: #1b1b1f;
+  --color-surface-2: #1f1f23;
+  --color-surface-3: #2a292e;
+  --color-surface-4: #353439;
+  --color-text: #e5e1e7;
+  --color-text-soft: #e2bdc4;
+  --color-primary-soft: #ffb1c3;
+  --color-primary: #ff4b89;
+  --color-on-primary: #590027;
+  --color-amber-soft: #ffd795;
+  --color-amber: #fbb400;
+  --color-green: #00e475;
+  --color-error: #ffb4ab;
+  --color-error-bg: #93000a;
+  --font-title: "Oswald", sans-serif;
+  --font-text: "Inter", sans-serif;
+  color-scheme: dark;
+}
+
+/* A versão está no nome do arquivo, que fica um ano no navegador: fonte nova é nome novo. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-5.3.2.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Oswald";
+  font-weight: 200 700;
+  font-display: swap;
+  src: url("/fonts/oswald-5.3.1.woff2") format("woff2");
+}
+
+/* Base */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 400 1rem/1.5 var(--font-text);
+  overflow-wrap: break-word;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+h1,
+h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-title);
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 2.375rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--color-primary-soft);
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary-soft);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Icon */
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Button */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  font: 600 1rem/1.5 var(--font-text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.button-plain {
+  background: var(--color-surface-4);
+  color: var(--color-text);
+}
+
+.button-danger {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* Field */
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-text-soft);
+  border-radius: 8px;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  font: 400 1rem/1.5 var(--font-text);
+}
+
+.field input[aria-invalid="true"] {
+  border: 2px solid var(--color-error);
+}
+
+.field-hint,
+.field-error {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.field-hint {
+  color: var(--color-text-soft);
+}
+
+.field-error {
+  color: var(--color-error);
+}
+
+/* Notice */
+
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--color-surface-3);
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-warning {
+  color: var(--color-amber-soft);
+}
+
+.notice-error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* Badge */
+
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 8px;
+  background: var(--color-surface-4);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.badge-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.badge-amber {
+  background: var(--color-amber);
+  color: var(--color-bg);
+}
+
+.badge-green {
+  background: var(--color-green);
+  color: var(--color-bg);
+}
+
+/* SongRow */
+
+.song {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.song-highlight {
+  border-color: var(--color-primary);
+}
+
+.song-position {
+  font: 600 1.375rem/1.75rem var(--font-title);
+}
+
+.song > img,
+.song > .icon {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  background: var(--color-surface-4);
+  object-fit: cover;
+}
+
+.song > .icon {
+  padding: 15px;
+}
+
+.song-text {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.song-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.song-detail {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.song-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Dialog */
+
+.dialog {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
