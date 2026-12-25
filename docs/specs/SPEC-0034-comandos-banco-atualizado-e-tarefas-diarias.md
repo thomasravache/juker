@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Juker.Host/Cli/**", "src/Juker.Host/Testing/**", "src/BuildingBlocks/Juker.Infrastructure/Cli/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/BuildingBlocks/Juker.Infrastructure/Juker.Infrastructure.csproj", "tests/Juker.TestKit/JukerApiFactory.cs", "tests/Juker.TestKit/Admin/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.BuildingBlocks.UnitTests/Jobs/**", "tests/Juker.BuildingBlocks.UnitTests/Cli/**", "tests/Juker.IntegrationTests/Cli/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
+touches: [src/Juker.Host/Cli/**, src/Juker.Host/Testing/**, src/BuildingBlocks/Juker.Infrastructure/Cli/**, src/BuildingBlocks/Juker.Infrastructure/Jobs/**, src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs, src/BuildingBlocks/Juker.Infrastructure/Juker.Infrastructure.csproj, tests/Juker.TestKit/JukerApiFactory.cs, tests/Juker.TestKit/Admin/**, tests/Juker.TestKit.E2E/**, tests/Juker.BuildingBlocks.UnitTests/Jobs/**, tests/Juker.BuildingBlocks.UnitTests/Cli/**, tests/Juker.IntegrationTests/Cli/**, tests/Juker.E2ETests/Harness/**, docs/testing.md, tests/Juker.IntegrationTests/Testing/HostSettings.cs, tests/Juker.IntegrationTests/Tooling/ComposedModulesRegistrationTests.cs, tests/Juker.IntegrationTests/Tooling/DiagnosticsModulesTests.cs]
 adrs: [ADR-0004, ADR-0025]
 external: []
 size: M
