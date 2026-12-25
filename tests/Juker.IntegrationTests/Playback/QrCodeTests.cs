@@ -19,6 +19,9 @@ public sealed class QrCodeTests(PostgresFixture db)
     //// Sem a chave, valem o host e a porta da requisição.
     [InlineData(null, "http://localhost:5080", "localhost:5080")]
     [InlineData(null, "http://localhost", "localhost")]
+    //// Em branco, a chave vale como ausente.
+    [InlineData("", "http://localhost:5080", "localhost:5080")]
+    [InlineData("  ", "http://localhost:5080", "localhost:5080")]
     [Trait("Spec", "SPEC-0020:IT-05")]
     public async Task QR_leva_ao_endereco_do_bar_com_o_passe_e_muda_com_o_codigo(string? publicUrl, string site, string address)
     {
@@ -43,7 +46,7 @@ public sealed class QrCodeTests(PostgresFixture db)
             var version = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(pass)))[..8];
             reply.QrUrl.Should().Be($"/api/v1/tv/qr.svg?v={version}");
 
-            var expected = QrCode.EncodeText($"{publicUrl ?? site}/b/rock#k={pass}", QrCode.Ecc.Medium).ToSvgString(border: 4);
+            var expected = QrCode.EncodeText($"{(string.IsNullOrWhiteSpace(publicUrl) ? site : publicUrl)}/b/rock#k={pass}", QrCode.Ecc.Medium).ToSvgString(border: 4);
             var drawing = await DrawingAsync(tv, reply.QrUrl);
             drawing.Should().Be(expected);
             (await DrawingAsync(tv, "/api/v1/tv/qr.svg?v=qualquer")).Should().Be(expected, "a rota ignora o v");

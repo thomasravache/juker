@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Juker.Fakes;
 using Juker.IntegrationTests.Security;
@@ -160,6 +161,40 @@ public sealed class TvAccessTests(PostgresFixture db)
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             (await host.StatusAsync(host.Rock)).Position.Should().Be(TimeSpan.FromSeconds(position));
         }
+    }
+
+    [Theory]
+    [InlineData("playing")]
+    [InlineData("state")]
+    [InlineData("position")]
+    [InlineData("played")]
+    [InlineData("failure")]
+    [InlineData("problem")]
+    [Trait("Spec", "SPEC-0020:IT-06")]
+    public async Task Corpo_sem_um_dos_seis_campos_da_400_e_nada_muda(string field)
+    {
+        // Dado A tocando no ponto 62,4
+        await using var host = new PlaybackHost(db);
+        using var tv = await host.OpenTvAsync(host.Rock);
+        var a = (await host.RequestAsync(host.Rock, 12, "A"))[0].RequestId;
+        await tv.IdleAsync();
+        await tv.PlayAsync(a, 62.4);
+        var before = await host.StatusAsync(host.Rock);
+        host.Advance(1);
+
+        // Quando falta o campo, então a resposta é 400, e nem a posição nem a hora da última batida mudam
+        var body = JsonNode.Parse(Body().Replace("{0}", a.ToString(), StringComparison.Ordinal))!.AsObject();
+        var complete = body.ToJsonString();
+        body.Remove(field).Should().BeTrue();
+        using var refused = await tv.PostAsync(body.ToJsonString());
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "BAD_REQUEST", "Dados inválidos.");
+        (await host.StatusAsync(host.Rock)).Should().Be(before);
+
+        // E com os seis, com failure e problem nulos, vale
+        using var accepted = await tv.PostAsync(complete);
+        accepted.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await host.StatusAsync(host.Rock)).Position.Should().Be(TimeSpan.FromSeconds(70));
     }
 
     private static string Body(

@@ -61,6 +61,46 @@ public sealed class TvConnectionTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0020:IT-04")]
+    public async Task TV_nova_nao_herda_o_problema_nem_a_conta_da_posicao_parada()
+    {
+        // Dado A parada no mesmo ponto há 40 s, com a TV avisando que o som está bloqueado
+        await using var host = new PlaybackHost(db);
+        using var old = await host.OpenTvAsync(host.Rock);
+        var a = (await host.RequestAsync(host.Rock, 12, "A"))[0].RequestId;
+        await old.IdleAsync();
+        var blocked = new TvMessage(a, "playing", 62.4, 4, Problem: "soundBlocked");
+        await old.SyncAsync(blocked);
+        for (var elapsed = 0; elapsed < 40; elapsed += 10)
+        {
+            host.Advance(10);
+            await old.SyncAsync(blocked);
+        }
+
+        // Quando outra TV é conectada, então não há problema, nem pela posição parada de antes
+        using var current = await host.OpenTvAsync(host.Rock);
+        await ShouldBeAsync(null);
+
+        // E a conta recomeça na conexão: são mais 30 s até a posição parada ser problema
+        foreach (var seconds in new[] { 10, 10, 9 })
+        {
+            host.Advance(seconds);
+            await current.IdleAsync();
+            await ShouldBeAsync(null);
+        }
+
+        host.Advance(1);
+        await current.IdleAsync();
+        await ShouldBeAsync(PlayerProblem.NotAdvancing);
+
+        async Task ShouldBeAsync(PlayerProblem? expected)
+        {
+            var status = await host.StatusAsync(host.Rock);
+            (status.Online, status.Problem).Should().Be((true, expected));
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0020:IT-04")]
     public async Task O_freio_continua_quando_a_TV_e_trocada()
     {
         // Dado três falhas seguidas

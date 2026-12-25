@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Juker.Fakes;
 using Juker.IntegrationTests.Testing;
@@ -82,6 +83,24 @@ public sealed class TestRoutesTests(PostgresFixture db)
             response.StatusCode.Should().Be(status, "o título é {0}", title);
             (await ReadAsync(response, "code")).Should().Be(code);
         }
+    }
+
+    [Theory]
+    [InlineData(TvRoute, "{}")]
+    [InlineData(TvRoute, """{ "slug": null }""")]
+    [InlineData(RequestsRoute, """{ "comanda": 12, "title": "Evidências" }""")]
+    [InlineData(RequestsRoute, """{ "slug": null, "comanda": 12, "title": "Evidências" }""")]
+    [InlineData(RequestsRoute, """{ "slug": "rock", "comanda": 12 }""")]
+    [InlineData(RequestsRoute, """{ "slug": "rock", "comanda": 12, "title": null }""")]
+    [Trait("Spec", "SPEC-0020:IT-08")]
+    public async Task Sem_o_bar_ou_o_titulo_dao_400(string route, string body)
+    {
+        await using var host = await StartAsync("E2E");
+        using var client = host.CreateClient();
+
+        using var response = await PostAsync(client, route, JsonNode.Parse(body)!);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ReadAsync(response, "code")).Should().Be("BAD_REQUEST");
     }
 
     [Theory]
