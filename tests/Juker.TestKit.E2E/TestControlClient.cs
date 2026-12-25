@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0034): lança NotImplementedException até a implementação
 using System.Net;
 using System.Net.Http.Json;
 
@@ -26,6 +27,9 @@ public sealed class TestControlClient
         using var response = await _http.PostAsJsonAsync(new Uri(ClockAdvancePath, UriKind.Relative), new { seconds = by.TotalSeconds });
         await EnsureStatusAsync(response, HttpStatusCode.NoContent);
     }
+
+    /// <summary>Roda um comando de administração dentro do servidor (<c>POST /_test/cli</c>); os argumentos vêm sem o <c>admin</c>.</summary>
+    public Task<AdminResult> RunAdminAsync(string[] args, string input = "") => throw new NotImplementedException();
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)
     {

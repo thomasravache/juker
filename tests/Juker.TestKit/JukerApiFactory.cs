@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0034): lança NotImplementedException até a implementação
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -46,6 +47,15 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
 
         _serviceChanges.Add(configure);
     }
+
+    /// <summary>Muda uma configuração do host. Deve ser chamado antes do primeiro uso do host (SPEC-0034).</summary>
+    public void UseSetting(string key, string value) => throw new NotImplementedException();
+
+    /// <summary>Roda um comando de administração no host em memória; os argumentos vêm sem o <c>admin</c> (SPEC-0034).</summary>
+    public Task<AdminResult> RunAdminAsync(string[] args, string input = "") => throw new NotImplementedException();
+
+    /// <summary>Roda as tarefas diárias uma vez, na ordem; se alguma falhou, lança no fim, com o nome dela (SPEC-0034).</summary>
+    public Task RunDailyJobsAsync() => throw new NotImplementedException();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

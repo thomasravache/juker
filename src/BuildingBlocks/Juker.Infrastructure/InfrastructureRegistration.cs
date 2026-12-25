@@ -1,6 +1,8 @@
 using System.Reflection;
 using FluentValidation;
+using Juker.Infrastructure.Cli;
 using Juker.Infrastructure.Common;
+using Juker.Infrastructure.Jobs;
 using Juker.Infrastructure.Outbox;
 using Juker.Infrastructure.Pipeline;
 using Juker.SharedKernel;
@@ -43,6 +45,9 @@ public static class InfrastructureRegistration
         {
             s.AddHostedService<OutboxDispatcher>();
         }
+
+        s.TryAddSingleton<AdminCommandRunner>();
+        s.TryAddSingleton<DailyJobRunner>();
 
         return s;
     }
