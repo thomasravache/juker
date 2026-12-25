@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AwesomeAssertions;
+using Juker.IntegrationTests.Harness;
 using Juker.SharedKernel;
 using Juker.TestKit;
 using TestModules.Outbox;
@@ -8,6 +9,7 @@ using Xunit;
 namespace Juker.IntegrationTests.BuildingBlocks;
 
 [Trait("Category", "Integration")]
+[Collection(TimingTests.Name)]
 public sealed class OutboxLatencyTests(PostgresFixture db)
 {
     private const int Messages = 100;
