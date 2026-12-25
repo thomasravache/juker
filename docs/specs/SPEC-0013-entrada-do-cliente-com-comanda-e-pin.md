@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -256,11 +256,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_sessions exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 151ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 7209bb3 | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:12.96); suítes afetadas 4/14: unit_sessions exit 0 (duration: 470ms); it_produto exit 0 (duration: 9s 027ms); arquitetura exit 0 (duration: 2s 238ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — b1dd5b3 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 099ms) — b1dd5b3 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em b1dd5b3 (0 blocker, 0 major, 3 minor) — b1dd5b3 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:37.73); test exit 0 (duration: 3m 14s 618ms); test_integration exit 0 (duration: 3m 26s 464ms); test_e2e exit 0 (duration: 33s 151ms); arch_test exit 0 (duration: 2s 162ms); security_scan exit 0 ([90m3:16PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 43a56fd | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -269,6 +269,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T18:07:43Z | review | minor | teste-de-corrida | a corrida entre entrada e recomeço (IT-12) só usa o passe; nenhum teste refaz a conferência com o código de 4 dígitos (EnterHandler.cs:46-60). Pela leitura está certo |  |  |  |
+| ACH-02 | 2026-12-25T18:07:43Z | review | minor | segredo-no-tostring | VenuePin, EntryAttempt, GuestSession e StaffSession mostram código, passe, rede ou token no ToString gerado. Ninguém os escreve no log hoje; os arquivos são de Contracts, fora do touches |  |  |  |
+| ACH-03 | 2026-12-25T18:07:43Z | review | minor | consulta-que-cresce | a entrada lê todas as entradas do aparelho na noite com a trava do bar na mão (EnterHandler.cs:117-123): 50 mil entradas de um aparelho custam 9 ms. No uso normal são poucas |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
