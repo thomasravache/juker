@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Juker.Host/Security/**", "src/BuildingBlocks/Juker.SharedKernel/**", "src/BuildingBlocks/Juker.Infrastructure/Security/**", "tests/Juker.TestKit/Access/**", "tests/Juker.BuildingBlocks.UnitTests/Security/**", "tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.ArchitectureTests/PublicApi/**"]
+touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs]
 adrs: [ADR-0002, ADR-0016, ADR-0022]
 external: []
 size: M
@@ -309,6 +309,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T06:42:58Z | ci | minor | teste-de-tempo-com-carga | OutboxLatencyTests (p95 < 1 s) falhou no G2 com 1,46 s porque mede relógio real enquanto as outras classes rodam em paralelo; TemplateDatabaseTests tem o mesmo risco |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
