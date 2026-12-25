@@ -416,16 +416,29 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 334f808 | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.17); suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 0 (duration: 1m 33s 215ms); lint exit 0 () — 48d9707 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 572ms) — 48d9707 | 2026-12-25 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 — 57a58a0
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T04:21:31Z | review | major | dubles-sem-teste | Boa parte de tests/Juker.Fakes (remover, limpar, pausar, pular, entrar e sair, banir, desbloquear, bloqueio que tira pedidos) não roda em nenhum teste; medido 73% das linhas novas, abaixo dos 80% do CI |  |  |  |
+| ACH-02 | 2026-12-25T04:21:31Z | review | minor | duble-diverge-do-modulo | FakePlayback.cs:54: pausar de novo troca PausedAt; a SPEC-0020 mantém a primeira hora |  |  |  |
+| ACH-03 | 2026-12-25T04:21:32Z | review | minor | duble-diverge-do-modulo | FakePlayback.cs:45: Problem continua preenchido com a TV fora do ar; na SPEC-0020 é nulo |  |  |  |
+| ACH-04 | 2026-12-25T04:21:33Z | review | minor | duble-diverge-do-modulo | FakeSessions.cs: código anterior sem os 15 minutos a mais, espaço nas pontas recusado e reentrada que não encerra a sessão antiga, diferente da SPEC-0013 |  |  |  |
+| ACH-05 | 2026-12-25T04:21:34Z | review | minor | duble-diverge-do-modulo | FakeQueue.cs:150-164: FinishAsync aceita Removed; na SPEC-0018 lança ArgumentOutOfRangeException |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
