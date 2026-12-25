@@ -20,36 +20,32 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
     // Outbox (ADR-0006/ADR-0012, regra 6): nos IT o dispatcher fica desligado; o DrainOutboxAsync vem na SPEC-0004.
     private const string OutboxDispatcherKey = "Outbox:DispatcherEnabled";
 
-    // Instante fixo e conhecido: o teste avança o relógio explicitamente (ADR-0012, regra 7).
-    private static readonly DateTimeOffset Epoch = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+    // Instante fixo e conhecido: o teste avança o relógio explicitamente (ADR-0012, regra 7). Fica à frente do relógio
+    // da máquina, que o cliente HTTP usa para jogar fora cookie vencido (SPEC-0031).
+    private static readonly DateTimeOffset Epoch = new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private readonly PostgresFixture _db = db;
-    private readonly List<Action<IServiceCollection>> _testIssuers = [];
+    private readonly List<Action<IServiceCollection>> _serviceChanges = [];
     private bool _hostConfigured;
 
     /// <summary>Relógio controlado pelo teste; substitui o <see cref="TimeProvider"/> do host.</summary>
     public FakeTimeProvider Time { get; } = new(Epoch);
 
-    /// <summary>Ponto de extensão para os emissores de credenciais de teste (SPEC-0009).</summary>
+    /// <summary>Troca ou acrescenta serviços do host, depois dos registros dele e na ordem das chamadas (SPEC-0031).</summary>
     /// <remarks>
-    /// Os emissores registram serviços que produzem credenciais válidas para os esquemas reais (Staff, Guest, Tv);
-    /// nunca um handler que ignore a autorização. Deve ser chamado antes do primeiro uso do host.
+    /// Vale o último registro. Deve ser chamado antes do primeiro uso do host. Credencial de teste é emitida para os
+    /// esquemas reais (Staff, Guest, Tv); nunca registre um handler que ignore a autorização.
     /// </remarks>
-    public void UseTestIssuers(Action<IServiceCollection> configure)
+    public void ConfigureServices(Action<IServiceCollection> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
         if (_hostConfigured)
         {
-            throw new InvalidOperationException("UseTestIssuers deve ser chamado antes de o host ser criado (CreateClient/Services).");
+            throw new InvalidOperationException("ConfigureServices deve ser chamado antes de o host ser criado (CreateClient/Services).");
         }
 
-        _testIssuers.Add(configure);
+        _serviceChanges.Add(configure);
     }
-
-    /// <summary>Troca ou acrescenta serviços do host, depois dos registros dele e na ordem das chamadas (SPEC-0031).</summary>
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0031): lança NotImplementedException até a implementação
-    public void ConfigureServices(Action<IServiceCollection> configure) => throw new NotImplementedException();
-#pragma warning restore MA0025
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -66,7 +62,7 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
 
-            foreach (var configure in _testIssuers)
+            foreach (var configure in _serviceChanges)
             {
                 configure(services);
             }

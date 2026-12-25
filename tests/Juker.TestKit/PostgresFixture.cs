@@ -19,9 +19,10 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     // Senha gerada por execução (SPEC-0003, seção 5): nada de segredo versionado.
     // Durabilidade desligada: o container é descartável e o clone do modelo fica bem abaixo de 1 s.
+    // 500 conexões: cada host de teste tem o próprio pool, e muitos ao mesmo tempo esgotam as 100 do padrão (SPEC-0031).
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
         .WithPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(16)))
-        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
+        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=500")
         .Build();
 
     /// <summary>Cria um banco novo para a classe, clonado do <c>juker_template</c> (&lt; 1 s), e devolve a connection string.</summary>
