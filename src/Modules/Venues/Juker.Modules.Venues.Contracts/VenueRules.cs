@@ -1,6 +1,5 @@
 namespace Juker.Modules.Venues.Contracts;
 
-#pragma warning disable MA0025 // Esqueleto da SPEC-0032: sai junto com os NotImplementedException
 /// <summary>Regras da noite de um bar.</summary>
 public sealed record VenueRules
 {
@@ -22,11 +21,20 @@ public sealed record VenueRules
     public string TimeZoneId { get; init; } = "America/Sao_Paulo";
 
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
-    public bool AcceptsComanda(int comanda) => throw new NotImplementedException();
+    public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
 
     /// <summary>A noite do instante: a data local depois de descontar a virada.</summary>
-    public DateOnly NightOf(DateTimeOffset instant) => throw new NotImplementedException();
+    public DateOnly NightOf(DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId));
+        return DateOnly.FromDateTime(local.DateTime - NightCutoff.ToTimeSpan());
+    }
 
     /// <summary>O instante em que a noite deste instante acaba.</summary>
-    public DateTimeOffset NightEndsAt(DateTimeOffset instant) => throw new NotImplementedException();
+    public DateTimeOffset NightEndsAt(DateTimeOffset instant)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+        var end = NightOf(instant).AddDays(1).ToDateTime(NightCutoff);
+        return new DateTimeOffset(end, zone.GetUtcOffset(end));
+    }
 }
