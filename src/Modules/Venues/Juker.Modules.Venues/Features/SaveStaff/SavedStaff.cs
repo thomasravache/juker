@@ -1,4 +1,4 @@
-using Juker.Modules.Venues.Cli;
+using Juker.Modules.Venues.Features.ListStaff;
 
 namespace Juker.Modules.Venues.Features.SaveStaff;
 

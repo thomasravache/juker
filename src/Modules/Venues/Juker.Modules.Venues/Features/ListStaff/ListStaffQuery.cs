@@ -1,5 +1,4 @@
 using Juker.Infrastructure;
-using Juker.Modules.Venues.Cli;
 
 namespace Juker.Modules.Venues.Features.ListStaff;
 

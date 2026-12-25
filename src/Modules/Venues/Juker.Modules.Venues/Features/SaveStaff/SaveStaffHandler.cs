@@ -1,6 +1,6 @@
 using Juker.Infrastructure;
-using Juker.Modules.Venues.Cli;
 using Juker.Modules.Venues.Domain;
+using Juker.Modules.Venues.Features.ListStaff;
 using Juker.Modules.Venues.Infrastructure.Persistence;
 using Juker.SharedKernel;
 using Microsoft.AspNetCore.Identity;

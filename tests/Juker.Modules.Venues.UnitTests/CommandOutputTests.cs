@@ -1,6 +1,9 @@
 using AwesomeAssertions;
 using Juker.Modules.Venues.Cli;
 using Juker.Modules.Venues.Contracts;
+using Juker.Modules.Venues.Features.ListStaff;
+using Juker.Modules.Venues.Features.SaveStaff;
+using Juker.Modules.Venues.Features.SaveVenue;
 using Juker.SharedKernel;
 using Xunit;
 

@@ -1,4 +1,3 @@
-using Juker.Modules.Venues.Cli;
 using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Venues.Features.SaveVenue;

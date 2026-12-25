@@ -1,5 +1,8 @@
 using System.Globalization;
 using Juker.Modules.Venues.Contracts;
+using Juker.Modules.Venues.Features.ListStaff;
+using Juker.Modules.Venues.Features.SaveStaff;
+using Juker.Modules.Venues.Features.SaveVenue;
 
 namespace Juker.Modules.Venues.Cli;
 
