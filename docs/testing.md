@@ -63,6 +63,7 @@ também importa um `Directory.Build.targets` da raiz, se um dia existir.
 | `tests/Juker.IntegrationTests` | Integration | host real, Postgres real e HTTP externo gravado |
 | `tests/Juker.ArchitectureTests` | Architecture/Unit | ARQ-01..ARQ-08, convenção de traits e política de tokens do design |
 | `tests/Juker.TestKit` | — | fixtures compartilhadas de integração (biblioteca, sem testes) |
+| `tests/Juker.Fakes` | — | dublês em memória dos contratos dos módulos (biblioteca, sem testes) |
 | `tests/Juker.E2ETests` | E2E/Smoke | jornadas no app inteiro (AppHost no ambiente `E2E`) com Playwright |
 | `tests/Juker.TestKit.E2E` | — | fixtures de E2E: AppHost, navegadores, API de teste e axe-core (biblioteca, sem testes) |
 
@@ -205,6 +206,40 @@ factory.Time.Advance(TimeSpan.FromMinutes(5));
 `ConfigureServices` troca ou acrescenta serviços do host (dublês, emissores de credencial de teste para os esquemas
 reais). Roda depois dos registros do host e pode ser chamado mais de uma vez: vale o último registro. Chame antes do
 primeiro `CreateClient()` ou `Services`. Chamar depois lança `InvalidOperationException`.
+
+### Dublês dos módulos (`Juker.Fakes`)
+
+O projeto tem um dublê em memória para cada contrato de módulo, escrito à mão (ADR-0026) e sem biblioteca de mock. Ele
+entra no lugar do registro que existir, como singleton:
+
+- `services.AddJukerFakes()` troca os sete contratos: serve para testar telas e o host;
+- `services.AddJukerFake<FakeVenues>()` troca um só: serve para testar um módulo de verdade, que não pode ser trocado junto.
+
+```csharp
+await using var factory = new JukerApiFactory(db);
+factory.ConfigureServices(services => services.AddJukerFakes());
+
+var venues = (FakeVenues)factory.Services.GetRequiredService<IVenuesModule>();
+venues.Add(new VenueInfo(venue, "rock", "Bar do Rock"), new VenueRules { ComandaMin = 1, ComandaMax = 300 });
+```
+
+| Dublê | Contrato | Preparação |
+|---|---|---|
+| `FakeVenues` | `IVenuesModule` | `Add(venue, rules)`; repetir o bar troca as regras |
+| `FakeStaffAccounts` | `IStaffAccounts` | `Add(staff, userName, password)` |
+| `FakeSessions` | `ISessionsModule` | `Open(guest)` devolve o código de sessão |
+| `FakeCatalog` | `ICatalogModule` | `Add(media)` e `SetHousePlaylist(venue, videoIds)` |
+| `FakeQueue` | `IQueueModule` | pelo próprio contrato (`AddAsync`, `StartAsync`…) |
+| `FakeComandaBlocks` | `IComandaBlocks` | pelo próprio contrato |
+| `FakePlayback` | `IPlaybackModule` | `Report(venue, position, problem)`: a TV falou agora e fica no ar por 15 segundos |
+
+- Prepare o bar primeiro: menos o próprio `FakeVenues`, o `FakeStaffAccounts` e o `FakeCatalog`, os dublês leem as regras
+  da noite no `IVenuesModule` registrado, e bar que não existe lança exceção.
+- O relógio é o `TimeProvider` do host. O que vale "até a virada da noite" some quando o teste passa da virada.
+- A `FakeQueue` toca por ordem de chegada. A ordem justa, o limite por comanda, a duração máxima, a janela de repetição
+  e a recusa da música que outra comanda já pediu são do módulo de verdade (SPEC-0018).
+- No `FakePlayback`, a posição é a da música que toca na fila: comece uma antes do `Report`. `SkipAsync` só começa a
+  próxima com a TV no ar e sem problema.
 
 ### `FakeHttpServer`
 
@@ -353,7 +388,7 @@ Aspire ficam de fora.
 | ARQ-04 `DomainPurity` | um namespace `…Domain…` usando EF Core, ASP.NET Core, Npgsql ou `…Infrastructure…` |
 | ARQ-05 `WebBoundaries` | `Juker.Web*` usando código Juker que não seja `.Contracts` ou `Juker.SharedKernel` (internos de módulo, `Juker.Infrastructure`, `Juker.Host`) |
 | ARQ-06 `ForbiddenDependencies` | qualquer uso (produção ou teste) de MediatR, MassTransit ou FluentAssertions, em qualquer versão |
-| ARQ-07 `MediaProviderIsolation` | tipo com `YouTube` no nome, ou dependência de um, fora de `Juker.Modules.Catalog.Infrastructure` e `Juker.Web.Client.Tv` |
+| ARQ-07 `MediaProviderIsolation` | tipo com `YouTube` no nome, ou dependência de um, fora de `Juker.Modules.Catalog.Infrastructure`. O player da TV é JavaScript e não passa por esta regra |
 | ARQ-08 `TestingPolicy` | teste usando EF Core InMemory/Sqlite ou bibliotecas de mock HTTP, uma subclasse de `HttpMessageHandler` escrita à mão, ou `HttpMessageHandler` como argumento genérico de biblioteca de mock (`Substitute.For<HttpMessageHandler>()`, `Mock<HttpMessageHandler>`). Usar o handler do TestServer (`server.CreateHandler()`) é permitido |
 
 Cada regra tem dois testes. Um prova que ela detecta a violação do fixture `Juker.ArchitectureTests.Violations`, e o

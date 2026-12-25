@@ -1,27 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Testes de unidade do módulo Venues (handlers, domínio e validação, sem infraestrutura).
-    Sem testes nesta spec: cada spec traz os seus (SPEC-0003, ADR-0011). Toda execução aceita zero testes
-    (tests/Directory.Build.targets, SPEC-0027); JukerAllowZeroTests só diz ao teste de convenção SPEC-0027:UT-03 que
-    o projeto está vazio de propósito. A spec que acrescentar os primeiros testes remove a propriedade (o arch_test
-    falha enquanto ela continuar num projeto com testes), para que um projeto que perca seus testes volte a falhar.
+    Testes de unidade do módulo Venues (handlers, domínio e validação, sem infraestrutura) e a guarda sobre os tipos
+    públicos dos cinco .Contracts (SPEC-0032:UT-04), por isso as referências aos contratos dos outros módulos.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <JukerAllowZeroTests>true</JukerAllowZeroTests>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Catalog\Juker.Modules.Catalog.Contracts\Juker.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Playback\Juker.Modules.Playback.Contracts\Juker.Modules.Playback.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Queue\Juker.Modules.Queue.Contracts\Juker.Modules.Queue.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Juker.Modules.Sessions.Contracts\Juker.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Venues\Juker.Modules.Venues\Juker.Modules.Venues.csproj" />
   </ItemGroup>
 
