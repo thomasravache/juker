@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
@@ -259,31 +259,31 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: comandos**
-- [ ] CH-01 com a tag `SPEC-0034:CH-01`, passando antes de qualquer mudança
-- [ ] Red: UT-02 a UT-05 com a tag `SPEC-0034:<ID>`, falhando porque o executor não existe
-- [ ] Green: `AdminConsole`, `IAdminCommand`, `AddAdminCommand`, o executor e o log no stderr
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01 com a tag `SPEC-0034:CH-01`, passando antes de qualquer mudança
+- [x] Red: UT-02 a UT-05 com a tag `SPEC-0034:<ID>`, falhando porque o executor não existe
+- [x] Green: `AdminConsole`, `IAdminCommand`, `AddAdminCommand`, o executor e o log no stderr
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: banco atualizado**
-- [ ] Red: IT-01 a IT-04, falhando porque os encaixes estão vazios
-- [ ] Green: `PrepareDatabaseAsync`, `AdminCli` e a chave do banco no `JukerApiFactory`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-04, falhando porque os encaixes estão vazios
+- [x] Green: `PrepareDatabaseAsync`, `AdminCli` e a chave do banco no `JukerApiFactory`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: tarefas diárias**
-- [ ] Red: UT-01, UT-06 e IT-05, falhando porque nada roda sozinho
-- [ ] Green: `IDailyJob`, `AddDailyJob`, o executor, o serviço em segundo plano e a chave das tarefas no `JukerApiFactory`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-06 e IT-05, falhando porque nada roda sozinho
+- [x] Green: `IDailyJob`, `AddDailyJob`, o executor, o serviço em segundo plano e a chave das tarefas no `JukerApiFactory`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: atalhos de teste e documentação**
-- [ ] Red: IT-06, IT-07 e IT-08, falhando porque os atalhos e a rota não existem
-- [ ] Green: `RunAdminAsync`, `RunDailyJobsAsync`, `UseSetting`, `/_test/cli`, `TestControlClient` e `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-06, IT-07 e IT-08, falhando porque os atalhos e a rota não existem
+- [x] Green: `RunAdminAsync`, `RunDailyJobsAsync`, `UseSetting`, `/_test/cli`, `TestControlClient` e `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -295,9 +295,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 857ms) — 5883255 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5883255 (0 blocker, 0 major, 3 minor) — 5883255 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:15.55); test exit 0 (duration: 1m 59s 187ms); test_integration exit 0 (duration: 1m 56s 094ms); test_e2e exit 0 (duration: 23s 888ms); arch_test exit 0 (duration: 2s 102ms); security_scan exit 0 ([90m11:41AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 665e17b | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — a54c513 (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -316,38 +316,59 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O servidor atualiza o próprio banco antes de atender, mesmo com mais de uma cópia subindo junto, e não sobe se a atualização falhar. O dono do servidor roda comandos com `juker admin`, com resultado, erro e código de saída separados. Os módulos já podem registrar tarefas diárias, que rodam 1 minuto depois da subida e às 05:15 de São Paulo. Os testes têm atalhos para rodar comandos e tarefas.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `64444f4`, `618b263` (esqueleto), `f5a9b5f`, `8356bf0` e `8b14b8d`; código em `65e4419`, `d1e58c8`, `7eb6542` e `5883255`.
+
+- `AdminCommandRunner` é o executor único do terminal, da rota de teste e do `JukerApiFactory`.
+- `DatabaseUpdater` usa uma trava do Postgres em conexão própria, sem limite de tempo, solta mesmo quando a migration falha.
+- Cada tarefa diária roda no seu escopo: uma que falha não para as outras.
+- O log do console vai inteiro para o stderr, e o stdout fica só com o resultado do comando.
+- O `touches` ganhou `OutboxTestHost.cs`: esse host de teste usa relógio falso e precisava das tarefas desligadas. O contrato não mudou.
+- Connection string ausente ou malformada tem mensagem própria, para a do Npgsql não citar pedaços da senha.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | O servidor fica pronto e as páginas abrem, antes e depois desta spec. Eles ganham também a tag `SPEC-0034:CH-01` | PASS | `HarnessTests.cs`; CI 51801422221 do PR 28 |
+| UT-01 | Dão 2030-01-01 08:15 nos dois primeiros, 2030-01-02 08:15 nos dois seguintes e 2031-01-01 08:15 UTC no último, sempre 05:15 em São Paulo | PASS | `DailyScheduleTests.cs`; CI 51801422221 do PR 28 |
+| UT-02 | A saída é 0, com `8` e com a ajuda no stdout; quando rodam `recusa`, `sete`, `dobo`, `dobro`, `dobro --n 11`, `dobro --x 1` e nenhum argumento, então é 1: em `dobo` e… | PASS | `AdminCommandRunnerTests.cs`; CI 51801422221 do PR 28 |
+| UT-03 | `Output` traz as duas linhas e `@BarDoRock`, e `Error` traz só "eco pronto" | PASS | `AdminCommandRunnerTests.cs`; CI 51801422221 do PR 28 |
+| UT-04 | A saída é 1, `Output` tem `parte 1`, `Error` é só "Algo deu errado: disco cheio" e o log ganha um erro com a exceção | PASS | `AdminCommandRunnerTests.cs`; CI 51801422221 do PR 28 |
+| UT-05 | Cada execução recebe um serviço novo, descartado quando ela termina | PASS | `AdminCommandRunnerTests.cs`; CI 51801422221 do PR 28 |
+| UT-06 | As três rodam na ordem do registro, sem sobrepor, cada uma com o seu serviço, e o log tem um erro só, com o nome da segunda; e com a rodada cancelada no meio da… | PASS | `DailyJobRunnerTests.cs`; CI 51801422221 do PR 28 |
+| IT-01 | As tabelas dos dois existem quando `/health/live` responde; uma segunda subida deixa o histórico igual; e, em outro banco, com a chave falsa, o host sobe e os schemas… | PASS | `DatabasePreparationTests.cs`; CI 51801422221 do PR 28 |
+| IT-02 | Os quatro respondem 200 em `/health/live` e cada migration aparece uma vez no histórico do seu módulo | PASS | `DatabasePreparationTests.cs`; CI 51801422221 do PR 28 |
+| IT-03 | A criação do host falha com uma mensagem que começa com "Não foi possível atualizar o banco do módulo plain_test: " e o `outbox_test` está atualizado; na ordem… | PASS | `AdminProcessTests.cs`, `DatabasePreparationTests.cs`; CI 51801422221 do PR 28 |
+| IT-04 | Sai com 0, com a ajuda no stdout e a linha de log do banco (seção 8) só no stderr; com `admin nada`, sai com 1 e stdout vazio; e com o banco numa porta fechada,… | PASS | `AdminProcessTests.cs`; CI 51801422221 do PR 28 |
+| IT-05 | Nada roda nos dois pontos anteriores à hora, e as duas rodam às 12:01:00 do dia 1 e às 08:15:00 do dia 2, na ordem do registro; com a chave falsa, nenhuma roda | PASS | `DailyJobsHoursTests.cs`; CI 51801422221 do PR 28 |
+| IT-06 | Volta 0, `8` em `Output` e `Error` vazio; e quando `RunDailyJobsAsync()` é chamado, então as duas rodam e ele lança uma exceção com o nome da primeira; a configuração… | PASS | `FactoryShortcutsTests.cs`; CI 51801422221 do PR 28 |
+| IT-07 | Responde 200 com `exitCode` 0 e `8`, 200 com `exitCode` 1 e o texto em `error`, e 400 `BAD_REQUEST`; em `Staging` e em `Production`, e em E2E com `X-Forwarded-For` ou… | PASS | `CommandRouteTests.cs`; CI 51801422221 do PR 28 |
+| IT-08 | Voltam 0 com a ajuda em `Output` e 1 com o erro em `Error` | PASS | `AdminCommandTests.cs`; CI 51801422221 do PR 28 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — quatro hosts sobem juntos no mesmo banco sem erro e a espera passa do limite por comando (IT-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Ficam registrados: falta teste para o desligamento no meio de uma tarefa (ACH-01) e para a connection string malformada (ACH-02), os dois conferidos só por leitura ou à mão; e `juker admin` com opção curta seguida de `=` termina com a pilha do erro (ACH-03), a corrigir numa spec que mexa no `Program.cs`. Até lá, os comandos não têm opção curta.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 28, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Ficam registrados: falta teste para o desligamento no meio de uma tarefa (ACH-01) e para a connection string malformada (ACH-02), os dois conferidos só por leitura ou à mão; e `juker admin` com opção curta seguida de `=` termina com a pilha do erro (ACH-03), a corrigir numa spec que mexa no `Program.cs`. Até lá, os comandos não têm opção curta.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
