@@ -42,4 +42,22 @@ public sealed class SearchLogTests(PostgresFixture db)
         // E a de só karaokê diz isso: tirando o texto procurado, as duas linhas ainda são diferentes
         karaoke.Replace("evidencias", "wando", StringComparison.Ordinal).Should().NotBe(plain);
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0015:IT-05")]
+    public async Task O_texto_vai_para_o_log_numa_linha_so_e_sem_o_que_passa_do_limite()
+    {
+        using var log = new SearchLog();
+        await using var factory = new JukerApiFactory(db);
+        factory.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(log));
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        // Quando o texto tem quebras de linha e passa dos 80 caracteres, com um emoji bem no corte
+        var filler = new string('x', 68);
+        (await factory.SearchAsync(rock, $"wando\r\n\u2028\u001b\n{filler}y\U0001F3B5cauda")).Should().BeEmpty();
+
+        // Então sai uma linha só, com o que vale para a busca
+        var line = log.Lines.Should().ContainSingle().Subject.Text;
+        line.Should().EndWith($"wando     {filler}y").And.NotContainAny("\r", "\n", "\u2028", "\u001b", "cauda");
+    }
 }

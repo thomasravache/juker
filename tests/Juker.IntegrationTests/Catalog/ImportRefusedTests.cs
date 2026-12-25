@@ -44,6 +44,8 @@ public sealed class ImportRefusedTests(PostgresFixture db)
         await RefuseMissingFileAsync(factory);
         (await RefuseAsync(factory, Spreadsheet(), "rock")).Should().Be(NotUtf8);
         (await RefuseAsync(factory, InWindows1252(CatalogShortcuts.Example), "rock")).Should().Be(NotUtf8);
+        (await RefuseAsync(factory, [.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes(CatalogShortcuts.Example)], "rock"))
+            .Should().Be(NotUtf8);
 
         // Então nada foi gravado
         (await factory.ReadDatabaseAsync()).Should().Equal(database);
