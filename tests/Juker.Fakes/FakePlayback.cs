@@ -1,11 +1,12 @@
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Queue.Contracts;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Juker.Fakes;
 
-/// <summary>Situação e conexão da TV em memória. Pular mexe na fila pelo <see cref="IQueueModule"/> registrado.</summary>
+/// <summary>Situação e conexão da TV em memória. A música que toca é a do <see cref="IQueueModule"/> registrado.</summary>
 public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes) : IPlaybackModule
 {
     private static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(15);
@@ -29,32 +30,38 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
     public async Task<PlayerStatus> GetStatusAsync(VenueId venue, CancellationToken cancellationToken)
     {
         var rules = await scopes.GetRulesAsync(venue, cancellationToken);
+        await using var scope = scopes.CreateAsyncScope();
+        var playing = (await scope.ServiceProvider.GetRequiredService<IQueueModule>().GetAsync(venue, cancellationToken)).Now;
         var now = time.GetUtcNow();
         lock (_lock)
         {
             var player = PlayerOf(venue);
-            var pausedAt = player.PausedAt is { } instant && rules.NightOf(instant) == rules.NightOf(now) ? player.PausedAt : null;
+            var online = IsOnline(player, now);
+            var pausedAt = PausedTonight(player, rules, now);
             return new PlayerStatus
             {
                 Connected = player.Session is not null && now < player.Session.ExpiresAt,
-                Online = now - player.LastSeenAt <= OnlineWindow,
+                Online = online,
                 LastSeenAt = player.LastSeenAt,
                 Paused = pausedAt is not null,
                 PausedAt = pausedAt,
-                Position = player.Position,
-                Problem = player.Problem,
+
+                // A posição contada antes de esta música começar era de outra.
+                Position = player.LastSeenAt >= playing?.StartedAt ? player.Position : TimeSpan.Zero,
+                Problem = online ? player.Problem : null,
             };
         }
     }
 
-    public Task SetPausedAsync(VenueId venue, bool paused, CancellationToken cancellationToken)
+    public async Task SetPausedAsync(VenueId venue, bool paused, CancellationToken cancellationToken)
     {
+        var rules = await scopes.GetRulesAsync(venue, cancellationToken);
+        var now = time.GetUtcNow();
         lock (_lock)
         {
-            PlayerOf(venue).PausedAt = paused ? time.GetUtcNow() : null;
+            var player = PlayerOf(venue);
+            player.PausedAt = paused ? PausedTonight(player, rules, now) ?? now : null;
         }
-
-        return Task.CompletedTask;
     }
 
     public async Task SkipAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)
@@ -66,11 +73,19 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
             return;
         }
 
+        bool ready;
         lock (_lock)
         {
             var player = PlayerOf(venue);
             player.PausedAt = null;
             player.Position = TimeSpan.Zero;
+            ready = IsOnline(player, time.GetUtcNow()) && player.Problem is null;
+        }
+
+        // Sem TV pronta para tocar, a próxima espera.
+        if (ready)
+        {
+            await queue.StartAsync(venue, houseFirst: false, cancellationToken);
         }
     }
 
@@ -79,7 +94,9 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
         var session = new TvSession(new TvIdentity(venue), Guid.NewGuid().ToString("N"), time.GetUtcNow() + SessionLifetime);
         lock (_lock)
         {
-            PlayerOf(venue).Session = session;
+            var player = PlayerOf(venue);
+            player.Session = session;
+            player.Problem = null;
         }
 
         return Task.FromResult(session);
@@ -95,6 +112,12 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
             return Task.FromResult(session is not null && time.GetUtcNow() < session.ExpiresAt ? session.Tv : null);
         }
     }
+
+    private static bool IsOnline(Player player, DateTimeOffset now) => now - player.LastSeenAt <= OnlineWindow;
+
+    // A pausa de outra noite não vale.
+    private static DateTimeOffset? PausedTonight(Player player, VenueRules rules, DateTimeOffset now) =>
+        player.PausedAt is { } pausedAt && rules.NightOf(pausedAt) == rules.NightOf(now) ? pausedAt : null;
 
     private Player PlayerOf(VenueId venue)
     {

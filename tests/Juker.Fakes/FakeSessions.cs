@@ -11,7 +11,7 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
     private static readonly TimeSpan PinLifetime = TimeSpan.FromMinutes(15);
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<VenueId, VenuePin> _pins = [];
+    private readonly Dictionary<VenueId, List<VenuePin>> _pins = [];
     private readonly Dictionary<string, GuestIdentity> _sessions = new(StringComparer.Ordinal);
     private int _lastCode;
 
@@ -31,7 +31,22 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
     {
         lock (_lock)
         {
-            return Task.FromResult(CurrentPin(venue));
+            var now = time.GetUtcNow();
+            if (!_pins.TryGetValue(venue, out var pins))
+            {
+                pins = [];
+                _pins[venue] = pins;
+            }
+
+            if (pins.LastOrDefault() is not { } pin || now >= pin.ExpiresAt)
+            {
+                // Em sequência, e não sorteado: o código novo é sempre diferente do anterior e do de outro bar.
+                _lastCode = (_lastCode + 1) % 10_000;
+                pin = new VenuePin(_lastCode.ToString("D4", CultureInfo.InvariantCulture), Guid.NewGuid().ToString("N"), now + PinLifetime);
+                pins.Add(pin);
+            }
+
+            return Task.FromResult(pin);
         }
     }
 
@@ -48,14 +63,18 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         // Conferir o código e abrir a sessão é uma coisa só: um ResetAsync no meio não deixa passar o código antigo.
         lock (_lock)
         {
-            var pin = CurrentPin(attempt.Venue);
-            if (!string.Equals(attempt.Code, pin.Code, StringComparison.Ordinal) && !string.Equals(attempt.Code, pin.Pass, StringComparison.Ordinal))
+            var now = time.GetUtcNow();
+            var code = attempt.Code.Trim();
+
+            // O par que a TV já trocou ainda vale por mais um período.
+            if (!_pins.GetValueOrDefault(attempt.Venue, []).Exists(pin => now < pin.ExpiresAt + PinLifetime
+                && (string.Equals(code, pin.Code, StringComparison.Ordinal) || string.Equals(code, pin.Pass, StringComparison.Ordinal))))
             {
                 return Result<GuestSession>.Failure(new Error(
                     "PIN_INVALID", "Código inválido ou vencido. Confira o código na TV ou peça à equipe do bar.", ErrorType.Unauthorized));
             }
 
-            var now = time.GetUtcNow();
+            CloseSessions(open => open.Venue == attempt.Venue && open.DeviceId == attempt.DeviceId);
             var guest = new GuestIdentity(attempt.Venue, rules.NightOf(now), attempt.Comanda, attempt.DeviceId);
             return Result<GuestSession>.Success(new GuestSession(guest, Open(guest), rules.NightEndsAt(now)));
         }
@@ -93,26 +112,17 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         lock (_lock)
         {
             _pins.Remove(venue);
-            foreach (var token in _sessions.Where(session => session.Value.Venue == venue).Select(session => session.Key).ToList())
-            {
-                _sessions.Remove(token);
-            }
+            CloseSessions(open => open.Venue == venue);
         }
 
         return Task.CompletedTask;
     }
 
-    private VenuePin CurrentPin(VenueId venue)
+    private void CloseSessions(Func<GuestIdentity, bool> match)
     {
-        var now = time.GetUtcNow();
-        if (!_pins.TryGetValue(venue, out var pin) || now >= pin.ExpiresAt)
+        foreach (var token in _sessions.Where(session => match(session.Value)).Select(session => session.Key).ToList())
         {
-            // Em sequência, e não sorteado: o código novo é sempre diferente do anterior e do de outro bar.
-            _lastCode = (_lastCode + 1) % 10_000;
-            pin = new VenuePin(_lastCode.ToString("D4", CultureInfo.InvariantCulture), Guid.NewGuid().ToString("N"), now + PinLifetime);
-            _pins[venue] = pin;
+            _sessions.Remove(token);
         }
-
-        return pin;
     }
 }

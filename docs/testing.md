@@ -231,13 +231,15 @@ venues.Add(new VenueInfo(venue, "rock", "Bar do Rock"), new VenueRules { Comanda
 | `FakeCatalog` | `ICatalogModule` | `Add(media)` e `SetHousePlaylist(venue, videoIds)` |
 | `FakeQueue` | `IQueueModule` | pelo próprio contrato (`AddAsync`, `StartAsync`…) |
 | `FakeComandaBlocks` | `IComandaBlocks` | pelo próprio contrato |
-| `FakePlayback` | `IPlaybackModule` | `Report(venue, position, problem)`: a TV falou agora |
+| `FakePlayback` | `IPlaybackModule` | `Report(venue, position, problem)`: a TV falou agora e fica no ar por 15 segundos |
 
 - Prepare o bar primeiro: menos o próprio `FakeVenues`, o `FakeStaffAccounts` e o `FakeCatalog`, os dublês leem as regras
   da noite no `IVenuesModule` registrado, e bar que não existe lança exceção.
 - O relógio é o `TimeProvider` do host. O que vale "até a virada da noite" some quando o teste passa da virada.
-- A `FakeQueue` toca por ordem de chegada. A ordem justa, o limite por comanda, a duração máxima e a janela de repetição
-  são do módulo de verdade (SPEC-0018).
+- A `FakeQueue` toca por ordem de chegada. A ordem justa, o limite por comanda, a duração máxima, a janela de repetição
+  e a recusa da música que outra comanda já pediu são do módulo de verdade (SPEC-0018).
+- No `FakePlayback`, a posição é a da música que toca na fila: comece uma antes do `Report`. `SkipAsync` só começa a
+  próxima com a TV no ar e sem problema.
 
 ### `FakeHttpServer`
 

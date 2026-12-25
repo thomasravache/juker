@@ -11,7 +11,7 @@ namespace Juker.Fakes;
 /// <summary>Fila em memória, por ordem de chegada (a ordem justa é da SPEC-0018).</summary>
 /// <remarks>
 /// Recusa pedido com os pedidos pausados, de comanda bloqueada e de música que não existe ou não toca. As outras recusas
-/// (limite por comanda, duração, repetição) também são da SPEC-0018.
+/// (limite por comanda, duração, repetição, música que outra comanda já pediu) também são da SPEC-0018.
 /// </remarks>
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Nome do contrato (SPEC-0032, seção 6).")]
 public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : IQueueModule, IDisposable
@@ -78,7 +78,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             queue => Remove(
                 queue,
                 item => item.RequestId == requestId && item.Comanda == guest.Comanda && item.DeviceId == guest.DeviceId,
-                reason: null),
+                request => queue.Hidden.Add(request)),
             cancellationToken);
     }
 
@@ -92,15 +92,21 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
                 .. queue.Finished
                     .AsEnumerable()
                     .Reverse()
-                    .Where(finished => finished.Item.Comanda == guest.Comanda && finished.Reason is not null)
+                    .Where(finished => finished.Item.Comanda == guest.Comanda)
                     .Take(limit)
-                    .Select(finished => new FinishedItem(finished.Item.RequestId, finished.Item.Media, finished.Reason!.Value, finished.At)),
+                    .Select(finished => new FinishedItem(finished.Item.RequestId, finished.Item.Media, finished.Reason, finished.At)),
             ],
             cancellationToken);
     }
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
-        WithQueueAsync(venue, queue => Remove(queue, item => item.RequestId == requestId, FinishReason.Removed), cancellationToken);
+        WithQueueAsync(
+            venue,
+            queue => Remove(
+                queue,
+                item => item.RequestId == requestId,
+                request => queue.Finished.Add(new Finished(request, FinishReason.Removed, time.GetUtcNow()))),
+            cancellationToken);
 
     public Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken) =>
         WithQueueAsync(venue, queue => queue.PausedAt = accepting ? null : time.GetUtcNow(), cancellationToken);
@@ -147,8 +153,14 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             },
             cancellationToken);
 
-    public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken) =>
-        WithQueueAsync(
+    public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken)
+    {
+        if (reason == FinishReason.Removed)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Removed é só para o pedido que ainda espera.");
+        }
+
+        return WithQueueAsync(
             venue,
             queue =>
             {
@@ -162,22 +174,25 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
                 return true;
             },
             cancellationToken);
+    }
 
     public void Dispose() => _gate.Dispose();
 
-    private Result Remove(VenueQueue queue, Predicate<QueueItem> match, FinishReason? reason)
+    private static Result Remove(VenueQueue queue, Predicate<QueueItem> match, Action<QueueItem> remember)
     {
         var request = queue.Waiting.Find(match);
         if (request is null)
         {
-            var known = (queue.Now is not null && match(queue.Now)) || queue.Finished.Exists(finished => match(finished.Item));
+            var known = (queue.Now is not null && match(queue.Now))
+                || queue.Finished.Exists(finished => match(finished.Item))
+                || queue.Hidden.Exists(match);
             return Result.Failure(known
                 ? new Error("NOT_WAITING", "Essa música não está mais esperando.", ErrorType.Conflict)
                 : new Error("REQUEST_NOT_FOUND", "Esse pedido não existe.", ErrorType.NotFound));
         }
 
         queue.Waiting.Remove(request);
-        queue.Finished.Add(new Finished(request, reason, time.GetUtcNow()));
+        remember(request);
         return Result.Success();
     }
 
@@ -207,7 +222,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             // Um escopo por operação: o dublê é singleton e os outros módulos podem ser os de verdade, scoped.
             await using var scope = scopes.CreateAsyncScope();
             var rules = await scope.ServiceProvider.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
-            queue.ForgetOtherNights(rules, time.GetUtcNow());
+            queue.HideOtherNights(rules, time.GetUtcNow());
             return await use(queue, scope.ServiceProvider);
         }
         finally
@@ -216,8 +231,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         }
     }
 
-    // Reason nulo: o próprio cliente tirou, e isso não aparece no que já acabou.
-    private sealed record Finished(QueueItem Item, FinishReason? Reason, DateTimeOffset At);
+    private sealed record Finished(QueueItem Item, FinishReason Reason, DateTimeOffset At);
 
     private sealed class VenueQueue
     {
@@ -226,8 +240,11 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         // Por ordem de chegada; Position e WaitAhead só valem no que Next devolve.
         public List<QueueItem> Waiting { get; } = [];
 
-        // Do fim mais antigo para o mais novo.
+        // Os que acabaram nesta noite, do fim mais antigo para o mais novo.
         public List<Finished> Finished { get; } = [];
+
+        // O que o próprio cliente tirou e o que é de outra noite: existem, mas não esperam nem aparecem em lista nenhuma.
+        public List<QueueItem> Hidden { get; } = [];
 
         // As músicas que já começaram, da casa ou de comanda, na ordem.
         public List<Guid> Started { get; } = [];
@@ -248,10 +265,12 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         }
 
         // A virada da noite: só a música que toca continua.
-        public void ForgetOtherNights(VenueRules rules, DateTimeOffset now)
+        public void HideOtherNights(VenueRules rules, DateTimeOffset now)
         {
             var night = rules.NightOf(now);
+            Hidden.AddRange(Waiting.Where(item => rules.NightOf(item.RequestedAt) != night));
             Waiting.RemoveAll(item => rules.NightOf(item.RequestedAt) != night);
+            Hidden.AddRange(Finished.Where(finished => rules.NightOf(finished.At) != night).Select(finished => finished.Item));
             Finished.RemoveAll(finished => rules.NightOf(finished.At) != night);
             if (PausedAt is { } pausedAt && rules.NightOf(pausedAt) != night)
             {
