@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Diagnostics;
 namespace Juker.Host.Errors;
 
 /// <summary>
-/// Resposta de tudo o que nenhuma rota tratou (SPEC-0033): a mensagem simples para quem pediu e o detalhe só no log.
+/// Resposta de tudo o que nenhuma rota de <c>/api/**</c> tratou (SPEC-0033): a mensagem simples para quem pediu e o detalhe
+/// só no log. Nos outros endereços quem responde é a página <c>/erro</c> (SPEC-0007).
 /// </summary>
 internal sealed class UnhandledExceptionHandler(ILogger<UnhandledExceptionHandler> logger) : IExceptionHandler
 {
@@ -13,6 +14,12 @@ internal sealed class UnhandledExceptionHandler(ILogger<UnhandledExceptionHandle
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
+
+        // O endereço pedido: a esta altura o Request.Path já é /erro.
+        if (!ErrorHandlingExtensions.IsApi(httpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path))
+        {
+            return false;
+        }
 
         if (exception is BadHttpRequestException { StatusCode: not StatusCodes.Status400BadRequest } rejected)
         {

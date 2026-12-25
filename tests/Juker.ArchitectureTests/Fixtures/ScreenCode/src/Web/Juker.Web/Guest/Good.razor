@@ -1,0 +1,8 @@
+@layout GuestLayout
+<link rel="stylesheet" href="@Links["css/guest.css"]" />
+<script type="module" src="@Links["js/live.js"]"></script>
+<Button Once="true">Enviar</Button>
+<form method="post" data-confirm="tirar"><button type="submit" data-once="@Once">Tirar</button></form>
+<main data-player="@Links["js/tv/youtube.js"]">Vídeos do YouTube</main>
+<a href="https://www.youtube.com/t/terms">Termos do YouTube</a>
+<p>@Title</p>

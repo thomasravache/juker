@@ -1,0 +1,17 @@
+<div class="@Look.Css" role="@(Kind is NoticeKind.Error ? "alert" : "status")">
+  <Icon Name="@Look.Icon" />
+  <div class="notice-text">@ChildContent</div>
+</div>
+
+@code {
+  [Parameter] public NoticeKind Kind { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private (string Css, string Icon) Look => Kind switch
+  {
+    NoticeKind.Warning => ("notice notice-warning", "triangle-alert"),
+    NoticeKind.Error => ("notice notice-error", "circle-alert"),
+    _ => ("notice", "info"),
+  };
+}

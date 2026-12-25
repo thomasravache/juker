@@ -1,7 +1,8 @@
 # Guia de testes do Juker
 
 Como escrever e rodar testes no Juker usando o harness da SPEC-0003. As ferramentas estão no ADR-0011, a estratégia
-de integração no ADR-0012 e as regras de arquitetura (ARQ-01..ARQ-08) na SPEC-0001, seção 3.
+de integração no ADR-0012 e as regras de arquitetura (ARQ-01..ARQ-09) na SPEC-0001, seção 3, e na
+SPEC-0007, seção 6.
 
 ## Comandos
 
@@ -59,9 +60,9 @@ também importa um `Directory.Build.targets` da raiz, se um dia existir.
 |---|---|---|
 | `tests/Juker.Modules.<Módulo>.UnitTests` | Unit | handlers, domínio e validação do módulo, sem infraestrutura |
 | `tests/Juker.BuildingBlocks.UnitTests` | Unit | `src/BuildingBlocks/*` |
-| `tests/Juker.Web.UnitTests` | Unit | componentes Blazor com bUnit |
+| `tests/Juker.Web.UnitTests` | Unit | componentes das telas com bUnit, e o JavaScript delas com Jint |
 | `tests/Juker.IntegrationTests` | Integration | host real, Postgres real e HTTP externo gravado |
-| `tests/Juker.ArchitectureTests` | Architecture/Unit | ARQ-01..ARQ-08, convenção de traits e política de tokens do design |
+| `tests/Juker.ArchitectureTests` | Architecture/Unit | ARQ-01..ARQ-09, convenção de traits, política de tokens do design e regras de texto das telas |
 | `tests/Juker.TestKit` | — | fixtures compartilhadas de integração (biblioteca, sem testes) |
 | `tests/Juker.Fakes` | — | dublês em memória dos contratos dos módulos (biblioteca, sem testes) |
 | `tests/Juker.E2ETests` | E2E/Smoke | jornadas no app inteiro (AppHost no ambiente `E2E`) com Playwright |
@@ -231,6 +232,36 @@ await factory.RunDailyJobsAsync();
 **Teste que sobe o host sem o `JukerApiFactory`** (um `WebApplicationFactory` próprio ou um processo) põe
 `Database:MigrateOnStartup` e `DailyJobs:Enabled` como `false`, a não ser que seja sobre elas. As duas são verdadeiras por
 padrão: sem isso, o host abre o banco ao subir e deixa um temporizador ligado no relógio do teste.
+
+### Acesso e origem (`Juker.TestKit.Access`)
+
+Os esquemas de autenticação do teste são os reais, então o cliente HTTP entra como o navegador entra: com o código da sessão
+no cookie (SPEC-0009).
+
+- `client.UseSession(política, código)` manda o cookie da política (`AccessPolicies.Guest`, `Staff` ou `Tv`), com o nome que
+  ele tem no endereço do cliente. O código vem do módulo ou do dublê dele.
+- `client.FromSite(secFetchSite, origin)` manda os cabeçalhos que dizem de que site veio o pedido. Nulo tira o cabeçalho.
+- `services.AddAccessProbes()` acrescenta as rotas de prova (`/admin/_prova`, `/b/{slug}/_prova`, `/api/v1/tv/_prova`…), que
+  passam por todos os middlewares do host e respondem quem entrou. Pede os módulos ou os dublês registrados.
+
+```csharp
+factory.ConfigureServices(services => services.AddJukerFakes().AddAccessProbes());
+
+var token = ((FakeSessions)factory.Services.GetRequiredService<ISessionsModule>()).Open(guest);
+using var client = factory.CreateClient().UseSession(AccessPolicies.Guest, token);
+using var otherSite = factory.CreateClient().FromSite("cross-site", origin: null);   // um POST dele recebe 403
+```
+
+Fora de `/api/**`, a recusa sem corpo sai na página de erro, com o mesmo status (SPEC-0007).
+
+### Páginas e arquivos estáticos
+
+- Compare o HTML depois de `WebUtility.HtmlDecode`: o Razor escreve os acentos como entidade (`&#xE3;`).
+- **Arquivo de `wwwroot`: confira o corpo, não só o 200.** O host de teste roda do build, sem publicar. Se o `Program.cs`
+  perder o `UseStaticWebAssets()` de `E2E` e `Testing`, o arquivo responde 200 com o corpo vazio. E sem
+  `ReloadStaticAssetsAtRuntime=false` todo `Cache-Control` vira `no-cache`. O `StaticFilesTests` (SPEC-0007:IT-04) compara cada
+  arquivo com o do repositório; arquivo novo entra nele sozinho.
+- Apagou um arquivo de `wwwroot` depois de compilar? Limpe `bin` e `obj` do projeto: a lista do build ainda cita o arquivo.
 
 ### Dublês dos módulos (`Juker.Fakes`)
 
@@ -420,9 +451,20 @@ Aspire ficam de fora.
 | ARQ-06 `ForbiddenDependencies` | qualquer uso (produção ou teste) de MediatR, MassTransit ou FluentAssertions, em qualquer versão |
 | ARQ-07 `MediaProviderIsolation` | tipo com `YouTube` no nome, ou dependência de um, fora de `Juker.Modules.Catalog.Infrastructure`. O player da TV é JavaScript e não passa por esta regra |
 | ARQ-08 `TestingPolicy` | teste usando EF Core InMemory/Sqlite ou bibliotecas de mock HTTP, uma subclasse de `HttpMessageHandler` escrita à mão, ou `HttpMessageHandler` como argumento genérico de biblioteca de mock (`Substitute.For<HttpMessageHandler>()`, `Mock<HttpMessageHandler>`). Usar o handler do TestServer (`server.CreateHandler()`) é permitido |
+| ARQ-09 `ComponentContracts` | componente ou layout (tudo o que herda de `ComponentBase`) que depende de interface de `.Contracts`. Só a rota chama os módulos; o componente recebe o modelo pronto. Tipo de dado do `.Contracts` pode |
 
 Cada regra tem dois testes. Um prova que ela detecta a violação do fixture `Juker.ArchitectureTests.Violations`, e o
 outro prova que a solução real passa. Uma violação traz a regra, o tipo que viola e o motivo, citando a dependência.
+
+### Regras de texto das telas (SPEC-0007)
+
+`ScreenCodePolicy` lê os arquivos como texto e falha com arquivo e linha. Vale também dentro de comentário.
+
+| Onde | O que não pode |
+|---|---|
+| `.razor` em `src/` | `@rendermode`, `@onclick=` e parecidos, atributo `on…` (`onclick=`) ou `style`, `<style>`, `<script>` sem `src`, `<AntiforgeryToken` |
+| `.razor`, `.cs`, `.js` e `.css` em `src/Web/` | `blazor.web.js`, `MarkupString` (também no `BannedSymbols.txt`), `insertAdjacentHTML`, `outerHTML`, `data:` logo depois de aspas ou de `(`, e `innerHTML` fora de `js/live.js` |
+| `.js` em `src/Web/` | "youtube" fora de `js/tv/youtube.js`, inclusive num `import` |
 
 ### Política de tokens do design (ADR-0014, regra 7)
 
@@ -430,20 +472,20 @@ outro prova que a solução real passa. Uma violação traz a regra, o tipo que 
 com arquivo e linha, quando encontra:
 
 - cor literal (`#fff`, `#ff007a`, `rgb(`, `hsl(`, `oklch(`…), inclusive em atributos entre aspas (`fill="#ff007a"`,
-  `stroke='#fff'`) e em parâmetros de componente (`Color="#ff007a"`). O valor de `href`, `xlink:href`, `src`,
-  `action` e `formaction` (como `href="#add"`) é âncora, não cor;
+  `stroke='#fff'`), em parâmetros de componente (`Color="#ff007a"`) e colada em outro texto (`shadow-[0_0_20px_#ff4b89]`,
+  `1px#ff4b89`). O valor de `href`, `xlink:href`, `src`, `action` e `formaction` (como `href="#add"`) é âncora, não cor;
 - valor arbitrário do Tailwind com cor (`bg-[#fff]`);
 - `font-family`.
 
-A exceção é o arquivo de tokens `src/Web/Juker.Web/Styles/theme.css`. Cores e fontes vêm dos tokens do design
+A exceção é o arquivo de tokens `src/Web/Juker.Web/wwwroot/css/juker.css`. Cores e fontes vêm dos tokens do design
 system do Stitch.
 
 #### Navegação por fragmento em `.razor`
 
-A política lê o arquivo como texto e não sabe se um trecho é C# ou marcação. Fora dos atributos de âncora, um
-`#` depois de aspas, espaço, `(`, `=`, `:`, `[` ou `,` é tratado como cor quando o nome que vem a seguir (até o
-primeiro caractere que não seja letra, dígito ou `_`) tem 3, 4, 6 ou 8 caracteres, todos hexadecimais, sem importar
-maiúsculas (`#add`, `#ABC`, `#cafe-menu`). Por exemplo, `Navigation.NavigateTo("#add")` num bloco `@code` e `id="#abc"` falham. Para
+A política lê o arquivo como texto e não sabe se um trecho é C# ou marcação. Fora dos atributos de âncora, de
+`url(arquivo#…)` e das entidades HTML (`&#169;`), um `#` é tratado como cor quando o nome que vem a seguir (até o primeiro
+caractere que não seja letra nem dígito) tem 3, 4, 6 ou 8 caracteres, todos hexadecimais, sem importar maiúsculas (`#add`,
+`#ABC`, `#cafe-menu`, `/fila#add`). Por exemplo, `Navigation.NavigateTo("#add")` num bloco `@code` e `id="#abc"` falham. Para
 navegar por fragmento sem acionar a política:
 
 - prefira um link: `<a href="#add">` é âncora e passa;

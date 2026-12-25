@@ -37,3 +37,6 @@ M:System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable`1.ConfiguredValue
 # Console → ILogger. Exceção: a CLI administrativa em src/Juker.Host/Cli/**, com supressão
 # de RS0030 no nível do arquivo e comentário do motivo (ADR-0014, regra 3).
 T:System.Console;Use ILogger<T> (Console só em src/Juker.Host/Cli/**)
+
+# HTML montado à mão → texto de fora viraria código na página (SPEC-0007)
+T:Microsoft.AspNetCore.Components.MarkupString;Escreva o HTML no componente; texto de fora sai com @valor

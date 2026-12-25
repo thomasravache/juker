@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
+using Juker.IntegrationTests.Web;
 using Juker.Modules.Venues.Contracts;
 using Xunit;
 
@@ -44,12 +45,30 @@ internal static class AccessAssertions
         problem.GetProperty("title").GetString().Should().Be(title);
     }
 
-    /// <summary>Recusa fora de <c>/api/**</c>: só o status.</summary>
+    /// <summary>
+    /// Recusa sem código em JSON: só o status em <c>/api/**</c> e, nas outras rotas, a página de erro com o texto da
+    /// SPEC-0007 para aquele status.
+    /// </summary>
     public static async Task ShouldBeBareAsync(this HttpResponseMessage response, HttpStatusCode status)
     {
         response.StatusCode.Should().Be(status, "é a recusa de {0}", Describe(response));
-        await response.ShouldBeEmptyAsync();
+        if (response.RequestMessage?.RequestUri?.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal) == true)
+        {
+            await response.ShouldBeEmptyAsync();
+            return;
+        }
+
+        response.Content.Headers.ContentType?.MediaType.Should().Be("text/html", "{0} mostra a página de erro", Describe(response));
+        PageContent.HeadingsOf(await response.ReadPageAsync()).Should().Equal(ErrorTextOf(status));
     }
+
+    private static string ErrorTextOf(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.NotFound => "Página não encontrada.",
+        HttpStatusCode.Forbidden => "Não deu para fazer isso a partir de outro site.",
+        HttpStatusCode.TooManyRequests => "Muitos toques em pouco tempo. Espere um minuto e tente de novo.",
+        _ => "Algo deu errado. Tente de novo.",
+    };
 
     private static async Task ShouldBeEmptyAsync(this HttpResponseMessage response) =>
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
