@@ -247,7 +247,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: it_produto exit 0 (verde: duration: 3s 652ms); harness exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 9 aviso(s)) — b78884f | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.81); suítes afetadas 6/14: it_produto exit 0 (duration: 3s 668ms); harness exit 0 (duration: 1m 28s 184ms); e2e exit 0 (duration: 26s 436ms); arquitetura exit 0 (duration: 1s 345ms); ci exit 0 (duration: 624ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 9 aviso(s)); lint exit 0 () — da34b24 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 325ms) — da34b24 | 2026-12-25 |
-| G4 Review | PENDING | | |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em da34b24 (nenhum blocker nem major; 2 minor) — da34b24 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -257,6 +257,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T03:39:44Z | review | minor | comentario-desatualizado | Juker.Infrastructure.csproj:6 ainda cita a foto de API que saiu; src/ está fora do touches, a SPEC-0033 mexe nesse projeto e tira a linha |  |  |  |
+| ACH-02 | 2026-12-25T03:39:44Z | review | minor | teste-frouxo | OncePerRunTests.cs:48 aceita qualquer fixture de assembly do Juker.TestKit.E2E; o certo é exigir AppHostShutdown |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
