@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Juker.Infrastructure;
 using Juker.Modules.Venues.Contracts;
+using Juker.SharedKernel;
 using Juker.TestKit;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -51,6 +52,63 @@ public sealed class StaffCommandTests(PostgresFixture db)
 
         // E o bar mostra a equipe em ordem de usuário, e não de cadastro
         (await factory.RunOkAsync("venue", "--slug", "rock")).Should().EndWith("\nEquipe: ana (Ana Paula), beto (Beto)");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0011:IT-05")]
+    public async Task Entrada_que_ja_estava_em_curso_com_a_senha_velha_nao_sobrevive_a_troca()
+    {
+        var timeout = TimeSpan.FromSeconds(15);
+        var ct = TestContext.Current.CancellationToken;
+        var checks = new PasswordChecks();
+        await using var factory = new JukerApiFactory(db);
+        factory.ConfigureServices(checks.Register);
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var oldPassword = await factory.CreateStaffAsync("rock", "ana", "Ana");
+
+        // Dado Ana entrando, parada no meio da conferência da senha
+        var checking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var passwordChanged = new ManualResetEventSlim();
+        checks.OnCheck = () =>
+        {
+            checking.TrySetResult();
+            passwordChanged.Wait(timeout, ct).Should().BeTrue("a troca de senha não pode esperar pela entrada");
+        };
+        var signingIn = Task.Run(() => factory.SignInAsync("ana", oldPassword, "rede-a"), ct);
+        await checking.Task.WaitAsync(timeout, ct);
+
+        // Quando a senha é trocada nesse instante e a entrada termina
+        await factory.RunOkAsync("staff", "--venue", "rock", "--user", "ana");
+        passwordChanged.Set();
+        var result = await signingIn;
+
+        // Então a sessão aberta com a senha velha, se chegou a abrir, já não vale
+        if (result.IsSuccess)
+        {
+            (await factory.FindSessionAsync(result.Value.Token)).Should().BeNull();
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0011:IT-05")]
+    public async Task O_mesmo_comando_varias_vezes_ao_mesmo_tempo_cria_a_pessoa_uma_vez_so()
+    {
+        await using var factory = new JukerApiFactory(db);
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        // Quando o mesmo comando sai várias vezes no mesmo instante, com a Ana ainda por criar
+        var outputs = await factory.RunTogetherAsync("staff", "--venue", "rock", "--user", "ana", "--name", "Ana");
+
+        // Então um cria, os outros trocam a senha e só a última senha entra
+        outputs.Should().ContainSingle(output => output.StartsWith("Usuário criado: ana (Ana)\n", StringComparison.Ordinal));
+        outputs.Count(output => output.StartsWith("Senha nova: ana (Ana)\n", StringComparison.Ordinal)).Should().Be(outputs.Count - 1);
+        var results = new List<Result<StaffSession>>();
+        foreach (var output in outputs)
+        {
+            results.Add(await factory.SignInAsync("ana", VenuesShortcuts.ShownPassword(output), $"rede-{results.Count}"));
+        }
+
+        results.Should().ContainSingle(result => result.IsSuccess);
     }
 
     [Fact]

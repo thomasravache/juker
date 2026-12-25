@@ -11,7 +11,14 @@ internal sealed class PasswordChecks
 
     public IReadOnlyList<string> Hashes => [.. _hashes];
 
-    public void Add(string hash) => _hashes.Enqueue(hash);
+    /// <summary>Roda dentro de cada conferência, já com o hash lido do banco e antes da resposta.</summary>
+    public Action OnCheck { get; set; } = () => { };
+
+    public void Add(string hash)
+    {
+        _hashes.Enqueue(hash);
+        OnCheck();
+    }
 
     /// <summary>
     /// Troca o conferidor de senha do módulo pelo que conta. Tira o registro que existe porque o de um tipo fechado valeria
