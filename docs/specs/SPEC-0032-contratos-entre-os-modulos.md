@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -388,25 +388,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: contratos e regras puras**
-- [ ] Red: UT-01 a UT-03 e UT-05 com a tag `SPEC-0032:<ID>`, falhando porque as três funções não existem; UT-04 escrito junto, como guarda
-- [ ] Green: os tipos dos cinco `.Contracts`, um por arquivo, com a documentação da seção 6
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-03 e UT-05 com a tag `SPEC-0032:<ID>`, falhando porque as três funções não existem; UT-04 escrito junto, como guarda
+- [x] Green: os tipos dos cinco `.Contracts`, um por arquivo, com a documentação da seção 6
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: dublês**
-- [ ] Red: IT-01, falhando porque `AddJukerFakes` e `AddJukerFake` não existem
-- [ ] Green: projeto `tests/Juker.Fakes` na solução, referenciado pelos testes de integração
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01, falhando porque `AddJukerFakes` e `AddJukerFake` não existem
+- [x] Green: projeto `tests/Juker.Fakes` na solução, referenciado pelos testes de integração
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: saída do WebAssembly e regra ARQ-07**
-- [ ] Red: IT-02 e IT-03, falhando porque o projeto WebAssembly ainda está na solução e a regra de hoje aceita o `YouTubePlayer`
-- [ ] Green: remover `Juker.Web.Client`, ajustar ARQ-07, fixar os pacotes e atualizar `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-02 e IT-03, falhando porque o projeto WebAssembly ainda está na solução e a regra de hoje aceita o `YouTubePlayer`
+- [x] Green: remover `Juker.Web.Client`, ajustar ARQ-07, fixar os pacotes e atualizar `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -418,9 +418,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 437ms) — cc20a70 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em cc20a70 (0 blocker, 0 major, 2 minor) — cc20a70 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:09.93); test exit 0 (duration: 1m 38s 225ms); test_integration exit 0 (duration: 1m 45s 477ms); test_e2e exit 0 (duration: 24s 625ms); arch_test exit 0 (duration: 1s 442ms); security_scan exit 0 ([90m1:47AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e0d6e07 | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — c512c6b (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 — 57a58a0
@@ -447,38 +447,48 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Os cinco módulos já têm os contratos que os outros usam: 25 tipos nos `.Contracts`, com as contas da noite do bar e da faixa de comandas em `VenueRules`. O projeto `Juker.Fakes` traz um dublê para cada uma das sete interfaces, para uma spec ser feita e testada antes de o módulo de verdade existir. O WebAssembly saiu da solução, e a regra ARQ-07 aceita tipos do YouTube só em `Juker.Modules.Catalog.Infrastructure`. Os cinco pacotes dos épicos estão com a versão fixada.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `4bf3ee0` (esqueleto), `d13befa` e `334f808`; código em `aee61f7`, `b0a9495` e `48d9707`. A primeira revisão pediu mudanças: os testes `e89bae8`, `3dcde2b` e `82527f2` cobriram os dublês, e `cc20a70` corrigiu oito diferenças para as SPEC-0013, 0018 e 0020. Merge `e0d6e07`.
+
+- Os dublês são singletons e chamam os outros contratos num escopo próprio, para conviver com módulos de verdade.
+- Fora do que a spec cita, `Microsoft.Extensions.Validation` 10.0.16 foi fixado em `Directory.Packages.props`. É dependência indireta do `bunit`, só em teste; sem o WebAssembly ela voltaria para uma versão com falha conhecida (GHSA-rqwp-67g9-2w53). A revisão confirmou que cabe no ADR-0017.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Devolve a noite esperada em cada caso | PASS | `VenueRulesTests.cs`; CI 51726918991 do PR 25 |
+| UT-02 | Devolve sábado às 06:00 de São Paulo nos dois casos | PASS | `VenueRulesTests.cs`; CI 51726918991 do PR 25 |
+| UT-03 | Aceita as três primeiras e recusa as outras | PASS | `VenueRulesTests.cs`; CI 51726918991 do PR 25 |
+| UT-04 | Só `GuestSession`, `StaffSession` e `TvSession` têm `Token`, e `Network` só existe em `EntryAttempt` e no parâmetro de `SignInAsync` | PASS | `ContractsExposureTests.cs`; CI 51726918991 do PR 25 |
+| UT-05 | A ordem das noites acompanha a dos instantes e todo instante vem antes do fim da própria noite | PASS | `VenueRulesTests.cs`; CI 51726918991 do PR 25 |
+| IT-01 | Todas respondem com os dados preparados; e num host só com `AddJukerFake<FakeVenues>()`, `IVenuesModule` é o dublê e nenhuma das outras seis interfaces resolve para… | PASS | `FakeCatalogTests.cs`, `FakeComandaBlocksTests.cs`, `FakePlaybackTests.cs`, `FakeQueueConcurrencyTests.cs`, `FakeQueueTests.cs`, `FakeSessionsTests.cs`, `FakesNightTests.cs`, `ModuleFakesTests.cs`; CI 51726918991 do PR 25 |
+| IT-02 | Nenhum cita `Juker.Web.Client` nem `Microsoft.AspNetCore.Components.WebAssembly`; e o host sobe com o Postgres do TestKit e `/health/ready` responde 200 | PASS | `WebAssemblyRemovalTests.cs`; CI 51726918991 do PR 25 |
+| IT-03 | Aponta os dois primeiros e aceita o terceiro. Substitui a parte do SPEC-0003:IT-02 que aceitava o `YouTubePlayer` | PASS | `MediaProviderIsolation.cs`; CI 51726918991 do PR 25 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — a suíte completa levou 1 min 38 s no G5; dublês sem impasse em 25 rodadas de chamadas simultâneas
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Dois achados menores ficam para a SPEC-0020: o dublê da TV não começa a próxima música ao pular quando a atual está parada (ACH-06), e falta uma rodada de pulos simultâneos com a TV no ar (ACH-07).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 25, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Dois achados menores ficam para a SPEC-0020: o dublê da TV não começa a próxima música ao pular quando a atual está parada (ACH-06), e falta uma rodada de pulos simultâneos com a TV no ar (ACH-07).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
