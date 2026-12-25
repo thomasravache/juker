@@ -1,7 +1,13 @@
 using System.Globalization;
 using Juker.Infrastructure;
 using Juker.Infrastructure.Cli;
+using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Playback.Contracts;
+using Juker.Modules.Queue.Contracts;
+using Juker.Modules.Sessions.Contracts;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Juker.Host.Testing;
@@ -78,6 +84,8 @@ internal static class E2ETestingSupport
 
         test.MapPost("/clock/advance", AdvanceClock);
         test.MapPost("/cli", RunCommandAsync);
+        test.MapPost("/tv", ConnectTvAsync);
+        test.MapPost("/requests", AddRequestAsync);
         test.MapGet("/ping", () => TypedResults.Content(PingHtml, "text/html; charset=utf-8"));
 
         return endpoints;
@@ -109,6 +117,60 @@ internal static class E2ETestingSupport
         return TypedResults.Ok(new CommandResponse(exitCode, output.ToString(), error.ToString()));
     }
 
+    private static async Task<IResult> ConnectTvAsync(
+        TvRequest request, [FromServices] IVenuesModule venues, [FromServices] IPlaybackModule playback, CancellationToken cancellationToken)
+    {
+        if (request.Slug is not { } slug)
+        {
+            return BadRequest("slug", "Informe o bar.");
+        }
+
+        if (await venues.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false) is not { } venue)
+        {
+            return VenueNotFound();
+        }
+
+        var session = await playback.ConnectTvAsync(venue.Id, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new TvResponse(session.Token));
+    }
+
+    private static async Task<IResult> AddRequestAsync(
+        SongRequest request,
+        [FromServices] IVenuesModule venues,
+        [FromServices] ICatalogModule catalog,
+        [FromServices] IQueueModule queue,
+        TimeProvider time,
+        CancellationToken cancellationToken)
+    {
+        if (request is not { Slug: { } slug, Title: { } title })
+        {
+            return BadRequest(request.Slug is null ? "slug" : "title", "Informe o bar e o título da música.");
+        }
+
+        if (await venues.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false) is not { } venue)
+        {
+            return VenueNotFound();
+        }
+
+        // A busca devolve até 20 músicas: um título que esteja dentro de mais de 20 outros pode não ser achado.
+        var found = await catalog.SearchAsync(venue.Id, title, karaokeOnly: false, cancellationToken).ConfigureAwait(false);
+        MediaItem[] songs = [.. found.Where(media => string.Equals(media.Title, title, StringComparison.Ordinal))];
+        if (songs is not [var song])
+        {
+            return Result.Failure(songs.Length == 0
+                ? new Error("MEDIA_NOT_FOUND", "Não há música com esse título.", ErrorType.NotFound)
+                : new Error("AMBIGUOUS_TITLE", "Há mais de uma música com esse título.", ErrorType.Conflict)).ToHttpResult();
+        }
+
+        var rules = await venues.GetRulesAsync(venue.Id, cancellationToken).ConfigureAwait(false);
+        var guest = new GuestIdentity(venue.Id, rules.NightOf(time.GetUtcNow()), request.Comanda, Guid.NewGuid());
+        var added = await queue.AddAsync(guest, song.MediaId, cancellationToken).ConfigureAwait(false);
+        return added.ToHttpResult(item => TypedResults.Ok(new SongResponse(item.RequestId)));
+    }
+
+    private static IResult VenueNotFound() =>
+        Result.Failure(new Error("VENUE_NOT_FOUND", "Esse bar não existe.", ErrorType.NotFound)).ToHttpResult();
+
     private static IResult BadRequest(string field, string message) =>
         Result.Failure(new Error("BAD_REQUEST", "Dados inválidos.", ErrorType.Validation)
         {
@@ -123,4 +185,16 @@ internal static class E2ETestingSupport
 
     /// <summary>Resposta de <c>POST /_test/cli</c>, também quando o comando sai com 1.</summary>
     internal sealed record CommandResponse(int ExitCode, string Output, string Error);
+
+    /// <summary>Corpo de <c>POST /_test/tv</c>: <c>{ "slug": "rock" }</c>.</summary>
+    internal sealed record TvRequest(string? Slug);
+
+    /// <summary>Resposta de <c>POST /_test/tv</c>: o código que vai no cookie da TV.</summary>
+    internal sealed record TvResponse(string Token);
+
+    /// <summary>Corpo de <c>POST /_test/requests</c>: <c>{ "slug": "rock", "comanda": 12, "title": "Evidências" }</c>.</summary>
+    internal sealed record SongRequest(string? Slug, int Comanda, string? Title);
+
+    /// <summary>Resposta de <c>POST /_test/requests</c>.</summary>
+    internal sealed record SongResponse(Guid RequestId);
 }

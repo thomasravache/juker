@@ -11,6 +11,8 @@ public sealed class TestControlClient
 {
     private const string ClockAdvancePath = "/_test/clock/advance";
     private const string CommandPath = "/_test/cli";
+    private const string TvPath = "/_test/tv";
+    private const string RequestsPath = "/_test/requests";
 
     private readonly HttpClient _http;
 
@@ -38,6 +40,21 @@ public sealed class TestControlClient
         return (await response.Content.ReadFromJsonAsync<AdminResult>())!;
     }
 
+    /// <summary>Conecta uma TV ao bar (<c>POST /_test/tv</c>); a anterior deixa de valer.</summary>
+    public async Task<TestTv> ConnectTvAsync(string slug, CancellationToken cancellationToken) =>
+        new(_http, (await PostAsync<TvConnection>(TvPath, new { slug }, cancellationToken)).Token);
+
+    /// <summary>Pede a música com este título, por um aparelho novo da comanda (<c>POST /_test/requests</c>), e devolve o pedido.</summary>
+    public async Task<Guid> AddRequestAsync(string slug, int comanda, string title, CancellationToken cancellationToken) =>
+        (await PostAsync<AddedRequest>(RequestsPath, new { slug, comanda, title }, cancellationToken)).RequestId;
+
+    private async Task<T> PostAsync<T>(string path, object body, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsJsonAsync(new Uri(path, UriKind.Relative), body, cancellationToken);
+        await EnsureStatusAsync(response, HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<T>(cancellationToken))!;
+    }
+
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)
     {
         if (response.StatusCode == expected)
@@ -50,4 +67,8 @@ public sealed class TestControlClient
             $"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri} respondeu {(int)response.StatusCode} " +
             $"(esperado {(int)expected}). O host está no ambiente E2E? Corpo: {content}");
     }
+
+    private sealed record TvConnection(string Token);
+
+    private sealed record AddedRequest(Guid RequestId);
 }
