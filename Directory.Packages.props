@@ -28,8 +28,10 @@
     <!-- Só no módulo de teste TestModules.Outbox (dotnet ef migrations add, SPEC-0004) -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
   </ItemGroup>
-  <ItemGroup Label="Web (ADR-0003)">
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+  <ItemGroup Label="Comandos de administração, planilha do catálogo e QR Code (ADR-0026)">
+    <PackageVersion Include="System.CommandLine" Version="2.0.16" />
+    <PackageVersion Include="CsvHelper" Version="34.1.0" />
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
   </ItemGroup>
   <ItemGroup Label="Testes">
     <PackageVersion Include="xunit.v3" Version="4.0.1" />
@@ -39,6 +41,8 @@
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.1" />
     <!-- Testes de propriedade, com muitas entradas geradas (ADR-0011) -->
     <PackageVersion Include="CsCheck" Version="5.0.2" />
+    <!-- Roda o JavaScript das telas e da TV nos testes (ADR-0026) -->
+    <PackageVersion Include="Jint" Version="4.18.2" />
   </ItemGroup>
   <ItemGroup Label="Harness de integração e arquitetura (SPEC-0003, ADR-0011, ADR-0012)">
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
@@ -48,6 +52,8 @@
     <!-- Só transitivo (WireMock.Net): 2.3.0 tem falha conhecida, GHSA-6527-9fp8-r4x6 -->
     <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.14" />
     <PackageVersion Include="bunit" Version="2.11.3" />
+    <!-- Só transitivo (bunit): 10.0.10 tem falha conhecida, GHSA-rqwp-67g9-2w53 -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.4" />
     <!-- Snapshot da API pública do SharedKernel e do Infrastructure (SPEC-0004:CT-01) -->
     <PackageVersion Include="PublicApiGenerator" Version="11.5.4" />
