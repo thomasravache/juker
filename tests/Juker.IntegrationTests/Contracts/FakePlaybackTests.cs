@@ -206,25 +206,46 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
     }
 
-    [Theory]
-    [InlineData(PlayerProblem.NotAdvancing)]
-    [InlineData(PlayerProblem.VideosFailing)]
+    [Fact]
     [Trait("Spec", "SPEC-0032:IT-01")]
-    public async Task Pular_musica_parada_ou_com_os_videos_falhando_comeca_a_proxima(PlayerProblem problem)
+    public async Task Pular_musica_parada_comeca_a_proxima_e_o_problema_some()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        // Dado uma música tocando, outra esperando e a TV no ar, com um problema que é da música e não dela
+        // Dado uma música parada, um pedido esperando, uma playlist da casa e a TV no ar
         await using var host = new FakesHost(db);
         var playing = await StartSongAsync(host, "Um", cancellationToken);
         var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
-        host.Playback.Report(host.Venue, Position, problem);
+        host.Catalog.SetHousePlaylist(host.Venue, [host.AddSong("Da casa").ExternalId]);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.NotAdvancing);
 
-        // Quando o gerente pula, então a outra já toca
+        // Quando o gerente pula, então o pedido já toca, e a conta da posição parada recomeça com ele
         await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
-        var now = (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now;
-        now.Should().NotBeNull("a TV consegue tocar");
-        now!.RequestId.Should().Be(waiting.RequestId);
+        (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now!.RequestId.Should().Be(waiting.RequestId);
+        var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
+        (status.Online, status.Problem).Should().Be((true, null));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_com_os_videos_falhando_prefere_a_musica_da_casa_e_o_problema_continua()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando com o freio ligado, um pedido esperando, uma playlist da casa e a TV no ar
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        var house = host.AddSong("Da casa");
+        host.Catalog.SetHousePlaylist(host.Venue, [house.ExternalId]);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.VideosFailing);
+
+        // Quando o gerente pula, então a da casa já toca e o pedido espera; o freio só solta quando uma música tocar
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
+        snapshot.Now!.Media.MediaId.Should().Be(house.MediaId);
+        snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Problem.Should().Be(PlayerProblem.VideosFailing);
     }
 
     [Fact]
