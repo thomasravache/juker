@@ -8,7 +8,7 @@ namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 /// <summary>As linhas do CSV: as músicas certas e o primeiro erro de cada linha errada (SPEC-0015, seção 6).</summary>
 internal sealed class SheetLines
 {
-    private const int MaxLetters = 200;
+    private const int MaxLetters = Media.MaxTextLength;
     private const char ByteOrderMark = '\uFEFF';
 
     private static readonly string[] Header = ["titulo", "artista", "tipo", "youtube", "duracao", "casa"];
