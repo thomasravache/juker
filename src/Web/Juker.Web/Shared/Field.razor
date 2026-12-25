@@ -1,3 +1,16 @@
+<div class="field">
+  <label for="@Id">@Label</label>
+  <input id="@Id" name="@Name" value="@Value" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@Description" @attributes="Attributes" />
+  @if (HasHint)
+  {
+    <p id="@HintId" class="field-hint">@Hint</p>
+  }
+  @if (HasError)
+  {
+    <p id="@ErrorId" class="field-error">@Error</p>
+  }
+</div>
+
 @code {
   [Parameter, EditorRequired] public string Name { get; set; } = "";
 
@@ -10,4 +23,23 @@
   [Parameter] public string? Error { get; set; }
 
   [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+  // O id da página vale também para o rótulo e para os textos: a mesma página pode ter dois campos com o mesmo nome.
+  private string Id => Attributes?.GetValueOrDefault("id")?.ToString() ?? Name;
+
+  private string HintId => $"{Id}-dica";
+
+  private string ErrorId => $"{Id}-erro";
+
+  private bool HasHint => !string.IsNullOrEmpty(Hint);
+
+  private bool HasError => !string.IsNullOrEmpty(Error);
+
+  private string? Description => (HasHint, HasError) switch
+  {
+    (true, true) => $"{HintId} {ErrorId}",
+    (true, false) => HintId,
+    (false, true) => ErrorId,
+    _ => null,
+  };
 }

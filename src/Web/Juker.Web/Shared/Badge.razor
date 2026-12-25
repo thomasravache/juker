@@ -1,5 +1,15 @@
+<span class="@Css">@ChildContent</span>
+
 @code {
   [Parameter] public BadgeKind Kind { get; set; }
 
   [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private string Css => Kind switch
+  {
+    BadgeKind.Primary => "badge badge-primary",
+    BadgeKind.Amber => "badge badge-amber",
+    BadgeKind.Green => "badge badge-green",
+    _ => "badge",
+  };
 }

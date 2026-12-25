@@ -1,3 +1,12 @@
+@if (Href is null)
+{
+  <button type="submit" class="@Css" data-once="@Once" @attributes="Attributes">@Content</button>
+}
+else
+{
+  <a href="@Href" class="@Css" data-once="@Once" @attributes="Attributes">@Content</a>
+}
+
 @code {
   [Parameter] public ButtonKind Kind { get; set; }
 
@@ -5,9 +14,19 @@
 
   [Parameter] public string? Href { get; set; }
 
+  /// <summary>Marca o botão contra toque duplo; quem cumpre é o JavaScript da SPEC-0048.</summary>
   [Parameter] public bool Once { get; set; }
 
   [Parameter] public RenderFragment? ChildContent { get; set; }
 
   [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+  private string Css => Kind switch
+  {
+    ButtonKind.Plain => "button button-plain",
+    ButtonKind.Danger => "button button-danger",
+    _ => "button button-primary",
+  };
+
+  private RenderFragment Content => @<text>@if (Icon is not null) {<Icon Name="@Icon" />}@ChildContent</text>;
 }

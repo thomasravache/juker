@@ -1,3 +1,27 @@
+@using System.Globalization
+<div class="@(Highlight ? "song song-highlight" : "song")">
+  @if (Position is not null)
+  {
+    <span class="song-position">@(Position)ª</span>
+  }
+  @if (Thumbnail is not null)
+  {
+    <img src="@Thumbnail.OriginalString" width="96" height="54" loading="lazy" alt="" />
+  }
+  else
+  {
+    <Icon Name="music" />
+  }
+  <div class="song-text">
+    <p class="song-title">@Title</p>
+    <p class="song-detail">@Artist · @Clock</p>
+  </div>
+  @if (ChildContent is not null)
+  {
+    <div class="song-extra">@ChildContent</div>
+  }
+</div>
+
 @code {
   [Parameter, EditorRequired] public string Title { get; set; } = "";
 
@@ -12,4 +36,6 @@
   [Parameter] public bool Highlight { get; set; }
 
   [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private string Clock => Duration.ToString(Duration.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
 }

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Suíte de arquitetura (SPEC-0003, ADR-0001/0002/0004/0007/0012/0014): regras ARQ-01..ARQ-08 com ArchUnitNET,
-    convenções de rastreabilidade dos testes e a política de tokens do design system.
+    Suíte de arquitetura (SPEC-0003, ADR-0001/0002/0004/0007/0012/0014): regras ARQ-01..ARQ-09 com ArchUnitNET,
+    convenções de rastreabilidade dos testes, a política de tokens do design system e as regras de texto das telas.
     Comando do G3: arch_test no docs/specs/sdd-config.yml
   -->
   <PropertyGroup>
