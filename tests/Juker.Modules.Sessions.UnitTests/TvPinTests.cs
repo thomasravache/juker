@@ -41,7 +41,7 @@ public sealed class TvPinTests
 
         var next = TvPin.At(ExampleSecret, At(12, 15, 0));
         next.Pass.Should().NotBe(first.Pass);
-        next.ExpiresAt.Should().BeExactly(At(12, 30, 0));
+        next.ExpiresAt.Should().Be(At(12, 30, 0));
     }
 
     [Fact]

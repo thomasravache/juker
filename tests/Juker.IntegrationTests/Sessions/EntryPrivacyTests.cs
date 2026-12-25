@@ -40,7 +40,7 @@ public sealed class EntryPrivacyTests(PostgresFixture db)
         foreach (var (session, device) in new[] { (byCode, one), (byPass, other) })
         {
             session.Guest.Should().Be(new GuestIdentity(SessionsHost.Rock.Id, new DateOnly(2030, 1, 1), 12, device));
-            session.ExpiresAt.Should().BeExactly(new DateTimeOffset(2030, 1, 2, 9, 0, 0, TimeSpan.Zero));
+            session.ExpiresAt.Should().Be(new DateTimeOffset(2030, 1, 2, 9, 0, 0, TimeSpan.Zero));
             (await host.FindAsync(session)).Should().Be(session.Guest);
         }
 

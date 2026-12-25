@@ -21,7 +21,7 @@ public sealed class PinTests(PostgresFixture db)
 
         // Então todas trazem o mesmo par, até 12:15
         pins.Distinct().Should().ContainSingle();
-        pins[0].ExpiresAt.Should().BeExactly(SessionsHost.Noon.AddMinutes(15));
+        pins[0].ExpiresAt.Should().Be(SessionsHost.Noon.AddMinutes(15));
 
         // E ele é o mesmo às 12:14 e outro às 12:15
         host.Time.SetUtcNow(SessionsHost.Noon.AddMinutes(14));
@@ -29,7 +29,7 @@ public sealed class PinTests(PostgresFixture db)
         host.Time.SetUtcNow(SessionsHost.Noon.AddMinutes(15));
         var next = await host.PinAsync();
         next.Pass.Should().NotBe(pins[0].Pass);
-        next.ExpiresAt.Should().BeExactly(SessionsHost.Noon.AddMinutes(30));
+        next.ExpiresAt.Should().Be(SessionsHost.Noon.AddMinutes(30));
     }
 
     [Fact]

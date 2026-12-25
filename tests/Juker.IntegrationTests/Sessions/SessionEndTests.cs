@@ -10,8 +10,6 @@ namespace Juker.IntegrationTests.Sessions;
 [Trait("Category", "Integration")]
 public sealed class SessionEndTests(PostgresFixture db)
 {
-    private static readonly TimeSpan SaoPaulo = TimeSpan.FromHours(-3);
-
     [Fact]
     [Trait("Spec", "SPEC-0013:IT-10")]
     public async Task A_sessao_vale_ate_a_virada_da_noite()
@@ -20,9 +18,9 @@ public sealed class SessionEndTests(PostgresFixture db)
         var session = await host.OpenAsync(Guid.NewGuid(), 12, (await host.PinAsync()).Pass);
 
         // Então ela vale às 05:59 e não mais às 06:00 em São Paulo
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 2, 5, 59, 0, SaoPaulo));
+        host.Time.SetUtcNow(InSaoPaulo(2, 5, 59));
         (await host.FindAsync(session)).Should().Be(session.Guest);
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 2, 6, 0, 0, SaoPaulo));
+        host.Time.SetUtcNow(InSaoPaulo(2, 6, 0));
         (await host.FindAsync(session)).Should().BeNull();
     }
 
@@ -30,25 +28,34 @@ public sealed class SessionEndTests(PostgresFixture db)
     [Trait("Spec", "SPEC-0013:IT-10")]
     public async Task Virada_mudada_no_meio_da_noite_vale_para_quem_ja_entrou()
     {
-        // Dado uma sessão aberta às 23:00, e o relógio às 02:00
+        // Dado uma sessão aberta às 23:00 e outra às 02:00, da mesma noite
         await using var host = await SessionsHost.StartAsync(db);
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 4, 23, 0, 0, SaoPaulo));
-        var session = await host.OpenAsync(Guid.NewGuid(), 12, (await host.PinAsync()).Pass);
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 5, 2, 0, 0, SaoPaulo));
+        host.Time.SetUtcNow(InSaoPaulo(4, 23, 0));
+        var early = await host.OpenAsync(Guid.NewGuid(), 12, (await host.PinAsync()).Pass);
+        host.Time.SetUtcNow(InSaoPaulo(5, 2, 0));
+        var late = await host.OpenAsync(Guid.NewGuid(), 15, (await host.PinAsync()).Pass);
 
-        // Então ela vale com a virada às 06:00 e às 05:00, e não com a virada à 01:00
-        (await host.FindAsync(session)).Should().Be(session.Guest);
+        // Então elas valem com a virada às 06:00 e às 05:00, e não com a virada à 01:00, que já passou
+        await ShouldBeInAsync(true);
         host.SetNightCutoff(SessionsHost.Rock, new TimeOnly(5, 0));
-        (await host.FindAsync(session)).Should().Be(session.Guest);
+        await ShouldBeInAsync(true);
         host.SetNightCutoff(SessionsHost.Rock, new TimeOnly(1, 0));
-        (await host.FindAsync(session)).Should().BeNull();
+        await ShouldBeInAsync(false);
 
-        // E, se a virada passa para as 08:00, ela vale além das 06:00 em que acabaria
+        // E, se a virada passa para as 08:00, elas valem além das 06:00 em que acabariam
         host.SetNightCutoff(SessionsHost.Rock, new TimeOnly(8, 0));
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 5, 7, 59, 0, SaoPaulo));
-        (await host.FindAsync(session)).Should().Be(session.Guest);
-        host.Time.SetUtcNow(new DateTimeOffset(2030, 1, 5, 8, 0, 0, SaoPaulo));
-        (await host.FindAsync(session)).Should().BeNull();
+        host.Time.SetUtcNow(InSaoPaulo(5, 7, 59));
+        await ShouldBeInAsync(true);
+        host.Time.SetUtcNow(InSaoPaulo(5, 8, 0));
+        await ShouldBeInAsync(false);
+
+        async Task ShouldBeInAsync(bool inside)
+        {
+            foreach (var session in new[] { early, late })
+            {
+                (await host.FindAsync(session)).Should().Be(inside ? session.Guest : null);
+            }
+        }
     }
 
     [Fact]
@@ -195,6 +202,10 @@ public sealed class SessionEndTests(PostgresFixture db)
         await host.Factory.RunDailyJobsAsync();
         (await RowsOfAsync(host, table)).Should().BeEmpty();
     }
+
+    // Em janeiro de 2030, com o instante em UTC, como o relógio de verdade o devolve.
+    private static DateTimeOffset InSaoPaulo(int day, int hour, int minute) =>
+        new DateTimeOffset(2030, 1, day, hour, minute, 0, TimeSpan.FromHours(-3)).ToUniversalTime();
 
     private static async Task<string> TableOfAsync(SessionsHost host, GuestSession session) =>
         (await DatabaseRows.ReadAsync(host.Factory))
