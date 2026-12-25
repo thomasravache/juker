@@ -5,6 +5,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsvHelper" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Juker.Infrastructure\Juker.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Venues\Juker.Modules.Venues.Contracts\Juker.Modules.Venues.Contracts.csproj" />
     <ProjectReference Include="..\Juker.Modules.Catalog.Contracts\Juker.Modules.Catalog.Contracts.csproj" />
   </ItemGroup>
 
