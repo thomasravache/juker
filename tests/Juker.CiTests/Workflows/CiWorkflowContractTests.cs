@@ -155,6 +155,20 @@ public sealed partial class CiWorkflowContractTests
 
     [Fact]
     [Trait("Spec", "SPEC-0005:CT-01")]
+    public void Image_so_publica_no_GHCR_com_a_variavel_PUBLISH_IMAGE_e_no_push_na_main()
+    {
+        // Dado o job image do ci.yml
+        var jobs = LoadCi().Jobs;
+        jobs.Should().ContainKey("image");
+
+        // Então publicar exige a variável do repositório, além do push na main: nenhum merge publica sozinho
+        var publish = jobs["image"].Child("env").Text("PUBLISH");
+        publish.Should().Contain("vars.PUBLISH_IMAGE == 'true' &&").And.Contain("github.event_name == 'push' &&")
+            .And.Contain("github.ref == 'refs/heads/main'").And.NotContain("||");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0005:CT-01")]
     public void E2e_publica_playwright_traces_so_quando_falha()
     {
         // Dado o job e2e do ci.yml
