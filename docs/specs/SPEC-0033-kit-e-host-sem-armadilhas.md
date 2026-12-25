@@ -290,8 +290,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 11/14: unit_venues exit 0 (verde: duration: 455ms); unit_sessions exit 0 (verde: duration: 293ms); unit_catalog exit 0 (verde: duration: 298ms); unit_queue exit 0 (verde: duration: 294ms); unit_playback exit 0 (verde: duration: 293ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 32s 464ms); e2e exit 0 (verde: duration: 26s 410ms); arquitetura exit 0 (verde: duration: 1s 691ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 9e7d43f | 2026-12-25 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:09.09); suítes afetadas 12/14: unit_venues exit 0 (duration: 461ms); unit_sessions exit 0 (duration: 295ms); unit_catalog exit 0 (duration: 299ms); unit_queue exit 0 (duration: 299ms); unit_playback exit 0 (duration: 327ms); unit_kit exit 0 (duration: 978ms); it_produto exit 0 (duration: 4s 993ms); pacote exit 0 (duration: 375ms); harness exit 0 (duration: 1m 29s 653ms); e2e exit 0 (duration: 26s 381ms); arquitetura exit 0 (duration: 1s 544ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — c7285d0 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 553ms) — c7285d0 | 2026-12-25 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
