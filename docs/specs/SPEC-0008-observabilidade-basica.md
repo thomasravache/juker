@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [integracao, dados-usuario]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0036]
@@ -15,8 +15,10 @@ touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Ho
 adrs: [ADR-0010, ADR-0018, ADR-0025]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:29e171b31a3b51f636ca3cf537341b419b87ae9eb445448cb122269acbf701e4;emendas=2
 ---
 
 # SPEC-0008 — Saber antes do dono do bar
@@ -329,4 +331,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
 | escopo | 2026-09-30 | Alertas e uptime check versionados agora e ativados com a SPEC-0006; conta do backend e segredos OTLP saem dos pré-requisitos; disparo real do alerta transferido para a SPEC-0006 | CD e ambientes adiados por decisão do fundador | SPEC-0006 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
-| 2 | 2026-12-24 | Saem a conta de telemetria, os arquivos de alerta e as métricas de negócio; entram avisos por webhook (TV sem sinal, silêncio, vídeos falhando, erros 500, tarefa diária) e log em JSON com redator | Avisar quem cuida do bar antes da reclamação, sem conta nem servidor no ar | SPEC-0006 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem a conta de telemetria, os arquivos de alerta e as métricas de negócio; entram avisos por webhook (TV sem sinal, silêncio, vídeos falhando, erros 500, tarefa diária) e log em JSON com redator | Avisar quem cuida do bar antes da reclamação, sem conta nem servidor no ar | SPEC-0006 | thomas, 2026-12-24 |

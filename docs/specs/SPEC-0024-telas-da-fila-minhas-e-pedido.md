@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/js/guest/**",
 adrs: [ADR-0020, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:7ae842df7cd65f3500bd3f459d35e76b8ce2ffed4fd07aea0d11d097c1221eea;emendas=1
 ---
 
 # SPEC-0024 — Telas do cliente
@@ -342,4 +344,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Telas viram páginas prontas do servidor: entrada, busca, fila e privacidade; a fila diz a vez e o que houve com cada pedido; comanda bloqueada só assiste; saem votos, aba Minhas, app instalável e SignalR | ADR-0020, ADR-0021 e ADR-0022: páginas leves, consulta periódica e sessão por código | SPEC-0014, SPEC-0036, SPEC-0041 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Telas viram páginas prontas do servidor: entrada, busca, fila e privacidade; a fila diz a vez e o que houve com cada pedido; comanda bloqueada só assiste; saem votos, aba Minhas, app instalável e SignalR | ADR-0020, ADR-0021 e ADR-0022: páginas leves, consulta periódica e sessão por código | SPEC-0014, SPEC-0036, SPEC-0041 | thomas, 2026-12-24 |

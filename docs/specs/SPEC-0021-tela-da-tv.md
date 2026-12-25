@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/Tv/**", "src/Web/Juker.Web/wwwroot/js/tv/**", "src/
 adrs: [ADR-0007, ADR-0020, ADR-0021, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:e5c13a79ad8fb6bb5b427ecc5df75505728d08a2f2572bf0ed31f57b8aedfd1f;emendas=1
 ---
 
 # SPEC-0021 — Tela da TV
@@ -279,4 +281,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Saem o pareamento por código, o link curto, os avisos em rodízio e a contagem de mesas. Entram GET /tv, POST /tv/entrar, aviso de som, trava de uma janela e player falso para os testes. O que a TV decide em cada falha fica no core.js, da SPEC-0045. | A TV passa a ser página do servidor com JavaScript pequeno (ADR-0020) e a conectar com o usuário do painel, sem código de pareamento. | SPEC-0045, SPEC-0036 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem o pareamento por código, o link curto, os avisos em rodízio e a contagem de mesas. Entram GET /tv, POST /tv/entrar, aviso de som, trava de uma janela e player falso para os testes. O que a TV decide em cada falha fica no core.js, da SPEC-0045. | A TV passa a ser página do servidor com JavaScript pequeno (ADR-0020) e a conectar com o usuário do painel, sem código de pareamento. | SPEC-0045, SPEC-0036 | thomas, 2026-12-24 |

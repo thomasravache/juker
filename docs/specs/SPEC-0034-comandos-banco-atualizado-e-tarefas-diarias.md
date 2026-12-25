@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
@@ -15,8 +15,10 @@ touches: ["src/Juker.Host/Cli/**", "src/Juker.Host/Testing/**", "src/BuildingBlo
 adrs: [ADR-0004, ADR-0025]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:18b65c3d616b8e0b8ad9caa852aa1660c6a2077be26ceb6f89bca777931b24b2;emendas=0
 ---
 
 # SPEC-0034 — Comandos, banco atualizado e tarefas diárias

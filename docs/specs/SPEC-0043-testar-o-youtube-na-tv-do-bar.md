@@ -5,7 +5,7 @@ tier: lite
 type: feature
 user_facing: false
 security: none
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0042
 depends_on: []
@@ -14,8 +14,10 @@ touches: ["tools/teste-tv/**", "docs/piloto/teste-da-tv.md", "tests/Juker.CiTest
 adrs: [ADR-0024]
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:a344ef012eee30d4d96e2a98a0c2b6040541a186c312a10d919af2d78bfdc8b3;emendas=0
 ---
 
 # SPEC-0043 — Testar o YouTube na TV do bar

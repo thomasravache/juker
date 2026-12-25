@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [integracao]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0020]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/wwwroot/js/tv/**", "tests/Juker.Web.UnitTests/Tv/**
 adrs: [ADR-0007, ADR-0020, ADR-0021, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:29cc12dd42e6fee0131c452cd2712099643f59a626add556235175791215a038;emendas=0
 ---
 
 # SPEC-0045 — Decisão da TV

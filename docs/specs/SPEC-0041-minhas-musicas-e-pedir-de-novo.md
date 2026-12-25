@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0024, SPEC-0036]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.M
 adrs: [ADR-0020, ADR-0022]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:a5814c2280688c6fcef6dff883b43c99b0196a6a7478b55c30ddf8e55f3e8201;emendas=0
 ---
 
 # SPEC-0041 — Minhas músicas e pedir de novo

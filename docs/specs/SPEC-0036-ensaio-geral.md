@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
@@ -15,8 +15,10 @@ touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tes
 adrs: [ADR-0013, ADR-0025]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:a6c3db15ddbc9cf549462725b2818720d0f793466e980f77cb31ca67410d51b3;emendas=0
 ---
 
 # SPEC-0036 — Ensaio geral

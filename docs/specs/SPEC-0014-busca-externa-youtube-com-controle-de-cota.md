@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/J
 adrs: [ADR-0007, ADR-0018, ADR-0022, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:67f22112ca0c53923b1514f247fc48e1b2a0dc4133bf77420fd3772d2ab6bb72;emendas=1
 ---
 
 # SPEC-0014 — Buscar no YouTube
@@ -316,4 +318,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Sai o endpoint JSON external-search com 10.000 unidades e tipo deduzido do título. Entram IExternalCatalog, página /youtube, 5 buscas por comanda, teto de 25 por hora e 95 por dia, caixa no painel e --external-searches. Colar link fica na SPEC-0046. | A busca do YouTube caiu para 100 por dia; o catálogo do bar virou o caminho principal e as telas passaram a ser páginas do servidor. | SPEC-0038, SPEC-0017, SPEC-0046 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Sai o endpoint JSON external-search com 10.000 unidades e tipo deduzido do título. Entram IExternalCatalog, página /youtube, 5 buscas por comanda, teto de 25 por hora e 95 por dia, caixa no painel e --external-searches. Colar link fica na SPEC-0046. | A busca do YouTube caiu para 100 por dia; o catálogo do bar virou o caminho principal e as telas passaram a ser páginas do servidor. | SPEC-0038, SPEC-0017, SPEC-0046 | thomas, 2026-12-24 |

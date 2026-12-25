@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0040]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juke
 adrs: [ADR-0020, ADR-0022, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:19a998c65fadaa4d7755a50a38b26662ea3f71b86569a460766308bc45a70e22;emendas=0
 ---
 
 # SPEC-0047 — Termos de uso no painel

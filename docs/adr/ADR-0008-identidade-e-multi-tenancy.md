@@ -1,14 +1,14 @@
 ---
 id: ADR-0008
 title: Identidade — gerente com ASP.NET Core Identity (cookie), cliente com token de sessão por comanda; multi-tenancy por VenueId
-status: accepted
+status: superseded
 origin: decision
 date: 2026-09-30
 decision_makers: [thomas]
 consulted: [claude]
 informed: []
 supersedes:
-superseded_by:
+superseded_by: ADR-0022
 enforced_by: SPEC-0009:IT-01..IT-04 (autorização por política) e SPEC-0009:IT-05 (isolamento entre bares)
 pillars: [seguranca-acesso]
 ---

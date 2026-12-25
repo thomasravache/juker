@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario, integracao]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0042
 depends_on: [SPEC-0008, SPEC-0036]
@@ -15,8 +15,10 @@ touches: ["deploy/**", "docs/operations.md", "tests/Juker.IntegrationTests/Packa
 adrs: [ADR-0016, ADR-0018, ADR-0022, ADR-0025]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:9f637fe18c3c2ea56ba4d8b4462b076b10a16ebb5facbbeb045948be6b989330;emendas=2
 ---
 
 # SPEC-0006 — Servidor, domínio e segredos
@@ -330,4 +332,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
 | escopo | 2026-09-30 | Recebe as verificações em ambiente real das SPECs 0007, 0008 e 0009 | CD e ambientes adiados por decisão do fundador; testes locais e CI primeiro | SPEC-0007, SPEC-0008, SPEC-0009 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
-| 2 | 2026-12-24 | Um servidor só com o pacote da SPEC-0035, cópia diária e cópia fora do servidor, verificação de fora e registro de acesso no Caddy por 6 meses, com data, hora, endereço e porta; saem staging, deploy.yml, GHCR e bucket | O piloto é um bar; a infraestrutura estava parada no IMP-01 à espera de contas que deixaram de ser necessárias | nenhuma | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Um servidor só com o pacote da SPEC-0035, cópia diária e cópia fora do servidor, verificação de fora e registro de acesso no Caddy por 6 meses, com data, hora, endereço e porta; saem staging, deploy.yml, GHCR e bucket | O piloto é um bar; a infraestrutura estava parada no IMP-01 à espera de contas que deixaram de ser necessárias | nenhuma | thomas, 2026-12-24 |

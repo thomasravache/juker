@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -15,8 +15,10 @@ touches: ["src/BuildingBlocks/**", "src/Juker.Host/**", "src/Aspire/Juker.Servic
 adrs: [ADR-0004, ADR-0006, ADR-0022, ADR-0023]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:50e21b1ccd8eb21f8713848d48dfef7c46c061775395a1485a61853487d4d42e;emendas=0
 ---
 
 # SPEC-0033 — Kit e host sem armadilhas

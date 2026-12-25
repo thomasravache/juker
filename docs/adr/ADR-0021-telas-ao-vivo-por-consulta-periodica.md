@@ -1,7 +1,7 @@
 ---
 id: ADR-0021
 title: Telas ao vivo por consulta periódica
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: []

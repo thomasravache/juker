@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0034]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "tests/Juker.Modules.Queue
 adrs: [ADR-0004, ADR-0006, ADR-0023]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:6b5af5ecc59878c4e87d4e220217b8bdfaac0cca010bd9674fab2ba9132eed15;emendas=1
 ---
 
 # SPEC-0018 — Fila justa e bloqueio de comanda
@@ -334,4 +336,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | A próxima é da comanda há mais tempo sem começar uma música; a fila ganha o bloqueio de comanda (era da SPEC-0022), a playlist da casa e a limpeza em 30 dias; saem as rotas HTTP, os eventos e os votos (agora na SPEC-0019) | Na regra antiga, quem chega às 23h toca três seguidas; e o bloqueio precisa ficar junto dos pedidos que ele tira da fila | SPEC-0021, SPEC-0023, SPEC-0024 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | A próxima é da comanda há mais tempo sem começar uma música; a fila ganha o bloqueio de comanda (era da SPEC-0022), a playlist da casa e a limpeza em 30 dias; saem as rotas HTTP, os eventos e os votos (agora na SPEC-0019) | Na regra antiga, quem chega às 23h toca três seguidas; e o bloqueio precisa ficar junto dos pedidos que ele tira da fila | SPEC-0021, SPEC-0023, SPEC-0024 | thomas, 2026-12-24 |

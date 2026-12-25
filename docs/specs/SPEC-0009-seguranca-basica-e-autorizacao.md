@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
@@ -15,8 +15,10 @@ touches: ["src/Juker.Host/Security/**", "src/BuildingBlocks/Juker.SharedKernel/*
 adrs: [ADR-0002, ADR-0016, ADR-0022]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:a2a87183470f32838f66f14fa190adec3ca38681cb8d5f2c0eb505ac43eb74a1;emendas=2
 ---
 
 # SPEC-0009 — Segurança básica e sessões
@@ -347,4 +349,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
 | escopo | 2026-09-30 | Verificação de cabeçalhos com securityheaders.com transferida para a SPEC-0006; conferência local com curl | CD e ambientes adiados por decisão do fundador | SPEC-0006 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
-| 2 | 2026-12-24 | Saem o ASP.NET Core Identity e o cookie assinado: cliente, equipe e TV usam código de sessão aleatório conferido pelo módulo dono; entram negar por padrão, regra de origem, limite de tentativas e proxy confiável; o login vai para a SPEC-0011 e a SPEC-0023 | Sair, bloquear e desconectar valem na hora, e um mecanismo só atende cliente, equipe e TV (ADR-0022) | SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0020 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem o ASP.NET Core Identity e o cookie assinado: cliente, equipe e TV usam código de sessão aleatório conferido pelo módulo dono; entram negar por padrão, regra de origem, limite de tentativas e proxy confiável; o login vai para a SPEC-0011 e a SPEC-0023 | Sair, bloquear e desconectar valem na hora, e um mecanismo só atende cliente, equipe e TV (ADR-0022) | SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0020 | thomas, 2026-12-24 |

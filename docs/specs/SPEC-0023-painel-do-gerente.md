@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/js/admin/**",
 adrs: [ADR-0020, ADR-0021, ADR-0022]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:28502beae0eecf93db905fd9ca01ac0f3a59cdf8dce624376ff0d5b605751e7d;emendas=1
 ---
 
 # SPEC-0023 — Painel do gerente
@@ -326,4 +328,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | O painel vira uma tela só, Agora, atualizada a cada 3 s: pular, pausar, remover, não tocar mais aqui, bloquear comanda e recomeçar a fila; conta criada por comando; saem ajustes, números da noite e conexão da TV por código | Só o que o gerente usa na primeira noite; páginas do servidor e consulta periódica (ADR-0020, ADR-0021) | SPEC-0014, SPEC-0036 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | O painel vira uma tela só, Agora, atualizada a cada 3 s: pular, pausar, remover, não tocar mais aqui, bloquear comanda e recomeçar a fila; conta criada por comando; saem ajustes, números da noite e conexão da TV por código | Só o que o gerente usa na primeira noite; páginas do servidor e consulta periódica (ADR-0020, ADR-0021) | SPEC-0014, SPEC-0036 | thomas, 2026-12-24 |

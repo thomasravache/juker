@@ -3,13 +3,15 @@ id: SPEC-0010
 title: Primeira noite: o Juker num bar de verdade
 tier: epic
 type: feature
-status: proposed
+status: approved
 created: 2026-09-30
 depends_on: []
 adrs: [ADR-0001, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026]
 external: []
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:2a7c3d66aa117fbd430f706382d900bc29b449115369ff7f0056e4d8340064a7;emendas=1
 ---
 
 # SPEC-0010 — Primeira noite: o Juker num bar de verdade (Épico)
@@ -153,4 +155,4 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| escopo | 2026-12-24 | O épico vira "Primeira noite": 19 filhas em nova ordem; votos, busca no YouTube e modo karaokê vão para a SPEC-0037; servidor, chave e teste na TV vão para a SPEC-0042; a próxima música é da comanda que está há mais tempo sem começar uma | Construir primeiro o menor produto que roda numa sexta-feira real, sem servidor, chave ou conta | todas as filhas; SPEC-0012 e SPEC-0022 descontinuadas | pendente (H1 do lote) |
+| escopo | 2026-12-24 | O épico vira "Primeira noite": 19 filhas em nova ordem; votos, busca no YouTube e modo karaokê vão para a SPEC-0037; servidor, chave e teste na TV vão para a SPEC-0042; a próxima música é da comanda que está há mais tempo sem começar uma | Construir primeiro o menor produto que roda numa sexta-feira real, sem servidor, chave ou conta | todas as filhas; SPEC-0012 e SPEC-0022 descontinuadas | thomas, 2026-12-24 |

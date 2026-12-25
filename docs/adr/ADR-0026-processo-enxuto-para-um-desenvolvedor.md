@@ -1,7 +1,7 @@
 ---
 id: ADR-0026
 title: Processo enxuto para um desenvolvedor
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: [qualidade-codigo, fluxo-mudanca]

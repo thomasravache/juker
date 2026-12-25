@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "src/Modules/S
 adrs: [ADR-0001, ADR-0006, ADR-0007, ADR-0020, ADR-0023, ADR-0026]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:6068fb33de2db8654683523fc71147db9bc6df7375cdd67f687942cab253ad89;emendas=0
 ---
 
 # SPEC-0032 — Contratos entre os módulos

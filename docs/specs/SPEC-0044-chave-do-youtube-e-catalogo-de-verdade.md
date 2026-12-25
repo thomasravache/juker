@@ -5,7 +5,7 @@ tier: lite
 type: feature
 user_facing: false
 security: [integracao]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0042
 depends_on: [SPEC-0036, SPEC-0043]
@@ -14,8 +14,10 @@ touches: ["docs/piloto/catalogo.md", "tests/Juker.CiTests/Pilot/**"]
 adrs: [ADR-0024]
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:b8b2ee1595fbdbbcda3b4e84230ab419275820569cc16cbe540fa4ff0055131a;emendas=0
 ---
 
 # SPEC-0044 — Chave do YouTube e catálogo de verdade

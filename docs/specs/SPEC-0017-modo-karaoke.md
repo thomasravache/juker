@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/J
 adrs: [ADR-0007, ADR-0020, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:cee27c076044fd4747e3657eb25391ec8f42228d258f871e20a71fab9546245e;emendas=1
 ---
 
 # SPEC-0017 — Modo karaokê
@@ -272,4 +274,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Saem KaraokeResolver e canais preferidos. Entram POST /b/{slug}/karaoke, cookie juker-karaoke, "Cantar esta", karaoke em SearchAsync, ExternalResults.Karaoke e MarkKaraokeAsync. | O tipo do vídeo não pode mais ser deduzido do título, e o modo passa a viver na página Buscar do servidor, com a busca da SPEC-0014. | nenhuma | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem KaraokeResolver e canais preferidos. Entram POST /b/{slug}/karaoke, cookie juker-karaoke, "Cantar esta", karaoke em SearchAsync, ExternalResults.Karaoke e MarkKaraokeAsync. | O tipo do vídeo não pode mais ser deduzido do título, e o modo passa a viver na página Buscar do servidor, com a busca da SPEC-0014. | nenhuma | thomas, 2026-12-24 |

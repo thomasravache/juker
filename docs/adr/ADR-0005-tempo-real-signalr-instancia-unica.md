@@ -1,14 +1,14 @@
 ---
 id: ADR-0005
 title: Tempo real com SignalR, grupos por bar e instância única no MVP (sem Valkey)
-status: accepted
+status: superseded
 origin: decision
 date: 2026-09-30
 decision_makers: [thomas]
 consulted: [claude]
 informed: []
 supersedes:
-superseded_by:
+superseded_by: ADR-0021
 enforced_by: SPEC-0012:CT-01 (contrato dos eventos do hub) e revisão G4
 ---
 

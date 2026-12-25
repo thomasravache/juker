@@ -1,7 +1,7 @@
 ---
 id: ADR-0020
 title: Telas em páginas Razor estáticas desenhadas no servidor, com JavaScript pequeno
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: []

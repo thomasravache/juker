@@ -3,13 +3,15 @@ id: SPEC-0042
 title: Depende de você: YouTube, chave e servidor
 tier: epic
 type: feature
-status: proposed
+status: approved
 created: 2026-12-24
 depends_on: []
 adrs: [ADR-0022, ADR-0024, ADR-0025]
 external: []
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:43d6eb214942dbc7eefb87469733de4584c84efaf692fda20cc8cfdfc3a73b31;emendas=0
 ---
 
 # SPEC-0042 — Depende de você: YouTube, chave e servidor (Épico)

@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: []
@@ -15,8 +15,10 @@ touches: ["tests/Juker.TestKit/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E
 adrs: [ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0026]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:4f752bf9b4e8d4ad910e8b036ffe54ee24d2bfc448db7c0a24e79b815d4bc3b8;emendas=0
 ---
 
 # SPEC-0031 — Testes prontos para o piloto automático

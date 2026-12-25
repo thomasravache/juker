@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/J
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:532810d3d007135c01dca855b094048b9eb04e51289763b8896c33549b91c702;emendas=0
 ---
 
 # SPEC-0046 — Colar o link do YouTube

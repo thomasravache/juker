@@ -1,7 +1,7 @@
 ---
 id: ADR-0024
 title: YouTube no piloto: cota, catálogo do bar e regras do player
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: []

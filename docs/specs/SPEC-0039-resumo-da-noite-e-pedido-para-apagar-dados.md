@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0038]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.M
 adrs: [ADR-0020, ADR-0023]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:c4dca0d3f4a843bd30b17e0870d3cbb6d2a2b0d2aea48b29ffa5a15806490eff;emendas=0
 ---
 
 # SPEC-0039 — Resumo da noite e pedido para apagar dados

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/Shared/**", "src/Web/Juker.Web/Guest/GuestLayout.ra
 adrs: [ADR-0020, ADR-0021]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:7f3b4feb972d3f6b6d2a789d6b24d7c85d556a4d9478d642c1e545f18d6307f0;emendas=0
 ---
 
 # SPEC-0048 — Trecho ao vivo e formulários

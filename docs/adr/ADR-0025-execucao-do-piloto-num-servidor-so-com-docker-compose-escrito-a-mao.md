@@ -1,7 +1,7 @@
 ---
 id: ADR-0025
 title: Execução do piloto num servidor só, com Docker Compose escrito à mão
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: [entrega, resiliencia]

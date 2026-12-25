@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, integracao]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Modules
 adrs: [ADR-0007, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:12c287429d6ae71e04717028aab32edf2af39c10ae0c30f21133ce019ecc3c6c;emendas=1
 ---
 
 # SPEC-0020 — Reprodução e TV conectada
@@ -346,4 +348,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Uma rota só, POST /api/v1/tv/sync, troca estado, batida, fim e falha; saem as rotas do gerente e a pública, os eventos e o alerta. Entram freio, vídeo suspeito, reserva da casa, QR Code, uma TV por bar e as rotas de teste. | As telas deixam de usar canal de tempo real (ADR-0021), e a TV precisa voltar sozinha de queda, vídeo recusado e falta de som. | SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0045 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Uma rota só, POST /api/v1/tv/sync, troca estado, batida, fim e falha; saem as rotas do gerente e a pública, os eventos e o alerta. Entram freio, vídeo suspeito, reserva da casa, QR Code, uma TV por bar e as rotas de teste. | As telas deixam de usar canal de tempo real (ADR-0021), e a TV precisa voltar sozinha de queda, vídeo recusado e falta de som. | SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0045 | thomas, 2026-12-24 |

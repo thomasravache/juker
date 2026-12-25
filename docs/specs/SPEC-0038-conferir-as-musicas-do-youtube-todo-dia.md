@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [integracao, recurso-caro]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/J
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:960c5e32a423a12620d7f629083d6382748d94381ed6365a942ed45db517fcae;emendas=0
 ---
 
 # SPEC-0038 — Conferir as músicas do YouTube todo dia

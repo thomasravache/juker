@@ -1,7 +1,7 @@
 ---
 id: ADR-0022
 title: Sessões por código aleatório, origem das requisições e separação entre bares
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: [seguranca-acesso]

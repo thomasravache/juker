@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [upload]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0011, SPEC-0032, SPEC-0034]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "tests/Juker.Modules.C
 adrs: [ADR-0004, ADR-0007, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:6555fd27057534c7f4022b156a5cd7d22b7233cf6795086d20542fcffba4e92f;emendas=1
 ---
 
 # SPEC-0015 — Catálogo: importar e buscar
@@ -340,4 +342,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Saem a rota de busca, as listas de mais pedidas e a tela; entram o comando import-catalog (CSV, tudo ou nada), a playlist da casa, o veto por bar e a busca por ICatalogModule com regra fixa para um erro de digitação | As telas viraram páginas do servidor e o catálogo passa a nascer de planilha escolhida por pessoas | SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem a rota de busca, as listas de mais pedidas e a tela; entram o comando import-catalog (CSV, tudo ou nada), a playlist da casa, o veto por bar e a busca por ICatalogModule com regra fixa para um erro de digitação | As telas viraram páginas do servidor e o catálogo passa a nascer de planilha escolhida por pessoas | SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024 | thomas, 2026-12-24 |

@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0034]
@@ -15,8 +15,10 @@ touches: ["deploy/**", "docs/piloto.md", "src/Juker.Host/Juker.Host.csproj", "te
 adrs: [ADR-0016, ADR-0018, ADR-0025]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:1736d401fa38048862a93a04d54a2132894d59caa8c31e3195ab23d93749d751;emendas=0
 ---
 
 # SPEC-0035 — Pacote de execução

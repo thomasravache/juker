@@ -1,7 +1,7 @@
 ---
 id: ADR-0023
 title: Chamadas diretas entre módulos e outbox por opção
-status: proposed
+status: accepted
 origin: decision
 date: 2026-12-24
 pillars: [arquitetura]

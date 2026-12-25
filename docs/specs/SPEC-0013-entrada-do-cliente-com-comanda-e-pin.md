@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Sessions/Juker.Modules.Sessions/**", "tests/Juker.Modules
 adrs: [ADR-0004, ADR-0022]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:5ad77b62b1c9f1f610a69fad21edd0c845121b5240393218b7b85ca6d2dd86df;emendas=1
 ---
 
 # SPEC-0013 — Entrada com comanda e código da TV
@@ -309,4 +311,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Saem rotas HTTP, telas, modo ouvinte e aviso de troca do código. Entram o passe do QR Code, limites por aparelho, por rede e por bar, até dois números por aparelho na noite, recomeço das entradas e limpeza de 30 dias. | Um cliente podia travar a entrada da rede inteira do bar; o passe do QR não passa pelo limite, e as telas vão para as specs próprias. | SPEC-0021, SPEC-0023, SPEC-0024 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem rotas HTTP, telas, modo ouvinte e aviso de troca do código. Entram o passe do QR Code, limites por aparelho, por rede e por bar, até dois números por aparelho na noite, recomeço das entradas e limpeza de 30 dias. | Um cliente podia travar a entrada da rede inteira do bar; o passe do QR não passa pelo limite, e as telas vão para as specs próprias. | SPEC-0021, SPEC-0023, SPEC-0024 | thomas, 2026-12-24 |

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009]
@@ -15,8 +15,10 @@ touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/J
 adrs: [ADR-0014, ADR-0020]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:fb269479e7f85b1dcb1b6701f197aa9ff143eeea7309e58ff8f82a222bea384a;emendas=3
 ---
 
 # SPEC-0007 — Base das telas
@@ -304,4 +306,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|
 | escopo | 2026-10-13 | Implementa o endpoint de teste `POST /_test/venues` (bar com slug e nome) e o IT-05 | A SPEC-0025 (emenda v3) deixou o endpoint para a spec que cria a entidade `Venue`; os E2E desta spec já criam bares pela API de teste | Nenhuma | thomas — no chat em 2026-10-13 ("Aprovado") |
 | 2 | 2026-09-30 | E2E-03 (smoke) passa a rodar contra o host local via `JUKER_E2E_BASE_URL`; dependência da SPEC-0006 removida; Lighthouse local em Release; rollout sem deploy nesta fase | Fundador decidiu deixar a infraestrutura/CD de fora por enquanto: testar localmente até o fim, com o CI do GitHub antes do CD | SPEC-0006 (recebe a execução pós-deploy do smoke e do Lighthouse) | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
-| 3 | 2026-12-24 | Saem WebAssembly, service worker, Tailwind, página do bar e player da TV; entram páginas Razor estáticas, layouts, componentes, página inicial e de erro e a ARQ-09. O trecho ao vivo fica na SPEC-0048; cliente, painel e TV, na SPEC-0024, na SPEC-0023 e na SPEC-0021 | Abrir rápido no 4G (ADR-0020), voltar sozinha quando a rede cai (ADR-0021) e dar uma base só às três telas | SPEC-0048, SPEC-0045, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | pendente (H1 do lote) |
+| 3 | 2026-12-24 | Saem WebAssembly, service worker, Tailwind, página do bar e player da TV; entram páginas Razor estáticas, layouts, componentes, página inicial e de erro e a ARQ-09. O trecho ao vivo fica na SPEC-0048; cliente, painel e TV, na SPEC-0024, na SPEC-0023 e na SPEC-0021 | Abrir rápido no 4G (ADR-0020), voltar sozinha quando a rede cai (ADR-0021) e dar uma base só às três telas | SPEC-0048, SPEC-0045, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | thomas, 2026-12-24 |

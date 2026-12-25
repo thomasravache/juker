@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0021, SPEC-0039]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.M
 adrs: [ADR-0020, ADR-0023]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:6714cb5af52644d8eae169abf5ae2686bcec0e138a349c8a3c5024560587818d;emendas=1
 ---
 
 # SPEC-0019 — Votos
@@ -346,4 +348,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | O voto age dentro da volta da noite, sem furar a vez; entram VoteAsync, ListVotesAsync, Score, VotedOut e --votes-to-remove (0 desliga); a equipe vê quem votou contra; saem o PUT da API, os eventos e o tempo real; votar é um formulário da página da fila | A regra da fila mudou e as telas viraram páginas do servidor | SPEC-0040 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | O voto age dentro da volta da noite, sem furar a vez; entram VoteAsync, ListVotesAsync, Score, VotedOut e --votes-to-remove (0 desliga); a equipe vê quem votou contra; saem o PUT da API, os eventos e o tempo real; votar é um formulário da página da fila | A regra da fila mudou e as telas viraram páginas do servidor | SPEC-0040 | thomas, 2026-12-24 |

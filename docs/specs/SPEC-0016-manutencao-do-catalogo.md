@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [integracao, recurso-caro]
-status: proposed
+status: approved
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0015]
@@ -15,8 +15,10 @@ touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "tests/Juker.Modules.C
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:50521ef8c6edbf510c40568cdb651ed6ed05e6f9d1483876c5a54ba2d8d7c4dd;emendas=1
 ---
 
 # SPEC-0016 — Montar o catálogo a partir do YouTube
@@ -312,4 +314,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| 2 | 2026-12-24 | Saem a semeadura por busca, a nota de qualidade e a atualização de 30 dias (vai para a SPEC-0038); entra o comando youtube-csv, que lê playlist ou canal e escreve a planilha do import-catalog, com os motivos do que ficou de fora | Semear por busca gastaria a cota de 100 buscas por dia; ler playlist ou canal custa 2 unidades a cada 50 vídeos e deixa a escolha com uma pessoa | SPEC-0014, SPEC-0036, SPEC-0044 | pendente (H1 do lote) |
+| 2 | 2026-12-24 | Saem a semeadura por busca, a nota de qualidade e a atualização de 30 dias (vai para a SPEC-0038); entra o comando youtube-csv, que lê playlist ou canal e escreve a planilha do import-catalog, com os motivos do que ficou de fora | Semear por busca gastaria a cota de 100 buscas por dia; ler playlist ou canal custa 2 unidades a cada 50 vídeos e deixa a escolha com uma pessoa | SPEC-0014, SPEC-0036, SPEC-0044 | thomas, 2026-12-24 |
