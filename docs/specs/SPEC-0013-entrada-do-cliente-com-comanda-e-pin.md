@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -231,25 +231,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regras puras**
-- [ ] Red: UT-01 a UT-04 com a tag `SPEC-0013:<ID>`, falhando pelo motivo certo
-- [ ] Green: conta do código e do passe, validade do par e regra de troca de comanda
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-04 com a tag `SPEC-0013:<ID>`, falhando pelo motivo certo
+- [x] Green: conta do código e do passe, validade do par e regra de troca de comanda
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: código da TV e entrada**
-- [ ] Red: IT-01 a IT-09
-- [ ] Green: `DbContext`, migration `Initial`, `GetPinAsync`, `EnterAsync` e `FindSessionAsync`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-09
+- [x] Green: `DbContext`, migration `Initial`, `GetPinAsync`, `EnterAsync` e `FindSessionAsync`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: fim da sessão e limpeza**
-- [ ] Red: IT-10 a IT-14
-- [ ] Green: virada, `LeaveAsync`, `ResetAsync` e a tarefa diária
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-10 a IT-14
+- [x] Green: virada, `LeaveAsync`, `ResetAsync` e a tarefa diária
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -261,9 +261,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 099ms) — b1dd5b3 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em b1dd5b3 (0 blocker, 0 major, 3 minor) — b1dd5b3 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:37.73); test exit 0 (duration: 3m 14s 618ms); test_integration exit 0 (duration: 3m 26s 464ms); test_e2e exit 0 (duration: 33s 151ms); arch_test exit 0 (duration: 2s 162ms); security_scan exit 0 ([90m3:16PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 43a56fd | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — e004ece (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -282,38 +282,60 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O cliente já pode entrar com o número da comanda e o código da TV, ou pelo passe do QR Code, sem cadastro. O código muda a cada 15 minutos e o anterior ainda vale. A entrada vale até a virada da noite. Cada aparelho pode corrigir a comanda uma vez, quem erra demais espera, e o bar pode recomeçar as entradas quando quiser.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `eba3d05` (esqueleto), `ea80c7d`, `035fd16` e `7209bb3`; código em `a82e057`, `226ce3e` e `b1dd5b3`.
+
+- O código e o passe não são gravados: saem de uma conta com o segredo do bar e o relógio.
+- Faixa, passe, limites e código são conferidos fora da trava do bar, para quem erra não atrasar a fila. Dentro dela o segredo é relido, e nenhuma entrada com o segredo antigo sobrevive ao recomeço.
+- Encerrar uma sessão apaga só o hash dela; a linha fica até a limpeza de 30 dias, porque conta os números que o aparelho já usou na noite.
+- No IT-10, o teste troca as regras pelo próprio dublê, em vez de embrulhá-lo.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | `Pass` é `Z01BwlS2egAvKlmRb_MxFg`, `Code` é `3027` e `ExpiresAt` é 12:15:00 UTC | PASS | `TvPinTests.cs`; CI 51827841003 do PR 31 |
+| UT-02 | Os dois primeiros são iguais e o terceiro é outro; e o passe das 12:00 é recusado às 11:59:59, aceito às 12:00:00, 12:15:00 e 12:29:59 e recusado às 12:30:00 | PASS | `TvPinTests.cs`; CI 51827841003 do PR 31 |
+| UT-03 | O código e o passe têm o formato da INV-01, `ExpiresAt` vem depois do instante e no máximo 15 min à frente, e os dois são aceitos no próprio instante, em `ExpiresAt`… | PASS | `TvPinTests.cs`; CI 51827841003 do PR 31 |
+| UT-04 | Há no máximo 2 números diferentes entre os aceitos e, depois de cada pedido, o último aceito é aceito de novo | PASS | `ComandaSwitchTests.cs`; CI 51827841003 do PR 31 |
+| IT-01 | Todos trazem o mesmo código e o mesmo passe, com `ExpiresAt` às 12:15 UTC; às 12:14 a leitura é igual e às 12:15 o passe é outro | PASS | `PinTests.cs`; CI 51827841003 do PR 31 |
+| IT-02 | Cada um recebe uma sessão da comanda 12, noite 2030-01-01, `ExpiresAt` 2030-01-02 09:00 UTC, e `FindSessionAsync` devolve a mesma identidade; os códigos de sessão, o… | PASS | `EntryPrivacyTests.cs`, `EntryTests.cs`; CI 51827841003 do PR 31 |
+| IT-03 | Os dois primeiros entram e o terceiro recebe `PIN_INVALID` | PASS | `PinTests.cs`; CI 51827841003 do PR 31 |
+| IT-04 | Todas dão `COMANDA_OUT_OF_RANGE` com o texto da seção 6, e logo depois ele entra com a comanda 300 e o código | PASS | `EntryTests.cs`; CI 51827841003 do PR 31 |
+| IT-05 | Recebe cinco `PIN_INVALID`, a sexta tentativa, com o código certo, dá `TOO_MANY_ATTEMPTS`, e no mesmo instante ele entra com o passe; outro aparelho da mesma rede… | PASS | `EntryLimitTests.cs`; CI 51827841003 do PR 31 |
+| IT-06 | 60 recebem `PIN_INVALID` e 40 recebem `TOO_MANY_ATTEMPTS`; depois, um aparelho novo nessa rede é recusado com o código certo e entra com o passe, e outro, em outra… | PASS | `EntryLimitTests.cs`; CI 51827841003 do PR 31 |
+| IT-07 | As duas dão `DEVICE_COMANDA_LIMIT` com "Entre com a comanda 15" no texto e a sessão da 15 continua valendo; com a 15 ele entra; outro aparelho entra com a 16; às… | PASS | `ComandaChangeTests.cs`; CI 51827841003 do PR 31 |
+| IT-08 | A sessão antiga dele devolve `null`, a nova vale e a do outro aparelho continua | PASS | `EntryTests.cs`; CI 51827841003 do PR 31 |
+| IT-09 | Duas são aceitas, uma dá `DEVICE_COMANDA_LIMIT` e só uma das duas sessões vale | PASS | `ComandaChangeTests.cs`; CI 51827841003 do PR 31 |
+| IT-10 | Ela vale no primeiro e devolve `null` no segundo; em outra noite, com uma sessão aberta às 23:00 e o relógio às 02:00, ela vale com a virada às 06:00 e às 05:00, e… | PASS | `SessionEndTests.cs`; CI 51827841003 do PR 31 |
+| IT-11 | A sessão dele devolve `null` e a do outro continua; ao voltar, a 16 é recusada e a 15 entra | PASS | `SessionEndTests.cs`; CI 51827841003 do PR 31 |
+| IT-12 | Dado duas sessões no Bar do Rock e uma no Bar do Samba, quando `ResetAsync` do Bar do Rock roda junto com dez entradas de aparelhos novos com o passe antigo, então,… | PASS | `SessionEndTests.cs`; CI 51827841003 do PR 31 |
+| IT-13 | As duas sessões valem, cada uma com o próprio bar; o passe do Bar do Rock no Bar do Samba dá `PIN_INVALID` | PASS | `EntryTests.cs`; CI 51827841003 do PR 31 |
+| IT-14 | A tabela de entradas tem só a segunda | PASS | `SessionEndTests.cs`; CI 51827841003 do PR 31 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — dez leituras simultâneas de um bar novo dão o mesmo código (IT-01); nada de passe, sessão ou rede no banco ou no log (IT-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Fica registrado: os tipos `VenuePin`, `EntryAttempt` e `GuestSession` mostrariam código, passe e sessão se alguém os escrevesse inteiros no log. Hoje ninguém escreve; as telas precisam do mesmo cuidado.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 31, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Fica registrado: os tipos `VenuePin`, `EntryAttempt` e `GuestSession` mostrariam código, passe e sessão se alguém os escrevesse inteiros no log. Hoje ninguém escreve; as telas precisam do mesmo cuidado.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [upload]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0011, SPEC-0032, SPEC-0034]
@@ -287,11 +287,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 216ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — aec5f0b | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:04.99); suítes afetadas 4/14: unit_catalog exit 0 (duration: 689ms); it_produto exit 0 (duration: 7s 032ms); arquitetura exit 0 (duration: 2s 405ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 83cafee | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 343ms) — 83cafee | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 83cafee (0 blocker, 0 major, 1 minor); testes acrescentados pelo Implementer provados com 9 defeitos plantados — 83cafee | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:37.40); test exit 0 (duration: 2m 17s 661ms); test_integration exit 0 (duration: 3m 34s 404ms); test_e2e exit 0 (duration: 32s 444ms); arch_test exit 0 (duration: 2s 366ms); security_scan exit 0 ([90m4:12PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — df9d7d6 | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -300,6 +300,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T18:40:47Z | review | minor | spec-diverge-do-adr | a seção 4 põe a leitura do CSV em Domain/, mas o ADR-0024 só deixa Infrastructure conhecer o YouTube, e o leitor traz os endereços dele. Valeu o ADR: SongSheet, SheetSong e VideoLink ficam em Infrastructure/Sheet; a seção 6 deixa livre o arranjo de pastas e o contrato não muda |  |  |  |
+| ACH-02 | 2026-12-25T19:04:24Z | review | minor | ordem-sem-teste | nenhum teste junta --venue inexistente com linha errada (ImportCatalogCommand.cs:71-80), nem mais de 5.000 músicas com texto fora de UTF-8 (SongSheet.cs:52-53). A ordem está certa pela leitura |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
