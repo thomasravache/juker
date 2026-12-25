@@ -132,6 +132,20 @@ public sealed class SongSheetTests
 
     [Fact]
     [Trait("Spec", "SPEC-0015:UT-02")]
+    public void Aspas_sem_fechar_aparecem_mesmo_depois_de_outras_aspas_na_linha()
+    {
+        // Aspas no meio de um campo e texto depois das que fecharam não são erro, e não escondem as que ficaram abertas
+        LineErrors(
+            "Bolero \"Ao Vivo\";\"Artista;clipe;aaaaaaaaaa2;3:00;",
+            "\"Bolero\" ao vivo;\"O \"\"Artista;clipe;aaaaaaaaaa3;3:00;",
+            "Bolero \"Ao Vivo\";\"Artista\";clipe;aaaaaaaaaa4;3:00;\"\"").Should().Equal(
+            "Linha 2: aspas sem fechar.",
+            "Linha 3: aspas sem fechar.",
+            "Nada foi importado: 2 linhas com erro.");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0015:UT-02")]
     public void Duracao_vai_de_um_segundo_em_diante_com_minutos_e_segundos_ate_59()
     {
         string[] wrong = ["4:75", "0:00", "60:00", "4:5", "4", "-1:00", "", "1:60:00"];
@@ -185,6 +199,11 @@ public sealed class SongSheetTests
     [Trait("Spec", "SPEC-0015:UT-03")]
     public void Arquivo_recusado_devolve_so_o_texto_do_primeiro_erro_do_arquivo(string text, string expected) =>
         Refusal(text).Should().Be(expected);
+
+    [Fact]
+    [Trait("Spec", "SPEC-0015:UT-03")]
+    public void Caractere_nulo_nao_e_de_um_csv_em_utf8() =>
+        Refusal(Sheet("T\0ítulo;Artista;clipe;abcDEF123_-;4:38;")).Should().Be(NotUtf8);
 
     [Fact]
     [Trait("Spec", "SPEC-0015:UT-03")]
