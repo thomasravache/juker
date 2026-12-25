@@ -21,10 +21,10 @@ public sealed class BeatPropertyTests
     [Trait("Spec", "SPEC-0020:UT-08")]
     public void INV_01_so_sai_do_catalogo_o_recusado_que_um_video_diferente_desmentiu_antes_da_terceira_falha()
     {
-        const string left = "vídeo que saiu do catálogo";
-        const string braked = "recusado que as três falhas perdoaram";
-        const string same = "o mesmo vídeo recusado e tocado em seguida";
-        const string far = "vídeo que saiu com outra falha entre a recusa e a prova";
+        var left = "vídeo que saiu do catálogo";
+        var braked = "recusado que as três falhas perdoaram";
+        var same = "o mesmo vídeo recusado e tocado em seguida";
+        var far = "vídeo que saiu com outra falha entre a recusa e a prova";
         var coverage = new TvCoverage(left, braked, same, far);
 
         PlayNights(night =>
@@ -76,11 +76,11 @@ public sealed class BeatPropertyTests
     [Trait("Spec", "SPEC-0020:UT-08")]
     public void INV_02_a_mesma_batida_duas_vezes_no_mesmo_instante_vale_por_uma()
     {
-        const string ended = "fim repetido";
-        const string failed = "falha repetida";
-        const string braked = "terceira falha repetida";
-        const string proof = "prova repetida";
-        const string problem = "problema repetido";
+        var ended = "fim repetido";
+        var failed = "falha repetida";
+        var braked = "terceira falha repetida";
+        var proof = "prova repetida";
+        var problem = "problema repetido";
         var coverage = new TvCoverage(ended, failed, braked, proof, problem);
 
         PlayNights(night =>
@@ -125,9 +125,9 @@ public sealed class BeatPropertyTests
     [Trait("Spec", "SPEC-0020:UT-08")]
     public void INV_03_a_TV_nunca_fica_mais_de_32_segundos_sem_musica()
     {
-        const string waited = "espera do freio até o fim";
-        const string again = "falha logo depois da espera";
-        const string released = "pedido que começa depois de o freio soltar";
+        var waited = "espera do freio até o fim";
+        var again = "falha logo depois da espera";
+        var released = "pedido que começa depois de o freio soltar";
         var coverage = new TvCoverage(waited, again, released);
 
         PlayNights(night =>
