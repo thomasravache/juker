@@ -304,6 +304,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T14:36:05Z | review | minor | desligamento-sem-teste | Nenhum teste desliga o host com uma tarefa diária no meio (DailyJobService.cs:17): o UT-06 cancela só o DailyJobRunner. O código está certo; falta o caso que descarta o host e confere o cancelamento |  |  |  |
+| ACH-02 | 2026-12-25T14:36:05Z | review | minor | segredo-sem-teste | Connection string ausente ou malformada não tem teste automático (DatabaseUpdater.cs:41-54): sem o catch, a mensagem do Npgsql poderia citar um pedaço da senha. Conferido à mão com cinco textos malformados: a senha não aparece |  |  |  |
+| ACH-03 | 2026-12-25T14:36:05Z | review | minor | args-do-comando-na-configuracao | Program.cs:9 (já existia, fora do touches) entrega os argumentos do comando ao CreateBuilder: 'juker admin nada -x=1' termina com 134 e a pilha, em vez de saída 1 e só o erro. Só com opção curta e sinal de igual; até corrigir, não criar opção curta |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
