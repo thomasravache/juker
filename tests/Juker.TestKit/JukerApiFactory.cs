@@ -46,6 +46,11 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
         _testIssuers.Add(configure);
     }
 
+    /// <summary>Troca ou acrescenta serviços do host, depois dos registros dele e na ordem das chamadas (SPEC-0031).</summary>
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0031): lança NotImplementedException até a implementação
+    public void ConfigureServices(Action<IServiceCollection> configure) => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
