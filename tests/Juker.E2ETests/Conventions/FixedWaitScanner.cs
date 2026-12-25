@@ -40,7 +40,7 @@ internal static class FixedWaitScanner
     /// Os métodos (entre <paramref name="methods"/>) que chamam <c>Thread.Sleep</c> ou <c>Task.Delay</c>, como
     /// <c>{Tipo.FullName}.{Método}</c>.
     /// </summary>
-    public static IReadOnlyList<string> FindCallers(IEnumerable<MethodInfo> methods)
+    public static IReadOnlyList<string> FindCallers(IEnumerable<MethodBase> methods)
     {
         ArgumentNullException.ThrowIfNull(methods);
 
@@ -49,6 +49,15 @@ internal static class FixedWaitScanner
             .Select(method => $"{method.DeclaringType!.FullName}.{method.Name}")
             .Distinct(StringComparer.Ordinal)
             .ToList();
+    }
+
+    /// <summary>Todos os métodos do assembly, usados ou não por um teste, que chamam <c>Thread.Sleep</c> ou <c>Task.Delay</c> (SPEC-0031).</summary>
+    public static IReadOnlyList<string> FindCallers(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        return FindCallers(assembly.GetTypes()
+            .SelectMany(type => type.GetMethods(AllDeclared).Concat<MethodBase>(type.GetConstructors(AllDeclared))));
     }
 
     private static bool CallsFixedWait(MethodBase method, HashSet<MethodBase> visited)

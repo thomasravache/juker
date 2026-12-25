@@ -30,6 +30,7 @@ public sealed class SmokeRunTests
 
     [Fact(Timeout = 600_000)]
     [Trait("Spec", "SPEC-0025:CT-01")]
+    [Trait("Spec", "SPEC-0031:CH-02")]
     public async Task Smoke_com_JUKER_E2E_BASE_URL_lista_so_os_Smoke_e_roda_contra_a_URL_sem_AppHost_nem_API_de_teste()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

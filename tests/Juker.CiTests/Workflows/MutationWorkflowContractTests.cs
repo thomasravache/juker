@@ -7,8 +7,8 @@ using Xunit;
 namespace Juker.CiTests.Workflows;
 
 /// <summary>
-/// SPEC-0005:CT-01 — o contrato do <c>mutation.yml</c> (seção 6, contrato v3): semanal no domingo às 03:17 UTC e sob
-/// demanda, fora dos checks de PR; Stryker.NET como ferramenta local, só nas classes listadas nos
+/// SPEC-0005:CT-01 — o contrato do <c>mutation.yml</c> (seção 6, contrato v3), só sob demanda desde a SPEC-0031 e fora
+/// dos checks de PR; Stryker.NET como ferramenta local, só nas classes listadas nos
 /// <c>stryker-config.json</c>, com <c>break</c> em 80 e o relatório publicado como <c>mutation-report</c>.
 /// </summary>
 [Trait("Category", "Unit")]
@@ -17,20 +17,11 @@ public sealed partial class MutationWorkflowContractTests
     private const int BreakThreshold = 80;
 
     [Fact]
-    [Trait("Spec", "SPEC-0005:CT-01")]
-    public void Mutation_roda_toda_semana_no_domingo_0317_UTC_e_sob_demanda_sem_gatilho_de_PR()
+    [Trait("Spec", "SPEC-0031:UT-07")]
+    public void Mutation_roda_so_quando_alguem_pede()
     {
-        // Dado o mutation.yml
-        var triggers = LoadMutation().Triggers;
-
-        // Então ele roda sob demanda e num único cron semanal: domingo às 03:17 UTC (emenda v3)
-        triggers.Should().ContainKey("workflow_dispatch");
-        triggers.Should().ContainKey("schedule");
-        var crons = triggers["schedule"].Items().Select(item => item.Text("cron")).ToList();
-        crons.Should().ContainSingle().Which.Should().MatchRegex(SundayAt0317Pattern);
-
-        // E não é check de PR nem de push (não bloqueia PRs)
-        triggers.Keys.Should().NotContain(["pull_request", "pull_request_target", "push"]);
+        // Dado o mutation.yml, quando os gatilhos são lidos, então o único é o workflow_dispatch
+        LoadMutation().Triggers.Keys.Should().Equal("workflow_dispatch");
     }
 
     [Fact]
@@ -101,9 +92,6 @@ public sealed partial class MutationWorkflowContractTests
         Path.GetRelativePath(RepositoryPaths.Root, path)
             .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .Any(segment => segment is "bin" or "obj" or "StrykerOutput");
-
-    // minuto 17, hora 3, qualquer dia do mês e mês, domingo (0, 7 ou SUN)
-    private const string SundayAt0317Pattern = @"^17\s+3\s+\*\s+\*\s+(0|7|SUN|sun|Sun)$";
 
     [GeneratedRegex(@"dotnet( tool run)? (dotnet-)?stryker\b.*(-f|--config-file) ", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex StrykerRun();
