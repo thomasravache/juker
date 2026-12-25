@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0034]
@@ -281,11 +281,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_queue exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 370ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 866ecdb | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:38.01); suítes afetadas 4/14: unit_queue exit 0 (duration: 5s 113ms); it_produto exit 0 (duration: 9s 906ms); arquitetura exit 0 (duration: 2s 313ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — b8686be | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 615ms) — b8686be | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5748def (3 minor) e de novo em b8686be, com os três corrigidos — b8686be | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.42); test exit 0 (duration: 4m 11s 925ms); test_integration exit 0 (duration: 4m 03s 535ms); test_e2e exit 0 (duration: 30s 223ms); arch_test exit 0 (duration: 2s 576ms); security_scan exit 0 ([90m6:23PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 47b3b7a | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -294,6 +294,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T20:57:24Z | review | minor | contexto-reusado | VenueNight.InTurnAsync guarda entidades de uma operação para a outra no mesmo escopo: reproduzido RemoveAsync tirando a música que já tocava. Corrigir com ChangeTracker.Clear ao obter a vez | teste:tests/Juker.IntegrationTests/Queue/PlaybackTests.cs | Quem_faz_varias_operacoes_seguidas_ve_o_que_os_outros_mudaram_entre_elas falha em 2245c36 e passa em b8686be (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T20:57:24Z | review | minor | teste-faltando | nenhum teste faz BlockAsync falhar no meio; separar a gravação em duas passaria. O código está certo | teste:tests/Juker.IntegrationTests/Queue/BlockTests.cs | Bloqueio_que_falha_no_meio_nao_deixa_nada_pela_metade falha com o bloqueio em transação separada e passa em b8686be (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T20:57:24Z | review | minor | spec-noite-do-fim | ListFinishedAsync pela noite do fim mostra à comanda 12 de hoje a música da 12 de ontem, encerrada quando a TV liga. Vale a noite do pedido: depois da virada a lista volta vazia (seção 6). Sai a coluna finished_night | teste:tests/Juker.IntegrationTests/Queue/NightTests.cs | Musica_que_atravessa_a_virada_nao_aparece_para_a_comanda_da_noite_nova falha em 2245c36 e passa em b8686be (manual) | 2027-06-23 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

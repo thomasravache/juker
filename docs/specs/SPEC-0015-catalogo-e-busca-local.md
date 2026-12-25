@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [upload]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0011, SPEC-0032, SPEC-0034]
@@ -262,25 +262,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: ler o arquivo**
-- [ ] Red: UT-01 a UT-04 com a tag `SPEC-0015:<ID>`, falhando porque o leitor do CSV não existe
-- [ ] Green: leitor do CSV com os textos da seção 6 e leitor de código e link
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-04 com a tag `SPEC-0015:<ID>`, falhando porque o leitor do CSV não existe
+- [x] Green: leitor do CSV com os textos da seção 6 e leitor de código e link
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: regra da busca**
-- [ ] Red: UT-05 a UT-07 falhando porque a regra da busca não existe
-- [ ] Green: a função pura que escolhe e ordena as músicas
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-05 a UT-07 falhando porque a regra da busca não existe
+- [x] Green: a função pura que escolhe e ordena as músicas
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: importar, buscar e vetar**
-- [ ] Red: IT-01 a IT-07 falhando porque o comando e `ICatalogModule` não existem
-- [ ] Green: `CatalogDbContext`, migration, comando `import-catalog`, as operações do contrato e a linha de log
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-07 falhando porque o comando e `ICatalogModule` não existem
+- [x] Green: `CatalogDbContext`, migration, comando `import-catalog`, as operações do contrato e a linha de log
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -292,9 +292,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 343ms) — 83cafee | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 83cafee (0 blocker, 0 major, 1 minor); testes acrescentados pelo Implementer provados com 9 defeitos plantados — 83cafee | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:37.40); test exit 0 (duration: 2m 17s 661ms); test_integration exit 0 (duration: 3m 34s 404ms); test_e2e exit 0 (duration: 32s 444ms); arch_test exit 0 (duration: 2s 366ms); security_scan exit 0 ([90m4:12PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — df9d7d6 | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — e3bb9a6 (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -312,38 +312,56 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O bar já pode montar o catálogo com uma planilha: `juker admin import-catalog` lê o CSV, diz a linha e o motivo de cada erro e só grava se tudo estiver certo. A busca ignora acento e maiúscula, perdoa um erro de digitação e só mostra o que toca naquele bar. Também dá para vetar uma música num bar, tirar do ar um vídeo que não toca e ter a playlist da casa.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `17626e6` e `aec5f0b` (esqueleto), `62ad8e3`, `53f451f`, `11d0b85` e `fdb423e`; código em `81addb5`, `5d25ae7` e `83cafee`.
+
+- A importação é uma transação só, uma por vez, com gravação em lote.
+- A busca é uma função em C# sobre as músicas que tocam no bar, lidas do banco a cada vez, sem cache: o que o comando grava vale na busca seguinte.
+- **Diferença do texto da seção 4:** ela põe a leitura do CSV em `Domain/`, mas o ADR-0024 só deixa `Infrastructure` conhecer o YouTube. Valeu o ADR (ACH-01); o contrato não mudou.
+- Os testes de `11d0b85` e `fdb423e` foram acrescentados por quem escreveu o código, depois dele. O revisor independente provou que eles falham quando o comportamento quebra.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Saem as 5 músicas na ordem, com os códigos `abcDEF123_-`, `kar4OKEvid0`, `doceMenina1`, `backINblack` e `tempoPerd1d`, a terceira com título "Doce Menina; ao vivo" e… | PASS | `SongSheetTests.cs`; CI 51834618082 do PR 32 |
+| UT-02 | Cada linha traz o texto da tabela com o próprio número, a de dois erros traz só o do tipo, e `0:01`, `59:59` e `1:02:03` passam; com 27 linhas erradas, saem 20 e… | PASS | `SongSheetTests.cs`; CI 51834618082 do PR 32 |
+| UT-03 | Cada um devolve só o texto da tabela do arquivo | PASS | `SongSheetTests.cs`; CI 51834618082 do PR 32 |
+| UT-04 | Todos dão `abcDEF123_-`; e código com 10 ou 12 caracteres, `/playlist?list=PL1`, `/embed/abcDEF123_-`, `/watch` sem `v`,… | PASS | `VideoLinkTests.cs`; CI 51834618082 do PR 32 |
+| UT-05 | Acha as músicas da tabela, na ordem dela; `queen queen` acha o mesmo que `queen`; e `evidencias` seguido de 70 espaços e de `zzzzz yyyyy` acha o mesmo que… | PASS | `SongSearchTests.cs`; CI 51834618082 do PR 32 |
+| UT-06 | INV-01 vale | PASS | `SongSearchPropertyTests.cs`; CI 51834618082 do PR 32 |
+| UT-07 | INV-02 vale | PASS | `SongSearchPropertyTests.cs`; CI 51834618082 do PR 32 |
+| IT-01 | Sai com 0 e "Importadas 5 músicas (5 novas, 0 atualizadas). Playlist da casa: 3."; `GetHousePlaylistAsync` traz "Evidências", "Doce Menina; ao vivo" e "Tempo… | PASS | `ImportFileTests.cs`; CI 51834618082 do PR 32 |
+| IT-02 | Dado o catálogo do exemplo no Bar do Rock, com "Evidências" fora do ar e "Tempo Perdido" vetada, quando, 1 hora depois da importação, chegam por `--file -`, um depois… | PASS | `ImportAgainTests.cs`, `TogetherTests.cs`; CI 51834618082 do PR 32 |
+| IT-03 | Todos saem com 1, stdout vazio e o texto da seção 6 no stderr; a música nova e válida que os quatro primeiros também trazem não entra, e catálogo e playlist continuam… | PASS | `ImportRefusedTests.cs`; CI 51834618082 do PR 32 |
+| IT-04 | `prova` traz ao Rock "Prova Cantada" e "Prova Dez", e ao Samba também "Prova Onze" e "Prova Vetada"; só karaokê traz "Prova Cantada"; `lote` traz de "Lote 01" a "Lote… | PASS | `SearchTests.cs`; CI 51834618082 do PR 32 |
+| IT-05 | Há duas linhas "busca sem resultado", as duas com o bar, uma com `wando` e a outra com `evidencias` e a marca de só karaokê | PASS | `SearchLogTests.cs`; CI 51834618082 do PR 32 |
+| IT-06 | No Rock ela some da playlist e da busca e `FindAsync` devolve `Playable` falso, e no Samba nada muda; liberada, volta ao meio. `MarkUnplayableAsync` da primeira a… | PASS | `AvailabilityTests.cs`, `TogetherTests.cs`; CI 51834618082 do PR 32 |
+| IT-07 | Sai "Importadas 5000 músicas (5000 novas, 0 atualizadas)." e a segunda busca a traz em menos de 1 s; com mais uma linha, sai "O arquivo passa do limite de 5.000… | PASS | `FullCatalogTests.cs`; CI 51834618082 do PR 32 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — com 5.000 músicas, a segunda busca sai em menos de 1 s (IT-07)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 32, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
