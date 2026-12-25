@@ -34,8 +34,11 @@ internal sealed class TvClient(HttpClient http) : IDisposable
     public Task<TvReply> FailAsync(Guid? playing, string failure = "unavailable") =>
         SyncAsync(new TvMessage(playing, "failed", Failure: failure));
 
-    public Task<HttpResponseMessage> PostAsync(TvMessage message) =>
-        http.PostAsJsonAsync(new Uri(SyncPath, UriKind.Relative), message, JsonSerializerOptions.Web, TestContext.Current.CancellationToken);
+    public Task<HttpResponseMessage> PostAsync(TvMessage message) => PostAsync(message, TestContext.Current.CancellationToken);
+
+    /// <summary>Uma batida de que a TV pode desistir.</summary>
+    public Task<HttpResponseMessage> PostAsync(TvMessage message, CancellationToken cancellationToken) =>
+        http.PostAsJsonAsync(new Uri(SyncPath, UriKind.Relative), message, JsonSerializerOptions.Web, cancellationToken);
 
     /// <summary>Um corpo escrito à mão.</summary>
     public async Task<HttpResponseMessage> PostAsync(string json)

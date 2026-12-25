@@ -7,13 +7,14 @@ using Juker.SharedKernel;
 
 namespace Juker.IntegrationTests.Playback;
 
-/// <summary>O <see cref="FakeQueue"/>, com o histórico do que começou e acabou e com uma falha quando o teste pede.</summary>
+/// <summary>O <see cref="FakeQueue"/>, com o histórico do que começou e acabou e com uma falha ou uma pausa quando o teste pede.</summary>
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Nome do contrato (SPEC-0032, seção 6).")]
 internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
 {
     private readonly ConcurrentQueue<QueueItem> _started = new();
     private readonly ConcurrentQueue<(Guid RequestId, FinishReason Reason)> _finished = new();
     private int _failingStarts;
+    private QueuePause? _nextFinish;
 
     /// <summary>Os pedidos que começaram, na ordem, uma vez cada um.</summary>
     public IReadOnlyList<Guid> Started => [.. _started.Select(item => item.RequestId).Distinct()];
@@ -23,6 +24,14 @@ internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
 
     /// <summary>O próximo começo falha, como se o banco tivesse caído no meio da batida.</summary>
     public void FailNextStart() => Interlocked.Increment(ref _failingStarts);
+
+    /// <summary>O próximo encerramento é gravado e quem o pediu fica parado até <see cref="QueuePause.Open"/>.</summary>
+    public QueuePause PauseAfterNextFinish()
+    {
+        var pause = new QueuePause();
+        Volatile.Write(ref _nextFinish, pause);
+        return pause;
+    }
 
     public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) => queue.GetAsync(venue, cancellationToken);
 
@@ -65,6 +74,10 @@ internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
         if (finished)
         {
             _finished.Enqueue((requestId, reason));
+            if (Interlocked.Exchange(ref _nextFinish, null) is { } pause)
+            {
+                await pause.PassAsync();
+            }
         }
 
         return finished;

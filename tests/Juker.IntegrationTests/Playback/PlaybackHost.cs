@@ -196,6 +196,24 @@ internal sealed class PlaybackHost : IAsyncDisposable
             TestContext.Current.CancellationToken)));
     }
 
+    /// <summary>Espera estas operações estarem paradas na trava da linha do bar, ou uma delas acabar sem ter esperado.</summary>
+    public async Task WaitForTurnAsync(params Task[] waiting)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await Eventually.UntilAsync(
+            $"{waiting.Length} operações esperando a vez do bar",
+            async () =>
+            {
+                await using var command = dataSource.CreateCommand(
+                    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND state = 'active' " +
+                    "AND wait_event_type = 'Lock' AND query LIKE '%playback.players%'");
+                return waiting.Any(call => call.IsCompleted)
+                    || (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))! >= waiting.Length;
+            },
+            TimeSpan.FromSeconds(15),
+            TestContext.Current.CancellationToken);
+    }
+
     /// <summary>Encerra o host e as conexões dele, que senão ficariam paradas no Postgres de toda a execução.</summary>
     public async ValueTask DisposeAsync()
     {
