@@ -76,6 +76,21 @@ public sealed class SheetWriterTests
             Header,
             $"{cell};{cell};clipe;https://youtu.be/video000000;4:38;");
 
+    // O import-catalog recusa o arquivo inteiro por um caractere nulo. O que sai no lugar do caractere é livre.
+    [Theory]
+    [InlineData("Boate\0Azul")]
+    [InlineData("\0Boate Azul\0")]
+    [InlineData("Boate\u0001\u001bAzul")]
+    [Trait("Spec", "SPEC-0016:UT-04")]
+    public void Caractere_de_controle_no_titulo_ou_no_canal_nao_trava_a_planilha(string text)
+    {
+        var songs = Read(Write([Video(0, text, "Canal", 278), Video(1, "Música", text, 278)]));
+
+        songs.Should().HaveCount(2);
+        songs[0].Title.Should().Contain("Boate").And.Contain("Azul");
+        songs[1].Artist.Should().Contain("Boate").And.Contain("Azul");
+    }
+
     [Theory]
     [InlineData(MediaKind.Clip, false, "clipe;https://youtu.be/video000000;4:38;")]
     [InlineData(MediaKind.Karaoke, true, "karaoke;https://youtu.be/video000000;4:38;sim")]
