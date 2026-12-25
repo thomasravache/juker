@@ -10,6 +10,7 @@ namespace Juker.TestKit.E2E;
 public sealed class TestControlClient
 {
     private const string ClockAdvancePath = "/_test/clock/advance";
+    private const string CommandPath = "/_test/cli";
 
     private readonly HttpClient _http;
 
@@ -25,6 +26,16 @@ public sealed class TestControlClient
 
         using var response = await _http.PostAsJsonAsync(new Uri(ClockAdvancePath, UriKind.Relative), new { seconds = by.TotalSeconds });
         await EnsureStatusAsync(response, HttpStatusCode.NoContent);
+    }
+
+    /// <summary>Roda um comando de administração dentro do servidor (<c>POST /_test/cli</c>); os argumentos vêm sem o <c>admin</c>.</summary>
+    public async Task<AdminResult> RunAdminAsync(string[] args, string input = "")
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        using var response = await _http.PostAsJsonAsync(new Uri(CommandPath, UriKind.Relative), new { args, input });
+        await EnsureStatusAsync(response, HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<AdminResult>())!;
     }
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)

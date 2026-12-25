@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
@@ -268,25 +268,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: peças dos módulos**
-- [ ] CH-01 passando antes de qualquer mudança; Red: UT-01 a UT-05, com a tag `SPEC-0009:<ID>`, falhando porque os tipos não existem
-- [ ] Green: `AccessPolicies`, `AccessSession`, `NetworkKey`, `SessionToken` e o limitador; snapshot do `Juker.SharedKernel` atualizado
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01 passando antes de qualquer mudança; Red: UT-01 a UT-05, com a tag `SPEC-0009:<ID>`, falhando porque os tipos não existem
+- [x] Green: `AccessPolicies`, `AccessSession`, `NetworkKey`, `SessionToken` e o limitador; snapshot do `Juker.SharedKernel` atualizado
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: sessões e negar por padrão**
-- [ ] Red: IT-01, IT-02, IT-03, IT-04 e IT-06, com `UseSession` e as rotas de prova, falhando porque nada é negado
-- [ ] Green: três esquemas, políticas, `FallbackPolicy` e o handler de resultado
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01, IT-02, IT-03, IT-04 e IT-06, com `UseSession` e as rotas de prova, falhando porque nada é negado
+- [x] Green: três esquemas, políticas, `FallbackPolicy` e o handler de resultado
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: origem, cabeçalhos, proxy, limites e configuração**
-- [ ] Red: IT-05, IT-07, IT-08, IT-09, IT-10, IT-11 e IT-12, com `FromSite`, falhando pelo motivo certo
-- [ ] Green: os middlewares na ordem da seção 6 e a leitura da configuração
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-05, IT-07, IT-08, IT-09, IT-10, IT-11 e IT-12, com `FromSite`, falhando pelo motivo certo
+- [x] Green: os middlewares na ordem da seção 6 e a leitura da configuração
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -298,9 +298,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 572ms) — 9d94e36 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9d94e36 (0 blocker, 0 major, 6 minors) — 9d94e36 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:07.26); test exit 0 (duration: 1m 59s 567ms); test_integration exit 0 (duration: 1m 49s 538ms); test_e2e exit 0 (duration: 23s 168ms); arch_test exit 0 (duration: 1s 723ms); security_scan exit 0 ([90m5:35AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 5e2bb29 | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — aa1323d (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G2 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:07.75); suítes afetadas 11/14: unit_venues exit 0 (duration: 465ms); unit_sessions exit 0 (duration: 328ms); unit_catalog exit 0 (duration: 305ms); unit_queue exit 0 (duration: 310ms); unit_playback exit 0 (duration: 293ms); unit_kit exit 0 (duration: 1s 025ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (duration: 1m 32s 652ms); e2e exit 0 (duration: 26s 380ms); arquitetura exit 0 (duration: 1s 664ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — f4634eb
@@ -330,38 +330,60 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Toda rota do Juker declara quem pode abri-la, e a que não declara não abre para ninguém. Cliente, equipe e TV têm sessões separadas, em cookies com código aleatório, conferidas a cada pedido e presas ao bar. Pedido que muda algo só passa se vier do próprio site. Há limite de tamanho e de ritmo, limitador de tentativas para as próximas specs, cabeçalhos de segurança em toda resposta e só o proxy configurado pode informar o endereço real.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `7ebd2ee`, `cb9314f` (esqueleto), `d950b2d`, `0dafda2` e `6cbcdaf`; código em `d9065c4`, `a613cfc` e `f4634eb`.
+
+- Um handler de autenticação atende os três acessos e pergunta ao módulo dono; módulo ausente vale como sem sessão.
+- `ASPNETCORE_FORWARDEDHEADERS_ENABLED` deixou de valer fora do E2E: com ela, qualquer um escolheria a própria chave de rede. Em E2E ela continua, por causa de um teste da SPEC-0033; esse ambiente não sobe com endereço público.
+- O `touches` ganhou cinco arquivos de teste. O G2 reprovou duas vezes por testes antigos instáveis: `OutboxLatencyTests` e `TemplateDatabaseTests` passaram a rodar sozinhos (`4b4d08a`), e `OutboxRetryTests` (`0794422`) e `OutboxOptInTests` (`9d94e36`) tiveram a causa corrigida. Não há registro de qual teste falhou na segunda reprovação.
+- A primeira rodada do G5 não chegou a um veredito: o sistema a encerrou por falta de memória na máquina. A segunda, no mesmo commit, passou.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Respondem 200, antes e depois desta spec | PASS | `OpenRoutesTests.cs`; CI 51756358441 do PR 27 |
+| UT-01 | Cada um tem 43 caracteres entre letras, números, `-` e `_`, nenhum se repete e `TokenOf(FromToken(código))` devolve o próprio código; `TokenOf` de quem não entrou… | PASS | `SessionTokenTests.cs`; CI 51756358441 do PR 27 |
+| UT-02 | Dado os endereços da tabela, quando `NetworkKey.Of` recebe cada um, então: `203.0.113.7` e `::ffff:203.0.113.7` dão `203.0.113.7`; `2001:db8:1:2:a:b:c:d` e… | PASS | `NetworkKeyTests.cs`; CI 51756358441 do PR 27 |
+| UT-03 | As duas primeiras são recusadas e a terceira passa; a chave `B` e outra regra não são afetadas; `Release` abre uma vaga e, sem reserva, não faz nada; e, com limite 1… | PASS | `AttemptLimiterTests.cs`; CI 51756358441 do PR 27 |
+| UT-04 | Exatamente 5 devolvem verdadeiro | PASS | `AttemptLimiterTests.cs`; CI 51756358441 do PR 27 |
+| UT-05 | Os dois respondem igual em todos os passos e INV-01 vale | PASS | `AttemptLimiterPropertyTests.cs`; CI 51756358441 do PR 27 |
+| IT-01 | Respondem 200 com o id do `rock` e, sem sessão, 303 para `/b/rock`, 303 para `/admin/entrar` nos dois da equipe e 401 com `code` `UNAUTHENTICATED` | PASS | `SessionAccessTests.cs`; CI 51756358441 do PR 27 |
+| IT-02 | A rota responde como sem sessão | PASS | `SessionAccessTests.cs`; CI 51756358441 do PR 27 |
+| IT-03 | Responde 303 `/b/samba`, 303 `/b/nao-existe` e 200; `/_prova/entrou` devolve o id do `rock` e `succeeded` em `/b/rock`, `null` e `none` em `/b/samba` e sem cookie, e… | PASS | `VenueIsolationTests.cs`; CI 51756358441 do PR 27 |
+| IT-04 | Cada uma tem a política da tabela para o endereço dela (`Staff` vale para `/admin` e para `/admin/**`) ou tem `AllowAnonymous` e está na lista de anônimas. Com as de… | PASS | `RouteDeclarationTests.cs`; CI 51756358441 do PR 27 |
+| IT-05 | Passa com 200 ou é recusado com 403, e a recusa é igual sem cookie; em `/api/v1/tv/_prova` ela traz `CROSS_SITE`; sem a chave, `Origin: http://localhost` passa e… | PASS | `RequestOriginTests.cs`; CI 51756358441 do PR 27 |
+| IT-06 | O `Set-Cookie` tem o nome e os atributos da tabela, vence às 13:00 e, ao sair, volta vazio e vencido; o cookie recebido abre a rota de prova; e em `http://juker.test`… | PASS | `SessionCookieTests.cs`; CI 51756358441 do PR 27 |
+| IT-07 | Cada um aparece uma vez e é igual ao da tabela; `/tv`, `/tv/entrar` e `/tv/nada` trazem os da TV e `/tvx` os comuns, seja qual for o status, também na resposta… | PASS | `SecurityHeadersTests.cs`; CI 51756358441 do PR 27 |
+| IT-08 | `/_prova/conexao` devolve `203.0.113.9`, `https` e `juker.test` nas três primeiras e `198.51.100.7`, `http` e `localhost` na última; sem a chave, a conexão de… | PASS | `TrustedProxyTests.cs`; CI 51756358441 do PR 27 |
+| IT-09 | O primeiro responde 200 e o segundo 413 com `BODY_TOO_LARGE`; e `KestrelServerOptions.Limits.MaxRequestBodySize` vale 65.536 | PASS | `RequestLimitsTests.cs`; CI 51756358441 do PR 27 |
+| IT-10 | 120 respondem 200 e a última 429; a segunda sessão responde 200; e 60 s depois a primeira volta a responder 200 | PASS | `RequestLimitsTests.cs`; CI 51756358441 do PR 27 |
+| IT-11 | Falha com a mensagem da tabela em cada caso; com `https://juker.test`, sobe e `/health/live` responde 200 | PASS | `SecuritySettingsTests.cs`; CI 51756358441 do PR 27 |
+| IT-12 | Nenhuma mensagem contém o código da sessão, o cabeçalho `Cookie` nem `203.0.113.9`, e há um aviso com `CROSS_SITE`, o método e o caminho | PASS | `LogPrivacyTests.cs`; CI 51756358441 do PR 27 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — uma consulta ao módulo dono por pedido, sem cópia em memória (IT-02); limitador com no máximo 10.000 chaves por regra (UT-03) e sem furo com 500 chamadas juntas (UT-04)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Ficam registrados: o 404 das rotas de teste sai sem os cabeçalhos de segurança, só em E2E; o Data Protection do ASP.NET usa uma pasta do usuário, a conferir na SPEC-0035; e o `OutboxLatencyTests` ainda pode falhar com a máquina sobrecarregada por outros programas.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 27, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Ficam registrados: o 404 das rotas de teste sai sem os cabeçalhos de segurança, só em E2E; o Data Protection do ASP.NET usa uma pasta do usuário, a conferir na SPEC-0035; e o `OutboxLatencyTests` ainda pode falhar com a máquina sobrecarregada por outros programas.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

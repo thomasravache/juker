@@ -5,13 +5,13 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Juker.Host/Cli/**", "src/Juker.Host/Testing/**", "src/BuildingBlocks/Juker.Infrastructure/Cli/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/BuildingBlocks/Juker.Infrastructure/Juker.Infrastructure.csproj", "tests/Juker.TestKit/JukerApiFactory.cs", "tests/Juker.TestKit/Admin/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.BuildingBlocks.UnitTests/Jobs/**", "tests/Juker.BuildingBlocks.UnitTests/Cli/**", "tests/Juker.IntegrationTests/Cli/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
+touches: ["src/Juker.Host/Cli/**", "src/Juker.Host/Testing/**", "src/BuildingBlocks/Juker.Infrastructure/Cli/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/BuildingBlocks/Juker.Infrastructure/Juker.Infrastructure.csproj", "tests/Juker.TestKit/JukerApiFactory.cs", "tests/Juker.TestKit/Admin/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.BuildingBlocks.UnitTests/Jobs/**", "tests/Juker.BuildingBlocks.UnitTests/Cli/**", "tests/Juker.IntegrationTests/Cli/**", "tests/Juker.IntegrationTests/BuildingBlocks/OutboxTestHost.cs", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
 adrs: [ADR-0004, ADR-0025]
 external: []
 size: M
@@ -290,11 +290,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 11/14: unit_venues exit 0 (verde: duration: 518ms); unit_sessions exit 0 (verde: duration: 308ms); unit_catalog exit 0 (verde: duration: 357ms); unit_queue exit 0 (verde: duration: 308ms); unit_playback exit 0 (verde: duration: 319ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 30s 288ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 1s 814ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 8b14b8d | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:08.00); suítes afetadas 11/14: unit_venues exit 0 (duration: 465ms); unit_sessions exit 0 (duration: 313ms); unit_catalog exit 0 (duration: 294ms); unit_queue exit 0 (duration: 312ms); unit_playback exit 0 (duration: 295ms); unit_kit exit 0 (duration: 1s 059ms); it_produto exit 0 (duration: 5s 172ms); harness exit 0 (duration: 1m 31s 626ms); e2e exit 0 (duration: 27s 237ms); arquitetura exit 0 (duration: 1s 812ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 5883255 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 857ms) — 5883255 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5883255 (0 blocker, 0 major, 3 minor) — 5883255 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:15.55); test exit 0 (duration: 1m 59s 187ms); test_integration exit 0 (duration: 1m 56s 094ms); test_e2e exit 0 (duration: 23s 888ms); arch_test exit 0 (duration: 2s 102ms); security_scan exit 0 ([90m11:41AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 665e17b | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -303,6 +303,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T14:36:05Z | review | minor | desligamento-sem-teste | Nenhum teste desliga o host com uma tarefa diária no meio (DailyJobService.cs:17): o UT-06 cancela só o DailyJobRunner. O código está certo; falta o caso que descarta o host e confere o cancelamento |  |  |  |
+| ACH-02 | 2026-12-25T14:36:05Z | review | minor | segredo-sem-teste | Connection string ausente ou malformada não tem teste automático (DatabaseUpdater.cs:41-54): sem o catch, a mensagem do Npgsql poderia citar um pedaço da senha. Conferido à mão com cinco textos malformados: a senha não aparece |  |  |  |
+| ACH-03 | 2026-12-25T14:36:05Z | review | minor | args-do-comando-na-configuracao | Program.cs:9 (já existia, fora do touches) entrega os argumentos do comando ao CreateBuilder: 'juker admin nada -x=1' termina com 134 e a pilha, em vez de saída 1 e só o erro. Só com opção curta e sinal de igual; até corrigir, não criar opção curta |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

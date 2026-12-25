@@ -35,6 +35,9 @@ internal sealed class OutboxTestHost : IAsyncDisposable
             ["ConnectionStrings:juker"] = connectionString,
             ["Outbox:DispatcherEnabled"] = options.DispatcherEnabled.ToString(),
             ["Outbox:IntervalMs"] = options.IntervalMs.ToString(System.Globalization.CultureInfo.InvariantCulture),
+
+            // O temporizador das tarefas diárias usaria o mesmo relógio falso, que os testes contam ser só do dispatcher.
+            ["DailyJobs:Enabled"] = "false",
         });
 
         builder.Services.AddLogging();
