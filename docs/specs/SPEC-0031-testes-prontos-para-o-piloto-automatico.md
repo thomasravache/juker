@@ -57,7 +57,7 @@ Arruma os testes automáticos para que o Juker possa ser construído sozinho, de
 
 **Decisão:** ajustar as ferramentas que existem, sem projeto novo e sem pacote novo.
 - O pulo do WebKit usa o pulo dinâmico do xUnit v3 (`Xunit.v3.DynamicSkipToken`, que já vem em `xunit.v3.extensibility.core`) e acontece dentro da `PlaywrightFixture`.
-- A sequência é `[assembly: CollectionBehavior(DisableTestParallelization = true)]` no `Juker.E2ETests`. O AppHost único é desligado por uma fixture de assembly, que não o liga.
+- A sequência é `[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]` (o `CollectionBehavior` antigo não compila mais no xUnit em uso) no `Juker.E2ETests`. O AppHost único é desligado por uma fixture de assembly, que não o liga.
 - A pasta `Migrations` vira código gerado numa seção do `.editorconfig` (`generated_code = true`), o que tira dela os analisadores e o `dotnet format`.
 
 **Justificativa:** cada item tira uma falha que não aponta defeito e mantém as proteções: contrato, testes, regras de arquitetura e CI verde.
@@ -244,7 +244,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: it_produto exit 0 (verde: duration: 3s 652ms); harness exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 9 aviso(s)) — b78884f | 2026-12-25 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
