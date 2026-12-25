@@ -296,16 +296,28 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 56s 938ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 646ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — b4fe35c | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:40.61); suítes afetadas 6/14: unit_playback exit 0 (duration: 2s 172ms); it_produto exit 0 (duration: 10s 810ms); harness exit 0 (duration: 1m 46s 276ms); e2e exit 0 (duration: 32s 223ms); arquitetura exit 0 (duration: 2s 832ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 207ffb2 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 741ms) — 207ffb2 | 2026-12-25 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | CHANGES_REQUESTED em 207ffb2: 1 major (a trava da vez sem teste que a prove) e 3 minor | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 207ffb2: 1 major (a trava da vez sem teste que a prove) e 3 minor — 642ba8a
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T22:50:03Z | review | major | regra-sem-teste | nenhum teste reprova sem o FOR UPDATE da vez do bar (PlaybackDbContext): sem ele, a terceira falha repetida fura o freio. O código está certo; falta o teste |  |  |  |
+| ACH-02 | 2026-12-25T22:50:03Z | review | minor | cancelamento-no-meio | PlayerTurn usa o token da requisição depois que a fila já gravou: a TV que desiste no meio perde a falha contada, e um pular cancelado deixa a pausa ligada |  |  |  |
+| ACH-03 | 2026-12-25T22:50:03Z | review | minor | duble-diverge-do-modulo | FakePlayback.SkipAsync: com VideosFailing não prefere a música da casa, e NotAdvancing continua depois de pular |  |  |  |
+| ACH-04 | 2026-12-25T22:50:03Z | review | minor | conexoes-esgotadas | quem espera a vez segura uma conexão e quem tem a vez precisa de outra: com pool de 10, 12 batidas juntas dão 500. No pool padrão (100) seriam precisas umas 100; não reduzir o pool na SPEC-0006 |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
