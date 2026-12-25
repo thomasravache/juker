@@ -26,6 +26,9 @@ public abstract class ModuleDbContext : DbContext
 
     protected string Schema { get; }
 
+    /// <summary>Liga o outbox do módulo (ADR-0023). Fixo por classe; desligado, levantar um evento é erro.</summary>
+    protected virtual bool UsesOutbox => false;
+
     internal ITenantContext TenantContext => _tenant;
 
     internal VenueId ResolveTenantVenueId() =>
