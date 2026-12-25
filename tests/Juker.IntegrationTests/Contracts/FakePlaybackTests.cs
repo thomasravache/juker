@@ -24,7 +24,9 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         silent.Online.Should().BeFalse();
         silent.LastSeenAt.Should().BeNull();
 
-        // Quando ela fala, então a situação traz o ponto da música, o problema e a hora, por 15 segundos
+        // Quando ela fala com uma música tocando, então a situação traz o ponto, o problema e a hora, por 15 segundos
+        await StartSongAsync(host, "Um", cancellationToken);
+        host.Time.Advance(TimeSpan.FromMinutes(1));
         var seenAt = host.Time.GetUtcNow();
         host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
         host.Time.Advance(TimeSpan.FromSeconds(15));
@@ -152,5 +154,106 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
         status.Online.Should().BeFalse();
         status.Problem.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_com_a_TV_no_ar_comeca_a_proxima_e_fora_do_ar_so_encerra()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando, em pausa, duas esperando e a TV no ar
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var second = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        var third = await host.RequestAsync(host.Guest(12), host.AddSong("Três"), cancellationToken);
+        host.Playback.Report(host.Venue, Position);
+        await host.Playback.SetPausedAsync(host.Venue, paused: true, cancellationToken);
+
+        // Quando o gerente pula, então a segunda já toca, sem pausa
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        var now = (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now;
+        now.Should().NotBeNull("a TV está no ar");
+        now!.RequestId.Should().Be(second.RequestId);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Paused.Should().BeFalse();
+
+        // E com a TV calada há 16 segundos, então a segunda acaba e a terceira espera a TV
+        host.Time.Advance(TimeSpan.FromSeconds(16));
+        await host.Playback.SkipAsync(host.Venue, second.RequestId, cancellationToken);
+        var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
+        snapshot.Now.Should().BeNull();
+        snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(third.RequestId);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_com_problema_na_TV_encerra_e_nao_comeca_outra()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando, outra esperando e a TV no ar com o som bloqueado
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
+
+        // Quando o gerente pula, então a que tocava acaba e a outra continua esperando
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
+        snapshot.Now.Should().BeNull();
+        snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Conectar_outra_TV_esquece_o_problema_da_anterior_e_mantem_a_posicao()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma TV no ar, com uma música tocando e o som bloqueado
+        await using var host = new FakesHost(db);
+        await host.Playback.ConnectTvAsync(host.Venue, cancellationToken);
+        await StartSongAsync(host, "Um", cancellationToken);
+        host.Time.Advance(TimeSpan.FromMinutes(1));
+        host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
+
+        // Quando outra TV é conectada, então o problema some e o ponto da música continua
+        await host.Playback.ConnectTvAsync(host.Venue, cancellationToken);
+        var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
+        status.Problem.Should().BeNull();
+        status.Position.Should().Be(Position);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Posicao_e_so_da_musica_que_toca()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado a TV no meio de uma música
+        await using var host = new FakesHost(db);
+        var first = await StartSongAsync(host, "Um", cancellationToken);
+        host.Time.Advance(TimeSpan.FromMinutes(1));
+        host.Playback.Report(host.Venue, Position);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Position.Should().Be(Position);
+
+        // Quando ela acaba e nada toca, então a posição é zero
+        host.Time.Advance(TimeSpan.FromSeconds(1));
+        await host.Queue.FinishAsync(host.Venue, first.RequestId, FinishReason.Played, cancellationToken);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Position.Should().Be(TimeSpan.Zero);
+
+        // E quando outra começa, então continua zero até a TV contar a posição dela
+        await StartSongAsync(host, "Dois", cancellationToken);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Position.Should().Be(TimeSpan.Zero);
+        host.Time.Advance(TimeSpan.FromSeconds(1));
+        host.Playback.Report(host.Venue, TimeSpan.FromSeconds(1));
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Position.Should().Be(TimeSpan.FromSeconds(1));
+    }
+
+    // Pede e começa uma música, com nada tocando nem esperando.
+    private static async Task<QueueItem> StartSongAsync(FakesHost host, string title, CancellationToken cancellationToken)
+    {
+        await host.RequestAsync(host.Guest(12), host.AddSong(title), cancellationToken);
+        return (await host.Queue.StartAsync(host.Venue, houseFirst: false, cancellationToken))!;
     }
 }

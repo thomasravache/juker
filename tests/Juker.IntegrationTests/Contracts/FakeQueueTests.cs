@@ -261,4 +261,27 @@ public sealed class FakeQueueTests(PostgresFixture db)
         await finish.Should().ThrowAsync<ArgumentOutOfRangeException>();
         (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now.Should().Be(playing);
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pedido_de_outra_noite_nao_espera_mais()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado um pedido que esperava quando a noite virou
+        await using var host = new FakesHost(db);
+        var guest = host.Guest(12);
+        var request = await host.RequestAsync(guest, host.AddSong("Um"), cancellationToken);
+        host.Time.SetUtcNow(FakesHost.NightEnd);
+        (await host.Queue.GetAsync(host.Venue, cancellationToken)).Next.Should().BeEmpty();
+
+        // Quando o dono ou o gerente tenta tirar, então ele não espera mais
+        (await host.Queue.RemoveOwnAsync(guest, request.RequestId, cancellationToken)).Error.Should().Be(NotWaiting);
+        (await host.Queue.RemoveAsync(host.Venue, request.RequestId, cancellationToken)).Error.Should().Be(NotWaiting);
+
+        // E para outro aparelho, outro bar ou um código inventado, continua não existindo
+        (await host.Queue.RemoveOwnAsync(host.Guest(12), request.RequestId, cancellationToken)).Error.Should().Be(NotFound);
+        (await host.Queue.RemoveAsync(host.OtherVenue, request.RequestId, cancellationToken)).Error.Should().Be(NotFound);
+        (await host.Queue.RemoveAsync(host.Venue, Guid.NewGuid(), cancellationToken)).Error.Should().Be(NotFound);
+    }
 }
