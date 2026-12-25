@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Juker.Host/Security/**", "src/BuildingBlocks/Juker.SharedKernel/**", "src/BuildingBlocks/Juker.Infrastructure/Security/**", "tests/Juker.TestKit/Access/**", "tests/Juker.BuildingBlocks.UnitTests/Security/**", "tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.ArchitectureTests/PublicApi/**"]
+touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxRetryTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxOptInTests.cs]
 adrs: [ADR-0002, ADR-0016, ADR-0022]
 external: []
 size: M
@@ -293,19 +293,38 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 10/14: unit_venues exit 0 (verde: duration: 480ms); unit_sessions exit 0 (verde: duration: 310ms); unit_catalog exit 0 (verde: duration: 308ms); unit_queue exit 0 (verde: duration: 312ms); unit_playback exit 0 (verde: duration: 302ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 35s 700ms); arquitetura exit 0 (verde: duration: 1s 696ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — d950b2d | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.96); suítes afetadas 11/14: unit_venues exit 0 (duration: 517ms); unit_sessions exit 0 (duration: 304ms); unit_catalog exit 0 (duration: 301ms); unit_queue exit 0 (duration: 304ms); unit_playback exit 0 (duration: 299ms); unit_kit exit 0 (duration: 1s 029ms); it_produto exit 0 (duration: 5s 475ms); harness exit 0 (duration: 1m 31s 304ms); e2e exit 0 (duration: 26s 322ms); arquitetura exit 0 (duration: 1s 618ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 9d94e36 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 572ms) — 9d94e36 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9d94e36 (0 blocker, 0 major, 6 minors) — 9d94e36 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:07.26); test exit 0 (duration: 1m 59s 567ms); test_integration exit 0 (duration: 1m 49s 538ms); test_e2e exit 0 (duration: 23s 168ms); arch_test exit 0 (duration: 1s 723ms); security_scan exit 0 ([90m5:35AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 5e2bb29 | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G2 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:07.75); suítes afetadas 11/14: unit_venues exit 0 (duration: 465ms); unit_sessions exit 0 (duration: 328ms); unit_catalog exit 0 (duration: 305ms); unit_queue exit 0 (duration: 310ms); unit_playback exit 0 (duration: 293ms); unit_kit exit 0 (duration: 1s 025ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (duration: 1m 32s 652ms); e2e exit 0 (duration: 26s 380ms); arquitetura exit 0 (duration: 1s 664ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — f4634eb
+- G2 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:08.92); suítes afetadas 11/14: unit_venues exit 0 (duration: 512ms); unit_sessions exit 0 (duration: 330ms); unit_catalog exit 0 (duration: 316ms); unit_queue exit 0 (duration: 324ms); unit_playback exit 0 (duration: 319ms); unit_kit exit 0 (duration: 1s 180ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (duration: 1m 36s 007ms); e2e exit 0 (duration: 27s 279ms); arquitetura exit 0 (duration: 1s 665ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 4b4d08a
+- G2 PASS 2026-12-25 — depois de 2 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T06:42:58Z | ci | minor | teste-de-tempo-com-carga | OutboxLatencyTests (p95 < 1 s) falhou no G2 com 1,46 s porque mede relógio real enquanto as outras classes rodam em paralelo; TemplateDatabaseTests tem o mesmo risco |  |  |  |
+| ACH-02 | 2026-12-25T07:23:59Z | ci | minor | teste-instavel | O G2 falhou em it_produto no commit 4b4d08a às 03:59 sem a ferramenta guardar qual teste; não se repetiu em 21 rodadas nem no G2 seguinte. Causa desconhecida; a saída das suítes agora fica guardada |  |  |  |
+| ACH-03 | 2026-12-25T07:38:03Z | review | minor | teste-instavel | OutboxRetryTests.cs:73-91: com a máquina carregada, o relógio falso anda demais entre a falha e o cálculo do NextAttemptAt; reproduzido 1 vez em 12 com 2 CPUs; suspeito mais forte do ACH-02 | teste:tests/Juker.IntegrationTests/BuildingBlocks/OutboxRetryTests.cs | 0794422: com pausa forçada de 200 ms, o teste antigo falhou em 5 de 9 rodadas e o novo em 0 de 9 (manual) | 2027-06-23 |
+| ACH-04 | 2026-12-25T07:38:03Z | review | minor | comportamento-sem-teste | TrustedProxies.cs:37-39: conexão sem endereço e cabeçalho relido na reexecução não têm teste | teste:tests/Juker.IntegrationTests/Security/TrustedProxyTests.cs | 6cbcdaf: sem cada condição do código, só o caso esperado falha (manual) | 2027-06-23 |
+| ACH-05 | 2026-12-25T07:38:03Z | review | minor | excecao-ao-contrato | SecurityExtensions.cs:25-29: em E2E a opção de proxy do ASP.NET continua valendo, por causa de um teste da SPEC-0033; aceito, porque E2E não sobe com endereço público |  |  |  |
+| ACH-06 | 2026-12-25T07:38:03Z | review | minor | cabecalhos-ausentes | Program.cs:46-49: o 404 da trava de /_test/** sai sem os cabeçalhos de segurança; aceito, só existe em E2E |  |  |  |
+| ACH-07 | 2026-12-25T07:38:04Z | review | minor | data-protection | SecurityExtensions.cs:57: AddAuthentication registra o Data Protection, que usa ~/.aspnet; conferir no pacote da SPEC-0035 |  |  |  |
+| ACH-08 | 2026-12-25T07:38:04Z | review | minor | tempo-real-em-teste | ProgramSlotsTests.cs:52-61 (1 s) e Rendezvous.cs:6 (15 s) têm prazo de relógio real; suspeitos fracos |  |  |  |
+| ACH-09 | 2026-12-25T08:15:09Z | review | minor | teste-instavel | OutboxOptInTests.cs:50: o teste drena a outbox enquanto o dispatcher ainda grava a mesma mensagem e dá 23505 em pk_inbox_messages; 2 falhas em 30 suítes; candidato à falha do ACH-02 | teste:tests/Juker.IntegrationTests/BuildingBlocks/OutboxOptInTests.cs | 9d94e36: com pausa forçada de 300 ms, o teste antigo falhou 5 de 5 e o novo passou 5 de 5 (manual) | 2027-06-23 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

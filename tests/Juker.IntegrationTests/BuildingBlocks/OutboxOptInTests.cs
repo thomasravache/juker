@@ -41,14 +41,20 @@ public sealed class OutboxOptInTests(PostgresFixture db)
         // Quando dois eventos do outbox_test são gravados, um depois da entrega do outro (o dispatcher deu uma volta inteira)
         for (var sequence = 1; sequence <= 2; sequence++)
         {
-            var expected = sequence;
+            var expected = Enumerable.Repeat("processed", sequence);
             await host.PublishAsync(venue, [new DrainEvent(Guid.NewGuid(), TimeProvider.System.GetUtcNow(), sequence)], ct);
-            await probe.WaitUntilAsync(deliveries => deliveries.Count(delivery => delivery.Succeeded) >= expected, Timeout, ct);
+
+            // Pela tabela, e não pelo probe, que avisa antes de o dispatcher gravar: drenar nesse intervalo repetiria a entrega
+            await Eventually.UntilAsync(
+                $"entrega {sequence} gravada no outbox",
+                async () => (await OutboxTables.OutboxAsync(connectionString, ct)).Select(row => row.Status).SequenceEqual(expected, StringComparer.Ordinal),
+                Timeout,
+                ct);
         }
 
-        // Então são entregues, e drenar na mão também pula o módulo sem outbox
-        await host.Services.GetRequiredService<IOutboxDrainer>().DrainAsync(ct);
-        probe.Of<DrainConsumer>().Should().HaveCount(2);
+        // Então são entregues uma vez cada, e drenar na mão também pula o módulo sem outbox
+        (await host.Services.GetRequiredService<IOutboxDrainer>().DrainAsync(ct)).Should().Be(0);
+        probe.Of<DrainConsumer>().Select(delivery => delivery.Succeeded).Should().Equal(true, true);
 
         // E o plain_test só tem as tabelas dele
         (await TablesAsync(connectionString, PlainTestDbContext.SchemaName, ct)).Should().Equal("__EFMigrationsHistory", "items");

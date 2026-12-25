@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using AwesomeAssertions;
 using Juker.Infrastructure;
 using Juker.SharedKernel;
@@ -15,10 +16,6 @@ public sealed class OutboxRetryTests(PostgresFixture db)
     private const int MaxAttempts = 5;
     private const string Pending = "pending";
     private const string Processed = "processed";
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
-
-    // Sem progresso por este tempo real, o relógio avança mais um intervalo do dispatcher.
-    private static readonly TimeSpan NudgeEvery = TimeSpan.FromMilliseconds(500);
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-03")]
@@ -29,11 +26,12 @@ public sealed class OutboxRetryTests(PostgresFixture db)
 
         // Dado uma mensagem cujo consumidor sempre falha e outra mensagem saudável, com o dispatcher ligado
         var connectionString = await db.CreateDatabaseAsync();
-        var time = TestClock.New();
+        var time = new PassByPassClock();
         var probe = new ConsumerProbe(time);
         var venue = new VenueId(Guid.NewGuid());
         await using var host = await OutboxTestHost.StartAsync(
             connectionString, new OutboxTestHostOptions(probe, DispatcherEnabled: true, time, venue), ct);
+        await time.DispatcherAsleepAsync(ct);
         await host.PublishAsync(
             venue,
             [new PoisonEvent(Guid.NewGuid(), time.GetUtcNow(), 1), new HealthyEvent(Guid.NewGuid(), time.GetUtcNow(), 2)],
@@ -43,9 +41,9 @@ public sealed class OutboxRetryTests(PostgresFixture db)
         var healthyId = rows.Single(row => row.Type.StartsWith(typeof(HealthyEvent).FullName + ",", StringComparison.Ordinal)).Id;
 
         // Quando o dispatcher faz a primeira entrega das duas
-        await FirstDeliveryAsync(poisonId, healthyId, time, probe, Row, ct);
+        await time.RunNextPassAsync(ct);
 
-        // E o relógio avança até cada próxima tentativa agendada (next_attempt_at)
+        // E o relógio avança, uma passada do dispatcher por vez, até cada próxima tentativa agendada (next_attempt_at)
         await RetryUntilExhaustedAsync(poisonId, time, probe, Row, ct);
 
         // Então, após 5 tentativas, a mensagem fica failed com o erro registrado
@@ -55,12 +53,12 @@ public sealed class OutboxRetryTests(PostgresFixture db)
         failed.ProcessedAt.Should().BeNull();
         failed.LastError.Should().NotBeNullOrWhiteSpace().And.Contain("Falha configurada");
 
-        // E nenhuma tentativa aconteceu antes do backoff (1, 2, 4, 8 s entre as execuções)
+        // E cada nova tentativa aconteceu exatamente no fim do backoff (1, 2, 4, 8 s entre as execuções)
         var attempts = probe.Of<PoisonConsumer>();
         attempts.Should().HaveCount(MaxAttempts).And.OnlyContain(delivery => !delivery.Succeeded);
         for (var retry = 1; retry < MaxAttempts; retry++)
         {
-            (attempts[retry].At - attempts[retry - 1].At).Should().BeGreaterThanOrEqualTo(Backoff(retry));
+            (attempts[retry].At - attempts[retry - 1].At).Should().Be(Backoff(retry));
         }
 
         // E a outra mensagem foi entregue normalmente, uma vez
@@ -76,34 +74,12 @@ public sealed class OutboxRetryTests(PostgresFixture db)
         Task<OutboxRow> Row(Guid id) => OutboxTables.OutboxMessageAsync(connectionString, id, ct);
     }
 
-    private static Task FirstDeliveryAsync(
-        Guid poisonId,
-        Guid healthyId,
-        FakeTimeProvider time,
-        ConsumerProbe probe,
-        Func<Guid, Task<OutboxRow>> row,
-        CancellationToken ct) =>
-        Eventually.UntilAsync(
-            "primeira tentativa da mensagem que falha e entrega da saudável",
-            async () => (await row(poisonId)).Attempts == 1
-                && string.Equals((await row(healthyId)).Status, Processed, StringComparison.Ordinal),
-            Timeout,
-            ct,
-            onTick: () =>
-            {
-                // Só até as duas primeiras execuções: depois disso o relógio para, e o retry não é antecipado.
-                if (probe.Of<PoisonConsumer>().Count == 0 || probe.Of<HealthyConsumer>().Count == 0)
-                {
-                    time.Advance(TestClock.DispatcherInterval);
-                }
-            });
-
     // next_attempt_at = agora + 2^(attempts-1) s: 1, 2, 4 e 8 s depois das tentativas 1 a 4.
     private static TimeSpan Backoff(int attempts) => TimeSpan.FromSeconds(Math.Pow(2, attempts - 1));
 
     private static async Task RetryUntilExhaustedAsync(
         Guid messageId,
-        FakeTimeProvider time,
+        PassByPassClock time,
         ConsumerProbe probe,
         Func<Guid, Task<OutboxRow>> row,
         CancellationToken ct)
@@ -115,23 +91,48 @@ public sealed class OutboxRetryTests(PostgresFixture db)
             current.Attempts.Should().Be(attempt);
 
             var failedAt = probe.Of<PoisonConsumer>()[attempt - 1].At;
-            (current.NextAttemptAt - failedAt).Should().BeGreaterThanOrEqualTo(Backoff(attempt))
-                .And.BeLessThanOrEqualTo(Backoff(attempt) + TestClock.DispatcherInterval);
+            (current.NextAttemptAt - failedAt).Should().Be(Backoff(attempt));
 
-            var untilNext = current.NextAttemptAt - time.GetUtcNow();
-            if (untilNext > TimeSpan.Zero)
+            while (time.GetUtcNow() < current.NextAttemptAt)
             {
-                time.Advance(untilNext);
+                probe.Of<PoisonConsumer>().Should().HaveCount(attempt, "a próxima tentativa é só em {0:O}", current.NextAttemptAt);
+                await time.RunNextPassAsync(ct);
             }
 
-            var expected = attempt + 1;
-            await Eventually.UntilAsync(
-                $"tentativa {expected} registrada",
-                async () => (await row(messageId)).Attempts == expected,
-                Timeout,
-                ct,
-                onTick: () => time.Advance(TestClock.DispatcherInterval),
-                tickEvery: NudgeEvery);
+            probe.Of<PoisonConsumer>().Should().HaveCount(attempt + 1, "a tentativa agendada para {0:O} venceu", current.NextAttemptAt);
+        }
+    }
+
+    /// <summary>
+    /// Relógio que só anda com o dispatcher dormindo: a passada inteira, do registro da entrega ao cálculo de
+    /// <c>next_attempt_at</c>, acontece num instante só, por mais lenta que a máquina esteja.
+    /// </summary>
+    private sealed class PassByPassClock() : FakeTimeProvider(TestClock.New().GetUtcNow())
+    {
+        private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+        private readonly Channel<TimeSpan> _sleeps = Channel.CreateUnbounded<TimeSpan>();
+
+        /// <summary>O único timer deste host é a espera do dispatcher entre duas passadas.</summary>
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            _sleeps.Writer.TryWrite(dueTime);
+            return timer;
+        }
+
+        /// <summary>Espera o dispatcher terminar a passada e dormir.</summary>
+        public async Task DispatcherAsleepAsync(CancellationToken ct)
+        {
+            var sleep = await _sleeps.Reader.ReadAsync(ct).AsTask().WaitAsync(Timeout, ct);
+            sleep.Should().Be(TestClock.DispatcherInterval);
+        }
+
+        /// <summary>Acorda o dispatcher, que está dormindo, e espera a passada terminar com o relógio parado.</summary>
+        public Task RunNextPassAsync(CancellationToken ct)
+        {
+            Advance(TestClock.DispatcherInterval);
+            return DispatcherAsleepAsync(ct);
         }
     }
 }
