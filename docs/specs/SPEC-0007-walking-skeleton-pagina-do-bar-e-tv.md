@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009]
@@ -228,20 +228,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: arquivos, tokens e regras**
-- [ ] CH-01 passando antes de qualquer mudança; Red: UT-04 a UT-06 e IT-05, com a tag `SPEC-0007:<ID>`, falhando porque arquivos e regras não existem
-- [ ] Green: fontes, licenças, `juker.css`, regras novas, `BannedSymbols.txt`, `DesignTokenPolicy.cs` e `AGENTS.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01 passando antes de qualquer mudança; Red: UT-04 a UT-06 e IT-05, com a tag `SPEC-0007:<ID>`, falhando porque arquivos e regras não existem
+- [x] Green: fontes, licenças, `juker.css`, regras novas, `BannedSymbols.txt`, `DesignTokenPolicy.cs` e `AGENTS.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: páginas, componentes e erros**
-- [ ] Red: UT-01 a UT-03, IT-01 a IT-04 e E2E-01, falhando porque não há página nem componente
-- [ ] Green: `Page`, layouts, componentes, `Home/`, `AssetLinks`, `MapJukerWeb()`, a ordem do `Program.cs` e `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-03, IT-01 a IT-04 e E2E-01, falhando porque não há página nem componente
+- [x] Green: `Page`, layouts, componentes, `Home/`, `AssetLinks`, `MapJukerWeb()`, a ordem do `Program.cs` e `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -253,9 +253,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 892ms) — db58a96 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db58a96 (0 blocker, 0 major, 4 minor) — db58a96 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:45.76); test exit 0 (duration: 2m 22s 280ms); test_integration exit 0 (duration: 2m 25s 643ms); test_e2e exit 0 (duration: 27s 387ms); arch_test exit 0 (duration: 1s 910ms); security_scan exit 0 ([90m1:11PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 7e4ce36 | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — f0dc74d (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -275,39 +275,58 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O Juker tem a base das telas: página inicial, páginas de erro em português simples, um documento, três layouts e sete componentes com o mesmo visual. As cores ficam num arquivo só, e fontes e ícones são servidos pelo próprio site. As regras de arquitetura barram código que não funciona ou não é seguro nessas páginas.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `2eec8be`, `785f988` (esqueleto), `2197836`, `27af6ce`, `5f914fa`, `0ceb25e` e `563cd0a`; código em `887ccc4` e `db58a96`.
+
+- Cada área mapeia as próprias rotas por `IWebEndpoints`, sem lista central.
+- Fora de `/api/**`, erro vira página, com o status mantido e sem detalhe interno; em `/api/**` nada mudou.
+- `FontCaching` dá 1 ano de cache só às fontes, cuja versão está no nome.
+- Fontes, ícones e licenças foram baixados uma vez dos endereços da seção 6; as fontes conferem com as somas de lá.
+- O `touches` ganhou três apoios de teste: dois da SPEC-0009, que esperavam corpo vazio e agora exigem a página com o texto certo, e o `HostSettings`, que desliga a recarga de arquivos quando o teste sobe o host do build em Staging ou Production. O contrato não mudou.
+- O host publicado em Production foi conferido à mão pelo Implementer: arquivos com o conteúdo certo e 1 ano de cache.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Aponta as mesmas 12 linhas e continua aceitando `href="#add"` | PASS | `DesignTokenPolicyTests.cs`; CI 51812467324 do PR 29 |
+| UT-01 | O rótulo aponta para o campo e só o primeiro tem `aria-invalid="true"` e `aria-describedby` com o `id` do texto; e `Button` sai como botão de envio, com `Once` tem… | PASS | `ButtonTests.cs`, `FieldTests.cs`; CI 51812467324 do PR 29 |
+| UT-02 | Só `Error` tem `role="alert"`, o ícone sem rótulo fica escondido do leitor de tela, o diálogo nasce fechado com "Tirar" e "Cancelar", e `Icon` com `Name="foguete"` dá… | PASS | `BadgeTests.cs`, `DialogTests.cs`, `IconTests.cs`, `NoticeTests.cs`; CI 51812467324 do PR 29 |
+| UT-03 | Não existe elemento `script`, o texto aparece inteiro, sai "2ª", `0:07`, `4:38` e `1:02:05`, a imagem tem `width="96"`, `height="54"`, `loading="lazy"` e `alt=""`, e… | PASS | `SongRowTests.cs`; CI 51812467324 do PR 29 |
+| UT-04 | Cada um é apontado com arquivo e linha, `<script type="module" src="…">`, `innerHTML` em `js/live.js`, "youtube" em `js/tv/youtube.js`, `<Button Once="true">` e `{… | PASS | `ScreenCodePolicyTests.cs`; CI 51812467324 do PR 29 |
+| UT-05 | Acusa os quatro, aceita `href="#add"`, `&#169;` e `var(--color-primary)`, e a solução passa com `juker.css` como arquivo de tokens | PASS | `DesignTokenPolicyTests.cs`; CI 51812467324 do PR 29 |
+| UT-06 | É o da seção 6, cada fonte tem a licença ao lado e a do Lucide está lá | PASS | `DownloadedFilesTests.cs`; CI 51812467324 do PR 29 |
+| IT-01 | Responde 200 em `text/html`, com `lang="pt-BR"`, título "Juker", a frase da página inicial, `viewport` sem `user-scalable` nem `maximum-scale` e nenhum endereço de… | PASS | `HomePageTests.cs`; CI 51812467324 do PR 29 |
+| IT-02 | Os status são 404, 403, 429, 401, 405, 500, 400 e 404, cada um com o texto da tabela, sem "segredo" nem nome de classe; e só `/quebra` deixa registro de erro no log | PASS | `ErrorPagesTests.cs`; CI 51812467324 do PR 29 |
+| IT-03 | Respondem 404 e 405 sem corpo, 401 com `UNAUTHENTICATED` e 500 com `UNEXPECTED`, nenhum em `text/html` | PASS | `ErrorPagesTests.cs`; CI 51812467324 do PR 29 |
+| IT-04 | O corpo é igual ao do arquivo no repositório; o endereço com impressão digital e as fontes têm `max-age=31536000` e `immutable`; `/css/nada.css` dá 404 e… | PASS | `StaticFilesTests.cs`; CI 51812467324 do PR 29 |
+| IT-05 | Aponta o primeiro e aceita o segundo; e a solução passa | PASS | `ComponentContracts.cs`; CI 51812467324 do PR 29 |
+| E2E-01 | Aparecem "Juker" e a frase, com Oswald e Inter carregadas, sem rolagem lateral, sem violação no axe, sem erro no console e sem pedido a outro endereço | PASS | `HomePageTests.cs`; CI 51812467324 do PR 29 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — folha de estilo e fontes com cache de 1 ano (IT-04); página inicial sem violação no axe a 390 e 320 px e sem pedido a outro endereço (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Ficam registrados: `class` passada ao `Button` apaga a do componente (ACH-01, antes da SPEC-0023 e da SPEC-0024); `hidden` não esconde os componentes (ACH-02, na SPEC-0048); layouts sem teste próprio (ACH-03, na primeira spec que usar cada um); e o nome de um passo do CI (ACH-04, no fechamento do épico).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 29, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Ficam registrados: `class` passada ao `Button` apaga a do componente (ACH-01, antes da SPEC-0023 e da SPEC-0024); `hidden` não esconde os componentes (ACH-02, na SPEC-0048); layouts sem teste próprio (ACH-03, na primeira spec que usar cada um); e o nome de um passo do CI (ACH-04, no fechamento do épico).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
