@@ -18,7 +18,8 @@ internal sealed class PlayerTurn(PlaybackDbContext db, IVenuesModule venues, Tim
     /// fila e o catálogo gravam por conta própria, na hora: se algo falha depois deles, a linha fica como estava e a TV repete
     /// a batida. Nenhum outro módulo chama este, então quem tem a vez da fila nunca espera por esta.
     /// </summary>
-    public async Task<T> RunAsync<T>(VenueId venue, Func<Player, PlayerMoment, Task<T>> act, CancellationToken ct)
+    // TResult, e não T: com o mesmo nome do VenueNight da fila, o ArchUnitNET confunde os dois e a ARQ-01 acusa a fila.
+    public async Task<TResult> RunAsync<TResult>(VenueId venue, Func<Player, PlayerMoment, Task<TResult>> act, CancellationToken ct)
     {
         var rules = await venues.GetRulesAsync(venue, ct).ConfigureAwait(false);
         var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
