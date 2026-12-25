@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0009]
 consumes_contract: []
 contract_version: 3
-touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Errors/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Web/**", "tests/Juker.E2ETests/Pages/**", "tests/Juker.ArchitectureTests/**", "BannedSymbols.txt", "docs/testing.md"]
+touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Errors/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.IntegrationTests/Security/AccessAssertions.cs", "tests/Juker.IntegrationTests/Security/ReExecuteFilter.cs", "tests/Juker.IntegrationTests/Testing/HostSettings.cs", "tests/Juker.E2ETests/Web/**", "tests/Juker.E2ETests/Pages/**", "tests/Juker.ArchitectureTests/**", "BannedSymbols.txt", "docs/testing.md"]
 adrs: [ADR-0014, ADR-0020]
 external: []
 size: M
