@@ -5,6 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Juker.Infrastructure\Juker.Infrastructure.csproj" />
     <ProjectReference Include="..\Juker.Modules.Venues.Contracts\Juker.Modules.Venues.Contracts.csproj" />
   </ItemGroup>
 
