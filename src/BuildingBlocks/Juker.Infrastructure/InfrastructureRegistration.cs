@@ -16,8 +16,9 @@ namespace Juker.Infrastructure;
 public static class InfrastructureRegistration
 {
     /// <summary>
-    /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), TenantScope e ITenantContext (TryAdd), OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer,
-    /// OutboxDispatcher (hosted service só com <c>DispatcherEnabled</c>) e os decorators.
+    /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), TenantScope e ITenantContext (TryAdd),
+    /// OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer, OutboxDispatcher (hosted service só com
+    /// <c>DispatcherEnabled</c>) e os decorators.
     /// </summary>
     public static IServiceCollection AddJukerInfrastructure(this IServiceCollection s, IConfiguration c)
     {
