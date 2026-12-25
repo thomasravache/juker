@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Reflection;
 using FluentValidation;
 using Juker.Infrastructure.Common;
@@ -16,11 +15,10 @@ namespace Juker.Infrastructure;
 /// <summary>Montagem do kit no DI: infraestrutura comum, <c>DbContext</c> do módulo e handlers do módulo.</summary>
 public static class InfrastructureRegistration
 {
-    private static readonly ConcurrentDictionary<Type, string> SchemaCache = new();
-
     /// <summary>
-    /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer,
-    /// OutboxDispatcher (hosted service só com <c>DispatcherEnabled</c>) e os decorators.
+    /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), TenantScope e ITenantContext (TryAdd),
+    /// OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer, OutboxDispatcher (hosted service só com
+    /// <c>DispatcherEnabled</c>) e os decorators.
     /// </summary>
     public static IServiceCollection AddJukerInfrastructure(this IServiceCollection s, IConfiguration c)
     {
@@ -29,6 +27,10 @@ public static class InfrastructureRegistration
 
         s.TryAddSingleton(TimeProvider.System);
         s.TryAddSingleton<IIdGenerator, IdGenerator>();
+
+        // O bar da requisição: os dois nomes são o mesmo objeto, um por escopo.
+        s.TryAddScoped<TenantScope>();
+        s.TryAddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantScope>());
 
         s.Configure<OutboxOptions>(c.GetSection("Outbox"));
         var outboxOptions = c.GetSection("Outbox").Get<OutboxOptions>() ?? new OutboxOptions();
@@ -52,7 +54,7 @@ public static class InfrastructureRegistration
         ArgumentNullException.ThrowIfNull(s);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionName);
 
-        var schema = GetSchemaForContext<TContext>();
+        var (schema, usesOutbox) = ReadModuleSettings<TContext>();
 
         s.AddDbContext<TContext>((sp, options) =>
         {
@@ -65,11 +67,10 @@ public static class InfrastructureRegistration
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", schema);
             });
             options.AddInterceptors(new OutboxSaveChangesInterceptor());
-            options.UseApplicationServiceProvider(null);
         });
 
         // Garante registro no OutboxRegistry
-        s.AddSingleton(new ModuleDbContextDescriptor(typeof(TContext)));
+        s.AddSingleton(new ModuleDbContextDescriptor(typeof(TContext), usesOutbox));
 
         return s;
     }
@@ -113,56 +114,21 @@ public static class InfrastructureRegistration
         return s;
     }
 
-    private static string GetSchemaForContext<T>()
-        where T : ModuleDbContext
+    // Cria o contexto uma vez, sem banco, só para ler o que é fixo por classe. Construtor que falha derruba a subida com a
+    // exceção dele: engolir o erro aqui faria o módulo gravar no schema errado.
+    private static (string Schema, bool UsesOutbox) ReadModuleSettings<TContext>()
+        where TContext : ModuleDbContext
     {
-        return SchemaCache.GetOrAdd(typeof(T), type =>
-        {
-            var dummyOptions = new DbContextOptionsBuilder<T>().Options;
-            try
-            {
-                var instance = (T)Activator.CreateInstance(type, dummyOptions, new FixedTenantContext(null))!;
-                var prop = typeof(ModuleDbContext).GetProperty("Schema", BindingFlags.Instance | BindingFlags.NonPublic);
-                return (string)prop!.GetValue(instance)!;
-            }
-            catch
-            {
-                var ctors = type.GetConstructors();
-                foreach (var ctor in ctors)
-                {
-                    var parameters = ctor.GetParameters();
-                    var args = new object?[parameters.Length];
-                    for (var i = 0; i < parameters.Length; i++)
-                    {
-                        if (typeof(DbContextOptions).IsAssignableFrom(parameters[i].ParameterType))
-                        {
-                            args[i] = dummyOptions;
-                        }
-                        else if (typeof(ITenantContext).IsAssignableFrom(parameters[i].ParameterType))
-                        {
-                            args[i] = new FixedTenantContext(null);
-                        }
-                        else if (parameters[i].ParameterType == typeof(string))
-                        {
-                            args[i] = "default";
-                        }
-                    }
+        var constructor = typeof(TContext).GetConstructor([typeof(DbContextOptions<TContext>), typeof(ITenantContext)])
+            ?? throw new InvalidOperationException(
+                $"{typeof(TContext).Name} precisa de um construtor público que receba DbContextOptions<{typeof(TContext).Name}> e ITenantContext.");
 
-                    try
-                    {
-                        var inst = (T)ctor.Invoke(args);
-                        var prop = typeof(ModuleDbContext).GetProperty("Schema", BindingFlags.Instance | BindingFlags.NonPublic);
-                        return (string)prop!.GetValue(inst)!;
-                    }
-                    catch
-                    {
-                        // Continua tentando outros construtores
-                    }
-                }
-
-                return "public";
-            }
-        });
+        using var context = (TContext)constructor.Invoke(
+            BindingFlags.DoNotWrapExceptions,
+            binder: null,
+            [new DbContextOptionsBuilder<TContext>().Options, new FixedTenantContext(null)],
+            culture: null);
+        return (context.ModuleSchema, context.OutboxEnabled);
     }
 
     private static void RegisterCommandHandler(IServiceCollection services, Type handlerType, Type commandType, Type resultType)

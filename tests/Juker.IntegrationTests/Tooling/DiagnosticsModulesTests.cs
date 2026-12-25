@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Juker.Host;
 using Juker.Host.Diagnostics;
-using Microsoft.AspNetCore.Hosting;
+using Juker.IntegrationTests.Testing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,9 +15,6 @@ namespace Juker.IntegrationTests.Tooling;
 [Trait("Category", "Integration")]
 public sealed class DiagnosticsModulesTests
 {
-    // /_diag/modules não consulta o banco: basta uma connection string sintaticamente válida para o AddNpgsqlDataSource.
-    private const string ConnectionStringKey = "ConnectionStrings:juker";
-    private const string UnusedConnectionString = "Host=localhost;Database=juker;Username=juker;Password=juker";
     private static readonly Uri DiagModules = new("/_diag/modules", UriKind.Relative);
 
     [Fact]
@@ -71,8 +68,8 @@ public sealed class DiagnosticsModulesTests
     {
         return root.WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment(environment);
-            builder.UseSetting(ConnectionStringKey, UnusedConnectionString);
+            // /_diag/modules não consulta o banco.
+            builder.UseJukerSettings(environment);
             builder.ConfigureTestServices(configureServices);
         });
     }

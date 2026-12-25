@@ -9,4 +9,6 @@ public enum ErrorType
     Forbidden,
     BusinessRule,
     Unauthorized,
+    TooManyRequests,
+    Unavailable,
 }

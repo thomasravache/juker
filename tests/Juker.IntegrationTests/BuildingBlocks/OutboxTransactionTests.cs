@@ -18,6 +18,7 @@ public sealed class OutboxTransactionTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-01")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Handler_com_commit_grava_a_entidade_e_a_mensagem_pending_no_outbox()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -61,6 +62,7 @@ public sealed class OutboxTransactionTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-01")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Transacao_revertida_nao_deixa_a_entidade_nem_a_mensagem()
     {
         var ct = TestContext.Current.CancellationToken;

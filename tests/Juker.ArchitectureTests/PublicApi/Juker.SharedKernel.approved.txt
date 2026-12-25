@@ -26,6 +26,8 @@ namespace Juker.SharedKernel
         Forbidden = 3,
         BusinessRule = 4,
         Unauthorized = 5,
+        TooManyRequests = 6,
+        Unavailable = 7,
     }
     public interface IIntegrationEvent
     {

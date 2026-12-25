@@ -15,6 +15,7 @@ public sealed class OutboxExactlyOnceTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-02")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Cada_consumidor_executa_exatamente_uma_vez_com_falha_reprocessamento_e_host_religado()
     {
         var ct = TestContext.Current.CancellationToken;

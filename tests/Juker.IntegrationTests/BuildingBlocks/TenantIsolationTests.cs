@@ -12,6 +12,7 @@ public sealed class TenantIsolationTests(PostgresFixture db)
 {
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-04")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Contexto_do_bar_A_retorna_somente_as_linhas_do_A()
     {
         var ct = TestContext.Current.CancellationToken;
