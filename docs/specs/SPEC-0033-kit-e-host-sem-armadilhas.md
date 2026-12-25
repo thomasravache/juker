@@ -303,6 +303,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T05:39:37Z | review | minor | enum-json-lista | ErrorHandlingExtensions.cs:16: enum em JSON aceita lista separada por vírgula e soma os valores; o certo é 400. Corrigir na SPEC-0020, a primeira com enum em JSON |  |  |  |
+| ACH-02 | 2026-12-25T05:39:37Z | review | minor | trava-soquete-unix | TestRoutesGuard.cs:34: em E2E, com soquete Unix e ForwardedHeaders ligado, X-Forwarded-For 127.0.0.1 passa; ninguém usa soquete Unix no projeto |  |  |  |
+| ACH-03 | 2026-12-25T05:39:37Z | review | minor | nomes-complexproperty | SnakeCaseNamingConvention.cs:29: ComplexProperty do EF não vira snake_case; nenhuma spec usa |  |  |  |
+| ACH-04 | 2026-12-25T05:39:37Z | review | minor | filtro-reload | TenantQueryFilterConvention.cs:25: Entry(x).Reload() ignora o filtro por bar, por regra do EF; não há uso em src; candidato ao BannedSymbols.txt |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
