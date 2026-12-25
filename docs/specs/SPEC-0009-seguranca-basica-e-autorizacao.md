@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 2
-touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs]
+touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxRetryTests.cs]
 adrs: [ADR-0002, ADR-0016, ADR-0022]
 external: []
 size: M
@@ -318,6 +318,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-25T06:42:58Z | ci | minor | teste-de-tempo-com-carga | OutboxLatencyTests (p95 < 1 s) falhou no G2 com 1,46 s porque mede relógio real enquanto as outras classes rodam em paralelo; TemplateDatabaseTests tem o mesmo risco |  |  |  |
 | ACH-02 | 2026-12-25T07:23:59Z | ci | minor | teste-instavel | O G2 falhou em it_produto no commit 4b4d08a às 03:59 sem a ferramenta guardar qual teste; não se repetiu em 21 rodadas nem no G2 seguinte. Causa desconhecida; a saída das suítes agora fica guardada |  |  |  |
+| ACH-03 | 2026-12-25T07:38:03Z | review | minor | teste-instavel | OutboxRetryTests.cs:73-91: com a máquina carregada, o relógio falso anda demais entre a falha e o cálculo do NextAttemptAt; reproduzido 1 vez em 12 com 2 CPUs; suspeito mais forte do ACH-02 |  |  |  |
+| ACH-04 | 2026-12-25T07:38:03Z | review | minor | comportamento-sem-teste | TrustedProxies.cs:37-39: conexão sem endereço e cabeçalho relido na reexecução não têm teste |  |  |  |
+| ACH-05 | 2026-12-25T07:38:03Z | review | minor | excecao-ao-contrato | SecurityExtensions.cs:25-29: em E2E a opção de proxy do ASP.NET continua valendo, por causa de um teste da SPEC-0033; aceito, porque E2E não sobe com endereço público |  |  |  |
+| ACH-06 | 2026-12-25T07:38:03Z | review | minor | cabecalhos-ausentes | Program.cs:46-49: o 404 da trava de /_test/** sai sem os cabeçalhos de segurança; aceito, só existe em E2E |  |  |  |
+| ACH-07 | 2026-12-25T07:38:04Z | review | minor | data-protection | SecurityExtensions.cs:57: AddAuthentication registra o Data Protection, que usa ~/.aspnet; conferir no pacote da SPEC-0035 |  |  |  |
+| ACH-08 | 2026-12-25T07:38:04Z | review | minor | tempo-real-em-teste | ProgramSlotsTests.cs:52-61 (1 s) e Rendezvous.cs:6 (15 s) têm prazo de relógio real; suspeitos fracos |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
