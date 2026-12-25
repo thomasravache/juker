@@ -294,16 +294,28 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 065ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — d405054 | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:12.09); suítes afetadas 4/14: unit_venues exit 0 (duration: 2s 404ms); it_produto exit 0 (duration: 6s 414ms); arquitetura exit 0 (duration: 2s 242ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 81b54a2 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 087ms) — 81b54a2 | 2026-12-25 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | Reviewer independente: CHANGES_REQUESTED em 81b54a2 (0 blocker, 1 major, 3 minor); o major é teste que falta, ACH-01 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — Reviewer independente: CHANGES_REQUESTED em 81b54a2 (0 blocker, 1 major, 3 minor); o major é teste que falta, ACH-01 — 21e1115
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T17:03:14Z | review | major | comportamento-sem-teste | nenhum teste prova que a entrada certa devolve a reserva da rede (SignInHandler.cs:47): sem essa linha, 30 entradas certas em 15 min bloqueariam a rede do bar e a suíte passaria |  |  |  |
+| ACH-02 | 2026-12-25T17:03:14Z | review | minor | memoria-sem-limite | o usuário digitado entra inteiro na chave do limite (SignInHandler.cs:32-34): mil tentativas com 60 mil letras prenderam 114 MB. Ainda não há rota que chegue ali |  |  |  |
+| ACH-03 | 2026-12-25T17:03:15Z | review | minor | reserva-nao-devolvida | se a busca da pessoa falha ou é cancelada, as duas reservas ficam gastas sem conferir senha (SignInHandler.cs:39) |  |  |  |
+| ACH-04 | 2026-12-25T17:03:15Z | review | minor | dependencia-invertida | SaveStaff, SaveVenue e ListStaff dependem de Cli/, que é a borda; os próximos módulos copiariam isso |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
