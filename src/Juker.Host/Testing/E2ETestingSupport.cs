@@ -1,3 +1,5 @@
+using Juker.Infrastructure;
+using Juker.SharedKernel;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Juker.Host.Testing;
@@ -12,6 +14,12 @@ internal static class E2ETestingSupport
 {
     /// <summary>Ambiente em que o suporte a E2E é registrado.</summary>
     public const string EnvironmentName = "E2E";
+
+    /// <summary>Endereço sob o qual ficam todas as rotas de teste, trancado pelo <see cref="TestRoutesGuard"/>.</summary>
+    public const string RoutePrefix = "/_test";
+
+    // Um ano: acima disso o relógio passa do que as datas aguentam e a rota daria 500.
+    private const double MaxAdvanceSeconds = 31_536_000;
 
     private const string PingHtml =
         """
@@ -38,10 +46,15 @@ internal static class E2ETestingSupport
         return environment.IsEnvironment(EnvironmentName);
     }
 
-    /// <summary>Registra o relógio controlável e os serviços da API de teste.</summary>
+    /// <summary>Registra o relógio controlável e os serviços da API de teste; recusa um host com endereço público.</summary>
     public static WebApplicationBuilder AddE2ETestingSupport(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["Juker:PublicUrl"]))
+        {
+            throw new InvalidOperationException("O ambiente E2E não pode ter Juker:PublicUrl: ele abre rotas de teste sem senha.");
+        }
 
         // Substitui qualquer TimeProvider (o AddJukerInfrastructure só registra o do sistema com TryAdd).
         builder.Services.AddSingleton(new ControllableTimeProvider(TimeProvider.System));
@@ -59,7 +72,7 @@ internal static class E2ETestingSupport
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var test = endpoints.MapGroup("/_test").ExcludeFromDescription();
+        var test = endpoints.MapGroup(RoutePrefix).AllowAnonymous().ExcludeFromDescription();
 
         test.MapPost("/clock/advance", AdvanceClock);
         test.MapGet("/ping", () => TypedResults.Content(PingHtml, "text/html; charset=utf-8"));
@@ -69,12 +82,15 @@ internal static class E2ETestingSupport
 
     private static IResult AdvanceClock(ClockAdvanceRequest request, ControllableTimeProvider clock)
     {
-        if (request.Seconds < 0 || double.IsNaN(request.Seconds) || double.IsInfinity(request.Seconds))
+        if (request.Seconds is not (>= 1 and <= MaxAdvanceSeconds))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            return Result.Failure(new Error("BAD_REQUEST", "Dados inválidos.", ErrorType.Validation)
             {
-                ["seconds"] = ["O relógio só avança: informe um número de segundos maior ou igual a zero."],
-            });
+                Details = new Dictionary<string, string[]>(StringComparer.Ordinal)
+                {
+                    ["seconds"] = ["Informe de 1 a 31.536.000 segundos."],
+                },
+            }).ToHttpResult();
         }
 
         clock.Advance(TimeSpan.FromSeconds(request.Seconds));

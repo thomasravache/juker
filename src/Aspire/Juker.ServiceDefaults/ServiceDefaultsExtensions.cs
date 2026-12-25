@@ -84,9 +84,9 @@ public static class ServiceDefaultsExtensions
         app.MapHealthChecks(LivePath, new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(LiveTag),
-        });
+        }).AllowAnonymous();
 
-        app.MapHealthChecks(ReadyPath);
+        app.MapHealthChecks(ReadyPath).AllowAnonymous();
 
         return app;
     }

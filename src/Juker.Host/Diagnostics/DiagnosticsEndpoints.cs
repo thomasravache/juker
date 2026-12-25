@@ -14,6 +14,7 @@ internal static class DiagnosticsEndpoints
 
         // Resolvido do DI a cada requisição: reflete a composição do host (SPEC-0026).
         endpoints.MapGet("/_diag/modules", (ComposedModules modules) => TypedResults.Ok(modules.Names))
+            .AllowAnonymous()
             .ExcludeFromDescription();
 
         return endpoints;
