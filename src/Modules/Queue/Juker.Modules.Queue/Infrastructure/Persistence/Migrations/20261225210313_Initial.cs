@@ -71,7 +71,6 @@ namespace Juker.Modules.Queue.Infrastructure.Persistence.Migrations
                     started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     start_order = table.Column<long>(type: "bigint", nullable: true),
                     finished_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    finished_night = table.Column<DateOnly>(type: "date", nullable: true),
                     finish_reason = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     removed_by_guest = table.Column<bool>(type: "boolean", nullable: false)
                 },
@@ -89,17 +88,18 @@ namespace Juker.Modules.Queue.Infrastructure.Persistence.Migrations
                 filter: "started_at IS NOT NULL AND finished_at IS NULL");
 
             migrationBuilder.CreateIndex(
-                name: "ix_requests_venue_id_finished_night_comanda_finished_at",
-                schema: "queue",
-                table: "requests",
-                columns: new[] { "venue_id", "finished_night", "comanda", "finished_at" });
-
-            migrationBuilder.CreateIndex(
                 name: "ix_requests_venue_id_media_id_finished_at",
                 schema: "queue",
                 table: "requests",
                 columns: new[] { "venue_id", "media_id", "finished_at" },
                 filter: "start_order IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_requests_venue_id_night_comanda_finished_at",
+                schema: "queue",
+                table: "requests",
+                columns: new[] { "venue_id", "night", "comanda", "finished_at" },
+                filter: "finished_at IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ix_requests_venue_id_night_sequence",

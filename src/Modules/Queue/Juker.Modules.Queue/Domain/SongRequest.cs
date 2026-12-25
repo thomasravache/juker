@@ -72,9 +72,6 @@ internal sealed class SongRequest : ITenantScoped
 
     public DateTimeOffset? FinishedAt { get; private set; }
 
-    /// <summary>A noite em que acabou: a música que atravessa a virada nasce numa e acaba na outra.</summary>
-    public DateOnly? FinishedNight { get; private set; }
-
     public FinishReason? FinishReason { get; private set; }
 
     /// <summary>Se foi o próprio cliente que tirou: aí o pedido não aparece no que acabou.</summary>
@@ -100,7 +97,6 @@ internal sealed class SongRequest : ITenantScoped
     {
         FinishReason = reason;
         FinishedAt = moment.Now;
-        FinishedNight = moment.Night;
     }
 
     /// <summary>O próprio cliente tira o pedido dele.</summary>

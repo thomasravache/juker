@@ -25,6 +25,9 @@ internal sealed class VenueNight(QueueDbContext db, IVenuesModule venues, TimePr
         {
             await db.WaitForTurnAsync(venue, ct).ConfigureAwait(false);
 
+            // O que uma operação anterior deste escopo carregou pode ter mudado: sem limpar, o EF devolveria a versão velha.
+            db.ChangeTracker.Clear();
+
             // O relógio só é lido com a vez: assim a hora segue a ordem em que as escritas são gravadas.
             var result = await write(At(rules)).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);

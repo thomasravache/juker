@@ -102,10 +102,6 @@ namespace Juker.Modules.Queue.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
-                    b.Property<DateOnly?>("FinishedNight")
-                        .HasColumnType("date")
-                        .HasColumnName("finished_night");
-
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -181,8 +177,9 @@ namespace Juker.Modules.Queue.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_requests_venue_id_night_start_order")
                         .HasFilter("start_order IS NOT NULL");
 
-                    b.HasIndex("VenueId", "FinishedNight", "Comanda", "FinishedAt")
-                        .HasDatabaseName("ix_requests_venue_id_finished_night_comanda_finished_at");
+                    b.HasIndex("VenueId", "Night", "Comanda", "FinishedAt")
+                        .HasDatabaseName("ix_requests_venue_id_night_comanda_finished_at")
+                        .HasFilter("finished_at IS NOT NULL");
 
                     b.ToTable("requests", "queue");
                 });

@@ -67,7 +67,8 @@ internal sealed class QueueDbContext(DbContextOptions<QueueDbContext> options, I
                 .HasFilter("started_at IS NULL AND finished_at IS NULL");
             request.HasIndex(entity => new { entity.VenueId, entity.Night, entity.StartOrder }).HasFilter("start_order IS NOT NULL");
             request.HasIndex(entity => new { entity.VenueId, entity.MediaId, entity.FinishedAt }).HasFilter("start_order IS NOT NULL");
-            request.HasIndex(entity => new { entity.VenueId, entity.FinishedNight, entity.Comanda, entity.FinishedAt });
+            request.HasIndex(entity => new { entity.VenueId, entity.Night, entity.Comanda, entity.FinishedAt })
+                .HasFilter("finished_at IS NOT NULL");
         });
 
         modelBuilder.Entity<ComandaBlock>(block =>
