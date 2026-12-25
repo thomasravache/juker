@@ -104,7 +104,9 @@ public sealed class SheetWriterTests
         from before in Piece().Array[0, 9]
         from letter in Letter
         from after in Piece().Array[0, 9]
-        select string.Concat([.. before, letter, .. after]).Replace("\r\n", "\n", StringComparison.Ordinal);
+        let text = string.Concat([.. before, letter, .. after])
+        where !text.Contains("\r\n", StringComparison.Ordinal)
+        select text;
 
     private static Gen<ListedVideo[]> Sheets { get; } =
         (from title in Text

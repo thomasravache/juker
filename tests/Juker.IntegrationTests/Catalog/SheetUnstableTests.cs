@@ -67,10 +67,10 @@ public sealed class SheetUnstableTests(PostgresFixture db)
             () => factory.Time.Advance(TimeSpan.FromSeconds(1)),
             TimeSpan.FromMilliseconds(500));
 
-        // Então ele acabou no quinto segundo, e não antes
+        // Então ele acabou no quinto segundo, e não antes. Pelo relógio do sistema, o falso já teria andado mais de 8 s
         (await run).Should().Be(YouTubeShortcuts.NoAnswer);
         (factory.Time.GetUtcNow() - start).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(5))
-            .And.BeLessThan(TimeSpan.FromSeconds(10));
+            .And.BeLessThan(TimeSpan.FromSeconds(8));
         youtube.Requests.Should().HaveCount(1);
     }
 
