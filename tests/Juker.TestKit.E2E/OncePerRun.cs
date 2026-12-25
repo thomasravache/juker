@@ -1,4 +1,3 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0031): lança NotImplementedException até a implementação
 namespace Juker.TestKit.E2E;
 
 /// <summary>
@@ -9,13 +8,35 @@ internal sealed class OncePerRun<T> : IAsyncDisposable
     where T : class, IAsyncDisposable
 {
     private readonly Func<CancellationToken, Task<T>> _start;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private T? _current;
 
     public OncePerRun(Func<CancellationToken, Task<T>> start)
     {
         _start = start;
     }
 
-    public Task<T> GetAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+    /// <summary>O recurso da execução; se a subida falhar, o próximo pedido tenta de novo.</summary>
+    public async Task<T> GetAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            return _current ??= await _start(cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
-    public ValueTask DisposeAsync() => throw new NotImplementedException();
+    public async ValueTask DisposeAsync()
+    {
+        _gate.Dispose();
+        if (_current is not null)
+        {
+            await _current.DisposeAsync();
+            _current = null;
+        }
+    }
 }

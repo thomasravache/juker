@@ -2,6 +2,7 @@ using Deque.AxeCore.Commons;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using Xunit;
+using Xunit.v3;
 
 namespace Juker.TestKit.E2E;
 
@@ -13,12 +14,14 @@ namespace Juker.TestKit.E2E;
 /// Cada página nasce num contexto próprio, com trace e vídeo ligados. O resultado do teste chega pelo gancho
 /// <see cref="PlaywrightDiagnosticsAttribute"/> (aplicado no assembly de teste): na falha, o diagnóstico vai para a
 /// pasta do teste, na saída do projeto; quando o teste passa, nada fica gravado. Cada navegador só é aberto no primeiro
-/// uso (um teste só com Chromium não precisa do WebKit instalado).
+/// uso (um teste só com Chromium não precisa do WebKit instalado). Fora do CI, o teste que pede o WebKit numa máquina sem
+/// ele é pulado (SPEC-0031).
 /// </remarks>
 public sealed class PlaywrightFixture : IAsyncLifetime
 {
     private const string Locale = "pt-BR";
     private const string TimezoneId = "America/Sao_Paulo";
+    private const string CiVariable = "CI";
 
     private static readonly ViewportSize Phone = new() { Width = 390, Height = 844 };
     private static readonly ViewportSize Tv = new() { Width = 1920, Height = 1080 };
@@ -137,6 +140,8 @@ public sealed class PlaywrightFixture : IAsyncLifetime
 
     private async Task<IPage> NewPageAsync(BrowserKind kind, ViewportSize viewport)
     {
+        SkipWhenMissing(kind);
+
         var test = PlaywrightDiagnostics.CurrentTest();
         var browser = await BrowserAsync(kind);
         var videoDirectory = PlaywrightDiagnostics.NewStagingDirectory("video");
@@ -172,21 +177,35 @@ public sealed class PlaywrightFixture : IAsyncLifetime
     private IPlaywright EnsureInitialized() => _playwright ?? throw new InvalidOperationException(
         $"{nameof(PlaywrightFixture)} ainda não foi inicializada (InitializeAsync).");
 
-    private Task<IBrowser> BrowserAsync(BrowserKind kind)
+    /// <summary>Pula o teste em andamento quando a falta do navegador não é defeito (<see cref="MissingBrowser"/>).</summary>
+    private void SkipWhenMissing(BrowserKind kind)
+    {
+        var installed = File.Exists(BrowserType(kind).ExecutablePath);
+        if (MissingBrowser.SkipReason(kind, installed, Environment.GetEnvironmentVariable(CiVariable)) is { } reason)
+        {
+            // O pulo dinâmico do xUnit v3 é uma exceção cuja mensagem começa com este marcador
+            throw new InvalidOperationException(DynamicSkipToken.Value + reason);
+        }
+    }
+
+    private IBrowserType BrowserType(BrowserKind kind)
     {
         var playwright = EnsureInitialized();
+        return kind switch
+        {
+            BrowserKind.Chromium => playwright.Chromium,
+            BrowserKind.WebKit => playwright.Webkit,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Navegador não suportado."),
+        };
+    }
 
+    private Task<IBrowser> BrowserAsync(BrowserKind kind)
+    {
         lock (_lock)
         {
             if (!_browsers.TryGetValue(kind, out var browser) || browser.IsFaulted || browser.IsCanceled)
             {
-                var type = kind switch
-                {
-                    BrowserKind.Chromium => playwright.Chromium,
-                    BrowserKind.WebKit => playwright.Webkit,
-                    _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Navegador não suportado."),
-                };
-                browser = type.LaunchAsync();
+                browser = BrowserType(kind).LaunchAsync();
                 _browsers[kind] = browser;
             }
 

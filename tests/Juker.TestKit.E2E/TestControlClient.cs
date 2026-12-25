@@ -10,7 +10,6 @@ namespace Juker.TestKit.E2E;
 public sealed class TestControlClient
 {
     private const string ClockAdvancePath = "/_test/clock/advance";
-    private const string VenuesPath = "/_test/venues";
 
     private readonly HttpClient _http;
 
@@ -26,17 +25,6 @@ public sealed class TestControlClient
 
         using var response = await _http.PostAsJsonAsync(new Uri(ClockAdvancePath, UriKind.Relative), new { seconds = by.TotalSeconds });
         await EnsureStatusAsync(response, HttpStatusCode.NoContent);
-    }
-
-    /// <summary>Cria um bar para o teste (<c>POST /_test/venues</c>; o endpoint do host é da SPEC-0007).</summary>
-    public async Task<TestVenue> CreateVenueAsync(VenueSetup? setup = null)
-    {
-        var body = new { slug = setup?.Slug, name = setup?.Name };
-        using var response = await _http.PostAsJsonAsync(new Uri(VenuesPath, UriKind.Relative), body);
-        await EnsureStatusAsync(response, HttpStatusCode.Created);
-
-        return await response.Content.ReadFromJsonAsync<TestVenue>()
-            ?? throw new InvalidOperationException($"POST {VenuesPath} respondeu 201 sem corpo.");
     }
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)

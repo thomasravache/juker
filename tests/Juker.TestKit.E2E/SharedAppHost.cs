@@ -6,8 +6,8 @@ using Aspire.Hosting.Testing;
 namespace Juker.TestKit.E2E;
 
 /// <summary>
-/// O AppHost compartilhado pelas instâncias do <see cref="AspireAppFixture"/> no processo de teste (uma subida por
-/// execução enquanto houver quem o use): conta as referências e derruba o AppHost quando a última é liberada.
+/// O AppHost compartilhado pelas instâncias do <see cref="AspireAppFixture"/> no processo de teste: uma subida por
+/// execução, com o relógio do servidor levado às 20:00 de São Paulo. O <see cref="AppHostShutdown"/> o desliga no fim.
 /// </summary>
 internal sealed class SharedAppHost : IAsyncDisposable
 {
@@ -21,10 +21,6 @@ internal sealed class SharedAppHost : IAsyncDisposable
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromMilliseconds(250);
 
-    private static readonly SemaphoreSlim Gate = new(1, 1);
-    private static SharedAppHost? _current;
-    private static int _references;
-
     private readonly DistributedApplication _app;
 
     private SharedAppHost(DistributedApplication app, Uri hostUrl)
@@ -33,45 +29,13 @@ internal sealed class SharedAppHost : IAsyncDisposable
         HostUrl = hostUrl;
     }
 
+    /// <summary>O AppHost desta execução.</summary>
+    public static OncePerRun<SharedAppHost> Run { get; } = new(StartAsync);
+
     public Uri HostUrl { get; }
 
     /// <summary>Um cliente HTTP do host (pela fábrica do Aspire).</summary>
     public HttpClient CreateHostClient() => _app.CreateHttpClient(HostResource, HttpEndpoint);
-
-    public static async Task<SharedAppHost> AcquireAsync(CancellationToken cancellationToken)
-    {
-        await Gate.WaitAsync(cancellationToken);
-        try
-        {
-            _current ??= await StartAsync(cancellationToken);
-            _references++;
-            return _current;
-        }
-        finally
-        {
-            Gate.Release();
-        }
-    }
-
-    public static async Task ReleaseAsync()
-    {
-        await Gate.WaitAsync();
-        try
-        {
-            if (--_references > 0 || _current is null)
-            {
-                return;
-            }
-
-            var current = _current;
-            _current = null;
-            await current.DisposeAsync();
-        }
-        finally
-        {
-            Gate.Release();
-        }
-    }
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
@@ -92,6 +56,7 @@ internal sealed class SharedAppHost : IAsyncDisposable
             await app.StartAsync(timeout.Token);
             await app.ResourceNotifications.WaitForResourceAsync(HostResource, KnownResourceStates.Running, timeout.Token);
             await WaitUntilReadyAsync(app, timeout.Token);
+            await AdvanceToNightAsync(app);
             return new SharedAppHost(app, app.GetEndpoint(HostResource, HttpEndpoint));
         }
         catch
@@ -99,6 +64,13 @@ internal sealed class SharedAppHost : IAsyncDisposable
             await app.DisposeAsync();
             throw;
         }
+    }
+
+    // Uma vez por subida, e não por classe: cada chamada somaria mais um avanço ao relógio, que é um só (SPEC-0031).
+    private static async Task AdvanceToNightAsync(DistributedApplication app)
+    {
+        using var client = app.CreateHttpClient(HostResource, HttpEndpoint);
+        await NightClock.AdvanceToNightAsync(new TestControlClient(client), TimeProvider.System);
     }
 
     /// <summary>Espera por condição (ADR-0013, regra 9): <c>/health/ready</c> = 200 a cada tique, até o prazo.</summary>
