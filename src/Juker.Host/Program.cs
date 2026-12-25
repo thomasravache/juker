@@ -1,9 +1,18 @@
 using Juker.Host;
 using Juker.Host.Diagnostics;
+using Juker.Host.Errors;
 using Juker.Host.Testing;
 using Juker.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ValidateOnBuild desligado também em Development, onde o .NET o liga sozinho: os módulos entram um por vez e o host
+// precisa subir sem os que faltam. A SPEC-0036 liga de volta.
+builder.Host.UseDefaultServiceProvider((context, options) =>
+{
+    options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
+    options.ValidateOnBuild = false;
+});
 
 builder.AddServiceDefaults();
 
@@ -11,6 +20,7 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDataSource("juker");
 
 builder.Services.AddJukerInfrastructure(builder.Configuration);
+builder.Services.AddJukerErrors();
 builder.Services.AddJukerModules(builder.Configuration);
 
 // Suporte a E2E (relógio controlável e /_test/*): só no ambiente E2E, num único ponto (SPEC-0025, ADR-0013).
@@ -21,6 +31,8 @@ if (e2e)
 }
 
 var app = builder.Build();
+
+app.UseJukerErrors();
 
 app.MapDefaultEndpoints();
 app.MapDiagnosticsEndpoints(app.Environment);
