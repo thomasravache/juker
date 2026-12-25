@@ -1,6 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Juker.E2ETests.Harness;
+using Juker.TestKit.E2E;
 using Xunit;
 
 namespace Juker.E2ETests.Conventions;
@@ -47,5 +48,19 @@ public sealed class FixedWaitConventionTests
         callers.Should().BeEmpty(
             "E2E esperam por condição (auto-wait/Expect), nunca por tempo fixo (ADR-0013, regra 9). Métodos: {0}",
             string.Join(", ", callers));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0031:UT-05")]
+    public void Scanner_olha_todos_os_metodos_do_TestKit_E2E_e_so_aponta_a_amostra()
+    {
+        // Dado o Juker.TestKit.E2E, com uma amostra que chama Task.Delay e que nenhum teste usa
+        var testKit = typeof(FixedWaitSample).Assembly;
+
+        // Quando o IL de todos os métodos do assembly é analisado
+        var callers = FixedWaitScanner.FindCallers(testKit);
+
+        // Então só a amostra é apontada: nenhum outro método do TestKit espera por tempo fixo
+        callers.Should().Equal($"{typeof(FixedWaitSample).FullName}.{nameof(FixedWaitSample.EsperaComTaskDelay)}");
     }
 }

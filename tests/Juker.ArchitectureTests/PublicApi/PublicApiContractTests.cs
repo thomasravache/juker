@@ -23,6 +23,13 @@ public sealed class PublicApiContractTests
     public void Api_publica_do_Infrastructure_bate_com_o_snapshot_aprovado() =>
         Render(Load("Juker.Infrastructure")).Should().Be(Approved("Juker.Infrastructure"));
 
+    [Fact]
+    [Trait("Spec", "SPEC-0031:UT-09")]
+    public void A_unica_foto_de_API_e_a_do_SharedKernel() =>
+        RepositoryPaths.SourceFiles("tests", "*.approved.txt")
+            .Select(file => Path.GetRelativePath(RepositoryPaths.Root, file).Replace('\\', '/'))
+            .Should().Equal("tests/Juker.ArchitectureTests/PublicApi/Juker.SharedKernel.approved.txt");
+
     // Por nome: o fixture de violações (ARQ) também declara tipos no namespace Juker.SharedKernel.
     private static Assembly Load(string assemblyName) => Assembly.Load(new AssemblyName(assemblyName));
 

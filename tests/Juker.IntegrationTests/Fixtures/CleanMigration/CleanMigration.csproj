@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Fixture do SPEC-0027:IT-01 — fora da Juker.slnx e excluído do build do Juker.IntegrationTests.
+    Fixture do SPEC-0027:IT-01 e do SPEC-0031:IT-04 — fora da Juker.slnx e excluído do build do Juker.IntegrationTests.
     GadgetsDbContext é um DbContext "limpo": o modelo bate com a única migration (CreateGadgets).
+    A pasta Migrations é exatamente o que o `dotnet ef migrations add CreateGadgets` cria: não edite nem formate.
     O teste compila e executa este projeto num diretório temporário (artifacts-path), como no SPEC-0003:IT-05.
     O assembly começa com "Juker." de propósito, para o DbContextDiscovery do TestKit encontrar o contexto, mas só
     no processo do fixture: o juker_template da suíte (SPEC-0003:IT-04) continua só com os módulos reais.

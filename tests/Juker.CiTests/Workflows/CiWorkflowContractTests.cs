@@ -264,6 +264,34 @@ public sealed partial class CiWorkflowContractTests
         CachePaths(jobs["e2e"]).Should().Contain(path => path.Contains("ms-playwright", StringComparison.Ordinal), "os navegadores do Playwright vêm do actions/cache");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0031:UT-08")]
+    public void Coverage_exige_80_por_cento_das_linhas_mudadas_sem_contar_as_telas()
+    {
+        // Dado o passo do job coverage que roda o diff-cover
+        var jobs = LoadCi().Jobs;
+        jobs.Should().ContainKey("coverage");
+        var command = Workflow.Steps(jobs["coverage"])
+            .Select(step => step.Text("run"))
+            .Single(run => run?.Contains("--compare-branch", StringComparison.Ordinal) == true)!;
+
+        // Então as telas ficam de fora: entre aspas, para o shell não expandir o asterisco, que o caminho absoluto exige
+        command.Should().Contain("--exclude '*/src/Web/*'");
+
+        // E o limite e a comparação continuam os mesmos
+        command.Should().Contain("--fail-under=80").And.Contain("--compare-branch=origin/main");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0031:UT-08")]
+    public void E2e_tem_40_minutos_de_prazo()
+    {
+        // Dado o job e2e do ci.yml, então o prazo comporta a suíte que cresce com as próximas specs
+        var jobs = LoadCi().Jobs;
+        jobs.Should().ContainKey("e2e");
+        jobs["e2e"].Text("timeout-minutes").Should().Be("40");
+    }
+
     private static Workflow LoadCi()
     {
         Workflow.Exists(Workflow.CiFile).Should().BeTrue("o workflow .github/workflows/ci.yml existe (SPEC-0005, seção 6)");
