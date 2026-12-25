@@ -251,7 +251,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 0 (verde: duration: 496ms); harness exit 0 (verde: duration: 1m 54s 049ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 563cd0a | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:14.02); suítes afetadas 7/14: web exit 0 (duration: 758ms); it_produto exit 0 (duration: 5s 766ms); pacote exit 0 (duration: 384ms); harness exit 0 (duration: 1m 39s 681ms); e2e exit 0 (duration: 29s 722ms); arquitetura exit 0 (duration: 1s 924ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — db58a96 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 892ms) — db58a96 | 2026-12-25 |
-| G4 Review | PENDING | | |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db58a96 (0 blocker, 0 major, 4 minor) — db58a96 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
