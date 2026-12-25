@@ -44,10 +44,10 @@ public sealed class TestRoutesTests
         var before = time.GetUtcNow();
 
         // Quando alguém pede para adiantar 60 segundos
-        var status = await SendAsync(factory, HttpMethods.Post, ClockAdvancePath, SixtySeconds, remoteAddress, forwardedFor);
+        var context = await SendAsync(factory, HttpMethods.Post, ClockAdvancePath, SixtySeconds, remoteAddress, forwardedFor);
 
         // Então só a própria máquina consegue; para os outros a rota não existe e o relógio não anda
-        status.Should().Be(expectedStatus);
+        context.Response.StatusCode.Should().Be(expectedStatus);
         var advanced = time.GetUtcNow() - before;
         if (expectedStatus == StatusCodes.Status204NoContent)
         {
@@ -72,9 +72,46 @@ public sealed class TestRoutesTests
         await using var factory = new HostEnvironmentFactory(HostSettings.UnusedConnectionString, E2EEnvironment);
 
         // A página de teste existe para a própria máquina: o 404 de fora não é porque ela falta
-        (await SendAsync(factory, HttpMethods.Get, PingPath, body: null, "127.0.0.1", forwardedFor: null)).Should().Be(StatusCodes.Status200OK);
+        var own = await SendAsync(factory, HttpMethods.Get, PingPath, body: null, "127.0.0.1", forwardedFor: null);
+        own.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
 
-        (await SendAsync(factory, method, path, body, OtherMachine, forwardedFor: null)).Should().Be(StatusCodes.Status404NotFound);
+        var other = await SendAsync(factory, method, path, body, OtherMachine, forwardedFor: null);
+        other.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0033:IT-08")]
+    public async Task Com_o_ASPNET_trocando_o_endereco_pelo_do_cabecalho_quem_vem_de_fora_nao_passa_por_maquina_local()
+    {
+        // Dado o host em E2E com a opção do ASP.NET que troca o endereço da conexão pelo do X-Forwarded-For
+        await using var factory = new HostEnvironmentFactory(HostSettings.UnusedConnectionString, E2EEnvironment, forwardedHeaders: true);
+        var time = factory.Services.GetRequiredService<TimeProvider>();
+        var before = time.GetUtcNow();
+
+        // Quando outra máquina diz que é a local
+        var context = await SendAsync(factory, HttpMethods.Post, ClockAdvancePath, SixtySeconds, OtherMachine, forwardedFor: "127.0.0.1");
+
+        // Então o ASP.NET trocou mesmo o endereço (apagou o cabeçalho e guardou o original), e ainda assim a rota não existe
+        context.Request.Headers.Should().NotContainKey("X-Forwarded-For");
+        context.Request.Headers["X-Original-For"].ToString().Should().StartWith(OtherMachine);
+        context.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        (time.GetUtcNow() - before).Should().BeLessThan(RealTimeSlack);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0033:IT-08")]
+    public async Task Com_a_mesma_opcao_ligada_a_propria_maquina_continua_adiantando_o_relogio()
+    {
+        await using var factory = new HostEnvironmentFactory(HostSettings.UnusedConnectionString, E2EEnvironment, forwardedHeaders: true);
+        var time = factory.Services.GetRequiredService<TimeProvider>();
+        var before = time.GetUtcNow();
+
+        // Quando a própria máquina, sem cabeçalho, adianta 60 segundos
+        var context = await SendAsync(factory, HttpMethods.Post, ClockAdvancePath, SixtySeconds, "127.0.0.1", forwardedFor: null);
+
+        // Então consegue
+        context.Response.StatusCode.Should().Be(StatusCodes.Status204NoContent);
+        (time.GetUtcNow() - before).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(60));
     }
 
     [Fact]
@@ -168,7 +205,7 @@ public sealed class TestRoutesTests
     }
 
     // Pelo servidor de teste, e não pelo HttpClient: só assim o teste escolhe o endereço de quem conecta.
-    private static async Task<int> SendAsync(
+    private static async Task<HttpContext> SendAsync(
         HostEnvironmentFactory factory,
         string method,
         string path,
@@ -177,7 +214,7 @@ public sealed class TestRoutesTests
         string? forwardedFor)
     {
         using var content = new MemoryStream(Encoding.UTF8.GetBytes(body ?? string.Empty));
-        var context = await factory.Server.SendAsync(
+        return await factory.Server.SendAsync(
             http =>
             {
                 http.Request.Method = method;
@@ -198,7 +235,5 @@ public sealed class TestRoutesTests
                 http.Connection.RemoteIpAddress = remoteAddress is null ? null : IPAddress.Parse(remoteAddress);
             },
             TestContext.Current.CancellationToken);
-
-        return context.Response.StatusCode;
     }
 }

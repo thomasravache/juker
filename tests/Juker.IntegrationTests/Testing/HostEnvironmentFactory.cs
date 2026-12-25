@@ -18,7 +18,8 @@ internal sealed class HostEnvironmentFactory(
     string connectionString,
     string environment,
     Action<IServiceCollection>? configureServices = null,
-    string? publicUrl = null) : WebApplicationFactory<Juker.Host.ModuleDescriptor>
+    string? publicUrl = null,
+    bool forwardedHeaders = false) : WebApplicationFactory<Juker.Host.ModuleDescriptor>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +29,12 @@ internal sealed class HostEnvironmentFactory(
         if (publicUrl is not null)
         {
             builder.UseSetting("Juker:PublicUrl", publicUrl);
+        }
+
+        if (forwardedHeaders)
+        {
+            // O mesmo que a variável ASPNETCORE_FORWARDEDHEADERS_ENABLED=true.
+            builder.UseSetting("ForwardedHeaders_Enabled", "true");
         }
 
         if (configureServices is not null)
