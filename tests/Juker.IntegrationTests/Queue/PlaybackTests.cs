@@ -1,8 +1,10 @@
 using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.TestKit;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Queue;
@@ -163,6 +165,36 @@ public sealed class PlaybackTests(PostgresFixture db)
         await finish.Should().ThrowAsync<ArgumentOutOfRangeException>();
         await host.ShouldBeAsync(before);
         (await host.ListFinishedAsync(twelve)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-07")]
+    public async Task Quem_faz_varias_operacoes_seguidas_ve_o_que_os_outros_mudaram_entre_elas()
+    {
+        // Dado A e B esperando, e A começada por quem vai continuar no mesmo escopo
+        await using var host = new QueueHost(db);
+        var (a, b) = (host.AddSong("A"), host.AddSong("B"));
+        await host.RequestAsync(host.Guest(12), a);
+        var second = await host.RequestAsync(host.Guest(7), b);
+        await using var scope = host.Factory.Services.CreateAsyncScope();
+        var queue = scope.ServiceProvider.GetRequiredService<IQueueModule>();
+        var ct = TestContext.Current.CancellationToken;
+        (await queue.StartAsync(host.Rock, houseFirst: false, ct))!.Media.Should().Be(a);
+
+        // Quando outros encerram A e começam B, e ele manda começar e depois tirar B
+        host.Advance(minutes: 3);
+        await host.FinishNowAsync();
+        var playing = await host.StartAsync(b);
+        host.Advance(minutes: 1);
+        var started = await queue.StartAsync(host.Rock, houseFirst: false, ct);
+        var removed = await queue.RemoveAsync(host.Rock, second.RequestId, ct);
+        var now = (await host.GetAsync()).Now;
+
+        // Então ele recebe B como está no banco, não consegue tirá-la, e ela continua tocando
+        using var all = new AssertionScope();
+        started.Should().Be(playing);
+        removed.Error.Should().Be(QueueErrors.NotWaiting);
+        now.Should().Be(playing);
     }
 
     private static async Task<FinishedItem> PlayAsync(QueueHost host, GuestIdentity guest, MediaItem song, FinishReason reason)

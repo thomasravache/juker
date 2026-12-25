@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Juker.Modules.Queue.Contracts;
 using Juker.TestKit;
+using Npgsql;
 using Xunit;
 
 namespace Juker.IntegrationTests.Queue;
@@ -121,5 +122,51 @@ public sealed class BlockTests(PostgresFixture db)
         (await host.BlockAsync(12)).IsSuccess.Should().BeTrue();
         (await host.ListBlockedAsync()).Should().Equal(12, 40);
         (await host.GetAsync()).Next.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-09")]
+    public async Task Bloqueio_que_falha_no_meio_nao_deixa_nada_pela_metade()
+    {
+        // Dado a 12 com uma música tocando e outra esperando, a 7 esperando e um banco que recusa pular
+        await using var host = new QueueHost(db);
+        var (playing, waiting, other) = (host.AddSong("Tocando"), host.AddSong("Esperando"), host.AddSong("Da 7"));
+        var twelve = host.Guest(12);
+        await host.RequestAsync(twelve, playing);
+        await host.StartAsync(playing);
+        await host.RequestAsync(twelve, waiting);
+        await host.RequestAsync(host.Guest(7), other);
+        var before = await host.GetAsync();
+        await ExecuteAsync(
+            host,
+            """
+            CREATE FUNCTION queue.refuse_skip() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'pulo recusado'; END $$;
+            CREATE TRIGGER refuse_skip BEFORE UPDATE ON queue.requests
+                FOR EACH ROW WHEN (NEW.finish_reason = 'Skipped') EXECUTE FUNCTION queue.refuse_skip();
+            """);
+
+        // Quando o bloqueio falha, então nada mudou
+        var block = () => host.BlockAsync(12);
+        (await block.Should().ThrowAsync<Exception>()).Which.GetBaseException()
+            .Should().BeOfType<PostgresException>().Which.MessageText.Should().Be("pulo recusado");
+        await host.ShouldBeAsync(before);
+        (await host.IsBlockedAsync(12)).Should().BeFalse();
+        (await host.ListBlockedAsync()).Should().BeEmpty();
+        (await host.ListFinishedAsync(twelve)).Should().BeEmpty();
+
+        // E, sem a falha, bloquear funciona
+        await ExecuteAsync(host, "DROP TRIGGER refuse_skip ON queue.requests");
+        (await host.BlockAsync(12)).IsSuccess.Should().BeTrue();
+        (await host.IsBlockedAsync(12)).Should().BeTrue();
+        var after = await host.GetAsync();
+        after.Now.Should().BeNull();
+        after.Next.Should().ContainSingle().Which.Media.Should().Be(other);
+    }
+
+    private static async Task ExecuteAsync(QueueHost host, string sql)
+    {
+        await using var source = NpgsqlDataSource.Create(host.ConnectionString);
+        await using var command = source.CreateCommand(sql);
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 }

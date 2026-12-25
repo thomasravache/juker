@@ -120,27 +120,31 @@ public sealed class NightTests(PostgresFixture db)
         await host.RequestAsync(host.Guest(12), host.AddSong("Da noite nova"));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData("01:50", "18:00", FinishReason.Skipped)]
+    [InlineData("05:58", "06:02", FinishReason.Played)]
     [Trait("Spec", "SPEC-0018:IT-11")]
-    public async Task Musica_que_atravessa_a_virada_aparece_na_noite_em_que_acabou()
+    public async Task Musica_que_atravessa_a_virada_nao_aparece_para_a_comanda_da_noite_nova(string start, string end, FinishReason reason)
     {
-        // Dado, às 05:58, uma música da 12 que começa e, às 05:59, um pedido dela que o bar tira
+        // Dado uma música da 12 que começou antes da virada e só acaba depois dela
         await using var host = new QueueHost(db);
-        var (crossing, removed) = (host.AddSong("Atravessa a virada"), host.AddSong("Tirada antes"));
-        var twelve = host.Guest(12);
-        host.MoveTo("05:58", day: 2);
-        await host.RequestAsync(twelve, crossing);
-        var playing = await host.StartAsync(crossing);
-        var waiting = await host.RequestAsync(twelve, removed);
-        host.MoveTo("05:59", day: 2);
-        await host.RemoveAsync(waiting.RequestId);
-        (await host.ListFinishedAsync(twelve)).Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+        var (crossing, wanted) = (host.AddSong("Atravessa a virada"), host.AddSong("Da noite nova"));
+        host.MoveTo(start, day: 2);
+        await host.RequestAsync(host.Guest(12), crossing);
+        await host.StartAsync(crossing);
+        host.MoveTo(end, day: 2);
+        await host.FinishNowAsync(reason);
 
-        // Quando a música acaba às 06:02, então a noite nova mostra só ela
-        host.MoveTo("06:02", day: 2);
+        // Então quem usa a comanda 12 na noite nova não a vê
+        var twelve = host.Guest(12);
+        (await host.ListFinishedAsync(twelve)).Should().BeEmpty("o pedido é da noite que passou");
+
+        // E, quando um pedido desta noite acaba, só ele aparece
+        var request = await host.RequestAsync(twelve, wanted);
+        await host.StartAsync(wanted);
+        host.Advance(minutes: 3);
         await host.FinishNowAsync();
-        (await host.ListFinishedAsync(twelve)).Should()
-            .Equal(new FinishedItem(playing.RequestId, crossing, FinishReason.Played, QueueHost.At(2, "06:02")));
+        (await host.ListFinishedAsync(twelve)).Should().Equal(new FinishedItem(request.RequestId, wanted, FinishReason.Played, host.Now));
     }
 
     [Fact]
