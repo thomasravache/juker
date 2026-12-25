@@ -14,6 +14,7 @@ public sealed class PublicApiContractTests
 {
     [Fact]
     [Trait("Spec", "SPEC-0004:CT-01")]
+    [Trait("Spec", "SPEC-0031:CH-03")]
     public void Api_publica_do_SharedKernel_bate_com_o_snapshot_aprovado() =>
         Render(Load("Juker.SharedKernel")).Should().Be(Approved("Juker.SharedKernel"));
 

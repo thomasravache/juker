@@ -17,10 +17,9 @@ public sealed class HarnessTests
     // SPEC-0025, seção 5: subida do AppHost no E2E em menos de 60 s com as imagens em cache.
     private static readonly TimeSpan StartupBudget = TimeSpan.FromSeconds(60);
 
-    private static readonly BrowserKind[] GuestBrowsers = [BrowserKind.Chromium, BrowserKind.WebKit];
-
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0025:IT-01")]
+    [Trait("Spec", "SPEC-0031:IT-06")]
     public async Task AppHost_e_navegadores_do_harness_ficam_prontos_no_ambiente_E2E()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -39,24 +38,11 @@ public sealed class HarnessTests
         elapsed.Should().BeLessThan(StartupBudget, "a subida do AppHost no E2E fica abaixo de 60 s com as imagens em cache");
 
         // E a API de controle do fixture alcança o host no ambiente E2E
-        await app.Control.AdvanceClockAsync(TimeSpan.FromMinutes(15));
-
-        // E a página de teste abre no Chromium e no WebKit, com o perfil do cliente e sem violações axe (A/AA)
-        await using var browsers = new PlaywrightFixture();
-        await browsers.InitializeAsync();
-        foreach (var kind in GuestBrowsers)
-        {
-            var page = await browsers.NewGuestPageAsync(kind);
-            var ping = new PingPage(page);
-            (await ping.OpenAsync(app.HostUrl)).Should().Be(Ok, "/_test/ping existe no ambiente E2E ({0})", kind);
-            ping.BrowserName.Should().BeEquivalentTo(kind.ToString());
-            ping.Viewport.Should().BeEquivalentTo(new { Width = 390, Height = 844 });
-            (await ping.LanguageAsync()).Should().Be("pt-BR");
-            (await ping.TimeZoneAsync()).Should().Be("America/Sao_Paulo");
-            await browsers.AssertNoA11yViolationsAsync(page);
-        }
+        await app.Control.AdvanceClockAsync(TimeSpan.FromSeconds(1));
 
         // E as páginas da TV e do painel abrem no Chromium com os viewports do contrato
+        await using var browsers = new PlaywrightFixture();
+        await browsers.InitializeAsync();
         var tv = new PingPage(await browsers.NewTvPageAsync());
         (await tv.OpenAsync(app.HostUrl)).Should().Be(Ok);
         tv.BrowserName.Should().Be("chromium");
@@ -71,6 +57,33 @@ public sealed class HarnessTests
         (await adminMobile.OpenAsync(app.HostUrl)).Should().Be(Ok);
         adminMobile.BrowserName.Should().Be("chromium");
         adminMobile.Viewport.Should().BeEquivalentTo(new { Width = 390, Height = 844 });
+    }
+
+    [Theory]
+    [InlineData(BrowserKind.Chromium)]
+    [InlineData(BrowserKind.WebKit)]
+    [Trait("Spec", "SPEC-0025:IT-01")]
+    [Trait("Spec", "SPEC-0031:IT-06")]
+    public async Task Pagina_do_cliente_abre_no_navegador_com_o_perfil_do_contrato(BrowserKind kind)
+    {
+        // Dado o AppHost no ambiente E2E e o navegador do caso (um caso por navegador: a falta de um não esconde o outro)
+        await using var app = new AspireAppFixture();
+        await app.InitializeAsync();
+        await using var browsers = new PlaywrightFixture();
+        await browsers.InitializeAsync();
+
+        // Quando a página do cliente abre a página de teste
+        var page = await browsers.NewGuestPageAsync(kind);
+        var ping = new PingPage(page);
+        var status = await ping.OpenAsync(app.HostUrl);
+
+        // Então ela responde 200, com o perfil do cliente e sem violações axe (A/AA)
+        status.Should().Be(Ok, "/_test/ping existe no ambiente E2E");
+        ping.BrowserName.Should().BeEquivalentTo(kind.ToString());
+        ping.Viewport.Should().BeEquivalentTo(new { Width = 390, Height = 844 });
+        (await ping.LanguageAsync()).Should().Be("pt-BR");
+        (await ping.TimeZoneAsync()).Should().Be("America/Sao_Paulo");
+        await browsers.AssertNoA11yViolationsAsync(page);
     }
 
     [Fact]

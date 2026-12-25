@@ -66,6 +66,7 @@ public sealed partial class CiWorkflowContractTests
     [Theory]
     [MemberData(nameof(RequiredJobs))]
     [Trait("Spec", "SPEC-0005:CT-01")]
+    [Trait("Spec", "SPEC-0031:CH-01")]
     public void Job_obrigatorio_existe_com_o_nome_do_contrato(string jobId)
     {
         // Dado o ci.yml
@@ -95,6 +96,7 @@ public sealed partial class CiWorkflowContractTests
     [Theory]
     [MemberData(nameof(JobCommands))]
     [Trait("Spec", "SPEC-0005:CT-01")]
+    [Trait("Spec", "SPEC-0031:CH-01")]
     public void Job_roda_o_comando_do_contrato(string jobId, string command)
     {
         // Dado o job do ci.yml
