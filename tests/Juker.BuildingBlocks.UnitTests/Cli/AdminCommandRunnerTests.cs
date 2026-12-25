@@ -68,12 +68,13 @@ public sealed class AdminCommandRunnerTests
     }
 
     [Theory]
-    [InlineData("dobo", "")]
-    [InlineData("dobro", "")]
-    [InlineData("dobro --n 11", "--n vai de 1 a 10.")]
-    [InlineData("dobro --x 1", "")]
+    [InlineData("dobo")]
+    [InlineData("dobro")]
+    [InlineData("dobro --n 11")]
+    [InlineData("dobro --n x")]
+    [InlineData("dobro --x 1")]
     [Trait("Spec", "SPEC-0034:UT-02")]
-    public async Task Argumento_recusado_sai_com_1_stdout_vazio_e_o_erro_no_stderr(string arguments, string message)
+    public async Task Argumento_recusado_sai_com_1_stdout_vazio_e_o_erro_no_stderr(string arguments)
     {
         await using var provider = BuildProvider();
 
@@ -82,7 +83,18 @@ public sealed class AdminCommandRunnerTests
         // Nem a ajuda nem as sugestões da biblioteca acompanham o erro: elas sairiam no stdout
         exitCode.Should().Be(1);
         output.Should().BeEmpty();
-        error.Should().NotBeNullOrWhiteSpace().And.Contain(message);
+        error.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0034:UT-02")]
+    public async Task Valor_recusado_pela_validacao_do_comando_mostra_o_texto_dele()
+    {
+        await using var provider = BuildProvider();
+
+        var (_, _, error) = await RunAsync(provider, "dobro --n 11");
+
+        error.Should().Contain("--n vai de 1 a 10.");
     }
 
     [Fact]
