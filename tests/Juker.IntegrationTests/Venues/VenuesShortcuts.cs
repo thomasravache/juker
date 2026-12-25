@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Juker.IntegrationTests.BuildingBlocks;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Juker.TestKit;
@@ -18,6 +19,24 @@ internal static partial class VenuesShortcuts
         result.ExitCode.Should().Be(0, "\"{0}\" tem de dar certo. Erros:\n{1}", string.Join(' ', args), result.Error);
         result.Error.Should().BeEmpty();
         return result.Output.TrimEnd();
+    }
+
+    /// <summary>Roda o mesmo comando várias vezes no mesmo instante. Todas têm de dar certo; devolve o que cada uma mostrou.</summary>
+    public static async Task<IReadOnlyList<string>> RunTogetherAsync(this JukerApiFactory factory, params string[] args)
+    {
+        const int Runs = 8;
+        var ct = TestContext.Current.CancellationToken;
+
+        // Sobe o host antes: pedido por vários ao mesmo tempo, ele subiria uma vez para cada um, com bancos diferentes.
+        _ = factory.Services;
+        var together = new Rendezvous(Runs);
+        return await Task.WhenAll(Enumerable.Range(0, Runs).Select(_ => Task.Run(
+            async () =>
+            {
+                await together.ArriveAsync(ct);
+                return await factory.RunOkAsync(args);
+            },
+            ct)));
     }
 
     /// <summary>Roda um comando que tem de ser recusado, com saída 1 e sem resultado, e devolve o texto do erro.</summary>

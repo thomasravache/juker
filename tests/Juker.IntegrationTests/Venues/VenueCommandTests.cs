@@ -140,6 +140,21 @@ public sealed class VenueCommandTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0011:IT-02")]
+    public async Task O_mesmo_comando_varias_vezes_ao_mesmo_tempo_cria_o_bar_uma_vez_so()
+    {
+        await using var factory = new JukerApiFactory(db);
+
+        // Quando o mesmo comando sai várias vezes no mesmo instante, com o bar ainda por criar
+        var outputs = await factory.RunTogetherAsync("venue", "--slug", "rock", "--name", "Bar do Rock", "--comandas", "1-300");
+
+        // Então um cria e os outros já o acham
+        outputs.Should().ContainSingle(output => output.StartsWith("Bar criado: Bar do Rock (rock)\n", StringComparison.Ordinal));
+        outputs.Count(output => output.StartsWith("Bar alterado: Bar do Rock (rock)\n", StringComparison.Ordinal))
+            .Should().Be(outputs.Count - 1);
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0011:IT-03")]
     public async Task Comando_recusado_diz_o_primeiro_erro_e_nao_grava_nada()
     {
