@@ -1,5 +1,16 @@
 namespace Juker.SharedKernel
 {
+    public static class AccessPolicies
+    {
+        public const string Guest = "Guest";
+        public const string Staff = "Staff";
+        public const string Tv = "Tv";
+    }
+    public static class AccessSession
+    {
+        public static System.Security.Claims.ClaimsPrincipal FromToken(string token) { }
+        public static string? TokenOf(System.Security.Claims.ClaimsPrincipal principal) { }
+    }
     public abstract class Entity<TId>
         where TId :  notnull
     {
@@ -37,6 +48,10 @@ namespace Juker.SharedKernel
     public interface ITenantScoped
     {
         Juker.SharedKernel.VenueId VenueId { get; }
+    }
+    public static class NetworkKey
+    {
+        public static string Of(System.Net.IPAddress? address) { }
     }
     public class Result
     {
