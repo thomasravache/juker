@@ -314,9 +314,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-25T22:50:03Z | review | major | regra-sem-teste | nenhum teste reprova sem o FOR UPDATE da vez do bar (PlaybackDbContext): sem ele, a terceira falha repetida fura o freio. O código está certo; falta o teste |  |  |  |
-| ACH-02 | 2026-12-25T22:50:03Z | review | minor | cancelamento-no-meio | PlayerTurn usa o token da requisição depois que a fila já gravou: a TV que desiste no meio perde a falha contada, e um pular cancelado deixa a pausa ligada |  |  |  |
-| ACH-03 | 2026-12-25T22:50:03Z | review | minor | duble-diverge-do-modulo | FakePlayback.SkipAsync: com VideosFailing não prefere a música da casa, e NotAdvancing continua depois de pular |  |  |  |
+| ACH-01 | 2026-12-25T22:50:03Z | review | major | regra-sem-teste | nenhum teste reprova sem o FOR UPDATE da vez do bar (PlaybackDbContext): sem ele, a terceira falha repetida fura o freio. O código está certo; falta o teste | teste:tests/Juker.IntegrationTests/Playback/TurnTests.cs | sem o FOR UPDATE, Terceira_falha_repetida_enquanto_a_primeira_grava_nao_fura_o_freio reprova em rodadas seguidas (Test-writer e Reviewer); passa em 69e5f6b (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T22:50:03Z | review | minor | cancelamento-no-meio | PlayerTurn usa o token da requisição depois que a fila já gravou: a TV que desiste no meio perde a falha contada, e um pular cancelado deixa a pausa ligada | teste:tests/Juker.IntegrationTests/Playback/TurnTests.cs | 3 testes de desistência no meio falham em a433058 e passam em 69e5f6b (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T22:50:03Z | review | minor | duble-diverge-do-modulo | FakePlayback.SkipAsync: com VideosFailing não prefere a música da casa, e NotAdvancing continua depois de pular | teste:tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs | os dois casos de pular falhavam antes da correção do dublê e passam em c012de7 (manual) | 2027-06-23 |
 | ACH-04 | 2026-12-25T22:50:03Z | review | minor | conexoes-esgotadas | quem espera a vez segura uma conexão e quem tem a vez precisa de outra: com pool de 10, 12 batidas juntas dão 500. No pool padrão (100) seriam precisas umas 100; não reduzir o pool na SPEC-0006 |  |  |  |
 
 ## 14. Relatório de Entrega
