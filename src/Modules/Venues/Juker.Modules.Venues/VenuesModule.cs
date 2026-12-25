@@ -1,3 +1,8 @@
+using Juker.Infrastructure;
+using Juker.Infrastructure.Cli;
+using Juker.Modules.Venues.Cli;
+using Juker.Modules.Venues.Contracts;
+using Juker.Modules.Venues.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,15 +12,20 @@ namespace Juker.Modules.Venues;
 /// <summary>Ponto de registro do módulo Venues no host (chamado pelo ModuleCatalog do Juker.Host).</summary>
 public static class VenuesModule
 {
-    /// <summary>Registra os serviços do módulo. Ainda sem slices: nada a registrar.</summary>
+    /// <summary>Registra o banco, os casos de uso, as interfaces do <c>.Contracts</c> e os comandos do módulo.</summary>
     public static IServiceCollection AddVenuesModule(this IServiceCollection s, IConfiguration c)
     {
         ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(c);
+
+        s.AddModuleDbContext<VenuesDbContext>();
+        s.AddModuleHandlers(typeof(VenuesModule).Assembly);
+        s.AddScoped<IVenuesModule, VenuesFacade>();
+        s.AddAdminCommand<VenueCommand>();
         return s;
     }
 
-    /// <summary>Mapeia os endpoints do módulo. Ainda sem slices: nenhuma rota.</summary>
+    /// <summary>Mapeia os endpoints do módulo: nenhum, porque as telas ficam no Juker.Web.</summary>
     public static IEndpointRouteBuilder MapVenuesEndpoints(this IEndpointRouteBuilder e)
     {
         ArgumentNullException.ThrowIfNull(e);
