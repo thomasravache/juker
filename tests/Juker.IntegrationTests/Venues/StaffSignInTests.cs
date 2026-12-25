@@ -1,8 +1,12 @@
 using AwesomeAssertions;
+using Juker.Infrastructure.Security;
 using Juker.IntegrationTests.BuildingBlocks;
+using Juker.IntegrationTests.Cli;
 using Juker.Modules.Venues.Contracts;
 using Juker.TestKit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace Juker.IntegrationTests.Venues;
@@ -99,6 +103,100 @@ public sealed class StaffSignInTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0011:IT-08")]
+    public async Task Entrada_certa_devolve_tambem_a_reserva_da_rede()
+    {
+        await using var factory = new JukerApiFactory(db);
+        var password = await CreateAnaAsync(factory);
+
+        // Quando a senha certa entra mais vezes do que os 30 erros que a rede aguenta, então todas entram
+        for (var time = 1; time <= 31; time++)
+        {
+            (await factory.SignInAsync("ana", password, "rede-a")).Error.Should().BeNull("a entrada {0} tem a senha certa", time);
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0011:IT-08")]
+    public async Task Usuario_enorme_conta_como_os_outros_sem_ir_inteiro_para_a_chave_do_limite()
+    {
+        // Dado dois usuários de 60 mil letras que só diferem na última
+        var one = new string('a', 59_999) + "b";
+        var other = new string('a', 59_999) + "c";
+        await using var factory = new JukerApiFactory(db);
+        var limiter = new ObservedAttemptLimiter(factory.Time);
+        factory.ConfigureServices(services => services.AddSingleton<IAttemptLimiter>(limiter));
+
+        // Quando um deles erra cinco vezes, então a sexta é recusada, escrito como for
+        for (var time = 1; time <= 5; time++)
+        {
+            (await factory.SignInAsync(one, WrongPassword, "rede-a")).Error.Should().Be(StaffErrors.InvalidCredentials);
+        }
+
+        (await factory.SignInAsync($" {one.ToUpperInvariant()} ", WrongPassword, "rede-a")).Error.Should().Be(StaffErrors.TooManyAttempts);
+
+        // E o outro usuário e a outra rede contam separado
+        (await factory.SignInAsync(other, WrongPassword, "rede-a")).Error.Should().Be(StaffErrors.InvalidCredentials);
+        (await factory.SignInAsync(one, WrongPassword, "rede-b")).Error.Should().Be(StaffErrors.InvalidCredentials);
+
+        // E nenhuma chave guardou o texto inteiro: 256 sobra para a rede, um usuário de 40 letras ou um hash
+        limiter.LongestKey.Should().BeInRange(1, 256);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0011:IT-08")]
+    public async Task Entrada_cancelada_antes_da_conferencia_nao_gasta_o_limite()
+    {
+        await using var factory = new JukerApiFactory(db);
+        var limiter = new ObservedAttemptLimiter(factory.Time);
+        factory.ConfigureServices(services => services.AddSingleton<IAttemptLimiter>(limiter));
+        var password = await CreateAnaAsync(factory);
+
+        // Quando as entradas são canceladas com as duas reservas já feitas, antes da consulta ao banco
+        await FailUpToBothLimitsAsync(async userName =>
+        {
+            using var canceled = new CancellationTokenSource();
+            limiter.OnReserved = rule =>
+            {
+                if (string.Equals(rule.Name, "staff-user", StringComparison.Ordinal))
+                {
+                    canceled.Cancel();
+                }
+            };
+            await using var scope = factory.Services.CreateAsyncScope();
+            var accounts = scope.ServiceProvider.GetRequiredService<IStaffAccounts>();
+            var signIn = () => accounts.SignInAsync(userName, password, "rede-a", canceled.Token);
+            await signIn.Should().ThrowAsync<OperationCanceledException>();
+        });
+
+        // Então a Ana ainda entra
+        limiter.OnReserved = _ => { };
+        (await factory.SignInAsync("ana", password, "rede-a")).Error.Should().BeNull("entrada cancelada não é senha errada");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0011:IT-08")]
+    public async Task Falha_do_banco_antes_da_conferencia_nao_gasta_o_limite()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new JukerApiFactory(db);
+        var password = await CreateAnaAsync(factory);
+        var connectionString = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!;
+
+        // Quando o banco recusa a consulta da pessoa, porque as tabelas do módulo sumiram por um instante
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA venues RENAME TO venues_fora", ct);
+        await FailUpToBothLimitsAsync(async userName =>
+        {
+            var signIn = () => factory.SignInAsync(userName, password, "rede-a");
+            (await signIn.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.UndefinedTable);
+        });
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA venues_fora RENAME TO venues", ct);
+
+        // Então, com o banco de volta, a Ana ainda entra
+        (await factory.SignInAsync("ana", password, "rede-a")).Error.Should().BeNull("falha do banco não é senha errada");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0011:IT-09")]
     public async Task Trinta_erros_com_usuarios_diferentes_bloqueiam_a_rede()
     {
@@ -146,6 +244,18 @@ public sealed class StaffSignInTests(PostgresFixture db)
         results.Count(result => result.Error == StaffErrors.InvalidCredentials).Should().Be(5);
         results.Count(result => result.Error == StaffErrors.TooManyAttempts).Should().Be(45);
         checks.Hashes.Should().HaveCount(5);
+    }
+
+    // 5 vezes a Ana, que é o limite dela, e 30 ao todo, que é o da rede: se a falha gastar um dos dois, a próxima é recusada.
+    private static async Task FailUpToBothLimitsAsync(Func<string, Task> signInAndFail)
+    {
+        foreach (var userName in new[] { "ana", "bia", "caio", "duda", "enzo", "flora" })
+        {
+            for (var time = 1; time <= 5; time++)
+            {
+                await signInAndFail(userName);
+            }
+        }
     }
 
     private static async Task<string> CreateAnaAsync(JukerApiFactory factory)
