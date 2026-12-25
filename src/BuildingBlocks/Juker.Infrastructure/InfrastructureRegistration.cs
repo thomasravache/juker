@@ -51,6 +51,7 @@ public static class InfrastructureRegistration
         s.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
         s.TryAddSingleton<AdminCommandRunner>();
+        s.TryAddSingleton<DatabaseUpdater>();
         s.TryAddSingleton<DailyJobRunner>();
 
         return s;

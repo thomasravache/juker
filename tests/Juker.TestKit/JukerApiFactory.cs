@@ -21,6 +21,9 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
     // Outbox (ADR-0006/ADR-0012, regra 6): nos IT o dispatcher fica desligado; o DrainOutboxAsync vem na SPEC-0004.
     private const string OutboxDispatcherKey = "Outbox:DispatcherEnabled";
 
+    // O banco da factory já nasce migrado (SPEC-0034).
+    private const string MigrateOnStartupKey = "Database:MigrateOnStartup";
+
     // Instante fixo e conhecido: o teste avança o relógio explicitamente (ADR-0012, regra 7). Fica à frente do relógio
     // da máquina, que o cliente HTTP usa para jogar fora cookie vencido (SPEC-0031).
     private static readonly DateTimeOffset Epoch = new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -66,6 +69,7 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
         builder.UseEnvironment(TestingEnvironment);
         builder.UseSetting(ConnectionStringKey, _db.CreateDatabase());
         builder.UseSetting(OutboxDispatcherKey, bool.FalseString);
+        builder.UseSetting(MigrateOnStartupKey, bool.FalseString);
 
         builder.ConfigureTestServices(services =>
         {
