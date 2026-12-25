@@ -270,6 +270,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T18:07:43Z | review | minor | teste-de-corrida | a corrida entre entrada e recomeço (IT-12) só usa o passe; nenhum teste refaz a conferência com o código de 4 dígitos (EnterHandler.cs:46-60). Pela leitura está certo |  |  |  |
+| ACH-02 | 2026-12-25T18:07:43Z | review | minor | segredo-no-tostring | VenuePin, EntryAttempt, GuestSession e StaffSession mostram código, passe, rede ou token no ToString gerado. Ninguém os escreve no log hoje; os arquivos são de Contracts, fora do touches |  |  |  |
+| ACH-03 | 2026-12-25T18:07:43Z | review | minor | consulta-que-cresce | a entrada lê todas as entradas do aparelho na noite com a trava do bar na mão (EnterHandler.cs:117-123): 50 mil entradas de um aparelho custam 9 ms. No uso normal são poucas |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
