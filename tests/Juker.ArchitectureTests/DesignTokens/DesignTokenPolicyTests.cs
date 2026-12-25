@@ -25,6 +25,7 @@ public sealed class DesignTokenPolicyTests
 
     [Fact]
     [Trait("Spec", "SPEC-0003:UT-02")]
+    [Trait("Spec", "SPEC-0007:CH-01")]
     public void Politica_aponta_exatamente_as_violacoes_dos_fixtures_e_ignora_o_arquivo_de_tokens()
     {
         // Dado os fixtures Bad.razor, Bad.css e Bad.razor.css (cores literais, valor arbitrário, font-family,
