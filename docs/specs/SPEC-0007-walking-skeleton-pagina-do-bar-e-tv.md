@@ -262,6 +262,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T16:03:55Z | review | minor | atributo-sobrescrito | class passada a Button substitui a do componente (Button.razor:3 e 7) e o botão perde a cor e os 44×44 px; no Field o efeito é menor. Resolver antes da SPEC-0023 e da SPEC-0024 |  |  |  |
+| ACH-02 | 2026-12-25T16:03:56Z | review | minor | css-hidden | o display das classes de juker.css (linhas 127, 207 e outras) vence o atributo hidden: Notice ou Button escondido continuaria visível. A SPEC-0048 tem o arquivo no touches e precisa disso |  |  |  |
+| ACH-03 | 2026-12-25T16:03:56Z | review | minor | contrato-sem-teste | GuestLayout, AdminLayout, TvLayout e a troca de título com PageTitle não têm teste; o revisor os conferiu com um teste temporário. Testar na primeira spec que usar cada um (SPEC-0048, SPEC-0023 e SPEC-0021) |  |  |  |
+| ACH-04 | 2026-12-25T16:03:56Z | review | minor | documentacao-desatualizada | .github/workflows/ci.yml:202 ainda diz ARQ-01..ARQ-08; fora do touches. Corrigir no fechamento do épico |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
