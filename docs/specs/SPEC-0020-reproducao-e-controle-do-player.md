@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Fakes/**", "tests/Juker.Modules.Playback.UnitTests/**", "tests/Juker.IntegrationTests/Playback/**", "src/Juker.Host/Testing/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
+touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Fakes/**", "tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs", "tests/Juker.Modules.Playback.UnitTests/**", "tests/Juker.IntegrationTests/Playback/**", "src/Juker.Host/Testing/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
 adrs: [ADR-0007, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
