@@ -1,0 +1,217 @@
+[
+  {
+    "Title": "YouTube inventado - playlist, primeira página",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLjukerTESTE01"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "nextPageToken": "PAGINA2",
+        "items": [
+          {"contentDetails": {"videoId": "teste01-_Ab"}},
+          {"contentDetails": {"videoId": "teste02-_Ab"}},
+          {"contentDetails": {"videoId": "teste03-_Ab"}},
+          {"contentDetails": {"videoId": "teste04-_Ab"}},
+          {"contentDetails": {"videoId": "teste05-_Ab"}},
+          {"contentDetails": {"videoId": "teste06-_Ab"}},
+          {"contentDetails": {"videoId": "teste07-_Ab"}},
+          {"contentDetails": {"videoId": "teste08-_Ab"}},
+          {"contentDetails": {"videoId": "teste09-_Ab"}},
+          {"contentDetails": {"videoId": "teste10-_Ab"}},
+          {"contentDetails": {"videoId": "teste11-_Ab"}},
+          {"contentDetails": {"videoId": "teste12-_Ab"}},
+          {"contentDetails": {"videoId": "teste13-_Ab"}},
+          {"contentDetails": {"videoId": "teste14-_Ab"}},
+          {"contentDetails": {"videoId": "teste15-_Ab"}},
+          {"contentDetails": {"videoId": "teste16-_Ab"}},
+          {"contentDetails": {"videoId": "teste17-_Ab"}},
+          {"contentDetails": {"videoId": "teste18-_Ab"}},
+          {"contentDetails": {"videoId": "teste19-_Ab"}},
+          {"contentDetails": {"videoId": "teste20-_Ab"}},
+          {"contentDetails": {"videoId": "teste21-_Ab"}},
+          {"contentDetails": {"videoId": "teste22-_Ab"}},
+          {"contentDetails": {"videoId": "teste23-_Ab"}},
+          {"contentDetails": {"videoId": "teste24-_Ab"}},
+          {"contentDetails": {"videoId": "teste25-_Ab"}},
+          {"contentDetails": {"videoId": "teste26-_Ab"}},
+          {"contentDetails": {"videoId": "teste27-_Ab"}},
+          {"contentDetails": {"videoId": "teste28-_Ab"}},
+          {"contentDetails": {"videoId": "teste29-_Ab"}},
+          {"contentDetails": {"videoId": "teste30-_Ab"}},
+          {"contentDetails": {"videoId": "teste31-_Ab"}},
+          {"contentDetails": {"videoId": "teste32-_Ab"}},
+          {"contentDetails": {"videoId": "teste33-_Ab"}},
+          {"contentDetails": {"videoId": "teste34-_Ab"}},
+          {"contentDetails": {"videoId": "teste35-_Ab"}},
+          {"contentDetails": {"videoId": "teste36-_Ab"}},
+          {"contentDetails": {"videoId": "teste37-_Ab"}},
+          {"contentDetails": {"videoId": "teste38-_Ab"}},
+          {"contentDetails": {"videoId": "teste39-_Ab"}},
+          {"contentDetails": {"videoId": "teste40-_Ab"}},
+          {"contentDetails": {"videoId": "teste41-_Ab"}},
+          {"contentDetails": {"videoId": "teste42-_Ab"}},
+          {"contentDetails": {"videoId": "teste43-_Ab"}},
+          {"contentDetails": {"videoId": "teste44-_Ab"}},
+          {"contentDetails": {"videoId": "teste45-_Ab"}},
+          {"contentDetails": {"videoId": "teste46-_Ab"}},
+          {"contentDetails": {"videoId": "teste47-_Ab"}},
+          {"contentDetails": {"videoId": "teste48-_Ab"}},
+          {"contentDetails": {"videoId": "teste49-_Ab"}},
+          {"contentDetails": {"videoId": "teste50-_Ab"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - playlist, segunda página",
+    "Priority": 1,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLjukerTESTE01"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "pageToken", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PAGINA2"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "teste51-_Ab"}},
+          {"contentDetails": {"videoId": "teste52-_Ab"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - os 50 primeiros vídeos, sem o 40, em outra ordem",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "teste01-_Ab,teste02-_Ab,teste03-_Ab,teste04-_Ab,teste05-_Ab,teste06-_Ab,teste07-_Ab,teste08-_Ab,teste09-_Ab,teste10-_Ab,teste11-_Ab,teste12-_Ab,teste13-_Ab,teste14-_Ab,teste15-_Ab,teste16-_Ab,teste17-_Ab,teste18-_Ab,teste19-_Ab,teste20-_Ab,teste21-_Ab,teste22-_Ab,teste23-_Ab,teste24-_Ab,teste25-_Ab,teste26-_Ab,teste27-_Ab,teste28-_Ab,teste29-_Ab,teste30-_Ab,teste31-_Ab,teste32-_Ab,teste33-_Ab,teste34-_Ab,teste35-_Ab,teste36-_Ab,teste37-_Ab,teste38-_Ab,teste39-_Ab,teste40-_Ab,teste41-_Ab,teste42-_Ab,teste43-_Ab,teste44-_Ab,teste45-_Ab,teste46-_Ab,teste47-_Ab,teste48-_Ab,teste49-_Ab,teste50-_Ab"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "teste50-_Ab", "snippet": {"title": "Canção de Teste 50", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M50S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste49-_Ab", "snippet": {"title": "Canção de Teste 49", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M49S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste48-_Ab", "snippet": {"title": "Canção de Teste 48", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M48S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste47-_Ab", "snippet": {"title": "Canção de Teste 47", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT7M47S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste46-_Ab", "snippet": {"title": "Canção de Teste 46", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M46S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste45-_Ab", "snippet": {"title": "Canção de Teste 45", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M45S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste44-_Ab", "snippet": {"title": "Canção de Teste 44", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M44S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste43-_Ab", "snippet": {"title": "Canção de Teste 43", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M43S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste42-_Ab", "snippet": {"title": "Canção de Teste 42", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M42S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste41-_Ab", "snippet": {"title": "Canção de Teste 41", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M41S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste39-_Ab", "snippet": {"title": "Canção de Teste 39", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M39S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste38-_Ab", "snippet": {"title": "Canção de Teste 38", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste37-_Ab", "snippet": {"title": "Canção de Teste 37", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M37S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste36-_Ab", "snippet": {"title": "Canção de Teste 36", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M36S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste35-_Ab", "snippet": {"title": "Canção de Teste 35", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M35S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste34-_Ab", "snippet": {"title": "Canção de Teste 34", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M34S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste33-_Ab", "snippet": {"title": "Canção de Teste 33", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT7M33S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste32-_Ab", "snippet": {"title": "Canção de Teste 32", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M32S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste31-_Ab", "snippet": {"title": "Canção de Teste 31", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M31S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste30-_Ab", "snippet": {"title": "Canção de Teste 30", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT1H2M3S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste29-_Ab", "snippet": {"title": "Canção de Teste 29", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M29S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste28-_Ab", "snippet": {"title": "Canção de Teste 28", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M28S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste27-_Ab", "snippet": {"title": "Canção de Teste 27", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M27S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste26-_Ab", "snippet": {"title": "Canção de Teste 26", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT7M26S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste25-_Ab", "snippet": {"title": "Canção de Teste 25", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M25S", "contentRating": {}}, "status": {"privacyStatus": "unlisted", "embeddable": true, "madeForKids": false}},
+          {"id": "teste24-_Ab", "snippet": {"title": "Canção de Teste 24", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M24S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste23-_Ab", "snippet": {"title": "Canção de Teste 23", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M23S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste22-_Ab", "snippet": {"title": "Canção de Teste 22", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M22S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste21-_Ab", "snippet": {"title": "Canção de Teste 21", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M21S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": true}},
+          {"id": "teste20-_Ab", "snippet": {"title": "Canção de Teste 20", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M20S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste19-_Ab", "snippet": {"title": "Canção de Teste 19", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT7M19S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste18-_Ab", "snippet": {"title": "Canção de Teste 18", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M18S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste17-_Ab", "snippet": {"title": "Canção de Teste 17", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M17S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": false, "madeForKids": false}},
+          {"id": "teste16-_Ab", "snippet": {"title": "Canção de Teste 16", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M16S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste15-_Ab", "snippet": {"title": "Canção de Teste 15", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M15S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste14-_Ab", "snippet": {"title": "Canção de Teste 14", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M14S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste13-_Ab", "snippet": {"title": "Canção de Teste 13", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M13S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste12-_Ab", "snippet": {"title": "Canção de Teste 12", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT10M", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste11-_Ab", "snippet": {"title": "Canção de Teste 11", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M11S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste10-_Ab", "snippet": {"title": "Canção de Teste 10", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste09-_Ab", "snippet": {"title": "Canção de Teste 09", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M9S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste08-_Ab", "snippet": {"title": "Canção de Teste 08", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT10M1S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste07-_Ab", "snippet": {"title": "Canção de Teste 07", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT2M7S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste06-_Ab", "snippet": {"title": "Canção de Teste 06", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT8M6S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste05-_Ab", "snippet": {"title": "Canção de Teste 05", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT7M5S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": false, "madeForKids": false}},
+          {"id": "teste04-_Ab", "snippet": {"title": "Samba; ao \"vivo\"\nno quintal", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT6M4S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste03-_Ab", "snippet": {"title": "=HYPERLINK(\"http://evil.com\")", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M3S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste02-_Ab", "snippet": {"title": "Canção de Teste 02", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M2S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste01-_Ab", "snippet": {"title": "Canção de Teste 01", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M1S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - os dois últimos vídeos",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "teste51-_Ab,teste52-_Ab"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "teste52-_Ab", "snippet": {"title": "Canção de Teste 52", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT5M52S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "teste51-_Ab", "snippet": {"title": "Canção de Teste 51", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M51S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": false, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - só o vídeo 51",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "teste51-_Ab"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "teste51-_Ab", "snippet": {"title": "Canção de Teste 51", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M51S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": false, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,523 @@
+[
+  {
+    "Title": "YouTube inventado - playlist que não existe, na primeira vez",
+    "Priority": 2,
+    "Scenario": "PLsumiu",
+    "SetStateTo": "de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLsumiu"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 404,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 404, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "playlistNotFound"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - playlist que não existe, na segunda vez",
+    "Priority": 2,
+    "Scenario": "PLsumiu",
+    "WhenStateIs": "de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLsumiu"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "videoAAAA01"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - chamadas demais, na primeira vez",
+    "Priority": 2,
+    "Scenario": "PLdemais",
+    "SetStateTo": "de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLdemais"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 429,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 429, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "rateLimitExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - chamadas demais, na segunda vez",
+    "Priority": 2,
+    "Scenario": "PLdemais",
+    "WhenStateIs": "de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLdemais"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "videoAAAA01"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - playlist fechada",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLfechada"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "playlistItemsNotAccessible"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - cota do dia",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLcota"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "quotaExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - limite do dia",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLlimite"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "dailyLimitExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - pedido recusado",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLruim"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 400,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 400, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "badRequest"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - chave sem acesso",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLchave"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 401,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 401, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "authError"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - chave proibida",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLproibida"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "forbidden"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - ritmo",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLritmo"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "rateLimitExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - página HTML",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLhtml"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "text/html; charset=UTF-8"},
+      "Body": "<!DOCTYPE html><html><body>Manutenção</body></html>"
+    }
+  },
+  {
+    "Title": "YouTube inventado - resposta sem a lista",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLsemlista"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#playlistItemListResponse"}
+    }
+  },
+  {
+    "Title": "YouTube inventado - item sem o código do vídeo",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLsemcodigo"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "items": [
+          {"contentDetails": {}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - vídeo sem título",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLsemtitulo"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "semtitulo01"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - vídeo sem título",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "semtitulo01"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "semtitulo01", "snippet": {"channelTitle": "Canal Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - duração estranha",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLduracao"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "duracao0001"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - duração estranha",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "duracao0001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "duracao0001", "snippet": {"title": "Duração estranha", "channelTitle": "Canal Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "4:38", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - primeira página boa",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLmeio"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "nextPageToken": "MEIO2",
+        "items": [
+          {"contentDetails": {"videoId": "videoAAAA01"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - segunda página sem cota",
+    "Priority": 1,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLmeio"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "pageToken", "Matchers": [{"Name": "ExactMatcher", "Pattern": "MEIO2"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "quotaExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - playlist boa com vídeos recusados",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLnegada"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "negado00001"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - vídeos recusados",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "negado00001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "forbidden"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - nome sem canal",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/channels"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "forHandle", "Matchers": [{"Name": "ExactMatcher", "Pattern": "@ninguem"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#channelListResponse"}
+    }
+  },
+  {
+    "Title": "YouTube inventado - nome com lista vazia",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/channels"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "forHandle", "Matchers": [{"Name": "ExactMatcher", "Pattern": "@vazio"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"items": []}
+    }
+  },
+  {
+    "Title": "YouTube inventado - canal sem a lista de vídeos",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/channels"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "forHandle", "Matchers": [{"Name": "ExactMatcher", "Pattern": "@semenvios"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "items": [
+          {"id": "UCsemenvios", "contentDetails": {}}
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "Title": "YouTube inventado - canal pelo nome",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/channels"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "forHandle", "Matchers": [{"Name": "ExactMatcher", "Pattern": "@jukerteste"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#channelListResponse",
+        "items": [
+          {"id": "UCjukerTESTE02", "contentDetails": {"relatedPlaylists": {"likes": "", "uploads": "UUjukerENVIOS2"}}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - canal pelo código",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/channels"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "UCjukerTESTE02"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#channelListResponse",
+        "items": [
+          {"id": "UCjukerTESTE02", "contentDetails": {"relatedPlaylists": {"likes": "", "uploads": "UUjukerENVIOS2"}}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - vídeos do canal, com um repetido e mais uma página",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "UUjukerENVIOS2"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "nextPageToken": "SEMGRAVACAO",
+        "items": [
+          {"contentDetails": {"videoId": "videoAAAA01"}},
+          {"contentDetails": {"videoId": "videoBBBB02"}},
+          {"contentDetails": {"videoId": "videoAAAA01"}},
+          {"contentDetails": {"videoId": "videoCCCC03"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - os vídeos A e B, em outra ordem",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "videoAAAA01,videoBBBB02"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "videoBBBB02", "snippet": {"title": "Baião Inventado", "channelTitle": "Trio Inventado", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT45S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"id": "videoAAAA01", "snippet": {"title": "Moda Inventada", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - só o vídeo A",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "videoAAAA01"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"id": "videoAAAA01", "snippet": {"title": "Moda Inventada", "channelTitle": "Canal do João", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]
