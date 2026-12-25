@@ -1,7 +1,13 @@
+using Juker.Infrastructure.Cli;
+
 namespace Juker.Host.Cli;
 
-/// <summary>Encaixe da preparação do banco na subida; a SPEC-0034 preenche.</summary>
+/// <summary>Preparação do banco, na subida e antes de cada comando de administração (SPEC-0034).</summary>
 internal static class DatabasePreparationExtensions
 {
-    public static Task PrepareDatabaseAsync(this WebApplication app) => Task.CompletedTask;
+    /// <summary>Aplica as migrations dos módulos, a não ser com <c>Database:MigrateOnStartup</c> falsa.</summary>
+    public static Task PrepareDatabaseAsync(this WebApplication app) =>
+        app.Configuration.GetValue("Database:MigrateOnStartup", defaultValue: true)
+            ? app.Services.GetRequiredService<DatabaseUpdater>().UpdateAsync(CancellationToken.None)
+            : Task.CompletedTask;
 }

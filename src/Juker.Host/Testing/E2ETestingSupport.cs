@@ -1,4 +1,6 @@
+using System.Globalization;
 using Juker.Infrastructure;
+using Juker.Infrastructure.Cli;
 using Juker.SharedKernel;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -75,6 +77,7 @@ internal static class E2ETestingSupport
         var test = endpoints.MapGroup(RoutePrefix).AllowAnonymous().ExcludeFromDescription();
 
         test.MapPost("/clock/advance", AdvanceClock);
+        test.MapPost("/cli", RunCommandAsync);
         test.MapGet("/ping", () => TypedResults.Content(PingHtml, "text/html; charset=utf-8"));
 
         return endpoints;
@@ -84,19 +87,40 @@ internal static class E2ETestingSupport
     {
         if (request.Seconds is not (>= 1 and <= MaxAdvanceSeconds))
         {
-            return Result.Failure(new Error("BAD_REQUEST", "Dados inválidos.", ErrorType.Validation)
-            {
-                Details = new Dictionary<string, string[]>(StringComparer.Ordinal)
-                {
-                    ["seconds"] = ["Informe de 1 a 31.536.000 segundos."],
-                },
-            }).ToHttpResult();
+            return BadRequest("seconds", "Informe de 1 a 31.536.000 segundos.");
         }
 
         clock.Advance(TimeSpan.FromSeconds(request.Seconds));
         return TypedResults.NoContent();
     }
 
+    // Dentro do servidor, e não num processo à parte: o comando vê o relógio de teste.
+    private static async Task<IResult> RunCommandAsync(CommandRequest request, AdminCommandRunner runner, CancellationToken cancellationToken)
+    {
+        if (request.Args is not { } args)
+        {
+            return BadRequest("args", "Informe os argumentos do comando.");
+        }
+
+        using var input = new StringReader(request.Input ?? "");
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        using var error = new StringWriter(CultureInfo.InvariantCulture);
+        var exitCode = await runner.RunAsync(args, new AdminConsole(input, output, error), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new CommandResponse(exitCode, output.ToString(), error.ToString()));
+    }
+
+    private static IResult BadRequest(string field, string message) =>
+        Result.Failure(new Error("BAD_REQUEST", "Dados inválidos.", ErrorType.Validation)
+        {
+            Details = new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [message] },
+        }).ToHttpResult();
+
     /// <summary>Corpo de <c>POST /_test/clock/advance</c>: <c>{ "seconds": 900 }</c>.</summary>
     internal sealed record ClockAdvanceRequest(double Seconds);
+
+    /// <summary>Corpo de <c>POST /_test/cli</c>: <c>{ "args": ["venue", "--slug", "rock"], "input": "" }</c>.</summary>
+    internal sealed record CommandRequest(string[]? Args, string? Input);
+
+    /// <summary>Resposta de <c>POST /_test/cli</c>, também quando o comando sai com 1.</summary>
+    internal sealed record CommandResponse(int ExitCode, string Output, string Error);
 }

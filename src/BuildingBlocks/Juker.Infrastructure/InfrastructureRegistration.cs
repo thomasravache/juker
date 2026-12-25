@@ -1,6 +1,8 @@
 using System.Reflection;
 using FluentValidation;
+using Juker.Infrastructure.Cli;
 using Juker.Infrastructure.Common;
+using Juker.Infrastructure.Jobs;
 using Juker.Infrastructure.Outbox;
 using Juker.Infrastructure.Pipeline;
 using Juker.SharedKernel;
@@ -9,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 
 namespace Juker.Infrastructure;
 
@@ -18,7 +21,8 @@ public static class InfrastructureRegistration
     /// <summary>
     /// TimeProvider.System (TryAdd), IIdGenerator (Guid v7), TenantScope e ITenantContext (TryAdd),
     /// OutboxOptions (seção <c>Outbox</c>), IOutboxDrainer, OutboxDispatcher (hosted service só com
-    /// <c>DispatcherEnabled</c>) e os decorators.
+    /// <c>DispatcherEnabled</c>), os decorators, o executor dos comandos de administração, a atualização do banco, as
+    /// tarefas diárias (hosted service, menos com <c>DailyJobs:Enabled</c> falsa) e o log do console no stderr.
     /// </summary>
     public static IServiceCollection AddJukerInfrastructure(this IServiceCollection s, IConfiguration c)
     {
@@ -42,6 +46,17 @@ public static class InfrastructureRegistration
         if (outboxOptions.DispatcherEnabled)
         {
             s.AddHostedService<OutboxDispatcher>();
+        }
+
+        // O log do console vai inteiro para o stderr: o stdout fica só com o resultado dos comandos (SPEC-0034).
+        s.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+
+        s.TryAddSingleton<AdminCommandRunner>();
+        s.TryAddSingleton<DatabaseUpdater>();
+        s.TryAddSingleton<DailyJobRunner>();
+        if (c.GetValue("DailyJobs:Enabled", defaultValue: true))
+        {
+            s.AddHostedService<DailyJobService>();
         }
 
         return s;

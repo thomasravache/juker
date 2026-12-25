@@ -20,6 +20,7 @@ public sealed class HarnessTests
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0025:IT-01")]
     [Trait("Spec", "SPEC-0031:IT-06")]
+    [Trait("Spec", "SPEC-0034:CH-01")]
     public async Task AppHost_e_navegadores_do_harness_ficam_prontos_no_ambiente_E2E()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -64,6 +65,7 @@ public sealed class HarnessTests
     [InlineData(BrowserKind.WebKit)]
     [Trait("Spec", "SPEC-0025:IT-01")]
     [Trait("Spec", "SPEC-0031:IT-06")]
+    [Trait("Spec", "SPEC-0034:CH-01")]
     public async Task Pagina_do_cliente_abre_no_navegador_com_o_perfil_do_contrato(BrowserKind kind)
     {
         // Dado o AppHost no ambiente E2E e o navegador do caso (um caso por navegador: a falta de um não esconde o outro)
@@ -88,6 +90,7 @@ public sealed class HarnessTests
 
     [Fact]
     [Trait("Spec", "SPEC-0025:IT-01")]
+    [Trait("Spec", "SPEC-0034:CH-01")]
     public async Task Verificacao_axe_falha_numa_pagina_com_violacao_de_acessibilidade()
     {
         // Dado uma página com uma imagem sem texto alternativo (regra image-alt, WCAG A)
