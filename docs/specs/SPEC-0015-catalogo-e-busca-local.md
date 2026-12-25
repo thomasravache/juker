@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [upload]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0011, SPEC-0032, SPEC-0034]
