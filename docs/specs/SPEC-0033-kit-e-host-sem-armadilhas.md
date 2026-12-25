@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -262,27 +262,27 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: bares, outbox e módulo com banco**
-- [ ] CH-01 com a tag `SPEC-0033:CH-01`, passando antes de qualquer mudança
-- [ ] Red: UT-01 a UT-05 e IT-01 a IT-04 com a tag `SPEC-0033:<ID>`, falhando porque `TenantScope` e `UsesOutbox` não existem, o filtro não tem nome e os logs do EF não chegam
-- [ ] Green: `ErrorType`, `TenantScope`, filtro com nome, `UsesOutbox`, leitura do schema, nomes no banco e logs do EF
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01 com a tag `SPEC-0033:CH-01`, passando antes de qualquer mudança
+- [x] Red: UT-01 a UT-05 e IT-01 a IT-04 com a tag `SPEC-0033:<ID>`, falhando porque `TenantScope` e `UsesOutbox` não existem, o filtro não tem nome e os logs do EF não chegam
+- [x] Green: `ErrorType`, `TenantScope`, filtro com nome, `UsesOutbox`, leitura do schema, nomes no banco e logs do EF
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: erros e montagem do host**
-- [ ] Red: IT-05 e IT-06, falhando porque o 500 sai sem corpo e o host de desenvolvimento não sobe com dependência que falta
-- [ ] Green: tratamento de erro, enum em texto e `UseDefaultServiceProvider`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-05 e IT-06, falhando porque o 500 sai sem corpo e o host de desenvolvimento não sobe com dependência que falta
+- [x] Green: tratamento de erro, enum em texto e `UseDefaultServiceProvider`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: encaixes e rotas de teste**
-- [ ] CH-02 com a tag `SPEC-0033:CH-02`, passando antes de mexer
-- [ ] Red: IT-07 a IT-11, falhando porque os encaixes, a trava, o limite e o `AllowAnonymous` não existem
-- [ ] Green: encaixes em `Security` e `Cli`, trava de `/_test/**`, limite do relógio e as chaves nos testes que sobem o host por conta própria
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-02 com a tag `SPEC-0033:CH-02`, passando antes de mexer
+- [x] Red: IT-07 a IT-11, falhando porque os encaixes, a trava, o limite e o `AllowAnonymous` não existem
+- [x] Green: encaixes em `Security` e `Cli`, trava de `/_test/**`, limite do relógio e as chaves nos testes que sobem o host por conta própria
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -294,9 +294,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 553ms) — c7285d0 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em c7285d0 (nenhum blocker nem major; 4 minor) — c7285d0 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:07.92); test exit 0 (duration: 1m 40s 541ms); test_integration exit 0 (duration: 1m 43s 136ms); test_e2e exit 0 (duration: 22s 571ms); arch_test exit 0 (duration: 1s 565ms); security_scan exit 0 ([90m2:44AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0a065af | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 115f461 (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -316,38 +316,59 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Cada requisição fica presa a um bar só, e consulta sem bar dá erro em vez de misturar dados. O módulo só tem outbox se pedir. Erro inesperado e JSON inválido saem sempre no mesmo formato, sem detalhe interno. O log do banco chega ao log do servidor, sem o valor dos parâmetros. O `Program.cs` tem os encaixes que a segurança e os comandos vão preencher, e as rotas de teste só respondem à própria máquina.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `566233d`, `382bda2` (esqueleto), `260f8e6`, `9e7d43f` e `c7285d0`; migration de teste gerada em `67a4579`; código em `a730423`, `2bc2919`, `c5715c4` e `fb4a830`; merge `0a065af`.
+
+- `TenantScope` e `ITenantContext` são o mesmo objeto por escopo; o filtro `Tenant` lê o bar na hora da consulta e nada do bar fica no modelo em cache.
+- Um `IExceptionHandler` escreve o log e o `problem+json` direto, sem depender do `Accept`.
+- A trava das rotas de teste é mais rígida que a tabela da seção 6: recusa também `X-Original-For`. Sem isso, com a opção de cabeçalhos encaminhados do ASP.NET ligada, alguém de fora passaria por máquina local. O IT-08 cobre o caso.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Passam | PASS | `TenantFilterTests.cs`, `OutboxDrainTests.cs`, `OutboxExactlyOnceTests.cs`, `OutboxLatencyTests.cs`, `OutboxRetryTests.cs`, `OutboxTransactionTests.cs`, `TenantIsolationTests.cs`; CI 51734093596 do PR 26 |
+| CH-02 | 900 segundos dão 204 e adiantam 15 minutos em E2E, e `/_test/**` dá 404 nos outros dois | PASS | `TestEnvironmentTests.cs`; CI 51734093596 do PR 26 |
+| UT-01 | O status é: `Validation` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `BusinessRule` 422, `TooManyRequests` 429 e `Unavailable` 503, com… | PASS | `ResultHttpExtensionsTests.cs`; CI 51734093596 do PR 26 |
+| UT-02 | `VenueId` começa nulo, vira A, continua A, e a terceira chamada lança o texto da seção 6 com o id de A e deixa A valendo | PASS | `TenantScopeTests.cs`; CI 51734093596 do PR 26 |
+| UT-03 | São `settings_max_queue` e `venue_id`, e nenhum nome tem `__`; e a mesma entidade com um filtro sem nome lança `InvalidOperationException` ao montar o modelo | PASS | `ModuleModelTests.cs`; CI 51734093596 do PR 26 |
+| UT-04 | O primeiro lança a mesma exceção, com "schema faltando", e o segundo lança `InvalidOperationException` com o nome da classe | PASS | `ModuleRegistrationTests.cs`; CI 51734093596 do PR 26 |
+| UT-05 | O modelo não tem as duas tabelas, as duas chamadas lançam o texto da seção 6 com `unit_test` e nenhuma conexão é aberta | PASS | `OutboxOptInTests.cs`; CI 51734093596 do PR 26 |
+| IT-01 | Ele é entregue, `plain_test` não tem `outbox_messages` nem `inbox_messages` e, depois da subida, nenhum SQL no log do EF cita `plain_test` | PASS | `OutboxOptInTests.cs`; CI 51734093596 do PR 26 |
+| IT-02 | A consulta traz 1 item; com `IgnoreQueryFilters(["Tenant"])`, 2, um de cada bar; com `IgnoreQueryFilters(["Removed"])`, os 2 de A; e um escopo sem bar lança… | PASS | `VenueSeparationTests.cs`; CI 51734093596 do PR 26 |
+| IT-03 | Consulta o `plain_test`, quando os bares A e B são pedidos ao mesmo tempo, então cada resposta traz só os itens do próprio bar; e uma rota que chama `Use` com A e… | PASS | `VenueSeparationTests.cs`; CI 51734093596 do PR 26 |
+| IT-04 | O log do host tem um erro de uma categoria que começa com `Microsoft.EntityFrameworkCore`, sem `segredo-123`, e uma consulta que dá certo não deixa registro; e 25… | PASS | `EntityFrameworkLoggingTests.cs`; CI 51734093596 do PR 26 |
+| IT-05 | A primeira responde a linha `UNEXPECTED` da tabela, sem `abc123`, sem o nome da exceção e sem pilha, e deixa um único erro no log, com a exceção; a segunda responde… | PASS | `ErrorResponsesTests.cs`; CI 51734093596 do PR 26 |
+| IT-06 | `/health/live` responde 200; e `TenantScope` pedido direto em `factory.Services` lança `InvalidOperationException` em `Development` e é entregue em `Production` | PASS | `ServiceProviderValidationTests.cs`; CI 51734093596 do PR 26 |
+| IT-07 | Aparecem uma vez cada e na ordem da tabela da seção 6 | PASS | `ProgramSlotsTests.cs`; CI 51734093596 do PR 26 |
+| IT-08 | Responde 204 nas da própria máquina e 404 nas outras, com o relógio parado; de `203.0.113.7`, `/_test/ping` e um corpo malformado também dão 404 | PASS | `TestRoutesTests.cs`; CI 51734093596 do PR 26 |
+| IT-09 | A subida falha com a mensagem da seção 6; sem a chave, `/health/live` responde 200 | PASS | `TestRoutesTests.cs`; CI 51734093596 do PR 26 |
+| IT-10 | Responde 204 e o relógio anda isso; com 0, 0,5, -1, 31.536.001 e 1e300, responde 400 `BAD_REQUEST` com o texto em `errors.seconds` e o relógio não anda | PASS | `TestRoutesTests.cs`; CI 51734093596 do PR 26 |
+| IT-11 | Toda rota de `/_test/**`, `/_diag/**` e `/health/**` tem `IAllowAnonymous`, e cada um dos três grupos tem ao menos uma | PASS | `AnonymousRoutesTests.cs`; CI 51734093596 do PR 26 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 25 provedores de serviço no mesmo processo sem erro (IT-04) e nenhuma consulta do dispatcher a módulo sem outbox (IT-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Quatro achados menores ficam registrados: enum em JSON aceita lista separada por vírgula, a corrigir na SPEC-0020; a trava não cobre soquete Unix, que o projeto não usa; `ComplexProperty` do EF fica fora da convenção de nomes; e `Reload` do EF ignora o filtro por bar, candidato à lista de APIs proibidas.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 26, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Quatro achados menores ficam registrados: enum em JSON aceita lista separada por vírgula, a corrigir na SPEC-0020; a trava não cobre soquete Unix, que o projeto não usa; `ComplexProperty` do EF fica fora da convenção de nomes; e `Reload` do EF ignora o filtro por bar, candidato à lista de APIs proibidas.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
