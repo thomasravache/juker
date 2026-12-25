@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0033]
 consumes_contract: []
 contract_version: 2
-touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxRetryTests.cs]
+touches: [src/Juker.Host/Security/**, src/BuildingBlocks/Juker.SharedKernel/**, src/BuildingBlocks/Juker.Infrastructure/Security/**, tests/Juker.TestKit/Access/**, tests/Juker.BuildingBlocks.UnitTests/Security/**, tests/Juker.BuildingBlocks.UnitTests/Juker.BuildingBlocks.UnitTests.csproj, tests/Juker.IntegrationTests/Security/**, tests/Juker.ArchitectureTests/PublicApi/**, tests/Juker.IntegrationTests/BuildingBlocks/OutboxLatencyTests.cs, tests/Juker.IntegrationTests/Harness/TemplateDatabaseTests.cs, tests/Juker.IntegrationTests/Harness/TimingTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxRetryTests.cs, tests/Juker.IntegrationTests/BuildingBlocks/OutboxOptInTests.cs]
 adrs: [ADR-0002, ADR-0016, ADR-0022]
 external: []
 size: M
@@ -324,6 +324,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-06 | 2026-12-25T07:38:03Z | review | minor | cabecalhos-ausentes | Program.cs:46-49: o 404 da trava de /_test/** sai sem os cabeçalhos de segurança; aceito, só existe em E2E |  |  |  |
 | ACH-07 | 2026-12-25T07:38:04Z | review | minor | data-protection | SecurityExtensions.cs:57: AddAuthentication registra o Data Protection, que usa ~/.aspnet; conferir no pacote da SPEC-0035 |  |  |  |
 | ACH-08 | 2026-12-25T07:38:04Z | review | minor | tempo-real-em-teste | ProgramSlotsTests.cs:52-61 (1 s) e Rendezvous.cs:6 (15 s) têm prazo de relógio real; suspeitos fracos |  |  |  |
+| ACH-09 | 2026-12-25T08:15:09Z | review | minor | teste-instavel | OutboxOptInTests.cs:50: o teste drena a outbox enquanto o dispatcher ainda grava a mesma mensagem e dá 23505 em pk_inbox_messages; 2 falhas em 30 suítes; candidato à falha do ACH-02 |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
