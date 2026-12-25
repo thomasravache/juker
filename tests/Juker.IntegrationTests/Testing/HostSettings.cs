@@ -20,6 +20,13 @@ internal static class HostSettings
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("DailyJobs:Enabled", "false");
 
+        // Nestes o Juker roda publicado, sem a rota que o host do build cria para arquivo novo em wwwroot e que troca 404 por
+        // 405. Em Testing e E2E quem desliga a chave é o Program.cs, e o teste tem de ver se ele deixou de desligar.
+        if (environment is "Staging" or "Production")
+        {
+            builder.UseSetting("ReloadStaticAssetsAtRuntime", "false");
+        }
+
         if (string.Equals(environment, "Production", StringComparison.Ordinal))
         {
             builder.UseSetting("Juker:PublicUrl", "https://juker.test");

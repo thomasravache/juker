@@ -1,0 +1,8 @@
+@layout Page
+<main>
+  <h1>@Message</h1>
+</main>
+
+@code {
+  [Parameter, EditorRequired] public string Message { get; set; } = "";
+}

@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009]
 consumes_contract: []
 contract_version: 3
-touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Errors/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Web/**", "tests/Juker.E2ETests/Pages/**", "tests/Juker.ArchitectureTests/**", "BannedSymbols.txt", "docs/testing.md"]
+touches: ["src/Web/Juker.Web/**", "src/Juker.Host/Program.cs", "src/Juker.Host/Juker.Host.csproj", "src/Juker.Host/Errors/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.IntegrationTests/Security/AccessAssertions.cs", "tests/Juker.IntegrationTests/Security/ReExecuteFilter.cs", "tests/Juker.IntegrationTests/Testing/HostSettings.cs", "tests/Juker.E2ETests/Web/**", "tests/Juker.E2ETests/Pages/**", "tests/Juker.ArchitectureTests/**", "BannedSymbols.txt", "docs/testing.md"]
 adrs: [ADR-0014, ADR-0020]
 external: []
 size: M
@@ -248,11 +248,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 0 (verde: duration: 496ms); harness exit 0 (verde: duration: 1m 54s 049ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 563cd0a | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:14.02); suítes afetadas 7/14: web exit 0 (duration: 758ms); it_produto exit 0 (duration: 5s 766ms); pacote exit 0 (duration: 384ms); harness exit 0 (duration: 1m 39s 681ms); e2e exit 0 (duration: 29s 722ms); arquitetura exit 0 (duration: 1s 924ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — db58a96 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 892ms) — db58a96 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db58a96 (0 blocker, 0 major, 4 minor) — db58a96 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:45.76); test exit 0 (duration: 2m 22s 280ms); test_integration exit 0 (duration: 2m 25s 643ms); test_e2e exit 0 (duration: 27s 387ms); arch_test exit 0 (duration: 1s 910ms); security_scan exit 0 ([90m1:11PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 7e4ce36 | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -261,6 +261,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T16:03:55Z | review | minor | atributo-sobrescrito | class passada a Button substitui a do componente (Button.razor:3 e 7) e o botão perde a cor e os 44×44 px; no Field o efeito é menor. Resolver antes da SPEC-0023 e da SPEC-0024 |  |  |  |
+| ACH-02 | 2026-12-25T16:03:56Z | review | minor | css-hidden | o display das classes de juker.css (linhas 127, 207 e outras) vence o atributo hidden: Notice ou Button escondido continuaria visível. A SPEC-0048 tem o arquivo no touches e precisa disso |  |  |  |
+| ACH-03 | 2026-12-25T16:03:56Z | review | minor | contrato-sem-teste | GuestLayout, AdminLayout, TvLayout e a troca de título com PageTitle não têm teste; o revisor os conferiu com um teste temporário. Testar na primeira spec que usar cada um (SPEC-0048, SPEC-0023 e SPEC-0021) |  |  |  |
+| ACH-04 | 2026-12-25T16:03:56Z | review | minor | documentacao-desatualizada | .github/workflows/ci.yml:202 ainda diz ARQ-01..ARQ-08; fora do touches. Corrigir no fechamento do épico |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

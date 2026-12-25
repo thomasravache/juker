@@ -50,7 +50,7 @@ busca, playlist da casa), **Queue** (fila justa, bloqueio de comanda), **Playbac
 | Build | `dotnet build Juker.slnx -c Release -warnaserror` |
 | Testes (tudo) | `dotnet test --solution Juker.slnx -c Release` (Microsoft.Testing.Platform; Docker necessário) |
 | Integração | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Integration"` |
-| Arquitetura | `dotnet test --project tests/Juker.ArchitectureTests -c Release` (regras ARQ-01..ARQ-08) |
+| Arquitetura | `dotnet test --project tests/Juker.ArchitectureTests -c Release` (regras ARQ-01..ARQ-09) |
 | E2E | `dotnet test --project tests/Juker.E2ETests -c Release` (AppHost + navegadores) |
 | Smoke | `JUKER_E2E_BASE_URL=<url> dotnet test --project tests/Juker.E2ETests -c Release --filter-trait "Category=Smoke"` |
 | Um teste | `dotnet test --project <projeto> -c Release --filter-method "*NomeDoMetodo*"` |

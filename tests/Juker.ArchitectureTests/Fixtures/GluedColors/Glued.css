@@ -1,0 +1,9 @@
+/* Exemplo da política de tokens (SPEC-0007:UT-05): cor em sombra nas linhas 3 e 7. */
+.tocando {
+  box-shadow: 0 0 10px #ff4b89;
+}
+
+.minha {
+  box-shadow:0 0 0 1px#ff4b89;
+  color: var(--color-primary);
+}
