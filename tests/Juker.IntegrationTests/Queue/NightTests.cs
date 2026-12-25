@@ -119,4 +119,54 @@ public sealed class NightTests(PostgresFixture db)
         (await host.ListBlockedAsync()).Should().BeEmpty();
         await host.RequestAsync(host.Guest(12), host.AddSong("Da noite nova"));
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-11")]
+    public async Task Musica_que_atravessa_a_virada_aparece_na_noite_em_que_acabou()
+    {
+        // Dado, às 05:58, uma música da 12 que começa e, às 05:59, um pedido dela que o bar tira
+        await using var host = new QueueHost(db);
+        var (crossing, removed) = (host.AddSong("Atravessa a virada"), host.AddSong("Tirada antes"));
+        var twelve = host.Guest(12);
+        host.MoveTo("05:58", day: 2);
+        await host.RequestAsync(twelve, crossing);
+        var playing = await host.StartAsync(crossing);
+        var waiting = await host.RequestAsync(twelve, removed);
+        host.MoveTo("05:59", day: 2);
+        await host.RemoveAsync(waiting.RequestId);
+        (await host.ListFinishedAsync(twelve)).Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+
+        // Quando a música acaba às 06:02, então a noite nova mostra só ela
+        host.MoveTo("06:02", day: 2);
+        await host.FinishNowAsync();
+        (await host.ListFinishedAsync(twelve)).Should()
+            .Equal(new FinishedItem(playing.RequestId, crossing, FinishReason.Played, QueueHost.At(2, "06:02")));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-11")]
+    public async Task Virada_que_volta_atras_devolve_a_cada_comanda_o_proprio_pedido_da_mesma_musica()
+    {
+        // Dado, às 02:00, o pedido da 7 e, com a virada mudada para 01:00, o da 9 para a mesma música, já em outra noite
+        await using var host = new QueueHost(db);
+        var song = host.AddSong("Das duas");
+        var (seven, nine) = (host.Guest(7), host.Guest(9));
+        var earlier = QueueHost.Rules with { NightCutoff = new TimeOnly(1, 0) };
+        host.MoveTo("02:00", day: 2);
+        var first = await host.RequestAsync(seven, song);
+        host.SetRules(host.Rock, earlier);
+        var second = await host.RequestAsync(nine, song);
+        second.RequestId.Should().NotBe(first.RequestId);
+
+        // Quando a virada volta para 06:00, então só o da 7 espera, e ela recebe o próprio pedido
+        host.SetRules(host.Rock, QueueHost.Rules);
+        (await host.RequestAsync(seven, song)).Should().Be(first);
+        await host.ShouldRefuseAsync(nine, song, QueueErrors.RequestedByOther);
+
+        // E, na noite em que o da 9 espera, é ela que recebe o próprio
+        host.MoveTo("06:00", day: 2);
+        (await host.RequestAsync(nine, song)).Should().Be(second);
+        await host.ShouldRefuseAsync(seven, song, QueueErrors.RequestedByOther);
+        (await host.GetAsync()).Next.Should().Equal(second);
+    }
 }

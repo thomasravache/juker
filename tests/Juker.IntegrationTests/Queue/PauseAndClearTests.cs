@@ -91,6 +91,24 @@ public sealed class PauseAndClearTests(PostgresFixture db)
         (await host.StartAsync()).Should().BeNull();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-10")]
+    public async Task Pedidos_tirados_juntos_aparecem_com_o_gravado_por_ultimo_primeiro()
+    {
+        // Dado dois pedidos da 12
+        await using var host = new QueueHost(db);
+        var twelve = host.Guest(12);
+        var first = await host.RequestAsync(twelve, host.AddSong("Primeira"));
+        var last = await host.RequestAsync(twelve, host.AddSong("Última"));
+
+        // Quando o gerente tira tudo, então os dois acabam no mesmo instante, e o último pedido vem primeiro
+        host.Advance(minutes: 1);
+        await host.ClearAsync();
+        var finished = await host.ListFinishedAsync(twelve);
+        finished.Select(item => item.RequestId).Should().Equal(last.RequestId, first.RequestId);
+        finished.Should().AllSatisfy(item => item.FinishedAt.Should().Be(host.Now));
+    }
+
     private static async Task ShouldSeeRemovedAsync(QueueHost host, GuestIdentity guest, IEnumerable<QueueItem> requests) =>
         (await host.ListFinishedAsync(guest)).Should().BeEquivalentTo(
             requests.Select(request => new FinishedItem(request.RequestId, request.Media, FinishReason.Removed, host.Now)));

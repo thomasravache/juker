@@ -3,6 +3,7 @@ using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.SharedKernel;
 using Juker.TestKit;
+using Npgsql;
 using Xunit;
 
 namespace Juker.IntegrationTests.Queue;
@@ -283,6 +284,40 @@ public sealed class TogetherTests(PostgresFixture db)
                 snapshot.Next.Select(item => item.RequestId).Concat(snapshot.Now is { } now ? [now.RequestId] : [])
                     .Should().Equal([request.RequestId], "rodada {0}", round));
         }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-12")]
+    public async Task O_banco_recusa_uma_segunda_musica_tocando_no_mesmo_bar()
+    {
+        // Dado uma música tocando no Rock e nenhuma no Samba
+        await using var host = new QueueHost(db);
+        var song = host.AddSong("Tocando");
+        await host.RequestAsync(host.Guest(12), song);
+        var playing = await host.StartAsync(song);
+
+        // Quando outra linha tocando é gravada direto no banco, então o Rock a recusa e o Samba a aceita
+        var second = () => CopyRowAsync(host, playing.RequestId, host.Rock);
+        (await second.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
+        await CopyRowAsync(host, playing.RequestId, host.Samba);
+        (await host.GetAsync()).Now.Should().Be(playing);
+        (await host.GetAsync(host.Samba)).Now!.Media.Should().Be(song);
+    }
+
+    // Grava, sem passar pelo módulo, uma cópia da linha do pedido com outro código, neste bar.
+    private static async Task CopyRowAsync(QueueHost host, Guid requestId, VenueId venue)
+    {
+        await using var source = NpgsqlDataSource.Create(host.ConnectionString);
+        await using var insert = source.CreateCommand(
+            """
+            INSERT INTO queue.requests OVERRIDING SYSTEM VALUE
+            SELECT (jsonb_populate_record(request, jsonb_build_object('id', $2, 'venue_id', $3, 'sequence', request.sequence + 1000))).*
+            FROM queue.requests AS request WHERE id = $1
+            """);
+        insert.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = requestId });
+        insert.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = Guid.NewGuid() });
+        insert.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = venue.Value });
+        (await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     private static Func<IQueueModule, IComandaBlocks, CancellationToken, Task<Result<QueueItem>>> Add(

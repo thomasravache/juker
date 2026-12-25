@@ -128,6 +128,43 @@ public sealed class PlaybackTests(PostgresFixture db)
         (await host.ListFinishedAsync(twelve)).Select(item => item.Media.Title).Should().Equal("A", "B");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-07")]
+    public async Task A_hora_do_comeco_e_a_mesma_com_o_relogio_entre_dois_microssegundos()
+    {
+        // Dado um relógio com 0,7 microssegundo a mais do que o banco sabe guardar
+        await using var host = new QueueHost(db);
+        var song = host.AddSong("A");
+        host.Factory.Time.Advance(TimeSpan.FromTicks(7));
+        await host.RequestAsync(host.Guest(12), song);
+
+        // Quando a música começa, então quem a começou e quem lê a fila veem a mesma hora
+        var started = await host.StartAsync(song);
+        var playing = (await host.GetAsync()).Now;
+        playing.Should().NotBeNull();
+        playing.StartedAt.Should().Be(started.StartedAt);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-07")]
+    public async Task Fim_que_nao_existe_e_erro_de_quem_chama_e_nada_muda()
+    {
+        // Dado uma música tocando e outra esperando
+        await using var host = new QueueHost(db);
+        var (a, b) = (host.AddSong("A"), host.AddSong("B"));
+        var twelve = host.Guest(12);
+        await host.RequestAsync(twelve, a);
+        await host.RequestAsync(twelve, b);
+        var playing = await host.StartAsync(a);
+        var before = await host.GetAsync();
+
+        // Quando o fim é um valor fora do enum, então a chamada falha e a música continua
+        var finish = () => host.FinishAsync(playing.RequestId, (FinishReason)99);
+        await finish.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await host.ShouldBeAsync(before);
+        (await host.ListFinishedAsync(twelve)).Should().BeEmpty();
+    }
+
     private static async Task<FinishedItem> PlayAsync(QueueHost host, GuestIdentity guest, MediaItem song, FinishReason reason)
     {
         var request = await host.RequestAsync(guest, song);

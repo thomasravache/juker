@@ -125,6 +125,23 @@ public sealed class HousePlaylistTests(PostgresFixture db)
         await NextAsync(host, b);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0018:IT-08")]
+    public async Task Das_que_comecaram_no_mesmo_instante_volta_antes_a_que_comecou_primeiro()
+    {
+        // Dado que B e depois A começaram no mesmo instante
+        await using var host = new QueueHost(db);
+        var (a, b) = (host.AddSong("A"), host.AddSong("B"));
+        host.SetHousePlaylist(host.Rock, b, a);
+        await host.StartAsync(b);
+        await host.FinishNowAsync();
+        await host.StartAsync(a);
+
+        // Quando a playlist passa a ter A na frente, então ainda é a vez de B
+        host.SetHousePlaylist(host.Rock, a, b);
+        await NextAsync(host, b);
+    }
+
     // A que toca acaba e, no mesmo instante, começa a próxima, que tem de ser esta. Cada começo tem a própria hora.
     private static async Task NextAsync(QueueHost host, MediaItem expected, FinishReason reason = FinishReason.Played)
     {
