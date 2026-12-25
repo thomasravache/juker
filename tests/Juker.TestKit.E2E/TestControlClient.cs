@@ -1,4 +1,3 @@
-#pragma warning disable MA0025, CA1822 // Esqueleto do contrato (SPEC-0020): lança NotImplementedException até a implementação
 using System.Net;
 using System.Net.Http.Json;
 
@@ -12,6 +11,8 @@ public sealed class TestControlClient
 {
     private const string ClockAdvancePath = "/_test/clock/advance";
     private const string CommandPath = "/_test/cli";
+    private const string TvPath = "/_test/tv";
+    private const string RequestsPath = "/_test/requests";
 
     private readonly HttpClient _http;
 
@@ -40,11 +41,19 @@ public sealed class TestControlClient
     }
 
     /// <summary>Conecta uma TV ao bar (<c>POST /_test/tv</c>); a anterior deixa de valer.</summary>
-    public Task<TestTv> ConnectTvAsync(string slug, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public async Task<TestTv> ConnectTvAsync(string slug, CancellationToken cancellationToken) =>
+        new(_http, (await PostAsync<TvConnection>(TvPath, new { slug }, cancellationToken)).Token);
 
     /// <summary>Pede a música com este título, por um aparelho novo da comanda (<c>POST /_test/requests</c>), e devolve o pedido.</summary>
-    public Task<Guid> AddRequestAsync(string slug, int comanda, string title, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<Guid> AddRequestAsync(string slug, int comanda, string title, CancellationToken cancellationToken) =>
+        (await PostAsync<AddedRequest>(RequestsPath, new { slug, comanda, title }, cancellationToken)).RequestId;
+
+    private async Task<T> PostAsync<T>(string path, object body, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsJsonAsync(new Uri(path, UriKind.Relative), body, cancellationToken);
+        await EnsureStatusAsync(response, HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<T>(cancellationToken))!;
+    }
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)
     {
@@ -58,4 +67,8 @@ public sealed class TestControlClient
             $"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri} respondeu {(int)response.StatusCode} " +
             $"(esperado {(int)expected}). O host está no ambiente E2E? Corpo: {content}");
     }
+
+    private sealed record TvConnection(string Token);
+
+    private sealed record AddedRequest(Guid RequestId);
 }
