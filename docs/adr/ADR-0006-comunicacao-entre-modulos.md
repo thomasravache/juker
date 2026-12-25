@@ -15,6 +15,8 @@ pillars: [arquitetura]
 
 # ADR-0006 — Comunicação entre módulos por interfaces síncronas nos Contracts e eventos de integração in-process com outbox
 
+> **Mudou em 2026-12-24:** efeito entre módulos é chamada direta; o outbox só existe em módulo que ligar a opção, e a entrega dele é "ao menos uma vez" (ADR-0023). O resto continua valendo.
+
 ## Contexto e Problema
 Os módulos precisam colaborar. A Queue pergunta à Sessions se a comanda está bloqueada; o bloqueio na Sessions precisa remover pedidos e anular votos na Queue; a Playback pergunta à Queue qual é a próxima música. Como fazer isso sem acoplar os módulos e sem perder eventos?
 

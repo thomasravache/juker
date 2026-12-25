@@ -16,6 +16,8 @@ enforced_by: SPEC-0006:IT-03 (backup e restauração), SPEC-0014:IT-04 (timeout 
 
 # ADR-0018 — Resiliência e recuperação — backup diário com restauração testada, RPO 24 h, RTO 4 h e degradação das integrações externas
 
+> **Mudou em 2026-12-24:** a cópia diária fica no servidor e sai dele por script, sem Object Storage; a entrega de eventos é "ao menos uma vez" (ADR-0023 e ADR-0025). Na SPEC-0006 emendada, a cópia diária é o IT-03 e a restauração, o IT-02. O resto continua valendo.
+
 ## Contexto e Problema
 O Juker roda numa VPS única por ambiente (ADR-0009, ADR-0005), com o Postgres no mesmo servidor. Uma falha de disco ou um erro de deploy numa noite de bar interrompe a jukebox; perder dados de configuração do bar seria pior do que perder a fila de uma noite.
 

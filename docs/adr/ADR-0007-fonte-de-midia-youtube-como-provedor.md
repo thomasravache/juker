@@ -14,6 +14,8 @@ enforced_by: ARQ-07 (somente Catalog/Infrastructure e o player da TV conhecem Yo
 
 # ADR-0007 — Fonte de mídia como provedor plugável; YouTube como primeiro provedor, com catálogo próprio
 
+> **Mudou em 2026-12-24:** o player da TV é JavaScript, em `wwwroot/js/tv/youtube.js`; o catálogo do bar vem antes da busca no YouTube; o tipo do vídeo é escolhido por uma pessoa (ADR-0020 e ADR-0024). O resto continua valendo.
+
 ## Contexto e Problema
 O produto depende de uma fonte de vídeo (clipes e karaokê). Analisamos YouTube, Spotify, Soundtrack e Deezer (conversa de 2026-09-29/30): o Spotify limita apps novos a 5 usuários e só permite adicionar ao fim da fila; o Soundtrack proíbe o controle da reprodução pelos visitantes; o Deezer for Business depende de parceria. O YouTube tem vídeo e karaokê, mas cota de busca baixa (10.000 unidades/dia, busca = 100) e termos voltados a uso pessoal. **O fundador aceitou conscientemente o risco dos termos**, com a conta do YouTube Premium e o ECAD sob responsabilidade do bar.
 

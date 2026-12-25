@@ -1,203 +1,296 @@
 ---
 id: SPEC-0011
-title: Bar, configurações da noite e termos de uso
+title: Bar, regras da noite e equipe
 tier: full
 type: feature
-user_facing: true
+user_facing: false
+security: [acesso, dados-usuario]
 status: approved
 created: 2026-09-30
 parent: SPEC-0010
-depends_on: [SPEC-0007, SPEC-0008, SPEC-0009]
+depends_on: [SPEC-0009, SPEC-0034]
 consumes_contract: []
-contract_version: 1
-touches: [src/Modules/Venues/Juker.Modules.Venues/Features/Settings/**, src/Modules/Venues/Juker.Modules.Venues/Features/Terms/**, src/Modules/Venues/Juker.Modules.Venues/Domain/**, src/Modules/Venues/Juker.Modules.Venues/Infrastructure/Migrations/**, src/Modules/Venues/Juker.Modules.Venues.Contracts/**, src/Web/Juker.Web/Components/Admin/Settings/**, src/Web/Juker.Web/Components/Admin/Terms/**, tests/Juker.Modules.Venues.UnitTests/Settings/**, tests/Juker.IntegrationTests/Venues/Settings/**, tests/Juker.E2ETests/Admin/Settings/**]
-adrs: [ADR-0001, ADR-0006, ADR-0008]
+contract_version: 2
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**"]
+adrs: [ADR-0004, ADR-0022]
 external: []
 size: M
 approved_by: thomas
-approved_at: 2026-09-30
+approved_at: 2026-12-24
+approved_via: chat
+approved_contract: sha256:3e375159690ae71bfe3303a857352740673edbe24d64c511823786de243db315;emendas=1
 ---
 
-# SPEC-0011 — Bar, configurações da noite e termos de uso
+# SPEC-0011 — Bar, regras da noite e equipe
 
 ## 1. Visão Geral
-Dá ao bar as regras que o resto do jukebox usa: faixa de comandas válidas, limite de músicas por comanda, duração máxima do vídeo, saldo de auto-remoção, horário de virada da noite, limite de buscas no YouTube por comanda, janela anti-repetição e os avisos que aparecem na TV. Inclui a tela **Ajustes** do painel, o aceite dos **termos de uso** (o bar declara que é responsável pela conta do YouTube Premium e pelo ECAD) e a flag `JukeboxEnabled` por bar.
+Quem instala o Juker cria o bar com um comando: nome, números de comanda que valem e regras da noite, como três músicas por comanda e virada às seis da manhã. Outro comando dá a cada pessoa da equipe um usuário e uma senha, mostrada uma vez só. Quem esquece a senha recebe outra na hora, e quem fica chutando senha é bloqueado por um tempo.
 
 ## 2. Motivação & Escopo
-**Motivação:** todas as regras decididas pelo fundador são configuráveis por bar; a fila, a entrada e a busca precisam ler os mesmos valores, e o bar precisa aceitar formalmente as responsabilidades sobre o conteúdo antes de usar.
+**Motivação:** nenhuma tela nem regra funciona sem um bar cadastrado, e o painel precisa saber quem é da equipe. No piloto há um bar só, criado por quem instala: um comando resolve em um minuto, sem tela de cadastro.
 
 **Objetivos (dentro do escopo):**
-- Entidade `VenueSettings` com os campos e padrões:
-  | Campo | Padrão | Faixa |
-  |---|---|---|
-  | `ComandaMin` / `ComandaMax` | definido pelo gerente no primeiro acesso (sem padrão) | 1..9999, min ≤ max |
-  | `MaxPendingPerComanda` | 3 | 1..10 |
-  | `MaxVideoDurationMinutes` | 10 | 3..20 |
-  | `AutoRemoveScore` | -5 | -20..-2 |
-  | `NightCutoff` | 06:00 | 00:00..11:59 |
-  | `ExternalSearchesPerComandaPerNight` | 5 | 0..50 |
-  | `RepeatWindowMinutes` | 60 | 0..240 |
-  | `Announcements` | vazio | até 5 textos de até 80 caracteres |
-- Fuso fixo `America/Sao_Paulo` no MVP; cálculo da **noite de negócio**: data local de (agora − `NightCutoff`).
-- Flag `JukeboxEnabled` (padrão falso) alterada pela CLI `juker admin set-jukebox --venue <slug> --enabled true|false`.
-- Termos de uso versionados (`2026-10`): o gerente precisa aceitar no primeiro acesso antes de usar o painel; o aceite (quem, versão, quando) fica registrado.
-- Endpoints do painel e contrato `IVenuesModule` para os outros módulos.
-- Evento de integração `VenueSettingsChanged` (outbox) quando algo muda.
-- Tela `/admin/ajustes` (formulário com validação e avisos) e tela `/admin/termos`.
+- Comando `venue`: cria o bar, muda as regras da noite e mostra como ficou.
+- Comando `staff`: cria o usuário de uma pessoa da equipe ou gera senha nova para ela.
+- `IVenuesModule` de verdade: achar o bar e ler as regras em vigor.
+- `IStaffAccounts` de verdade: entrar, reconhecer a sessão e sair, com limite de tentativas erradas.
+- Limpeza diária das sessões vencidas.
 
 **Não-objetivos (fora do escopo):**
-- Pareamento da TV (SPEC-0020) e gestão de comandas (SPEC-0023), mesmo que apareçam no menu.
-- Múltiplos fusos horários, horário de funcionamento e vários gerentes com papéis diferentes.
-- Autocadastro de bar.
+- Tela de entrada e painel: SPEC-0023. Mudar regras e senha pela tela: SPEC-0040.
+- Apagar bar ou pessoa, trocar o `slug` do bar e ter níveis de acesso: no piloto, todos da equipe podem o mesmo.
+- Recuperar senha por e-mail: quem instala gera outra pelo comando.
 
 ## 3. Dependências
-- **Implementações necessárias:** SPEC-0007 (módulo Venues e entidade `Venue`), SPEC-0009 (login do gerente e política `ManagerOfVenue`).
-- **Contratos consumidos:** N/A.
-- **Pré-requisitos externos:** texto dos termos de uso revisado pelo fundador (idealmente com apoio jurídico) antes de ligar o piloto; a spec entrega a estrutura e um texto-base.
+- **Implementações necessárias:** SPEC-0009 (código de sessão, limite de tentativas e chave de rede) e SPEC-0034 (comandos, banco atualizado na subida, tarefas diárias e `RunAdminAsync`). Por elas já chegam os tipos da SPEC-0032 e o kit da SPEC-0033.
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — sem conta, chave ou serviço de fora.
 
 ## 4. Decisão Arquitetural
-**Contexto:** projeto novo; ADR-0001 (slices no módulo Venues), ADR-0006 (contrato síncrono + evento), ADR-0008 (tenant pelo principal do gerente).
+**Contexto:** projeto existente. O módulo Venues é uma casca: `VenuesModule.cs` não registra nada e o `.csproj` só referencia o próprio `.Contracts`. Valem o ADR-0004 (um schema e um `DbContext` por módulo) e o ADR-0022 (sessões, senha e separação entre bares).
 
-**Decisão:** slices `Features/Settings/{GetSettings,UpdateSettings}` e `Features/Terms/{GetTerms,AcceptTerms}`; `IVenuesModule` em `Juker.Modules.Venues.Contracts` com cache em memória invalidado pelo `VenueSettingsChanged`.
+**Decisão:** `VenuesDbContext` com três tabelas: bares, pessoas da equipe e sessões. A de bares não tem dono (não é `ITenantScoped`); as outras duas têm. Bar e regras são lidos do banco a cada consulta, sem cópia em memória. A senha é conferida pelo `PasswordHasher<T>` do ASP.NET Core; a sessão usa `SessionToken` e o limite usa `IAttemptLimiter`, os dois da SPEC-0009.
 
-**Justificativa:** os outros módulos leem as configurações a cada pedido; o contrato síncrono com cache mantém a leitura barata e coerente.
+**Justificativa:** o comando roda em outro processo, ao lado do servidor no ar. Lendo sempre do banco, a mudança vale na consulta seguinte, e um bar só não dá volume que peça memória.
 
 **Desvio do padrão existente:** Nenhum.
 
-**Alternativas descartadas:** cada módulo com a própria cópia das configurações (divergência entre módulos); configuração em arquivo (o bar precisa ajustar sozinho).
+**Alternativas descartadas:** ASP.NET Core Identity (tabelas e recursos que o piloto não usa, ADR-0022); senha digitada no comando (ficaria no histórico do terminal e seria fraca); guardar as regras em memória (a mudança por comando só valeria depois de reiniciar).
 
-**ADRs:** ADR-0001, ADR-0006, ADR-0008.
+**ADRs:** ADR-0004 e ADR-0022.
 
 ## 5. Requisitos Não-Funcionais
-- **Desempenho e escala:** `IVenuesModule.GetSettingsAsync` p95 < 1 ms com cache quente — medido no IT-03.
-- **Segurança:** só `ManagerOfVenue` altera; o `VenueId` vem do principal (ADR-0008); textos dos avisos são tratados como texto puro (sem HTML) — UT-02 e IT-02.
-- **Privacidade e dados pessoais:** registro do aceite com o ID do membro da equipe e o horário (LGPD: prova de consentimento contratual).
-- **Disponibilidade e resiliência:** mudança nas configurações chega aos consumidores em até 2 s pelo evento — IT-03.
-- **Acessibilidade (UI):** `/admin/ajustes` e `/admin/termos` sem violações axe A/AA; todos os campos com rótulo — E2E-01.
-- **Custo:** N/A.
+- **Desempenho e escala:** N/A — um bar e menos de dez pessoas na equipe; cada leitura é uma consulta por chave.
+- **Segurança:** ver 6.2. O banco guarda só o hash da senha e o hash do código de sessão; senha, código e chave de rede nunca vão para o log — IT-04.
+- **Privacidade e dados pessoais:** da equipe se guarda nome, usuário e hash da senha, sem e-mail, telefone ou endereço de rede — IT-04. Sessão vencida some na limpeza diária — IT-12.
+- **Disponibilidade e resiliência:** repetir o mesmo `venue` dá o mesmo resultado — IT-02. Comando recusado não grava nada — IT-03 e IT-06.
+- **Acessibilidade (UI):** N/A — sem tela nesta spec.
+- **Custo:** N/A — sem serviço pago.
 
 ## 6. Artefato A — Contrato
-**Interface:** API do painel, contrato `IVenuesModule` e evento `VenueSettingsChanged`.
+**Interface:** os comandos `venue` e `staff` e a implementação de `IVenuesModule` e `IStaffAccounts`, com os tipos da SPEC-0032.
+`venue` cria ou altera o bar e sempre termina mostrando as regras em vigor, o link do cliente e a equipe.
+`staff` cria a pessoa ou troca a senha dela, e mostra a senha gerada uma única vez.
+Entrar devolve um código de sessão que vale 30 dias; senha errada demais bloqueia o par usuário e rede, e também a rede.
+O que o comando muda vale na leitura seguinte, com o Juker no ar e sem reiniciar.
 
 ```text
-GET  /api/v1/admin/settings                          (ManagerOfVenue)
-  200 { comandaMin, comandaMax, maxPendingPerComanda, maxVideoDurationMinutes, autoRemoveScore,
-        nightCutoff: "06:00", externalSearchesPerComandaPerNight, repeatWindowMinutes,
-        announcements: [string], configured: bool }
-PUT  /api/v1/admin/settings   (mesmo corpo, sem "configured")
-  200 corpo atualizado
-  400 VALIDATION (errors por campo: fora da faixa, comandaMin > comandaMax, aviso > 80, > 5 avisos)
-  409 TERMS_NOT_ACCEPTED
-GET  /api/v1/admin/terms  → 200 { version: "2026-10", text, acceptedAt: null|datetime }
-POST /api/v1/admin/terms/accept { version } → 204 | 400 TERMS_VERSION_OUTDATED
-
-// Juker.Modules.Venues.Contracts
-public interface IVenuesModule {
-  Task<VenueInfo?> FindBySlugAsync(string slug, CancellationToken ct);
-  Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken ct);
-  DateOnly GetBusinessNight(VenueRules rules, DateTimeOffset instant);
-}
-public sealed record VenueInfo(VenueId Id, string Slug, string Name, bool JukeboxEnabled);
-public sealed record VenueRules(int ComandaMin, int ComandaMax, int MaxPendingPerComanda,
-  TimeSpan MaxVideoDuration, int AutoRemoveScore, TimeOnly NightCutoff,
-  int ExternalSearchesPerComandaPerNight, TimeSpan RepeatWindow,
-  IReadOnlyList<string> Announcements, bool Configured, TimeZoneInfo TimeZone);
-public sealed record VenueSettingsChanged(Guid Id, DateTimeOffset OccurredAt, VenueId Venue) : IIntegrationEvent;
-
-Telas:
-  /admin/termos  → texto + botão "Li e aceito" (bloqueia o resto do painel até aceitar)
-  /admin/ajustes → seções "Comandas", "Fila", "Busca", "Noite", "Avisos na TV"; botão "Salvar ajustes";
-                   sucesso: toast "Ajustes salvos"; erro: mensagem no campo
-  Primeiro acesso sem comandaMin/Max → /admin/ajustes com o aviso "Defina a faixa de comandas do bar"
+juker admin venue --slug rock [--name "Bar do Rock"] [--comandas 1-300] [--max-pending 1..10]
+                  [--max-minutes 3..20] [--repeat-minutes 0..240] [--night-cutoff HH:mm]
+juker admin staff --venue rock --user ana [--name "Ana"]
 ```
 
-**Arquivos/módulos afetados:** ver `touches` no frontmatter.
+| Opção | Aceita | Ao criar | Texto do erro |
+|---|---|---|---|
+| `--slug` | 3 a 40 letras minúsculas sem acento, números e hífen | obrigatória | "Slug inválido: use de 3 a 40 letras minúsculas sem acento, números ou hífen." |
+| `--name` (bar) | 2 a 60 letras, sem contar espaço nas pontas | obrigatória | "Nome inválido: use de 2 a 60 letras." |
+| `--comandas` | mínimo-máximo, de 1 a 99.999, mínimo ≤ máximo | obrigatória | "Comandas inválidas: use mínimo-máximo, de 1 a 99999, como 1-300." |
+| `--max-pending` | 1 a 10 músicas esperando | 3 | "--max-pending vai de 1 a 10." |
+| `--max-minutes` | 3 a 20 minutos de vídeo | 10 | "--max-minutes vai de 3 a 20." |
+| `--repeat-minutes` | 0 a 240 minutos | 60 | "--repeat-minutes vai de 0 a 240." |
+| `--night-cutoff` | 00:00 a 11:59, com dois dígitos na hora | 06:00 | "--night-cutoff vai de 00:00 a 11:59, como 06:00." |
+| `--venue` | `slug` de um bar que existe | obrigatória | "Não achei esse bar." |
+| `--user` | 3 a 40 letras minúsculas sem acento, números, ponto e hífen | obrigatória | "Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen." |
+| `--name` (pessoa) | 2 a 60 letras, sem contar espaço nas pontas | obrigatória | "Nome inválido: use de 2 a 60 letras." |
+
+**Regras dos comandos**
+- Recusa: o texto no stderr, nada no stdout, saída 1 e nada gravado, mesmo que as outras opções estejam certas. Com mais de um erro, aparece só um: o da primeira opção errada, na ordem da tabela. Os erros dos dois itens abaixo só são conferidos com todas as opções informadas certas. Texto no lugar de número recebe o erro da própria opção, e não o do leitor de comandos. Sem `--slug`, `--venue` ou `--user`, quem recusa é o leitor de comandos (SPEC-0034), também com saída 1.
+- Bar novo sem `--name` ou sem `--comandas`: "Para criar o bar, informe --name e --comandas." Bar que já existe: muda só o que foi informado; só com `--slug`, nada muda e o comando mostra o estado.
+- Usuário novo sem `--name`: "Esse usuário ainda não existe. Para criar, informe --name." O usuário é único no Juker inteiro; se é de outro bar: "Esse usuário já é de outro bar."
+- Usuário que já existe ganha senha nova, todas as sessões dele acabam e, com `--name`, o nome muda também. O limite de tentativas não zera: quem estava bloqueado espera ou entra por outra rede. Para tirar o acesso de quem saiu da equipe, gere uma senha nova e não a passe adiante.
+- Senha gerada: 16 símbolos sorteados com `RandomNumberGenerator` entre `abcdefghjkmnpqrstuvwxyz23456789` (sem `0 1 i l o`), mostrados em grupos de 4 com hífen.
+- Links: `{Juker:PublicUrl}/b/{slug}` e `{Juker:PublicUrl}/admin/entrar`. Sem a configuração (desenvolvimento e testes), sai só o caminho: `/b/rock`.
+
+**Saída completa**, com `Juker:PublicUrl` igual a `https://juker.exemplo`. A equipe aparece em ordem de usuário:
+
+```text
+$ juker admin venue --slug rock --name "Bar do Rock" --comandas 1-300
+Bar criado: Bar do Rock (rock)
+
+Regras da noite
+  Comandas: 1 a 300
+  Músicas esperando por comanda: 3
+  Duração máxima do vídeo: 10 min
+  Espera para repetir uma música: 60 min
+  Virada da noite: 06:00
+
+Link do cliente: https://juker.exemplo/b/rock
+Equipe: ninguém ainda
+
+$ juker admin staff --venue rock --user ana --name "Ana"
+Usuário criado: ana (Ana)
+Bar: Bar do Rock (rock)
+Senha: k7mq-w3xe-9hdt-pz5v
+Painel: https://juker.exemplo/admin/entrar
+
+Guarde a senha agora: ela não aparece de novo.
+
+$ juker admin venue --slug rock --comandas 1-400 --night-cutoff 05:00
+Bar alterado: Bar do Rock (rock)
+
+Regras da noite
+  Comandas: 1 a 400
+  Músicas esperando por comanda: 3
+  Duração máxima do vídeo: 10 min
+  Espera para repetir uma música: 60 min
+  Virada da noite: 05:00
+
+Link do cliente: https://juker.exemplo/b/rock
+Equipe: ana (Ana), beto (Beto)
+
+$ juker admin staff --venue rock --user ana
+Senha nova: ana (Ana)
+Bar: Bar do Rock (rock)
+Senha: r4yb-8ncg-u6fa-s2jk
+Painel: https://juker.exemplo/admin/entrar
+
+Guarde a senha agora: ela não aparece de novo.
+Quem estava no painel com esse usuário precisa entrar de novo.
+```
+
+Só com `--slug`, a primeira linha é "Bar: Bar do Rock (rock)" e o resto é igual ao de `venue`.
+
+**`IVenuesModule`:** `FindBySlugAsync` não diferencia maiúscula e devolve o `slug` gravado. Bar que não existe: `null` nas duas buscas e `InvalidOperationException` em `GetRulesAsync`. Nenhuma das três mexe no `TenantScope`.
+
+**`SignInAsync`**, nesta ordem:
+1. Usuário: tira espaço das pontas e passa para minúsculas. Senha: passa para minúsculas e tira hífen e espaço. O hash gravado é o da senha nesse formato, e o limite conta pelo usuário nesse formato.
+2. Reserva 1 tentativa na rede (regra `staff-network`, 30 em 15 min) e 1 no par usuário + rede (regra `staff-user`, 5 em 15 min), em janela deslizante. Uma das duas recusou: devolve a que tiver reservado e responde `TOO_MANY_ATTEMPTS`, sem conferir a senha.
+3. Procura a pessoa em todos os bares. Se ela não existe, confere a senha contra um hash fixo, para gastar o mesmo trabalho.
+4. Não conferiu: `INVALID_CREDENTIALS`, e a tentativa fica contada.
+5. Conferiu: devolve as duas reservas e abre uma sessão nova de 30 dias, sem mexer nas outras da pessoa.
+
+| Código | Tipo | Texto |
+|---|---|---|
+| `INVALID_CREDENTIALS` | Unauthorized | "Usuário ou senha inválidos." |
+| `TOO_MANY_ATTEMPTS` | TooManyRequests | "Muitas tentativas. Tente em 15 minutos ou use os dados móveis." |
+
+**`FindSessionAsync`** devolve a identidade antes de `ExpiresAt`; nesse instante e depois, `null`. **`SignOutAsync`** encerra só aquela sessão; código desconhecido não é erro. `IStaffAccounts` lê com `IgnoreQueryFilters(["Tenant"])` e não mexe no `TenantScope`. A tarefa diária, que também ignora esse filtro, apaga as sessões vencidas.
+
+**Design:** N/A — sem interface.
+
+**Arquivos/módulos afetados:** ver `touches`. `VenuesModule.cs` registra o `DbContext`, os dois comandos, as duas interfaces e a tarefa. O `.csproj` do módulo ganha referência a `Juker.Infrastructure` e a `Microsoft.EntityFrameworkCore.Design` (`PrivateAssets="all"`, versão já fixada). O `DbContext` precisa de uma `IDesignTimeDbContextFactory`: é por ela que o `dotnet ef` e o banco modelo dos testes acham as migrations.
+
+**Liberdade de implementação:** nomes internos, tabelas, índices, SQL, arranjo de pastas dentro de `touches` e classes privadas.
 
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Noite de negócio | 02:00 de 03/10 com virada 06:00 | noite = 02/10; às 06:00 de 03/10 → 03/10 | UT-01 |
-| Validação de faixa | cada campo fora da faixa; comandaMin > comandaMax | erro de validação no campo | UT-02, IT-02 |
-| Avisos inválidos | 6 avisos ou um com 81 caracteres; texto com `<script>` | 400 para quantidade/tamanho; HTML guardado e exibido como texto puro | UT-02, IT-02 |
-| Termos não aceitos | gerente sem aceite chama `PUT /settings` | 409 `TERMS_NOT_ACCEPTED`; no painel, redirecionado a `/admin/termos` | IT-01, E2E-01 |
-| Aceite dos termos | `POST /terms/accept` com a versão atual | 204; aceite registrado com membro, versão e horário | IT-01 |
-| Versão antiga | aceite com versão diferente da atual | 400 `TERMS_VERSION_OUTDATED` | IT-01 |
-| Salvar ajustes | gerente altera limite para 4 | 200; evento `VenueSettingsChanged` publicado; `GetRulesAsync` retorna 4 em até 2 s | IT-03, CT-01 |
-| Primeiro acesso | bar sem faixa de comandas | painel abre em Ajustes com "Defina a faixa de comandas do bar"; `configured=false` | E2E-01 |
-| Isolamento | gerente do bar A lê settings | só vê as do próprio bar | IT-02 |
-| Flag do jukebox | `set-jukebox --enabled true` | `VenueInfo.JukeboxEnabled = true` | IT-04 |
+| Limites das opções | bordas de cada opção e texto no lugar de número | aceita dentro; fora, o texto daquela opção | UT-01 |
+| Senha gerada | mil senhas | formato `xxxx-xxxx-xxxx-xxxx`, só os 31 símbolos, nenhuma repetida | UT-02 |
+| Texto dos comandos | os quatro exemplos, com endereço público | igual ao da seção 6 | UT-04 |
+| Criar o bar | primeiro exemplo da seção 6 | saída 0; as três leituras devolvem o bar e os padrões | IT-01 |
+| Bar que não existe | `slug` "nada" e um `VenueId` desconhecido | `null`, `null` e exceção | IT-01 |
+| Alterar o bar | `--comandas 1-400 --night-cutoff 05:00`, com o servidor no ar | só as duas regras mudam, já na leitura seguinte | IT-02 |
+| Repetir e ver o bar | o mesmo comando de novo; depois só `--slug rock` | a mesma saída; depois o estado, sem mudar nada | IT-02 |
+| Bar novo incompleto | só `--slug`; sem `--name`; sem `--comandas`; com `--max-pending 11` | "Para criar o bar, informe --name e --comandas."; no último, só o texto de `--max-pending`; saída 1 | IT-03 |
+| Opção recusada em bar que existe | `--name "Outro"` com `--max-pending dez` ou com duas opções erradas | só o texto da primeira opção errada, saída 1 e o nome continua | IT-03 |
+| Usuário novo | segundo exemplo da seção 6 | a senha mostrada entra, escrita de qualquer jeito | IT-04 |
+| Senha nova | Ana com duas sessões abertas | as duas acabam, a senha velha é recusada e a nova entra | IT-05 |
+| Recusas do `staff` | usuário novo sem nome; bar que não existe; usuário `An`; usuário de outro bar | o texto de cada uma, saída 1 e nada muda | IT-06 |
+| Entrada recusada | senha errada; usuário que não existe | `INVALID_CREDENTIALS` nos dois | IT-07 |
+| Erros demais no mesmo usuário | 5 erradas em 15 min, na mesma rede | `TOO_MANY_ATTEMPTS`, até a janela passar | IT-08 |
+| Erros demais na rede | 30 erradas com usuários diferentes | `TOO_MANY_ATTEMPTS` para todos daquela rede | IT-09 |
+| Várias sessões e saída | Ana no tablet e no celular; sai de um | o outro continua dentro | IT-11 |
+| Sessão vencida | 30 dias depois da entrada | `null` | IT-11 |
+| Limpeza diária | uma sessão vencida e uma em vigor | só a vencida some do banco | IT-12 |
+| Dois bares | Bar do Rock com Ana e Bar do Samba com Bia | cada entrada devolve o próprio bar e cada `venue` mostra a própria equipe | IT-13 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | chutar a senha da Ana sem parar | da 6ª tentativa em 15 min em diante, `TOO_MANY_ATTEMPTS` mesmo com a senha certa; de outra rede, a senha certa entra | v5.0.0-6.3.1 | IT-08 |
+| AB-02 | acesso | trocar de usuário a cada chute | a 31ª tentativa da rede é recusada; de outra rede, a senha certa entra | v5.0.0-6.3.1 | IT-09 |
+| AB-03 | acesso | mandar 50 senhas ao mesmo tempo para furar a contagem | só 5 são conferidas; as outras recebem `TOO_MANY_ATTEMPTS` | v5.0.0-6.3.1 | IT-10 |
+| AB-04 | acesso | descobrir pela resposta quem é da equipe | mesmo código, mesmo texto e uma conferência de hash nos dois casos; com a senha certa, entra | regra do produto | IT-07 |
+| AB-05 | acesso | usar a sessão depois de sair ou de a senha ser trocada | `null`; a sessão que não foi encerrada continua | v5.0.0-7.4.1 | IT-05, IT-11 |
+| AB-06 | acesso | pelo Bar do Samba, gerar senha para a Ana do Bar do Rock | "Esse usuário já é de outro bar." e a senha dela continua valendo; pelo próprio bar, a senha nova sai | v5.0.0-8.2.2 | IT-06 |
+| AB-07 | dados-usuario | achar senha ou código de sessão no banco ou no log | só hashes no banco e nada no log; a senha mostrada entra | regra do produto | IT-04 |
+
+### 6.3 Propriedades
+| ID | Para toda entrada… | Origem | Entradas e bordas | Testes |
+|---|---|---|---|---|
+| INV-01 | a senha vale escrita de qualquer jeito, com maiúsculas, hífens e espaços em qualquer lugar, e deixa de valer com um símbolo trocado, a mais ou a menos | regra de negócio: ela é lida num papel e digitada no celular | senhas geradas; cada letra maiúscula ou não; de 0 a 10 hífens e espaços em posições sorteadas; em cada posição, outro dos 31 símbolos | UT-03 |
 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — funcionalidade nova.
+- N/A — o módulo está vazio; não há comportamento entregue para prender.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dado virada 06:00 e fuso America/Sao_Paulo, quando `GetBusinessNight` recebe 2026-10-03T02:00-03:00, 2026-10-03T05:59-03:00 e 2026-10-03T06:00-03:00, então retorna 02/10, 02/10 e 03/10.
-- **UT-02** — Dado `VenueSettings.Update` com cada campo fora da faixa, `comandaMin > comandaMax`, 6 avisos ou um aviso de 81 caracteres, então retorna erro de validação com o campo correspondente; e com valores válidos, aplica todos.
+- **UT-01** — Dado a tabela de opções da seção 6, quando entram os valores aceitos (`abc`, `bar-2` e 40 letras no `slug`; `ana.paula` e `beto-2` no usuário; `1-1`, `1-300` e `1-99999` nas comandas; 1 e 10; 3 e 20; 0 e 240; `00:00` e `11:59`; nome com 2 e com 60 letras) e os recusados (`ab`, 41 letras, `Rock`, `são`, `bar_2`; `ana_p`, `ana@bar`; `0-300`, `300-1`, `1-100000`, `300`; 0, 11 e `dez`; 2 e 21; -1 e 241; `12:00`, `6:00`, `24:00`; nome com 1 e com 61 letras), então os primeiros passam e cada um dos outros devolve o texto da própria opção.
+- **UT-02** — Dado mil senhas geradas, quando conferidas uma a uma, então todas têm quatro grupos de 4 separados por hífen, usam só os 31 símbolos da seção 6 e nenhuma se repete.
+- **UT-03** — Dado senhas geradas e variações feitas pelo CsCheck, quando o texto digitado passa pelo formato de comparação, então variações de maiúscula, hífen e espaço dão o mesmo texto da senha original, e um símbolo a mais, a menos ou trocado por outro dos 31 dá um texto diferente.
+- **UT-04** — Dado o endereço `https://juker.exemplo` e os dados dos quatro exemplos, com as senhas dos exemplos, quando a saída é escrita, então os quatro textos são iguais aos da seção 6, linha por linha.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Gerente sem aceite recebe 409 no `PUT /settings`; aceita a versão `2026-10` (204, linha de aceite gravada); aceite com versão `2025-01` → 400 `TERMS_VERSION_OUTDATED`.
-- **IT-02** — `PUT /settings` inválido retorna 400 com `errors` por campo; um aviso com `<script>` é salvo como texto; gerentes de bares diferentes só leem as próprias configurações.
-- **IT-03** — Após `PUT` com `maxPendingPerComanda=4`, a mensagem `VenueSettingsChanged` é entregue pelo outbox e `IVenuesModule.GetRulesAsync` retorna 4 em até 2 s; com cache quente, o p95 da leitura fica abaixo de 1 ms.
-- **IT-04** — A CLI `set-jukebox --venue rock --enabled true` altera `JukeboxEnabled`, visto por `FindBySlugAsync`.
+- **IT-01** — Dado o banco sem bares, quando `RunAdminAsync` recebe `venue --slug rock --name "Bar do Rock" --comandas 1-300`, então a saída é 0 com o primeiro exemplo da seção 6 (link `/b/rock`), `FindBySlugAsync` acha o bar por `rock` e por `Rock`, `FindAsync` acha pelo ID e `GetRulesAsync` traz 1 a 300, 3 músicas, 10 min, 60 min, 06:00 e `America/Sao_Paulo`; `slug` "nada" e um ID desconhecido devolvem `null`, e `GetRulesAsync` do ID desconhecido lança `InvalidOperationException`.
+- **IT-02** — Dado o bar criado e as regras já lidas uma vez pelo mesmo host, quando `venue --slug rock --comandas 1-400 --night-cutoff 05:00` roda duas vezes, então as duas saídas são iguais e a leitura seguinte traz 1 a 400 e 05:00, com o resto e o ID iguais; `venue --slug rock` mostra o mesmo estado, começando por "Bar: Bar do Rock (rock)", e nada muda.
+- **IT-03** — Dado só o Bar do Rock, quando `venue --slug novo` roda sem mais nada, só com `--name`, só com `--comandas` e só com `--max-pending 11`, e quando `venue --slug rock --name "Outro"` roda com `--max-pending dez` e com `--comandas 300-1 --max-pending 11`, então os seis saem com 1 e stdout vazio, e o stderr traz o texto de bar novo nos três primeiros, só o de `--max-pending` nos dois seguintes e só o de `--comandas` no último; `novo` não existe e o Bar do Rock continua com o mesmo nome e as mesmas regras.
+- **IT-04** — Dado o Bar do Rock, quando `staff --venue rock --user ana --name "Ana"` roda e a senha mostrada entra por `SignInAsync`, com o usuário escrito "ANA" com um espaço em cada ponta e a senha em maiúsculas, sem hífens e com espaços, então volta uma sessão da Ana, do Bar do Rock, com validade em 2030-01-31 12:00 UTC, e `FindSessionAsync` devolve a mesma identidade; a senha (com hífen, sem hífen e como foi digitada), o código de sessão e a chave de rede não aparecem no texto de nenhuma linha das tabelas do módulo nem em nenhuma mensagem guardada por um `ILoggerProvider` do teste, com todos os níveis ligados do comando à entrada.
+- **IT-05** — Dado Ana com duas sessões e Beto com uma, quando `staff --venue rock --user ana --name "Ana Paula"` roda, então as duas sessões da Ana devolvem `null`, a de Beto continua, a senha antiga dá `INVALID_CREDENTIALS` e a nova entra com o nome "Ana Paula".
+- **IT-06** — Dado Ana no Bar do Rock com uma sessão aberta e o Bar do Samba sem equipe, quando `staff` roda com usuário novo sem `--name`, com `--venue nada`, com `--user An` e com `--venue samba --user ana --name "Ana"`, então os quatro saem com 1 e o texto da seção 6, e a senha e a sessão da Ana continuam valendo; `--venue rock --user ana` gera senha nova.
+- **IT-07** — Dado Ana cadastrada e um `IPasswordHasher` que conta as conferências, quando entram a senha errada da Ana, um usuário que não existe e a senha certa, cada um numa rede, então os dois primeiros dão `INVALID_CREDENTIALS` com o mesmo texto, o terceiro entra e cada tentativa custou exatamente uma conferência.
+- **IT-08** — Dado Ana, quando ela entra dez vezes seguidas com a senha certa e depois erra cinco às 12:00, escrevendo `ana`, `Ana` e `ANA`, então as dez entram, as cinco dão `INVALID_CREDENTIALS` e a sexta, com a senha certa, dá `TOO_MANY_ATTEMPTS`; no mesmo instante, de outra rede, ela entra; na primeira rede, às 12:14 ainda é recusada e às 12:16 entra.
+- **IT-09** — Dado Ana e 30 tentativas erradas na mesma rede, cada uma com um usuário diferente, quando Ana entra com a senha certa por essa rede e por outra, então a primeira dá `TOO_MANY_ATTEMPTS` e a segunda entra.
+- **IT-10** — Dado Ana e o `IPasswordHasher` que conta, quando 50 `SignInAsync` com senha errada saem ao mesmo tempo da mesma rede, cada um no próprio escopo de DI, então 5 dão `INVALID_CREDENTIALS`, 45 dão `TOO_MANY_ATTEMPTS` e houve 5 conferências.
+- **IT-11** — Dado Ana com duas sessões abertas às 12:00 de 2030-01-01, quando uma sai por `SignOutAsync` e um código inventado também "sai", então a primeira devolve `null` e a outra continua; ela ainda vale em 2030-01-31 às 11:59 UTC e devolve `null` às 12:00.
+- **IT-12** — Dado uma sessão aberta em 2030-01-01 e outra em 2030-01-20, quando o relógio vai a 2030-02-05 e `RunDailyJobsAsync` roda duas vezes, então a tabela de sessões tem só a segunda, que continua valendo.
+- **IT-13** — Dado o Bar do Rock com Ana e o Bar do Samba com Bia, quando as duas entram e `venue` roda para cada bar, então cada sessão traz o `VenueId` do próprio bar e cada saída lista só a própria equipe.
 
 ### 7.4 Testes de Contrato
-- **CT-01** — A suíte de contrato de `IVenuesModule` (tipos e semântica de `GetBusinessNight`, `GetRulesAsync` e `FindBySlugAsync`) e o schema do evento `VenueSettingsChanged` são verificados contra a implementação real; consumida pelas SPECs 0013, 0015, 0018 e 0021.
+- N/A — as specs que usam este contrato dependem da implementação (`depends_on`).
 
 ### 7.5 Testes E2E
-- **E2E-01** — Gerente do bar novo faz login, é levado a "Termos de uso", aceita, cai em "Ajustes" com o aviso "Defina a faixa de comandas do bar", preenche 1 a 300, adiciona o aviso "Chopp em dobro até 21h" e salva; vê "Ajustes salvos" e, ao recarregar, os valores persistem; as duas telas sem violações axe.
+- N/A — a jornada é provada na SPEC-0023, em que o bar e a equipe nascem por estes comandos.
 
 ### 7.6 Outros
-- N/A.
+- N/A — sem requisito de carga ou acessibilidade.
 
-**Dublês e dados de teste:** bar e gerente criados por builders/CLI por teste; `FakeTimeProvider` para a noite.
+**Dublês e dados de teste:** nenhum dublê de módulo; não use `AddJukerFakes()`, que trocaria também o módulo testado. O módulo recebe `IPasswordHasher<T>` por injeção; o que conta embrulha o verdadeiro e entra por `ConfigureServices`. As redes são textos quaisquer, como `rede-a`.
 
-**Ambiente de execução:** Testcontainers (IT); AppHost + Playwright (E2E) local, e smoke em staging.
+**Ambiente de execução:** local com Docker (Testcontainers) e CI.
 
 ## 8. Plano de Rollout
-- **Estratégia:** deploy direto; a flag `JukeboxEnabled` começa desligada em produção.
-- **Dados/schema:** migration aditiva `venues.Settings` (tabelas `venue_settings`, `terms_acceptances`; coluna `jukebox_enabled` com padrão falso).
-- **Compatibilidade:** N/A — primeiro uso.
-- **Observabilidade:** log de auditoria "configurações alteradas" com os campos alterados (sem dados pessoais).
-- **Rollback:** redeploy anterior; colunas novas com padrão não afetam a versão anterior.
-- **Etapas de migração/coexistência:** N/A.
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** primeira migration do módulo, com três tabelas novas: `dotnet ef migrations add Initial --project src/Modules/Venues/Juker.Modules.Venues --output-dir Infrastructure/Persistence/Migrations`.
+- **Compatibilidade:** N/A — primeira implementação das duas interfaces; ninguém as usa ainda.
+- **Observabilidade:** N/A — o comando mostra o resultado na hora e a recusa de entrada aparece na tela da SPEC-0023.
+- **Rollback:** reverter o merge; a migration só acrescenta e pode ficar.
+- **Etapas de migração/coexistência:** N/A — não é migração.
 
 ## 9. Questões em Aberto
-- [x] Padrões das regras — limite 3, vídeo até 10 min, auto-remoção em -5, virada 06:00, 5 buscas no YouTube por comanda por noite, janela anti-repetição de 60 min; todos configuráveis (thomas, 2026-09-30)
-- [x] Faixa de comandas — configurável pelo bar; sem padrão, o gerente define no primeiro acesso (thomas, 2026-09-30)
+Nenhuma
 
 ## 10. Aprovação (H1)
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
+**Fase 1: regras puras**
+- [ ] Red: UT-01 a UT-04 com a tag `SPEC-0011:<ID>`, falhando pelo motivo certo
+- [ ] Green: limites das opções, senha gerada, formato de comparação da senha e texto das saídas
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 1: Regras e componentes (unitário)**
-- [ ] Red: escrever UT-01, UT-02 com a tag `SPEC-0011:<ID>` e confirmar que falham pelo motivo certo
-- [ ] Green: implementar o mínimo para passar, seguindo os ADRs de fundação e o padrão de slices
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + lint + suíte de UT (G2)
+**Fase 2: bar**
+- [ ] Red: IT-01 a IT-03
+- [ ] Green: `VenuesDbContext`, migration `Initial`, comando `venue` e `IVenuesModule`
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 2: Integração e contrato**
-- [ ] Red: escrever IT-01, IT-02, IT-03, IT-04, CT-01 com a tag `SPEC-0011:<ID>` (Postgres real, esquemas de auth reais, `DrainOutboxAsync`, WireMock — ADR-0012) e confirmar que falham pelo motivo certo
-- [ ] Green: implementar endpoints, persistência, migrations e integrações até passar
-- [ ] Refactor mantendo tudo verde
-- [ ] Validar: build + suíte completa + arquitetura + cobertura do diff ≥ 80% (G2/G3)
+**Fase 3: equipe e sessões**
+- [ ] Red: IT-04 a IT-13
+- [ ] Green: comando `staff`, `IStaffAccounts` e a tarefa diária
+- [ ] Refactor e validação (G2/G3)
 
-**Fase 3: Jornada E2E**
-- [ ] Red: escrever E2E-01 com page objects, pré-condições pela API `/_test/*` e jornada pela interface (ADR-0013); confirmar que falham pelo motivo certo
-- [ ] Green: jornada completa passando localmente (cliente em Chromium e WebKit quando aplicável), sem violações axe
-
-**Fase final: Integração, entrega e documentação**
+**Fase final: integração, entrega e documentação**
 - [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e aprovação (H2)
-- [ ] Deploy via pipeline com smoke/E2E no ambiente (G6)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
 - [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | `spec_graph.py validate SPEC-0011` → G0 [SPEC-0011]: PASS — 0 erro(s), 0 aviso(s); checklist de julgamento do G0 revisado pelo Architect | 2026-09-30 |
+| G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
@@ -208,18 +301,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
 ## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
 
 ### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
 
 ### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
 
 ### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
 
@@ -233,14 +332,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
 - [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
 - [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
 
 ### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
 
 ## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-24 | Saem ajustes por tela, termos, avisos da TV, chave da jukebox e o evento de mudança (as telas vão para a SPEC-0040 e os termos para a SPEC-0047). Entram os comandos venue e staff, senha gerada, sessão de 30 dias no banco, limite de tentativas e limpeza diária. | No piloto há um bar só: comando é mais simples que tela, e sessão no banco permite encerrar o acesso na hora (ADR-0022). | SPEC-0021, SPEC-0023, SPEC-0024 | thomas, 2026-12-24 |

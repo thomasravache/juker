@@ -1,14 +1,14 @@
 ---
 id: ADR-0009
 title: Entrega com GitHub Actions, imagens no GHCR e VPS Hetzner via Docker Compose gerado pelo Aspire
-status: accepted
+status: superseded
 origin: decision
 date: 2026-09-30
 decision_makers: [thomas]
 consulted: [claude]
 informed: []
 supersedes:
-superseded_by:
+superseded_by: ADR-0025
 enforced_by: SPEC-0005:IT-04 e CT-01 (imagem no GHCR com tag sha), SPEC-0006:IT-01..IT-04 (deploy, rollback, backup e restauração)
 pillars: [entrega]
 ---

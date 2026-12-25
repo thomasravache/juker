@@ -3,7 +3,7 @@ id: SPEC-0001
 title: Fundação do Juker
 tier: epic
 type: foundation
-status: approved
+status: deprecated
 created: 2026-09-30
 depends_on: []
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014]
@@ -13,6 +13,8 @@ approved_at: 2026-09-30
 ---
 
 # SPEC-0001 — Fundação do Juker (Épico)
+
+> Deprecated: as filhas entregues (SPEC-0002 a SPEC-0005 e SPEC-0025 a SPEC-0028) ficam; as que faltavam foram para os épicos SPEC-0010, SPEC-0037 e SPEC-0042. (2026-12-24)
 
 ## 1. Visão
 Colocar de pé o caminho completo do código até a produção antes de qualquer funcionalidade de jukebox: solução .NET 10 com Aspire, módulos vazios com fronteiras testadas, harness com todos os níveis de teste, CI no GitHub Actions, staging e produção no Hetzner, e um **walking skeleton** (a página do bar abre no celular e a TV toca um vídeo) entregue pelo pipeline, com observabilidade e segurança básicas. A partir daí, cada funcionalidade do MVP (SPEC-0010) é um incremento pequeno e seguro sobre um caminho que já funciona.

@@ -15,6 +15,8 @@ pillars: [observabilidade]
 
 # ADR-0010 — Observabilidade com OpenTelemetry exportando OTLP para backend gerenciado
 
+> **Mudou em 2026-12-24:** no piloto os avisos saem por webhook; a exportação OTLP só liga com endereço configurado (ADR-0025). Os avisos e os tempos são os da SPEC-0008; as métricas de negócio ficam para o segundo bar. Na Confirmação valem os testes da SPEC-0008 emendada; os health checks continuam provados pela SPEC-0003. O resto continua valendo.
+
 ## Contexto e Problema
 Precisamos saber, durante uma sexta-feira no bar, se a TV está online, se a fila avança, se a busca externa está estourando a cota e se há erros, sem operar uma stack de observabilidade no VPS.
 

@@ -4,7 +4,7 @@ title: Reforço dos testes do Juker.Infrastructure (mutation score)
 tier: lite
 type: refactor
 user_facing: false
-status: proposed
+status: deprecated
 created: 2026-10-15
 parent: SPEC-0001
 depends_on: [SPEC-0004, SPEC-0005]
@@ -18,6 +18,8 @@ approved_at:
 ---
 
 # SPEC-0030 — Reforço dos testes do Juker.Infrastructure (mutation score)
+
+> Deprecated: o teste de mutação roda só quando pedido (ADR-0026). (2026-12-24)
 
 <!-- Tier lite: bug fix ou mudança pequena, um módulo, sem mudança de contrato público, tamanho S. type: refactor | feature | refactor. user_facing: true se o defeito aparece numa jornada do usuário (o teste de regressão deveria ser E2E). Se qualquer condição falhar, use o tier full. Substitua todos os marcadores com chaves duplas. -->
 

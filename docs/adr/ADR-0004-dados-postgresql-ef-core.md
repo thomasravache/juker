@@ -15,6 +15,8 @@ pillars: [dados-migracoes]
 
 # ADR-0004 — PostgreSQL 18 com EF Core 10, schema e migrations por módulo, busca com pg_trgm
 
+> **Mudou em 2026-12-24:** quem aplica as migrations é o próprio servidor, ao subir, e não o pipeline (ADR-0025); a busca do catálogo é uma função em C#, sem `pg_trgm` nem `unaccent` (SPEC-0015). O resto continua valendo.
+
 ## Contexto e Problema
 Precisamos de um banco para bares (tenants), sessões, catálogo, fila, votos e histórico, com busca textual tolerante a erro de digitação e acentos no catálogo. Consistência forte importa na fila (limite por comanda, votos únicos).
 

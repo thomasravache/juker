@@ -9,7 +9,7 @@ created: 2026-09-30
 parent: SPEC-0001
 depends_on: [SPEC-0002, SPEC-0027, SPEC-0025]
 consumes_contract: [SPEC-0003@2, SPEC-0025@3]
-contract_version: 4
+contract_version: 5
 touches: [.github/workflows/ci.yml, .github/workflows/mutation.yml, .github/dependabot.yml, .gitleaks.toml, .config/dotnet-tools.json, tools/sdd/**, tools/ci/**, tests/Juker.CiTests/**, tests/**/stryker-config.json, docs/ci.md, Juker.slnx, tests/Juker.ArchitectureTests/Juker.ArchitectureTests.csproj, Directory.Packages.props]
 adrs: [ADR-0009, ADR-0011, ADR-0013, ADR-0014]
 external: []
@@ -32,7 +32,7 @@ Workflow do GitHub Actions que roda em todo PR e em todo push em `main`: build, 
 - Qualidade (ADR-0014): `unit` e `integration` coletam cobertura com coverlet; o job `coverage` junta os relatórios com ReportGenerator (Cobertura) e roda `diff-cover` exigindo **≥ 80% das linhas alteradas** do PR (bloqueante, sem meta global); `.github/workflows/mutation.yml` roda o Stryker.NET (ferramenta local em `.config/dotnet-tools.json`) toda noite e sob demanda, só nas classes críticas listadas nos `stryker-config.json`, com `break` em 80% (não bloqueia PR; resultado publicado como artefato).
 - `sdd`: `python3 tools/sdd/spec_graph.py validate --exclude-drafts` e `pr-check` com `PR_TITLE`/`PR_BODY` (via `spec_graph.py vendor --ci github`).
 - `security`: `dotnet list package --vulnerable --include-transitive` (falha em High/Critical) e `gitleaks detect`.
-- `image`: build da imagem do `Juker.Host` (Dockerfile gerado pelo Aspire/SDK container) com tag `sha`; publicação no GHCR só em push na `main` (usada por SPEC-0006).
+- `image`: build da imagem do `Juker.Host` (Dockerfile gerado pelo Aspire/SDK container) com tag `sha`; publicação no GHCR só em push na `main` e com a variável `PUBLISH_IMAGE` = `true` (emenda v5).
 - Resultados de teste publicados como artefato (TRX) e resumo no job.
 - `dependabot.yml` para NuGet e GitHub Actions (semanal, com as atualizações agrupadas num PR por ecossistema e no máximo 2 PRs abertos por ecossistema).
 - Consumo dentro da cota gratuita (emenda v3): `concurrency` com `cancel-in-progress` por branch/PR, artefatos com `retention-days: 7` e `actions/cache` para NuGet e navegadores.
@@ -85,7 +85,7 @@ jobs (checks obrigatórios na proteção da main, quando ativada — emenda v4):
   security       → dotnet list package --vulnerable --include-transitive ; gitleaks detect
   coverage       → needs: unit, integration ; reportgenerator (Cobertura) ; diff-cover --compare-branch=origin/main --fail-under=80
   sdd            → spec_graph.py validate --exclude-drafts ; spec_graph.py pr-check (só em PR)
-  image          → needs: todos acima; push em main publica ghcr.io/<owner>/juker:<sha>
+  image          → needs: todos acima; push em main publica ghcr.io/<owner>/juker:<sha>, só com a variável PUBLISH_IMAGE=true
 artefatos: test-results-<job> (TRX), coverage-report, playwright-traces (só em falha do e2e), image digest (output "image_digest")
 mutation.yml (não obrigatório): on schedule (semanal, domingo 03:17 UTC) | workflow_dispatch
   → dotnet stryker -f tests/<Módulo>.UnitTests/stryker-config.json (break 80) ; artefato mutation-report
@@ -101,7 +101,7 @@ mutation.yml (não obrigatório): on schedule (semanal, domingo 03:17 UTC) | wor
 | PR sem spec | título/corpo sem `SPEC-NNNN` aprovada | job `sdd` falha | IT-02 |
 | Segredo commitado | PR com uma chave de API fake | job `security` falha (gitleaks) | IT-03 |
 | PR saudável | todos os gates atendidos | todos os checks verdes; imagem construída sem publicar | IT-04 |
-| Push na main | merge de um PR verde | imagem publicada no GHCR com tag `sha` e digest no output | IT-04, CT-01 |
+| Push na main | merge de um PR verde, com `PUBLISH_IMAGE` = `true` | imagem publicada no GHCR com tag `sha` e digest no output | IT-04, CT-01 |
 | Cobertura do diff | PR com código novo sem teste (cobertura das linhas alteradas < 80%) | job `coverage` falha e o PR fica bloqueado | IT-06 |
 | Mutation testing | disparo manual do `mutation.yml` | relatório do Stryker publicado; score abaixo de 80% deixa o workflow vermelho sem bloquear PRs | IT-07 |
 | E2E falha | PR com um E2E quebrado | job `e2e` falha e o artefato `playwright-traces` com o trace do teste fica disponível na execução | IT-05 |
@@ -244,6 +244,7 @@ N/A — CD adiado (SPEC-0006). O workflow entrou na `main` pelo PR #10 (1fa8ef3)
 ## 15. Emendas
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 5 | 2026-12-24 | O job `image` só publica no GHCR com a variável de repositório `PUBLISH_IMAGE` = `true`; sem ela, monta a imagem e não publica. Quem tira a agenda semanal do `mutation.yml` e a cobertura de `src/Web/**` é a SPEC-0031 | O repositório é público, e a imagem também seria (ADR-0025, ADR-0026) | SPEC-0006 (leva a imagem pronta por SSH) | thomas, 2026-12-24 |
 | 4 | 2026-10-14 | (a) Proteção de branch adiada para a decisão de custos do fim (ADR-0019): até lá, os checks rodam em todo PR e o merge só acontece com todos verdes pela política `auto-on-green` (ADR-0015), sem bloqueio pela plataforma; o IT-01 passa a exigir só o job `unit` vermelho e o PR sem merge; `docs/ci.md` mantém o passo a passo para ativar a proteção. (b) Decisão Arquitetural: cada job compila o que usa, em vez de reaproveitar os artefatos do `build` (a saída de build tem ~900 MB, acima dos 500 MB de artefatos do plano gratuito); `coverage` depende de `unit` e `integration` e `image` de todos. (c) O `mutation.yml` começa vermelho (score 46,94% no `Juker.Infrastructure`, abaixo do `break` 80) sem bloquear PRs; o reforço dos testes vira spec própria. ADR-0014 alinhado: Stryker semanal. (d) Desvios aceitos do review: `packages: write` vale para o job `image` inteiro (permissão de job não depende do evento; o login e a publicação só rodam em push na `main` e PR de fork recebe token só de leitura); `pull_request` sem o tipo `edited` (corrigir título/corpo do PR exige rodar o `sdd` de novo à mão, documentado em `docs/ci.md`, para não repetir o CI inteiro a cada edição e economizar cota) | IMP-02: GitHub Free não permite proteção de branch em repositório privado (403); Implementer: artefatos de build excedem a cota; Stryker real com 23 mortos, 11 sobreviventes e 15 sem cobertura | SPEC-0006 (consome @3 — só nomes de jobs/saída da imagem, sem mudança; repinar @4) | thomas, 2026-10-14 (chat: "Aprovado", opção A do IMP-02) |
 | escopo | 2026-10-13 | `touches` inclui `Juker.slnx` e `tests/Juker.ArchitectureTests/Juker.ArchitectureTests.csproj` (registrar o projeto `tests/Juker.CiTests`) e `Directory.Packages.props` (fixar YamlDotNet, referenciado explicitamente pelo `Juker.CiTests` em vez de chegar só pelo Aspire.Hosting.Testing); ADR-0011 passa a listar o YamlDotNet para leitura de YAML nos testes de contrato do CI | IMP-01 (SPEC_DEFECT do Test-writer): projeto de teste novo precisa estar na solução e nas referências da suíte de arquitetura (UT-02/UT-03 da SPEC-0027); dependência indireta não declarada quebraria sem aviso numa atualização do Aspire (ADR-0017) | Nenhuma | thomas — no chat em 2026-10-13 ("aprovado") |
 | 3 | 2026-10-13 | `mutation.yml` passa de diário a semanal (domingo 03:17 UTC) + manual; Dependabot agrupado por ecossistema com no máximo 2 PRs abertos; `concurrency` com `cancel-in-progress`, artefatos com `retention-days: 7` e cache de NuGet e navegadores; NFR de custo com os limites do GitHub Free | Revisão do Architect antes do despacho: com mutation diário e Dependabot sem agrupamento o consumo estimado se aproxima dos 2.000 min/mês do GitHub Free, e os artefatos do Playwright e da cobertura disputam os 500 MB; o fundador decide custos só no fim, então o CI precisa caber na cota gratuita | Nenhuma | thomas — no chat em 2026-10-13 ("aprovado") |

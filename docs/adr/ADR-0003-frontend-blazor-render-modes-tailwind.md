@@ -1,14 +1,14 @@
 ---
 id: ADR-0003
 title: Frontend em Blazor Web App com render mode por área, Tailwind v4 e tokens do Stitch
-status: accepted
+status: superseded
 origin: decision
 date: 2026-09-30
 decision_makers: [thomas]
 consulted: [claude]
 informed: []
 supersedes:
-superseded_by:
+superseded_by: ADR-0020
 enforced_by: SPEC-0007:IT-03 (orçamento de payload do app do cliente) e ARQ-05; revisão G4 para tokens visuais
 ---
 

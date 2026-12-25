@@ -1,7 +1,7 @@
 # Juker
 
 Jukebox colaborativa para bares: os clientes entram pelo QR do bar, pedem músicas e votam na fila; a TV do bar toca a fila.
-Monólito modular em .NET 10 com Aspire, Postgres e Blazor.
+Monólito modular em .NET 10 e Postgres, com páginas Razor desenhadas no servidor. O Aspire só entra no desenvolvimento.
 
 ## Pré-requisitos
 - .NET SDK 10 (versão fixada em `global.json`)

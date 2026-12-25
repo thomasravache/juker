@@ -79,7 +79,7 @@ guardrails:
 
 # --- Casos de abuso (G0), caminhos sensíveis (G4) e varreduras por camada (G5, G6) ---
 security:
-  cases: warn                      # vira fail junto com as specs de 2026-12-24, que já declaram os gatilhos
+  cases: fail
   extra: {}
   waived: {}
   paths:
