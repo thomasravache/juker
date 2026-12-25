@@ -9,7 +9,7 @@ internal sealed class SetPausedHandler(PlayerTurn turn) : ICommandHandler<SetPau
 {
     public Task<Result<bool>> Handle(SetPausedCommand command, CancellationToken ct) => turn.RunAsync(
         command.Venue,
-        (player, moment) =>
+        (player, moment, _) =>
         {
             player.Keep(PlayerRule.SetPaused(player.ToState(), command.Paused, moment.Rules, moment.Now));
             return Task.FromResult(Result<bool>.Success(command.Paused));

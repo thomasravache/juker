@@ -13,7 +13,7 @@ internal sealed class ConnectTvHandler(PlayerTurn turn) : ICommandHandler<Connec
 
     public Task<Result<TvSession>> Handle(ConnectTvCommand command, CancellationToken ct) => turn.RunAsync(
         command.Venue,
-        (player, moment) =>
+        (player, moment, _) =>
         {
             var session = new TvSession(new TvIdentity(command.Venue), SessionToken.Create(), moment.Now + SessionLifetime);
             player.Connect(SessionToken.Hash(session.Token), session.ExpiresAt);

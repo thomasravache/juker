@@ -18,8 +18,15 @@ internal sealed class PlayerTurn(PlaybackDbContext db, IVenuesModule venues, Tim
     /// fila e o catálogo gravam por conta própria, na hora: se algo falha depois deles, a linha fica como estava e a TV repete
     /// a batida. Nenhum outro módulo chama este, então quem tem a vez da fila nunca espera por esta.
     /// </summary>
+    /// <param name="venue">O bar.</param>
+    /// <param name="act">
+    /// O que fazer com a vez. Usa o token que recebe, e não o de quem pediu: uma desistência no meio deixaria a fila gravada
+    /// sem o estado do bar. O limite de tempo é o de cada comando do Postgres.
+    /// </param>
+    /// <param name="ct">O token de quem pediu, que só vale até a vez chegar: até ali, desistir não muda nada.</param>
     // TResult, e não T: com o mesmo nome do VenueNight da fila, o ArchUnitNET confunde os dois e a ARQ-01 acusa a fila.
-    public async Task<TResult> RunAsync<TResult>(VenueId venue, Func<Player, PlayerMoment, Task<TResult>> act, CancellationToken ct)
+    public async Task<TResult> RunAsync<TResult>(
+        VenueId venue, Func<Player, PlayerMoment, CancellationToken, Task<TResult>> act, CancellationToken ct)
     {
         var rules = await venues.GetRulesAsync(venue, ct).ConfigureAwait(false);
         var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
@@ -29,10 +36,12 @@ internal sealed class PlayerTurn(PlaybackDbContext db, IVenuesModule venues, Tim
             db.ChangeTracker.Clear();
             var player = await db.LockPlayerAsync(venue, ct).ConfigureAwait(false);
 
+            var toTheEnd = CancellationToken.None;
+
             // O relógio só é lido com a vez: assim a hora segue a ordem das operações.
-            var result = await act(player, At(rules)).ConfigureAwait(false);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
+            var result = await act(player, At(rules), toTheEnd).ConfigureAwait(false);
+            await db.SaveChangesAsync(toTheEnd).ConfigureAwait(false);
+            await transaction.CommitAsync(toTheEnd).ConfigureAwait(false);
             return result;
         }
     }

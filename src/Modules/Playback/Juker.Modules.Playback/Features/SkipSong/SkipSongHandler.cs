@@ -10,7 +10,7 @@ internal sealed class SkipSongHandler(PlayerTurn turn, IQueueModule queue, SongC
 {
     public Task<Result<bool>> Handle(SkipSongCommand command, CancellationToken ct) => turn.RunAsync(
         command.Venue,
-        async (player, moment) =>
+        async (player, moment, ct) =>
         {
             var playing = (await queue.GetAsync(command.Venue, ct).ConfigureAwait(false)).Now;
             if (playing?.RequestId != command.RequestId)

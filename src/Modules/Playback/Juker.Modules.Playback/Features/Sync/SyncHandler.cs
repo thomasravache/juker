@@ -20,7 +20,7 @@ internal sealed class SyncHandler(
     {
         var venue = command.Venue;
         var (state, snapshot, now) = await turn
-            .RunAsync(venue, (player, moment) => BeatAsync(command, player, moment, ct), ct)
+            .RunAsync(venue, (player, moment, ct) => BeatAsync(command, player, moment, ct), ct)
             .ConfigureAwait(false);
 
         // Sem a vez do bar: o resto da resposta só lê.
