@@ -297,7 +297,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.93); suítes afetadas 6/14: unit_playback exit 0 (duration: 2s 246ms); it_produto exit 0 (duration: 8s 595ms); harness exit 0 (duration: 1m 44s 409ms); e2e exit 0 (duration: 32s 357ms); arquitetura exit 0 (duration: 3s 102ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — 69e5f6b | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 008ms) — 69e5f6b | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 69e5f6b (0 blocker, 0 major; 1 minor anotado para a SPEC-0006) — 69e5f6b | 2026-12-25 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | FAIL | build exit 0 (Time Elapsed 00:00:43.08); test exit 0 (duration: 3m 45s 146ms); test_integration exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_e2e exit 0 (duration: 33s 228ms); arch_test exit 0 (duration: 2s 845ms); security_scan exit 0 ([90m8:23PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a2345ba | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -305,6 +305,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 207ffb2: 1 major (a trava da vez sem teste que a prove) e 3 minor — 642ba8a
 - G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
+- G5 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:43.08); test exit 0 (duration: 3m 45s 146ms); test_integration exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_e2e exit 0 (duration: 33s 228ms); arch_test exit 0 (duration: 2s 845ms); security_scan exit 0 ([90m8:23PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a2345ba
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
