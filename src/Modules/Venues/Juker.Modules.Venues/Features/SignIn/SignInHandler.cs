@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Juker.Infrastructure;
 using Juker.Infrastructure.Security;
 using Juker.Modules.Venues.Contracts;
@@ -30,13 +32,24 @@ internal sealed class SignInHandler(
     public async Task<Result<StaffSession>> Handle(SignInCommand command, CancellationToken ct)
     {
         var userName = command.UserName.Trim().ToLowerInvariant();
-        var userKey = $"{command.Network} {userName}";
+        var userKey = $"{command.Network} {KeyOf(userName)}";
         if (!TryReserve(command.Network, userKey))
         {
             return Result<StaffSession>.Failure(TooManyAttempts);
         }
 
-        var found = await FindAsync(userName, ct).ConfigureAwait(false);
+        StaffMember? found;
+        try
+        {
+            found = await FindAsync(userName, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A senha nem foi conferida: falha do banco ou pedido cancelado não é tentativa errada.
+            Release(command.Network, userKey);
+            throw;
+        }
+
         var person = found ?? unknown.Person;
         var check = hasher.VerifyHashedPassword(person, person.PasswordHash, StaffPassword.Normalize(command.Password));
         if (found is null || check == PasswordVerificationResult.Failed)
@@ -44,8 +57,7 @@ internal sealed class SignInHandler(
             return Result<StaffSession>.Failure(InvalidCredentials);
         }
 
-        limiter.Release(NetworkRule, command.Network);
-        limiter.Release(UserRule, userKey);
+        Release(command.Network, userKey);
 
         var token = SessionToken.Create();
         var session = new PanelSession(SessionToken.Hash(token), person, time.GetUtcNow());
@@ -54,6 +66,11 @@ internal sealed class SignInHandler(
         return Result<StaffSession>.Success(
             new StaffSession(new StaffIdentity(person.Id, person.VenueId, person.Name), token, session.ExpiresAt));
     }
+
+    // O limite guarda a chave na memória: texto maior que um usuário entra como hash, que ainda separa um do outro.
+    private static string KeyOf(string userName) => userName.Length <= OptionLimits.MaxUserNameLength
+        ? userName
+        : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(userName)));
 
     // Antes de conferir a senha: contada só depois, muitas ao mesmo tempo passariam do limite.
     private bool TryReserve(string network, string userKey)
@@ -70,6 +87,12 @@ internal sealed class SignInHandler(
 
         limiter.Release(NetworkRule, network);
         return false;
+    }
+
+    private void Release(string network, string userKey)
+    {
+        limiter.Release(NetworkRule, network);
+        limiter.Release(UserRule, userKey);
     }
 
     // Texto que não pode ser um usuário nem chega ao banco, que recusaria alguns com exceção.

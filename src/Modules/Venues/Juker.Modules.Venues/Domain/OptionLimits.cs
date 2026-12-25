@@ -9,6 +9,9 @@ namespace Juker.Modules.Venues.Domain;
 /// </summary>
 public static class OptionLimits
 {
+    /// <summary>O tamanho máximo de um usuário; o do slug é o mesmo.</summary>
+    public const int MaxUserNameLength = 40;
+
     private const int MaxComanda = 99_999;
 
     private static readonly TimeOnly Noon = new(12, 0);
@@ -64,7 +67,7 @@ public static class OptionLimits
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        return text.Length is >= 3 and <= 40
+        return text.Length is >= 3 and <= MaxUserNameLength
             && text.All(symbol => char.IsAsciiLetterLower(symbol) || char.IsAsciiDigit(symbol) || punctuation.Contains(symbol, StringComparison.Ordinal));
     }
 
