@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -266,25 +266,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regras puras**
-- [ ] Red: UT-01 a UT-04 com a tag `SPEC-0011:<ID>`, falhando pelo motivo certo
-- [ ] Green: limites das opções, senha gerada, formato de comparação da senha e texto das saídas
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-04 com a tag `SPEC-0011:<ID>`, falhando pelo motivo certo
+- [x] Green: limites das opções, senha gerada, formato de comparação da senha e texto das saídas
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: bar**
-- [ ] Red: IT-01 a IT-03
-- [ ] Green: `VenuesDbContext`, migration `Initial`, comando `venue` e `IVenuesModule`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-03
+- [x] Green: `VenuesDbContext`, migration `Initial`, comando `venue` e `IVenuesModule`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: equipe e sessões**
-- [ ] Red: IT-04 a IT-13
-- [ ] Green: comando `staff`, `IStaffAccounts` e a tarefa diária
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-04 a IT-13
+- [x] Green: comando `staff`, `IStaffAccounts` e a tarefa diária
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -296,9 +296,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 067ms) — a4ec25c | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em a4ec25c (1 major e 3 minor da primeira revisão resolvidos) — a4ec25c | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:38.48); test exit 0 (duration: 2m 27s 689ms); test_integration exit 0 (duration: 2m 19s 672ms); test_e2e exit 0 (duration: 33s 368ms); arch_test exit 0 (duration: 2s 093ms); security_scan exit 0 ([90m2:19PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 66f2abb | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 1defda5 (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — Reviewer independente: CHANGES_REQUESTED em 81b54a2 (0 blocker, 1 major, 3 minor); o major é teste que falta, ACH-01 — 21e1115
@@ -322,38 +322,59 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Quem cuida do servidor cadastra o bar, as regras da noite e a equipe com `juker admin venue` e `juker admin staff`, e a mudança vale na hora, sem reiniciar. A senha é gerada pelo Juker e aparece uma vez só. A equipe já pode entrar e sair com sessões de 30 dias, e quem erra a senha demais fica bloqueado por 15 minutos.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `0272aff` (esqueleto), `e615155`, `49f8978`, `d405054` e `00be5fb`, mais `7f30738` e `b940515`, escritos junto com o código; código em `ba39a4d`, `d68b48e`, `81b54a2`, `70595c8` e `a4ec25c`.
+
+- Primeiro módulo de verdade: classes finas para os contratos, um handler por caso de uso e um `DbContext` com três tabelas.
+- Comandos simultâneos esperam uns pelos outros por uma trava do Postgres, em vez de esbarrar na restrição única.
+- Cada sessão guarda o identificador da senha com que foi aberta: trocar a senha encerra todas na hora, até a que estava abrindo. As linhas somem na limpeza diária.
+- A primeira revisão pediu mudanças: faltava o teste da devolução da reserva da rede, o usuário digitado ia inteiro para a chave do limite, uma falha do banco gastava tentativas e os casos de uso dependiam da pasta dos comandos. Tudo corrigido e revisado de novo.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Os primeiros passam e cada um dos outros devolve o texto da própria opção | PASS | `OptionLimitsTests.cs`; CI 51820929531 do PR 30 |
+| UT-02 | Todas têm quatro grupos de 4 separados por hífen, usam só os 31 símbolos da seção 6 e nenhuma se repete | PASS | `StaffPasswordTests.cs`; CI 51820929531 do PR 30 |
+| UT-03 | Variações de maiúscula, hífen e espaço dão o mesmo texto da senha original, e um símbolo a mais, a menos ou trocado por outro dos 31 dá um texto diferente | PASS | `StaffPasswordTests.cs`; CI 51820929531 do PR 30 |
+| UT-04 | Os quatro textos são iguais aos da seção 6, linha por linha | PASS | `CommandOutputTests.cs`; CI 51820929531 do PR 30 |
+| IT-01 | A saída é 0 com o primeiro exemplo da seção 6 (link `/b/rock`), `FindBySlugAsync` acha o bar por `rock` e por `Rock`, `FindAsync` acha pelo ID e `GetRulesAsync` traz… | PASS | `VenueCommandTests.cs`; CI 51820929531 do PR 30 |
+| IT-02 | As duas saídas são iguais e a leitura seguinte traz 1 a 400 e 05:00, com o resto e o ID iguais; `venue --slug rock` mostra o mesmo estado, começando por "Bar: Bar do… | PASS | `VenueCommandTests.cs`; CI 51820929531 do PR 30 |
+| IT-03 | Os seis saem com 1 e stdout vazio, e o stderr traz o texto de bar novo nos três primeiros, só o de `--max-pending` nos dois seguintes e só o de `--comandas` no… | PASS | `VenueCommandTests.cs`; CI 51820929531 do PR 30 |
+| IT-04 | Volta uma sessão da Ana, do Bar do Rock, com validade em 2030-01-31 12:00 UTC, e `FindSessionAsync` devolve a mesma identidade; a senha (com hífen, sem hífen e como… | PASS | `StaffPrivacyTests.cs`; CI 51820929531 do PR 30 |
+| IT-05 | As duas sessões da Ana devolvem `null`, a de Beto continua, a senha antiga dá `INVALID_CREDENTIALS` e a nova entra com o nome "Ana Paula" | PASS | `StaffCommandTests.cs`; CI 51820929531 do PR 30 |
+| IT-06 | Os quatro saem com 1 e o texto da seção 6, e a senha e a sessão da Ana continuam valendo; `--venue rock --user ana` gera senha nova | PASS | `StaffCommandTests.cs`; CI 51820929531 do PR 30 |
+| IT-07 | Os dois primeiros dão `INVALID_CREDENTIALS` com o mesmo texto, o terceiro entra e cada tentativa custou exatamente uma conferência | PASS | `StaffSignInTests.cs`; CI 51820929531 do PR 30 |
+| IT-08 | As dez entram, as cinco dão `INVALID_CREDENTIALS` e a sexta, com a senha certa, dá `TOO_MANY_ATTEMPTS`; no mesmo instante, de outra rede, ela entra; na primeira rede,… | PASS | `StaffSignInTests.cs`; CI 51820929531 do PR 30 |
+| IT-09 | A primeira dá `TOO_MANY_ATTEMPTS` e a segunda entra | PASS | `StaffSignInTests.cs`; CI 51820929531 do PR 30 |
+| IT-10 | 5 dão `INVALID_CREDENTIALS`, 45 dão `TOO_MANY_ATTEMPTS` e houve 5 conferências | PASS | `StaffSignInTests.cs`; CI 51820929531 do PR 30 |
+| IT-11 | A primeira devolve `null` e a outra continua; ela ainda vale em 2030-01-31 às 11:59 UTC e devolve `null` às 12:00 | PASS | `StaffSessionTests.cs`; CI 51820929531 do PR 30 |
+| IT-12 | A tabela de sessões tem só a segunda, que continua valendo | PASS | `StaffSessionTests.cs`; CI 51820929531 do PR 30 |
+| IT-13 | Cada sessão traz o `VenueId` do próprio bar e cada saída lista só a própria equipe | PASS | `StaffCommandTests.cs`; CI 51820929531 do PR 30 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — banco só com hashes e nada de senha, código ou rede no log (IT-04); 50 entradas juntas dão 5 conferências (IT-10); chave do limite com tamanho máximo (IT-08)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Fica registrado: o comentário do `Directory.Packages.props` sobre o `EntityFrameworkCore.Design` ficou velho; corrigir no fechamento do épico.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 30, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Fica registrado: o comentário do `Directory.Packages.props` sobre o `EntityFrameworkCore.Design` ficou velho; corrigir no fechamento do épico.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
