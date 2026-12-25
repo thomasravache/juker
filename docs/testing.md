@@ -193,6 +193,8 @@ código gerado: os analisadores e o `dotnet format` a ignoram, e o `#pragma` de 
 - o `TimeProvider` é substituído pelo `FakeTimeProvider` exposto em `factory.Time` (começa em 2030-01-01 12:00 UTC,
   que é 09:00 em São Paulo; à frente do relógio da máquina, para o cliente HTTP não jogar fora cookie com validade);
 - `Outbox:DispatcherEnabled=false`, e os eventos são entregues pelo `DrainOutboxAsync` (SPEC-0004);
+- `Database:MigrateOnStartup=false`, porque o banco dele já nasce migrado, e `DailyJobs:Enabled=false`: as tarefas diárias
+  só rodam quando o teste pede (SPEC-0034);
 - os esquemas de autenticação são os reais (SPEC-0009). Não existe handler de teste que libere tudo.
 
 ```csharp
@@ -206,6 +208,29 @@ factory.Time.Advance(TimeSpan.FromMinutes(5));
 `ConfigureServices` troca ou acrescenta serviços do host (dublês, emissores de credencial de teste para os esquemas
 reais). Roda depois dos registros do host e pode ser chamado mais de uma vez: vale o último registro. Chame antes do
 primeiro `CreateClient()` ou `Services`. Chamar depois lança `InvalidOperationException`.
+
+Outros atalhos (SPEC-0034):
+
+- `UseSetting(chave, valor)` muda uma configuração do host e vale mais que os padrões da factory. Como o
+  `ConfigureServices`, só antes de o host existir.
+- `RunAdminAsync(args, input)` roda um comando de `juker admin` e devolve `ExitCode`, `Output` e `Error`. Os argumentos vão
+  sem o `admin`, e as linhas de log não aparecem em `Output` nem em `Error`.
+- `RunDailyJobsAsync()` roda todas as tarefas diárias uma vez, na ordem do registro. Se alguma falhou, lança no fim, com o
+  nome dela.
+
+```csharp
+factory.UseSetting("Secao:Chave", "valor");                        // antes de criar o cliente
+
+var result = await factory.RunAdminAsync(["dobro", "--n", "4"]);
+result.ExitCode.Should().Be(0);
+result.Output.Trim().Should().Be("8");
+
+await factory.RunDailyJobsAsync();
+```
+
+**Teste que sobe o host sem o `JukerApiFactory`** (um `WebApplicationFactory` próprio ou um processo) põe
+`Database:MigrateOnStartup` e `DailyJobs:Enabled` como `false`, a não ser que seja sobre elas. As duas são verdadeiras por
+padrão: sem isso, o host abre o banco ao subir e deixa um temporizador ligado no relógio do teste.
 
 ### Dublês dos módulos (`Juker.Fakes`)
 
@@ -304,11 +329,12 @@ mas o que cobre os dois navegadores tem um caso para cada um (`[Theory]`), para 
 |---|---|
 | `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe no primeiro uso, serve todas as classes e é desligado uma vez, no fim da execução, pela fixture de assembly `AppHostShutdown`; execução só com testes `Unit` não o sobe. O host roda com `ASPNETCORE_ENVIRONMENT=E2E` |
 | `PlaywrightFixture` | `IClassFixture`: `NewGuestPageAsync(BrowserKind.Chromium \| BrowserKind.WebKit)` (390×844, pt-BR, America/Sao_Paulo), `NewTvPageAsync()` (Chromium, 1920×1080), `NewAdminPageAsync(mobile)` (Chromium, 1280×800 ou 390×844), `AssertNoA11yViolationsAsync(page)`. Cada navegador abre no primeiro uso |
-| `TestControlClient` | `AdvanceClockAsync(TimeSpan)` |
+| `TestControlClient` | `AdvanceClockAsync(TimeSpan)` e `RunAdminAsync(args, input)`, que roda um comando de administração dentro do servidor, com o relógio de teste |
 
 O relógio do **servidor** começa às 20:00 de São Paulo: logo depois de `/health/ready` responder, a fixture o adianta
 até as próximas 20:00, e dali em diante ele anda junto com o real. Só o "agora" anda; os temporizadores do servidor
-seguem o tempo real. Com `JUKER_E2E_BASE_URL`, nenhum relógio é adiantado.
+seguem o tempo real, então adiantar o relógio não dispara tarefa diária. Com `JUKER_E2E_BASE_URL`, nenhum relógio é
+adiantado.
 
 O relógio do **servidor** avança por `app.Control.AdvanceClockAsync(...)`; o do **navegador** (debounce, timers do
 cliente), pela API `page.Clock` do Playwright.
@@ -354,8 +380,12 @@ Só existe no ambiente `E2E`: o `Program.cs` chama `AddE2ETestingSupport()` (tro
 
 | Rota | Resposta |
 |---|---|
-| `POST /_test/clock/advance` `{ "seconds": 900 }` | 204; o relógio do host avança (nunca volta) |
+| `POST /_test/clock/advance` `{ "seconds": 900 }` | 204; o relógio do host avança (nunca volta). `seconds` vai de 1 a 31.536.000 (um ano); fora disso, 400 `BAD_REQUEST` |
+| `POST /_test/cli` `{ "args": ["venue", "--slug", "rock"], "input": "" }` | 200 `{ "exitCode": 0, "output": "…", "error": "" }`, também quando a saída é 1. `input` é opcional; sem `args`, 400 `BAD_REQUEST` |
 | `GET /_test/ping` | 200, HTML mínimo (página de teste do harness) |
+
+As rotas não pedem senha, então só a própria máquina chega nelas (SPEC-0033): pedido de outro endereço ou com
+`X-Forwarded-For` recebe 404 antes de a rota rodar.
 
 Para acrescentar um atalho de pré-condição, a spec que precisa dele mapeia a rota dentro de
 `E2ETestingSupport.MapTestEndpoints` (`src/Juker.Host/Testing/E2ETestingSupport.cs`), no grupo `/_test`, e o método

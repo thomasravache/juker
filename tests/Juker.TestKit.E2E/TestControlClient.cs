@@ -1,4 +1,3 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0034): lança NotImplementedException até a implementação
 using System.Net;
 using System.Net.Http.Json;
 
@@ -11,6 +10,7 @@ namespace Juker.TestKit.E2E;
 public sealed class TestControlClient
 {
     private const string ClockAdvancePath = "/_test/clock/advance";
+    private const string CommandPath = "/_test/cli";
 
     private readonly HttpClient _http;
 
@@ -29,7 +29,14 @@ public sealed class TestControlClient
     }
 
     /// <summary>Roda um comando de administração dentro do servidor (<c>POST /_test/cli</c>); os argumentos vêm sem o <c>admin</c>.</summary>
-    public Task<AdminResult> RunAdminAsync(string[] args, string input = "") => throw new NotImplementedException();
+    public async Task<AdminResult> RunAdminAsync(string[] args, string input = "")
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        using var response = await _http.PostAsJsonAsync(new Uri(CommandPath, UriKind.Relative), new { args, input });
+        await EnsureStatusAsync(response, HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<AdminResult>())!;
+    }
 
     private static async Task EnsureStatusAsync(HttpResponseMessage response, HttpStatusCode expected)
     {

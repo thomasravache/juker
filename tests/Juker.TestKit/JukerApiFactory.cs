@@ -1,4 +1,6 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0034): lança NotImplementedException até a implementação
+using System.Globalization;
+using Juker.Infrastructure.Cli;
+using Juker.Infrastructure.Jobs;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -33,6 +35,7 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
 
     private readonly PostgresFixture _db = db;
     private readonly List<Action<IServiceCollection>> _serviceChanges = [];
+    private readonly List<(string Key, string Value)> _settings = [];
     private bool _hostConfigured;
 
     /// <summary>Relógio controlado pelo teste; substitui o <see cref="TimeProvider"/> do host.</summary>
@@ -46,22 +49,41 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
     public void ConfigureServices(Action<IServiceCollection> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        if (_hostConfigured)
-        {
-            throw new InvalidOperationException("ConfigureServices deve ser chamado antes de o host ser criado (CreateClient/Services).");
-        }
+        ThrowIfHostConfigured(nameof(ConfigureServices));
 
         _serviceChanges.Add(configure);
     }
 
     /// <summary>Muda uma configuração do host. Deve ser chamado antes do primeiro uso do host (SPEC-0034).</summary>
-    public void UseSetting(string key, string value) => throw new NotImplementedException();
+    public void UseSetting(string key, string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfHostConfigured(nameof(UseSetting));
+
+        _settings.Add((key, value));
+    }
 
     /// <summary>Roda um comando de administração no host em memória; os argumentos vêm sem o <c>admin</c> (SPEC-0034).</summary>
-    public Task<AdminResult> RunAdminAsync(string[] args, string input = "") => throw new NotImplementedException();
+    public async Task<AdminResult> RunAdminAsync(string[] args, string input = "")
+    {
+        using var reader = new StringReader(input);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var error = new StringWriter(CultureInfo.InvariantCulture);
+        var exitCode = await Services.GetRequiredService<AdminCommandRunner>()
+            .RunAsync(args, new AdminConsole(reader, output, error), CancellationToken.None);
+        return new AdminResult(exitCode, output.ToString(), error.ToString());
+    }
 
     /// <summary>Roda as tarefas diárias uma vez, na ordem; se alguma falhou, lança no fim, com o nome dela (SPEC-0034).</summary>
-    public Task RunDailyJobsAsync() => throw new NotImplementedException();
+    public async Task RunDailyJobsAsync()
+    {
+        var failed = await Services.GetRequiredService<DailyJobRunner>().RunAsync(CancellationToken.None);
+        if (failed.Count > 0)
+        {
+            throw new InvalidOperationException($"Tarefas diárias que falharam: {string.Join(", ", failed)}. O motivo está no log do host.");
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -75,6 +97,12 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
         builder.UseSetting(MigrateOnStartupKey, bool.FalseString);
         builder.UseSetting(DailyJobsKey, bool.FalseString);
 
+        // Por último: o que o teste pediu vale mais que os padrões acima.
+        foreach (var (key, value) in _settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<TimeProvider>();
@@ -85,5 +113,13 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
                 configure(services);
             }
         });
+    }
+
+    private void ThrowIfHostConfigured(string method)
+    {
+        if (_hostConfigured)
+        {
+            throw new InvalidOperationException($"{method} deve ser chamado antes de o host ser criado (CreateClient/Services).");
+        }
     }
 }
