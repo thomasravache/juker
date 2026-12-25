@@ -1,7 +1,9 @@
+using Juker.Host.Testing;
 using Juker.Infrastructure.Security;
 using Juker.SharedKernel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Juker.Host.Security;
 
@@ -14,7 +16,18 @@ internal static class SecurityExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
 
+        builder.Services.AddSingleton(SecuritySettings.Read(builder.Configuration, builder.Environment));
         builder.Services.AddSingleton<IAttemptLimiter, AttemptLimiter>();
+
+        // Para corpo sem tamanho declarado, que só dá para medir lendo.
+        builder.Services.Configure<KestrelServerOptions>(options => options.Limits.MaxRequestBodySize = RequestGuards.MaxBodySize);
+
+        // No E2E a opção do ASP.NET continua valendo: a trava de /_test/** conta com ela (SPEC-0033:IT-08).
+        if (!builder.Environment.IsE2E())
+        {
+            builder.Services.IgnoreAspNetForwardedHeaders();
+        }
+
         builder.Services.AddJukerSessions();
 
         return builder;
@@ -24,9 +37,17 @@ internal static class SecurityExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        // A ordem é a do contrato (SPEC-0009, seção 6).
+        var settings = app.Services.GetRequiredService<SecuritySettings>();
+        app.UseTrustedProxies(settings);
+        app.UseSecurityHeaders();
+        app.UseBodySizeLimit();
+        app.UseOriginCheck(settings);
+
         // Os dois aqui, e não por conta do .NET, que os poria no começo de tudo.
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseGuestRateLimit();
 
         return app;
     }

@@ -132,7 +132,7 @@ internal sealed class SessionAuthenticationHandler(
             return $"__Host-{name}";
         }
 
-        return string.Equals(Request.Host.Host, "localhost", StringComparison.OrdinalIgnoreCase) ? name : null;
+        return Request.IsLocalhost() ? name : null;
     }
 
     private CookieOptions CookieOptions(DateTimeOffset? expires) => new()
