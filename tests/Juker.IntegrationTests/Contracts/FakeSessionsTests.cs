@@ -135,6 +135,79 @@ public sealed class FakeSessionsTests(PostgresFixture db)
         (await host.Staff.FindSessionAsync(staying.Token, cancellationToken)).Should().BeNull();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Espaco_nas_pontas_do_codigo_e_do_passe_e_ignorado()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = new FakesHost(db);
+        var pin = await host.Sessions.GetPinAsync(host.Venue, cancellationToken);
+
+        // Quando o código ou o passe chega com espaço nas pontas, então entra
+        foreach (var code in new[] { $" {pin.Code}  ", $" {pin.Pass} " })
+        {
+            var entry = await host.Sessions.EnterAsync(Attempt(host.Venue, 12, code), cancellationToken);
+            entry.IsSuccess.Should().BeTrue("o texto enviado foi \"{0}\"", code);
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Entrar_de_novo_pelo_mesmo_aparelho_encerra_so_a_sessao_anterior_dele_neste_bar()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado um aparelho dentro dos dois bares e outro aparelho na mesma comanda deste
+        await using var host = new FakesHost(db);
+        var device = Guid.NewGuid();
+        var old = await EnterAsync(host, host.Venue, device, cancellationToken);
+        var otherVenue = await EnterAsync(host, host.OtherVenue, device, cancellationToken);
+        var otherDevice = await EnterAsync(host, host.Venue, Guid.NewGuid(), cancellationToken);
+
+        // Quando o primeiro entra outra vez neste bar
+        var current = await EnterAsync(host, host.Venue, device, cancellationToken);
+
+        // Então só a sessão antiga dele neste bar acaba
+        (await host.Sessions.FindSessionAsync(old.Token, cancellationToken)).Should().BeNull();
+        foreach (var session in new[] { current, otherVenue, otherDevice })
+        {
+            (await host.Sessions.FindSessionAsync(session.Token, cancellationToken)).Should().Be(session.Guest);
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Codigo_anterior_vale_ate_quinze_minutos_depois_de_ExpiresAt()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado o par lido às 12:00, que a TV já trocou às 12:15; no outro bar, ninguém leu mais nada desde as 12:00
+        await using var host = new FakesHost(db);
+        var old = await host.Sessions.GetPinAsync(host.Venue, cancellationToken);
+        var unread = await host.Sessions.GetPinAsync(host.OtherVenue, cancellationToken);
+        host.Time.SetUtcNow(old.ExpiresAt);
+        await host.Sessions.GetPinAsync(host.Venue, cancellationToken);
+
+        // Quando falta um segundo para 12:30, então o código e o passe antigos ainda entram
+        host.Time.SetUtcNow(old.ExpiresAt + TimeSpan.FromMinutes(15) - TimeSpan.FromSeconds(1));
+        foreach (var code in new[] { old.Code, old.Pass })
+        {
+            var entry = await host.Sessions.EnterAsync(Attempt(host.Venue, 12, code), cancellationToken);
+            entry.IsSuccess.Should().BeTrue("\"{0}\" ainda vale", code);
+        }
+
+        // E às 12:30 o passe antigo é recusado nos dois bares
+        host.Time.SetUtcNow(old.ExpiresAt + TimeSpan.FromMinutes(15));
+        (await host.Sessions.EnterAsync(Attempt(host.Venue, 12, old.Pass), cancellationToken)).Error.Should().Be(PinInvalid);
+        (await host.Sessions.EnterAsync(Attempt(host.OtherVenue, 12, unread.Pass), cancellationToken)).Error.Should().Be(PinInvalid);
+    }
+
+    private static async Task<GuestSession> EnterAsync(FakesHost host, VenueId venue, Guid device, CancellationToken cancellationToken)
+    {
+        var pin = await host.Sessions.GetPinAsync(venue, cancellationToken);
+        return (await host.Sessions.EnterAsync(Attempt(venue, 12, pin.Pass, device), cancellationToken)).Value;
+    }
+
     private static EntryAttempt Attempt(VenueId venue, int comanda, string code, Guid? device = null) =>
         new(venue, comanda, code, device ?? Guid.NewGuid(), "rede");
 }

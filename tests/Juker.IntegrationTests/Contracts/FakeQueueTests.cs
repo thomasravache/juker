@@ -244,4 +244,21 @@ public sealed class FakeQueueTests(PostgresFixture db)
         played.Select(item => item.Media).Should().Equal(house[0], house[1], house[0]);
         played.Should().OnlyContain(item => item.Comanda == null && item.DeviceId == null);
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Terminar_como_tirada_e_erro_de_programacao()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando
+        await using var host = new FakesHost(db);
+        await host.RequestAsync(host.Guest(12), host.AddSong("Um"), cancellationToken);
+        var playing = await host.Queue.StartAsync(host.Venue, houseFirst: false, cancellationToken);
+
+        // Quando alguém a termina como Removed, que é só para quem espera, então lança e ela continua tocando
+        var finish = () => host.Queue.FinishAsync(host.Venue, playing!.RequestId, FinishReason.Removed, cancellationToken);
+        await finish.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now.Should().Be(playing);
+    }
 }

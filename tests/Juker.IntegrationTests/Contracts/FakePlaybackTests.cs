@@ -117,4 +117,40 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         (await host.Playback.FindTvAsync(current.Token, cancellationToken)).Should().BeNull();
         (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Connected.Should().BeFalse();
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pausar_de_novo_na_mesma_noite_mantem_a_primeira_hora()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado a TV pausada há cinco minutos
+        await using var host = new FakesHost(db);
+        var firstPause = host.Time.GetUtcNow();
+        await host.Playback.SetPausedAsync(host.Venue, paused: true, cancellationToken);
+        host.Time.Advance(TimeSpan.FromMinutes(5));
+
+        // Quando pausam de novo, então vale a primeira hora
+        await host.Playback.SetPausedAsync(host.Venue, paused: true, cancellationToken);
+        var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
+        status.Paused.Should().BeTrue();
+        status.PausedAt.Should().Be(firstPause);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task TV_fora_do_ar_nao_mostra_problema()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma TV que contou um problema
+        await using var host = new FakesHost(db);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
+
+        // Quando ela passa 16 segundos calada, então está fora do ar e o problema não aparece
+        host.Time.Advance(TimeSpan.FromSeconds(16));
+        var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
+        status.Online.Should().BeFalse();
+        status.Problem.Should().BeNull();
+    }
 }
