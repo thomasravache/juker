@@ -79,7 +79,10 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
             var player = PlayerOf(venue);
             player.PausedAt = null;
             player.Position = TimeSpan.Zero;
-            ready = IsOnline(player, time.GetUtcNow()) && player.Problem is null;
+
+            // Só o que a TV informa a impede de tocar: vídeo falhando ou parado não segura a próxima.
+            ready = IsOnline(player, time.GetUtcNow())
+                && player.Problem is not (PlayerProblem.SoundBlocked or PlayerProblem.PlayerNotReady);
         }
 
         // Sem TV pronta para tocar, a próxima espera.

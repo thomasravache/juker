@@ -185,23 +185,46 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(third.RequestId);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(PlayerProblem.SoundBlocked)]
+    [InlineData(PlayerProblem.PlayerNotReady)]
     [Trait("Spec", "SPEC-0032:IT-01")]
-    public async Task Pular_com_problema_na_TV_encerra_e_nao_comeca_outra()
+    public async Task Pular_com_problema_na_TV_encerra_e_nao_comeca_outra(PlayerProblem problem)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        // Dado uma música tocando, outra esperando e a TV no ar com o som bloqueado
+        // Dado uma música tocando, outra esperando e a TV no ar, sem conseguir tocar
         await using var host = new FakesHost(db);
         var playing = await StartSongAsync(host, "Um", cancellationToken);
         var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
-        host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
+        host.Playback.Report(host.Venue, Position, problem);
 
         // Quando o gerente pula, então a que tocava acaba e a outra continua esperando
         await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
         var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
         snapshot.Now.Should().BeNull();
         snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+    }
+
+    [Theory]
+    [InlineData(PlayerProblem.NotAdvancing)]
+    [InlineData(PlayerProblem.VideosFailing)]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_musica_parada_ou_com_os_videos_falhando_comeca_a_proxima(PlayerProblem problem)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando, outra esperando e a TV no ar, com um problema que é da música e não dela
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        host.Playback.Report(host.Venue, Position, problem);
+
+        // Quando o gerente pula, então a outra já toca
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        var now = (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now;
+        now.Should().NotBeNull("a TV consegue tocar");
+        now!.RequestId.Should().Be(waiting.RequestId);
     }
 
     [Fact]
