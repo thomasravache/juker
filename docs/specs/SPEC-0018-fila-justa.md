@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0032, SPEC-0034]
@@ -251,30 +251,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: ordem justa, sem banco**
-- [ ] Red: UT-01 a UT-04 com a tag `SPEC-0018:<ID>`, falhando porque a regra não existe
-- [ ] Green: a função pura no domínio do módulo; o projeto de testes de unidade ganha o CsCheck e perde `JukerAllowZeroTests`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-04 com a tag `SPEC-0018:<ID>`, falhando porque a regra não existe
+- [x] Green: a função pura no domínio do módulo; o projeto de testes de unidade ganha o CsCheck e perde `JukerAllowZeroTests`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: pedir, ler e tirar**
-- [ ] Red: IT-01 a IT-06 com a tag `SPEC-0018:<ID>`, falhando porque `IQueueModule` não está registrado
-- [ ] Green: `DbContext`, primeira migration, `AddAsync`, `GetAsync`, `RemoveOwnAsync` e `RemoveAsync`, com o mínimo de começo, fim, pausa e bloqueio que esses testes pedem
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-06 com a tag `SPEC-0018:<ID>`, falhando porque `IQueueModule` não está registrado
+- [x] Green: `DbContext`, primeira migration, `AddAsync`, `GetAsync`, `RemoveOwnAsync` e `RemoveAsync`, com o mínimo de começo, fim, pausa e bloqueio que esses testes pedem
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: tocar, playlist da casa, bloqueio e virada**
-- [ ] Red: IT-07 a IT-11 falhando pelo motivo certo
-- [ ] Green: o resto de `IQueueModule` e `IComandaBlocks`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-07 a IT-11 falhando pelo motivo certo
+- [x] Green: o resto de `IQueueModule` e `IComandaBlocks`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: disputa, limpeza e separação entre bares**
-- [ ] Red: IT-12 a IT-14 falhando pelo motivo certo
-- [ ] Green: uma escrita por bar de cada vez e a tarefa diária
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-12 a IT-14 falhando pelo motivo certo
+- [x] Green: uma escrita por bar de cada vez e a tarefa diária
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -285,10 +285,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:38.01); suítes afetadas 4/14: unit_queue exit 0 (duration: 5s 113ms); it_produto exit 0 (duration: 9s 906ms); arquitetura exit 0 (duration: 2s 313ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — b8686be | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 615ms) — b8686be | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5748def (3 minor) e de novo em b8686be, com os três corrigidos — b8686be | 2026-12-25 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.42); test exit 0 (duration: 4m 11s 925ms); test_integration exit 0 (duration: 4m 03s 535ms); test_e2e exit 0 (duration: 30s 223ms); arch_test exit 0 (duration: 2s 576ms); security_scan exit 0 ([90m6:23PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 47b3b7a | 2026-12-25 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 5c9bbad (árvore suja) | 2026-12-25 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -307,38 +307,61 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A fila justa funciona: a próxima música é sempre da comanda que está há mais tempo sem tocar uma, então ninguém monopoliza a TV e quem chega tarde não espera a fila inteira. O servidor também recusa pedido repetido, longo ou acima do limite, com um texto claro; toca a playlist da casa quando não há pedidos; deixa o gerente tirar músicas, pausar os pedidos e bloquear uma comanda; e recomeça tudo na virada da noite.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `1e8c525` (esqueleto), `f38c876`, `866ecdb`, `5748def` e `2245c36`; código em `36d216b`, `a36e360`, `6284f30` e `b8686be`.
+
+- A ordem é uma função pura, calculada a cada leitura; nenhuma posição é gravada.
+- Toda escrita passa por uma trava do bar e lê o relógio dentro dela; a leitura não pega a trava e vê um retrato só do banco.
+- O próprio banco garante uma música tocando por bar.
+- Cada pedido só aparece para a comanda na noite em que foi feito: no dia seguinte o número é de outra pessoa (ACH-03).
+- A revisão achou que, no mesmo escopo, tirar um pedido podia tirar a música que já tocava; corrigido em `b8686be` (ACH-01).
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | A lista de comandas e horas é a da última coluna; no exemplo 5, nas duas situações | PASS | `FairOrderTests.cs`; CI 51850040910 do PR 33 |
+| UT-02 | A comanda que começa só é a mesma do começo anterior se nenhuma outra esperava. Começo que falhou sai do histórico | PASS | `FairOrderPropertyTests.cs`; CI 51850040910 do PR 33 |
+| UT-03 | Os começos seguem a lista calculada no início | PASS | `FairOrderPropertyTests.cs`; CI 51850040910 do PR 33 |
+| UT-04 | A conta nunca passa de 1. Começo que falhou não conta, nem o das outras nem o dela | PASS | `FairOrderPropertyTests.cs`; CI 51850040910 do PR 33 |
+| IT-01 | `Now` é nulo, `Next` está vazia e o bar aceita pedidos. Quando a 12 pede A (3:00), B (4:00) e C (5:00) às 20:00, 20:01 e 20:02 e a 7 pede D (2:30) às 20:05, então o… | PASS | `OrderTests.cs`; CI 51850040910 do PR 33 |
+| IT-02 | Os começos seguem a ordem da tabela, igual à lista de `GetAsync` antes do primeiro | PASS | `OrderTests.cs`; CI 51850040910 do PR 33 |
+| IT-03 | Volta o código, o tipo e o texto da linha e a fila não muda. Uma música de 10:00 é aceita. Com bar pausado e comanda bloqueada, volta `REQUESTS_PAUSED`; com 3… | PASS | `RefusalTests.cs`; CI 51850040910 do PR 33 |
+| IT-04 | Volta o mesmo `RequestId`, com o aparelho original, e a fila continua A, B e C. Quando A começa, então a 12 consegue pedir D | PASS | `RepeatTests.cs`; CI 51850040910 do PR 33 |
+| IT-05 | Recebe `RECENTLY_PLAYED` e depois o pedido aceito. Se a música falhou, saiu da fila sem tocar ou só a casa tocou, o pedido é aceito na hora. Com a janela em 0, também… | PASS | `RepeatTests.cs`; CI 51850040910 do PR 33 |
+| IT-06 | Recebem `REQUEST_NOT_FOUND`; quando o aparelho que pediu tenta, então o pedido sai, a vaga abre e ele não aparece em `ListFinishedAsync`; tirar de novo dá… | PASS | `RemovalTests.cs`; CI 51850040910 do PR 33 |
+| IT-07 | Volta a mesma música com o mesmo `StartedAt`. Quando `FinishAsync` recebe outro código, então devolve falso e a música continua; com o código dela, verdadeiro; de… | PASS | `PlaybackTests.cs`; CI 51850040910 do PR 33 |
+| IT-08 | A seguinte é B. Quando a 12 pede D com B tocando, então B continua, e depois vêm D, C e A. Com um pedido esperando, `houseFirst` começa a da casa; sem playlist,… | PASS | `HousePlaylistTests.cs`; CI 51850040910 do PR 33 |
+| IT-09 | Nada toca, só o pedido da 7 espera, a lista da 12 mostra uma `Skipped` e duas `Removed`, `ListAsync` traz 12 e os dois aparelhos da 12 recebem `COMANDA_BLOCKED` ao… | PASS | `BlockTests.cs`; CI 51850040910 do PR 33 |
+| IT-10 | `AcceptingRequests` é falso e `StartAsync` ainda começa quem esperava; quando o bar volta a receber, então o pedido novo é aceito. Dado uma música tocando e 201… | PASS | `PauseAndClearTests.cs`; CI 51850040910 do PR 33 |
+| IT-11 | `Next` está vazia, a 12 não está bloqueada, o bar aceita pedidos, `Now` ainda é a mesma música e `FinishAsync` a encerra. Para a comanda 7, que ouviu uma música às… | PASS | `NightTests.cs`; CI 51850040910 do PR 33 |
+| IT-12 | 3 são aceitos, 37 recebem `COMANDA_LIMIT_REACHED` e nenhum lança exceção. Quando 10 comandas pedem a mesma música juntas, então 1 é aceito e 9 recebem… | PASS | `TogetherTests.cs`; CI 51850040910 do PR 33 |
+| IT-13 | As linhas de 31 dias não existem mais no banco e as de 29 dias continuam | PASS | `CleanupTests.cs`; CI 51850040910 do PR 33 |
+| IT-14 | Recebe `REQUEST_NOT_FOUND`, e o do bar A consegue remover. Bloquear a 12 no bar A não muda a fila nem o bloqueio do bar B. Quando o catálogo troca o título da música… | PASS | `VenueSeparationTests.cs`; CI 51850040910 do PR 33 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 40 pedidos ao mesmo tempo da mesma comanda dão 3 aceitos e nenhuma falha (IT-12); 10.000 noites sorteadas sem ninguém furar a vez (UT-02 a UT-04)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Para a SPEC-0020: chamar `StartAsync` só quando for preciso, porque ele sempre lê a playlist da casa.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 33, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Para a SPEC-0020: chamar `StartAsync` só quando for preciso, porque ele sempre lê a playlist da casa.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
