@@ -1,0 +1,33 @@
+using Juker.Fakes;
+using Juker.Modules.Catalog.Contracts;
+using Juker.SharedKernel;
+
+namespace Juker.IntegrationTests.Playback;
+
+/// <summary>O <see cref="FakeCatalog"/>, que não consegue tirar uma música quando o teste pede.</summary>
+internal sealed class FlakyCatalog(FakeCatalog catalog) : ICatalogModule
+{
+    private int _failingMarks;
+
+    /// <summary>O catálogo de dentro, para o teste pôr as músicas.</summary>
+    public FakeCatalog Inner => catalog;
+
+    public void FailNextMark() => Interlocked.Increment(ref _failingMarks);
+
+    public Task<IReadOnlyList<MediaItem>> SearchAsync(VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken) =>
+        catalog.SearchAsync(venue, text, karaokeOnly, cancellationToken);
+
+    public Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken) =>
+        catalog.FindAsync(venue, mediaId, cancellationToken);
+
+    public Task<IReadOnlyList<MediaItem>> GetHousePlaylistAsync(VenueId venue, CancellationToken cancellationToken) =>
+        catalog.GetHousePlaylistAsync(venue, cancellationToken);
+
+    public Task MarkUnplayableAsync(Guid mediaId, CancellationToken cancellationToken) =>
+        Interlocked.Exchange(ref _failingMarks, 0) > 0
+            ? throw new InvalidOperationException("Falha pedida pelo teste.")
+            : catalog.MarkUnplayableAsync(mediaId, cancellationToken);
+
+    public Task SetBannedAsync(VenueId venue, Guid mediaId, bool banned, CancellationToken cancellationToken) =>
+        catalog.SetBannedAsync(venue, mediaId, banned, cancellationToken);
+}
