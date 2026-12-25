@@ -317,6 +317,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-25T06:42:58Z | ci | minor | teste-de-tempo-com-carga | OutboxLatencyTests (p95 < 1 s) falhou no G2 com 1,46 s porque mede relógio real enquanto as outras classes rodam em paralelo; TemplateDatabaseTests tem o mesmo risco |  |  |  |
+| ACH-02 | 2026-12-25T07:23:59Z | ci | minor | teste-instavel | O G2 falhou em it_produto no commit 4b4d08a às 03:59 sem a ferramenta guardar qual teste; não se repetiu em 21 rodadas nem no G2 seguinte. Causa desconhecida; a saída das suítes agora fica guardada |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
