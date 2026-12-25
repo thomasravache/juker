@@ -1,35 +1,95 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0018): lança NotImplementedException até a implementação
+using Juker.Infrastructure;
 using Juker.Modules.Queue.Contracts;
+using Juker.Modules.Queue.Features.AddRequest;
+using Juker.Modules.Queue.Features.ClearQueue;
+using Juker.Modules.Queue.Features.FinishCurrent;
+using Juker.Modules.Queue.Features.GetQueue;
+using Juker.Modules.Queue.Features.ListFinished;
+using Juker.Modules.Queue.Features.RemoveOwnRequest;
+using Juker.Modules.Queue.Features.RemoveRequest;
+using Juker.Modules.Queue.Features.SetAcceptingRequests;
+using Juker.Modules.Queue.Features.StartNext;
 using Juker.Modules.Sessions.Contracts;
 using Juker.SharedKernel;
 
 namespace Juker.Modules.Queue;
 
 /// <summary>O <see cref="IQueueModule"/> das telas, da TV e do painel.</summary>
-internal sealed class QueueFacade : IQueueModule
+internal sealed class QueueFacade(
+    TenantScope tenant,
+    IQueryHandler<GetQueueQuery, QueueSnapshot> get,
+    ICommandHandler<AddRequestCommand, QueueItem> add,
+    ICommandHandler<RemoveOwnRequestCommand, Guid> removeOwn,
+    IQueryHandler<ListFinishedQuery, IReadOnlyList<FinishedItem>> listFinished,
+    ICommandHandler<RemoveRequestCommand, Guid> remove,
+    ICommandHandler<SetAcceptingRequestsCommand, bool> setAccepting,
+    ICommandHandler<ClearQueueCommand, int> clear,
+    ICommandHandler<StartNextCommand, QueueItem?> start,
+    ICommandHandler<FinishCurrentCommand, bool> finish) : IQueueModule
 {
-    public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public async Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await get.Handle(new GetQueueQuery(venue), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
-    public Task<Result<QueueItem>> AddAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<Result<QueueItem>> AddAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
 
-    public Task<Result> RemoveOwnAsync(GuestIdentity guest, Guid requestId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        tenant.Use(guest.Venue);
+        return add.Handle(new AddRequestCommand(guest, mediaId), cancellationToken);
+    }
 
-    public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<Result> RemoveOwnAsync(GuestIdentity guest, Guid requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
 
-    public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        tenant.Use(guest.Venue);
+        return removeOwn.Handle(new RemoveOwnRequestCommand(guest, requestId), cancellationToken).WithoutValueAsync();
+    }
 
-    public Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
 
-    public Task ClearAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+        tenant.Use(guest.Venue);
+        return (await listFinished.Handle(new ListFinishedQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
-    public Task<QueueItem?> StartAsync(VenueId venue, bool houseFirst, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return remove.Handle(new RemoveRequestCommand(venue, requestId), cancellationToken).WithoutValueAsync();
+    }
 
-    public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return setAccepting.Handle(new SetAcceptingRequestsCommand(venue, accepting), cancellationToken);
+    }
+
+    public Task ClearAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return clear.Handle(new ClearQueueCommand(venue), cancellationToken);
+    }
+
+    public async Task<QueueItem?> StartAsync(VenueId venue, bool houseFirst, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await start.Handle(new StartNextCommand(venue, houseFirst), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken)
+    {
+        // Só os fins de quem tocou: tirar da fila é outra operação.
+        if (reason is not (FinishReason.Played or FinishReason.Skipped or FinishReason.Failed))
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "A música que toca acaba tocada, pulada ou com falha.");
+        }
+
+        tenant.Use(venue);
+        return (await finish.Handle(new FinishCurrentCommand(venue, requestId, reason), cancellationToken).ConfigureAwait(false)).Value;
+    }
 }
