@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Juker.TestKit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Security;
@@ -77,7 +78,43 @@ public sealed class TrustedProxyTests(PostgresFixture db)
         connection.Should().Be((network, scheme, siteHost));
     }
 
-    private AccessHost HostTrusting(string? networks, bool aspNetForwardedHeaders = false) => new(db, configureHost: builder =>
+    [Fact]
+    [Trait("Spec", "SPEC-0009:IT-08")]
+    public async Task Conexao_sem_endereco_de_rede_nao_e_do_proxy()
+    {
+        await using var host = HostTrusting(Networks);
+
+        var connection = await ReadConnectionAsync(host, remoteAddress: null, "https", "juker.test");
+
+        connection.Should().Be(("unknown", "http", "localhost"));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0009:IT-08")]
+    public async Task Na_reexecucao_os_cabecalhos_nao_sao_lidos_de_novo()
+    {
+        // Dado o host que reexecuta a recusa numa página
+        await using var host = HostTrusting(
+            Networks, configureServices: services => services.AddSingleton<IStartupFilter, ReExecuteFilter>());
+
+        // Quando o proxy repassa um endereço que não existe, de alguém que também está na rede do proxy
+        var connection = await ReadConnectionAsync(
+            host,
+            "172.30.0.7",
+            "https",
+            "juker.test",
+            forwardedFor: "1.1.1.1, 172.30.0.9",
+            path: "/nada",
+            status: StatusCodes.Status404NotFound);
+
+        // Então a página vê o endereço da primeira passada, e não o que o cliente forjou
+        connection.Should().Be(("172.30.0.9", "https", "juker.test"));
+    }
+
+    private AccessHost HostTrusting(
+        string? networks,
+        bool aspNetForwardedHeaders = false,
+        Action<IServiceCollection>? configureServices = null) => new(db, configureServices, builder =>
     {
         if (aspNetForwardedHeaders)
         {
@@ -92,21 +129,23 @@ public sealed class TrustedProxyTests(PostgresFixture db)
 
     private static async Task<(string? Network, string? Scheme, string? Host)> ReadConnectionAsync(
         AccessHost host,
-        string remoteAddress,
+        string? remoteAddress,
         string forwardedProto,
         string forwardedHost,
-        string forwardedFor = "1.1.1.1, 203.0.113.9")
+        string forwardedFor = "1.1.1.1, 203.0.113.9",
+        string path = "/_prova/conexao",
+        int status = StatusCodes.Status200OK)
     {
         var context = await host.SendAsync(http =>
         {
-            http.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
-            http.Request.Path = "/_prova/conexao";
+            http.Connection.RemoteIpAddress = remoteAddress is null ? null : IPAddress.Parse(remoteAddress);
+            http.Request.Path = path;
             http.Request.Headers["X-Forwarded-For"] = forwardedFor;
             http.Request.Headers["X-Forwarded-Proto"] = forwardedProto;
             http.Request.Headers["X-Forwarded-Host"] = forwardedHost;
         });
 
-        context.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        context.Response.StatusCode.Should().Be(status);
         using var body = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         return (Read("network"), Read("scheme"), Read("host"));
 
