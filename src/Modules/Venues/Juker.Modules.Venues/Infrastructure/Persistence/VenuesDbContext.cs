@@ -14,12 +14,20 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
     // Número qualquer, sempre o mesmo: é por ele que os comandos se esperam.
     private const long CommandLockKey = 110_011;
 
+    private static readonly string[] TenantFilter = ["Tenant"];
+
     /// <summary>Os bares. São o próprio dono dos dados, por isso não têm o filtro por bar.</summary>
     public DbSet<Venue> Venues => Set<Venue>();
 
     public DbSet<StaffMember> Staff => Set<StaffMember>();
 
     public DbSet<PanelSession> Sessions => Set<PanelSession>();
+
+    /// <summary>A equipe de todos os bares, para quem só tem o usuário ou o código da sessão (ADR-0022).</summary>
+    public IQueryable<StaffMember> StaffOfAllVenues => Staff.IgnoreQueryFilters(TenantFilter);
+
+    /// <summary>As sessões de todos os bares, para quem só tem o código delas e para a limpeza diária (ADR-0022).</summary>
+    public IQueryable<PanelSession> SessionsOfAllVenues => Sessions.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>
     /// Espera a vez até o fim da transação. Com um comando por vez, dois iguais ao mesmo tempo dão no mesmo que um depois do
