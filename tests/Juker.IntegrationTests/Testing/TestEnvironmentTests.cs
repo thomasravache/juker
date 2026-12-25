@@ -22,6 +22,7 @@ public sealed class TestEnvironmentTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0025:IT-02")]
+    [Trait("Spec", "SPEC-0033:CH-02")]
     public async Task Avancar_o_relogio_pela_API_de_teste_adianta_o_TimeProvider_do_host_em_15_minutos()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -46,6 +47,7 @@ public sealed class TestEnvironmentTests(PostgresFixture db)
     [InlineData("Staging")]
     [InlineData("Production")]
     [Trait("Spec", "SPEC-0025:IT-02")]
+    [Trait("Spec", "SPEC-0033:CH-02")]
     public async Task Fora_do_ambiente_E2E_a_API_de_teste_responde_404_e_o_relogio_e_o_do_sistema(string environment)
     {
         var cancellationToken = TestContext.Current.CancellationToken;

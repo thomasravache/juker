@@ -22,6 +22,7 @@ public sealed class OutboxRetryTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-03")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Consumidor_que_sempre_falha_leva_a_mensagem_a_failed_apos_5_tentativas_com_backoff()
     {
         var ct = TestContext.Current.CancellationToken;

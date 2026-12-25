@@ -19,6 +19,7 @@ public sealed class OutboxDrainTests(PostgresFixture db)
 {
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-05")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Host_real_monta_o_kit_e_nao_registra_o_dispatcher_desligado()
     {
         // Dado o host real (Juker.Host com AddJukerInfrastructure) com Outbox:DispatcherEnabled=false
@@ -37,6 +38,7 @@ public sealed class OutboxDrainTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-05")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task DrainOutboxAsync_entrega_as_pendentes_sob_comando_e_depois_retorna_zero()
     {
         var ct = TestContext.Current.CancellationToken;
