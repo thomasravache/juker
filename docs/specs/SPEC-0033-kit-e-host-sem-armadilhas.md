@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -289,11 +289,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 11/14: unit_venues exit 0 (verde: duration: 455ms); unit_sessions exit 0 (verde: duration: 293ms); unit_catalog exit 0 (verde: duration: 298ms); unit_queue exit 0 (verde: duration: 294ms); unit_playback exit 0 (verde: duration: 293ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 32s 464ms); e2e exit 0 (verde: duration: 26s 410ms); arquitetura exit 0 (verde: duration: 1s 691ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — 9e7d43f | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:09.09); suítes afetadas 12/14: unit_venues exit 0 (duration: 461ms); unit_sessions exit 0 (duration: 295ms); unit_catalog exit 0 (duration: 299ms); unit_queue exit 0 (duration: 299ms); unit_playback exit 0 (duration: 327ms); unit_kit exit 0 (duration: 978ms); it_produto exit 0 (duration: 4s 993ms); pacote exit 0 (duration: 375ms); harness exit 0 (duration: 1m 29s 653ms); e2e exit 0 (duration: 26s 381ms); arquitetura exit 0 (duration: 1s 544ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — c7285d0 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 553ms) — c7285d0 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em c7285d0 (nenhum blocker nem major; 4 minor) — c7285d0 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:07.92); test exit 0 (duration: 1m 40s 541ms); test_integration exit 0 (duration: 1m 43s 136ms); test_e2e exit 0 (duration: 22s 571ms); arch_test exit 0 (duration: 1s 565ms); security_scan exit 0 ([90m2:44AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0a065af | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -302,6 +302,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T05:39:37Z | review | minor | enum-json-lista | ErrorHandlingExtensions.cs:16: enum em JSON aceita lista separada por vírgula e soma os valores; o certo é 400. Corrigir na SPEC-0020, a primeira com enum em JSON |  |  |  |
+| ACH-02 | 2026-12-25T05:39:37Z | review | minor | trava-soquete-unix | TestRoutesGuard.cs:34: em E2E, com soquete Unix e ForwardedHeaders ligado, X-Forwarded-For 127.0.0.1 passa; ninguém usa soquete Unix no projeto |  |  |  |
+| ACH-03 | 2026-12-25T05:39:37Z | review | minor | nomes-complexproperty | SnakeCaseNamingConvention.cs:29: ComplexProperty do EF não vira snake_case; nenhuma spec usa |  |  |  |
+| ACH-04 | 2026-12-25T05:39:37Z | review | minor | filtro-reload | TenantQueryFilterConvention.cs:25: Entry(x).Reload() ignora o filtro por bar, por regra do EF; não há uso em src; candidato ao BannedSymbols.txt |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

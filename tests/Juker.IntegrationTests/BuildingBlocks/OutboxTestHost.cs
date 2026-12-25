@@ -49,6 +49,7 @@ internal sealed class OutboxTestHost : IAsyncDisposable
         builder.Services.AddJukerInfrastructure(builder.Configuration);
         builder.Services.AddModuleDbContext<OutboxTestDbContext>();
         builder.Services.AddModuleHandlers(typeof(OutboxTestDbContext).Assembly);
+        options.Configure?.Invoke(builder.Services);
 
         var host = builder.Build();
         var testHost = new OutboxTestHost(host);
@@ -64,8 +65,8 @@ internal sealed class OutboxTestHost : IAsyncDisposable
     /// <summary>Um contexto do módulo com as opções registradas pelo kit (Npgsql + interceptor) e o tenant informado.</summary>
     public OutboxTestDbContext CreateContext(VenueId? tenant)
     {
-        using var scope = _host.Services.CreateScope();
-        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<OutboxTestDbContext>>();
+        // Da raiz, e não de um escopo já fechado: o EF usa o provedor de onde as opções saíram enquanto o contexto viver.
+        var options = _host.Services.GetRequiredService<DbContextOptions<OutboxTestDbContext>>();
         return new OutboxTestDbContext(options, new FixedTenantContext(tenant));
     }
 

@@ -28,18 +28,23 @@ internal sealed class OutboxSaveChangesInterceptor : SaveChangesInterceptor
 
     private static void CaptureIntegrationEvents(Microsoft.EntityFrameworkCore.DbContext? context)
     {
-        if (context is null)
+        if (context is not ModuleDbContext module)
         {
             return;
         }
 
-        var entries = context.ChangeTracker.Entries().ToList();
-        var outboxSet = context.Set<OutboxMessage>();
+        var entries = module.ChangeTracker.Entries().ToList();
 
         foreach (var entry in entries)
         {
             if (TryGetEvents(entry.Entity, out var events, out var clearAction) && events.Count > 0)
             {
+                if (!module.OutboxEnabled)
+                {
+                    throw new InvalidOperationException(
+                        $"O módulo {module.ModuleSchema} levantou um evento, mas o outbox dele está desligado (UsesOutbox).");
+                }
+
                 foreach (var integrationEvent in events)
                 {
                     var type = $"{integrationEvent.GetType().FullName}, {integrationEvent.GetType().Assembly.GetName().Name}";
@@ -58,7 +63,7 @@ internal sealed class OutboxSaveChangesInterceptor : SaveChangesInterceptor
                         LastError = null,
                     };
 
-                    outboxSet.Add(outboxMessage);
+                    module.Set<OutboxMessage>().Add(outboxMessage);
                 }
 
                 clearAction();

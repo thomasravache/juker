@@ -7,7 +7,7 @@ namespace Juker.Infrastructure;
 
 /// <summary>
 /// Base do <c>DbContext</c> de cada módulo (ADR-0004, ADR-0008): schema do módulo, snake_case, filtro global de tenant
-/// para <c>ITenantScoped</c> (falha fechado) e as entidades de outbox/inbox do módulo.
+/// para <c>ITenantScoped</c> (falha fechado) e, só com <see cref="UsesOutbox"/>, as entidades de outbox/inbox do módulo.
 /// </summary>
 public abstract class ModuleDbContext : DbContext
 {
@@ -26,6 +26,13 @@ public abstract class ModuleDbContext : DbContext
 
     protected string Schema { get; }
 
+    /// <summary>Liga o outbox do módulo (ADR-0023). Fixo por classe; desligado, levantar um evento é erro.</summary>
+    protected virtual bool UsesOutbox => false;
+
+    internal string ModuleSchema => Schema;
+
+    internal bool OutboxEnabled => UsesOutbox;
+
     internal ITenantContext TenantContext => _tenant;
 
     internal VenueId ResolveTenantVenueId() =>
@@ -36,6 +43,11 @@ public abstract class ModuleDbContext : DbContext
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
         modelBuilder.HasDefaultSchema(Schema);
+
+        if (!UsesOutbox)
+        {
+            return;
+        }
 
         modelBuilder.Entity<OutboxMessage>(b =>
         {
@@ -67,6 +79,6 @@ public abstract class ModuleDbContext : DbContext
         ArgumentNullException.ThrowIfNull(configurationBuilder);
 
         configurationBuilder.Conventions.Add(_ => new SnakeCaseNamingConvention());
-        configurationBuilder.Conventions.Add(_ => new TenantQueryFilterConvention(this));
+        configurationBuilder.Conventions.Add(_ => new TenantQueryFilterConvention());
     }
 }

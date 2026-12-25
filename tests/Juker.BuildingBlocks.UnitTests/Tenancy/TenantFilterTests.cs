@@ -13,6 +13,7 @@ public sealed class TenantFilterTests
 
     [Fact]
     [Trait("Spec", "SPEC-0004:UT-04")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task Consulta_a_entidade_ITenantScoped_sem_tenant_lanca_TenantNotResolvedException_sem_abrir_conexao()
     {
         var ct = TestContext.Current.CancellationToken;

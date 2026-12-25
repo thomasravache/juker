@@ -15,6 +15,7 @@ public sealed class OutboxLatencyTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0004:IT-06")]
+    [Trait("Spec", "SPEC-0033:CH-01")]
     public async Task P95_entre_gravacao_e_entrega_fica_abaixo_de_1_s_com_100_pendentes()
     {
         var ct = TestContext.Current.CancellationToken;

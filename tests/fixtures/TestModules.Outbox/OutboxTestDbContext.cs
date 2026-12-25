@@ -12,6 +12,8 @@ public sealed class OutboxTestDbContext(DbContextOptions<OutboxTestDbContext> op
 
     public DbSet<TestItem> Items => Set<TestItem>();
 
+    protected override bool UsesOutbox => true;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
