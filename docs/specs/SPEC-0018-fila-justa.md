@@ -295,6 +295,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T20:57:24Z | review | minor | contexto-reusado | VenueNight.InTurnAsync guarda entidades de uma operação para a outra no mesmo escopo: reproduzido RemoveAsync tirando a música que já tocava. Corrigir com ChangeTracker.Clear ao obter a vez |  |  |  |
+| ACH-02 | 2026-12-25T20:57:24Z | review | minor | teste-faltando | nenhum teste faz BlockAsync falhar no meio; separar a gravação em duas passaria. O código está certo |  |  |  |
+| ACH-03 | 2026-12-25T20:57:24Z | review | minor | spec-noite-do-fim | ListFinishedAsync pela noite do fim mostra à comanda 12 de hoje a música da 12 de ontem, encerrada quando a TV liga. Vale a noite do pedido: depois da virada a lista volta vazia (seção 6). Sai a coluna finished_night |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
