@@ -16,11 +16,19 @@ internal sealed class QueueDbContext(DbContextOptions<QueueDbContext> options, I
     // mesma que uma de um número só, como as de Venues, de Catalog e da atualização do banco.
     private const int VenueLockKey = 180_018;
 
+    private static readonly string[] TenantFilter = ["Tenant"];
+
     public DbSet<SongRequest> Requests => Set<SongRequest>();
 
     public DbSet<ComandaBlock> Blocks => Set<ComandaBlock>();
 
     public DbSet<RequestPause> Pauses => Set<RequestPause>();
+
+    /// <summary>Os pedidos de todos os bares, só para a limpeza diária (ADR-0022).</summary>
+    public IQueryable<SongRequest> RequestsOfAllVenues => Requests.IgnoreQueryFilters(TenantFilter);
+
+    /// <summary>Os bloqueios de todos os bares, só para a limpeza diária (ADR-0022).</summary>
+    public IQueryable<ComandaBlock> BlocksOfAllVenues => Blocks.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>Espera a vez no bar até o fim da transação: as escritas da fila acontecem uma de cada vez.</summary>
     public Task WaitForTurnAsync(VenueId venue, CancellationToken ct)
