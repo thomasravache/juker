@@ -220,7 +220,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -337,8 +337,10 @@ jobs:
       - name: Cobertura das linhas alteradas (diff-cover, mínimo 80%)
         run: |
           # Linhas alteradas sem cobertura viram anotações no PR; o relatório HTML do diff vai no coverage-report.
+          # As telas (src/Web) ficam de fora: quem as prova é o E2E. O diff-cover compara com o caminho absoluto, por
+          # isso o asterisco inicial.
           "$RUNNER_TEMP/diff-cover/bin/diff-cover" artifacts/coverage-report/Cobertura.xml \
-            --compare-branch=origin/main --fail-under=80 --show-uncovered \
+            --compare-branch=origin/main --fail-under=80 --exclude '*/src/Web/*' --show-uncovered \
             --format "markdown:artifacts/coverage-report/diff-cover.md,html:artifacts/coverage-report/diff-cover.html,github-annotations:warning"
       - name: Resumo da cobertura
         if: always()

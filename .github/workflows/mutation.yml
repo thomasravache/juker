@@ -1,14 +1,12 @@
 # Mutation testing com o Stryker.NET (SPEC-0005, contrato v4; ADR-0014 regra 6).
 #
-# Não é check de PR: roda toda semana (domingo às 03:17 UTC) e sob demanda (Actions > mutation > Run workflow).
+# Não é check de PR: roda só sob demanda (Actions > mutation > Run workflow; SPEC-0031).
 # O stryker-config.json de STRYKER_CONFIG muta só as classes críticas do seu "mutate" e quebra abaixo de 80%
 # (thresholds.break): o workflow fica vermelho, sem bloquear PRs, e o score baixo vira uma spec lite para reforçar os
 # testes. O relatório (html, json e md) sai no artefato mutation-report, por 7 dias.
 name: mutation
 
 on:
-  schedule:
-    - cron: "17 3 * * 0"
   workflow_dispatch:
 
 permissions:
