@@ -7,6 +7,7 @@ using Xunit;
 namespace Juker.IntegrationTests.Harness;
 
 [Trait("Category", "Integration")]
+[Collection(TimingTests.Name)]
 public sealed class TemplateDatabaseTests(PostgresFixture db)
 {
     private const string TemplateDatabase = "juker_template";
