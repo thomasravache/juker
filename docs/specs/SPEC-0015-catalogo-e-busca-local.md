@@ -301,6 +301,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T18:40:47Z | review | minor | spec-diverge-do-adr | a seção 4 põe a leitura do CSV em Domain/, mas o ADR-0024 só deixa Infrastructure conhecer o YouTube, e o leitor traz os endereços dele. Valeu o ADR: SongSheet, SheetSong e VideoLink ficam em Infrastructure/Sheet; a seção 6 deixa livre o arranjo de pastas e o contrato não muda |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
