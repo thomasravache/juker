@@ -13,6 +13,7 @@
     <ProjectReference Include="..\Modules\Catalog\Juker.Modules.Catalog\Juker.Modules.Catalog.csproj" />
     <ProjectReference Include="..\Modules\Queue\Juker.Modules.Queue\Juker.Modules.Queue.csproj" />
     <ProjectReference Include="..\Modules\Playback\Juker.Modules.Playback\Juker.Modules.Playback.csproj" />
+    <ProjectReference Include="..\Web\Juker.Web\Juker.Web.csproj" />
   </ItemGroup>
 
 </Project>

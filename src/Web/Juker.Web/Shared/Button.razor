@@ -1,0 +1,13 @@
+@code {
+  [Parameter] public ButtonKind Kind { get; set; }
+
+  [Parameter] public string? Icon { get; set; }
+
+  [Parameter] public string? Href { get; set; }
+
+  [Parameter] public bool Once { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

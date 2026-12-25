@@ -1,0 +1,15 @@
+@code {
+  [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+  [Parameter, EditorRequired] public string Artist { get; set; } = "";
+
+  [Parameter] public Uri? Thumbnail { get; set; }
+
+  [Parameter, EditorRequired] public TimeSpan Duration { get; set; }
+
+  [Parameter] public int? Position { get; set; }
+
+  [Parameter] public bool Highlight { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}
