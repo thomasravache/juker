@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
