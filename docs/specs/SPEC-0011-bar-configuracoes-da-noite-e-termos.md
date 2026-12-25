@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -291,19 +291,32 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 065ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — d405054 | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:37.11); suítes afetadas 4/14: unit_venues exit 0 (duration: 2s 433ms); it_produto exit 0 (duration: 5s 028ms); arquitetura exit 0 (duration: 2s 232ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — a4ec25c | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 067ms) — a4ec25c | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em a4ec25c (1 major e 3 minor da primeira revisão resolvidos) — a4ec25c | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:38.48); test exit 0 (duration: 2m 27s 689ms); test_integration exit 0 (duration: 2m 19s 672ms); test_e2e exit 0 (duration: 33s 368ms); arch_test exit 0 (duration: 2s 093ms); security_scan exit 0 ([90m2:19PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 66f2abb | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — Reviewer independente: CHANGES_REQUESTED em 81b54a2 (0 blocker, 1 major, 3 minor); o major é teste que falta, ACH-01 — 21e1115
+- G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T17:03:14Z | review | major | comportamento-sem-teste | nenhum teste prova que a entrada certa devolve a reserva da rede (SignInHandler.cs:47): sem essa linha, 30 entradas certas em 15 min bloqueariam a rede do bar e a suíte passaria | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | 31 entradas certas na mesma rede; sem o Release da rede, falha na 31ª (00be5fb) (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T17:03:14Z | review | minor | memoria-sem-limite | o usuário digitado entra inteiro na chave do limite (SignInHandler.cs:32-34): mil tentativas com 60 mil letras prenderam 114 MB. Ainda não há rota que chegue ali | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | chave de até 256 caracteres com usuário de 60 mil letras; falhava em 00be5fb e passa em 70595c8 (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T17:03:15Z | review | minor | reserva-nao-devolvida | se a busca da pessoa falha ou é cancelada, as duas reservas ficam gastas sem conferir senha (SignInHandler.cs:39) | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | entradas canceladas e com falha do banco antes da conferência não gastam o limite; falhava em 00be5fb e passa em 70595c8 (manual) | 2027-06-23 |
+| ACH-04 | 2026-12-25T17:03:15Z | review | minor | dependencia-invertida | SaveStaff, SaveVenue e ListStaff dependem de Cli/, que é a borda; os próximos módulos copiariam isso |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
