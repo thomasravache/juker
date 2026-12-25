@@ -36,6 +36,31 @@ public sealed class ResultHttpExtensionsTests
         response.Body.Value.GetProperty("code").GetString().Should().Be(error.Code);
     }
 
+    [Theory]
+    [Trait("Spec", "SPEC-0033:UT-01")]
+    [InlineData(ErrorType.Validation, StatusCodes.Status400BadRequest)]
+    [InlineData(ErrorType.Unauthorized, StatusCodes.Status401Unauthorized)]
+    [InlineData(ErrorType.Forbidden, StatusCodes.Status403Forbidden)]
+    [InlineData(ErrorType.NotFound, StatusCodes.Status404NotFound)]
+    [InlineData(ErrorType.Conflict, StatusCodes.Status409Conflict)]
+    [InlineData(ErrorType.BusinessRule, StatusCodes.Status422UnprocessableEntity)]
+    [InlineData(ErrorType.TooManyRequests, StatusCodes.Status429TooManyRequests)]
+    [InlineData(ErrorType.Unavailable, StatusCodes.Status503ServiceUnavailable)]
+    public async Task Cada_ErrorType_tem_o_seu_status_e_leva_o_code_e_o_texto_do_erro(ErrorType type, int expectedStatus)
+    {
+        // Dado uma falha do tipo
+        var error = new Error("CODIGO_DO_ERRO", "Texto que a tela mostra.", type);
+
+        // Quando vira resposta HTTP
+        var response = await HttpResultExecutor.ExecuteAsync(Result.Failure(error).ToHttpResult());
+
+        // Então o status é o da tabela, com o code e o texto do erro
+        response.StatusCode.Should().Be(expectedStatus);
+        response.ContentType.Should().StartWith(ProblemJson);
+        response.Body!.Value.GetProperty("code").GetString().Should().Be("CODIGO_DO_ERRO");
+        response.Body.Value.GetProperty("title").GetString().Should().Be("Texto que a tela mostra.");
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0004:UT-03")]
     public async Task Falha_de_validacao_traz_errors_por_campo()
