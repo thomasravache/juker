@@ -60,8 +60,30 @@ public sealed class TrustedProxyTests(PostgresFixture db)
         connection.Should().Be((remoteAddress, "http", "localhost"));
     }
 
-    private AccessHost HostTrusting(string? networks) => new(db, configureHost: builder =>
+    [Theory]
+    [InlineData(null, "172.30.0.5", "172.30.0.5", "http", "localhost")]
+    [InlineData(Networks, "198.51.100.7", "198.51.100.7", "http", "localhost")]
+    [InlineData(Networks, "172.30.0.5", "172.30.0.9", "https", "juker.test")]
+    [Trait("Spec", "SPEC-0009:IT-08")]
+    public async Task A_opcao_do_ASPNET_que_confia_em_qualquer_um_nao_muda_nada(
+        string? networks, string remoteAddress, string network, string scheme, string siteHost)
     {
+        // Dado o host com ASPNETCORE_FORWARDEDHEADERS_ENABLED=true, que põe outro middleware de proxy antes de todos
+        await using var host = HostTrusting(networks, aspNetForwardedHeaders: true);
+
+        // Então só Juker:TrustedProxies diz em quem confiar, e só o último valor conta
+        var connection = await ReadConnectionAsync(host, remoteAddress, "https", "juker.test", forwardedFor: "1.1.1.1, 172.30.0.9");
+
+        connection.Should().Be((network, scheme, siteHost));
+    }
+
+    private AccessHost HostTrusting(string? networks, bool aspNetForwardedHeaders = false) => new(db, configureHost: builder =>
+    {
+        if (aspNetForwardedHeaders)
+        {
+            builder.UseSetting("ForwardedHeaders_Enabled", "true");
+        }
+
         if (networks is not null)
         {
             builder.UseSetting("Juker:TrustedProxies", networks);
