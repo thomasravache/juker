@@ -71,6 +71,34 @@ public sealed class StaffSignInTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0011:IT-08")]
+    public async Task Usuario_bloqueado_nao_gasta_o_limite_da_rede_nem_volta_com_senha_nova()
+    {
+        await using var factory = new JukerApiFactory(db);
+        var password = await CreateAnaAsync(factory);
+        var betoPassword = await factory.CreateStaffAsync("rock", "beto", "Beto");
+
+        // Dado Ana bloqueada na rede do bar
+        for (var time = 1; time <= 5; time++)
+        {
+            (await factory.SignInAsync("ana", WrongPassword, "rede-a")).Error.Should().Be(StaffErrors.InvalidCredentials);
+        }
+
+        // Quando ela insiste mais vezes do que a rede aguenta, então as recusas não contam e o Beto entra pela mesma rede
+        for (var time = 1; time <= 30; time++)
+        {
+            (await factory.SignInAsync("ana", password, "rede-a")).Error.Should().Be(StaffErrors.TooManyAttempts);
+        }
+
+        await factory.OpenSessionAsync("beto", betoPassword, "rede-a");
+
+        // E senha nova não desfaz o bloqueio: ela só entra por outra rede
+        var newPassword = VenuesShortcuts.ShownPassword(await factory.RunOkAsync("staff", "--venue", "rock", "--user", "ana"));
+        (await factory.SignInAsync("ana", newPassword, "rede-a")).Error.Should().Be(StaffErrors.TooManyAttempts);
+        await factory.OpenSessionAsync("ana", newPassword, "rede-b");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0011:IT-09")]
     public async Task Trinta_erros_com_usuarios_diferentes_bloqueiam_a_rede()
     {
