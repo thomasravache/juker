@@ -1,9 +1,10 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0013): sair e recomeçar chegam na fase 3
 using Juker.Infrastructure;
 using Juker.Modules.Sessions.Contracts;
 using Juker.Modules.Sessions.Features.Enter;
 using Juker.Modules.Sessions.Features.FindGuestSession;
 using Juker.Modules.Sessions.Features.GetPin;
+using Juker.Modules.Sessions.Features.Leave;
+using Juker.Modules.Sessions.Features.ResetVenue;
 using Juker.SharedKernel;
 
 namespace Juker.Modules.Sessions;
@@ -16,7 +17,9 @@ internal sealed class SessionsFacade(
     TenantScope tenant,
     IQueryHandler<GetPinQuery, VenuePin> getPin,
     ICommandHandler<EnterCommand, GuestSession> enter,
-    IQueryHandler<FindGuestSessionQuery, GuestIdentity?> findSession) : ISessionsModule
+    IQueryHandler<FindGuestSessionQuery, GuestIdentity?> findSession,
+    ICommandHandler<LeaveCommand, bool> leave,
+    ICommandHandler<ResetVenueCommand, int> reset) : ISessionsModule
 {
     public async Task<VenuePin> GetPinAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -35,7 +38,12 @@ internal sealed class SessionsFacade(
     public async Task<GuestIdentity?> FindSessionAsync(string token, CancellationToken cancellationToken) =>
         (await findSession.Handle(new FindGuestSessionQuery(token), cancellationToken).ConfigureAwait(false)).Value;
 
-    public Task LeaveAsync(string token, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public Task LeaveAsync(string token, CancellationToken cancellationToken) =>
+        leave.Handle(new LeaveCommand(token), cancellationToken);
 
-    public Task ResetAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public Task ResetAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return reset.Handle(new ResetVenueCommand(venue), cancellationToken);
+    }
 }
