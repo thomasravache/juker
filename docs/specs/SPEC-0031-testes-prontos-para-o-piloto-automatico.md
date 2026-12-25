@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: []
@@ -214,30 +214,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: testes de integração**
-- [ ] Red: IT-01, IT-02 e IT-03 com a tag `SPEC-0031:<ID>`, falhando porque o relógio é de 2026, `ConfigureServices` não existe e o limite é 100
-- [ ] Green: `JukerApiFactory`, `TestClock`, `OutboxDrainTests` e `PostgresFixture`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01, IT-02 e IT-03 com a tag `SPEC-0031:<ID>`, falhando porque o relógio é de 2026, `ConfigureServices` não existe e o limite é 100
+- [x] Green: `JukerApiFactory`, `TestClock`, `OutboxDrainTests` e `PostgresFixture`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: E2E**
-- [ ] Red: UT-01 a UT-05 e IT-05, falhando porque o pulo, a conta dos segundos e o desligamento único não existem; IT-06 escrito junto, como guarda; CH-02 verde antes de mexer
-- [ ] Green: `PlaywrightFixture`, `SharedAppHost`, `AspireAppFixture`, `TestControlClient`, `FixedWaitScanner` e a sequência do assembly
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-05 e IT-05, falhando porque o pulo, a conta dos segundos e o desligamento único não existem; IT-06 escrito junto, como guarda; CH-02 verde antes de mexer
+- [x] Green: `PlaywrightFixture`, `SharedAppHost`, `AspireAppFixture`, `TestControlClient`, `FixedWaitScanner` e a sequência do assembly
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: código gerado e fotos de API**
-- [ ] Red: UT-06, UT-09 e IT-04, este com o fixture regravado sem os comentários, falhando no MA0048 e em outras regras de analisador; CH-03 verde antes de mexer
-- [ ] Green: seção `Migrations` no `.editorconfig`, regra do `#pragma` e saída das três fotos com os seus testes
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-06, UT-09 e IT-04, este com o fixture regravado sem os comentários, falhando no MA0048 e em outras regras de analisador; CH-03 verde antes de mexer
+- [x] Green: seção `Migrations` no `.editorconfig`, regra do `#pragma` e saída das três fotos com os seus testes
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: CI e documentação**
-- [ ] Red: UT-07 e UT-08, falhando porque existe `schedule`, falta o `--exclude` e o limite do `e2e` é 25; CH-01 verde antes de mexer
-- [ ] Green: `mutation.yml`, `ci.yml`, `docs/testing.md`, `docs/ci.md` e `AGENTS.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-07 e UT-08, falhando porque existe `schedule`, falta o `--exclude` e o limite do `e2e` é 25; CH-01 verde antes de mexer
+- [x] Green: `mutation.yml`, `ci.yml`, `docs/testing.md`, `docs/ci.md` e `AGENTS.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -249,9 +249,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 325ms) — da34b24 | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em da34b24 (nenhum blocker nem major; 2 minor) — da34b24 | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:08.72); test exit 0 (duration: 1m 35s 929ms); test_integration exit 0 (duration: 1m 28s 877ms); test_e2e exit 0 (duration: 23s 457ms); arch_test exit 0 (duration: 1s 290ms); security_scan exit 0 ([90m12:48AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — b85cba2 | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — dcf198e (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G5 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:08.06); test exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_integration exit 0 (duration: 1m 34s 456ms); test_e2e exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arch_test exit 0 (duration: 1s 253ms); security_scan exit 0 ([90m12:44AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — c85f676
@@ -273,38 +273,61 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Teste que falha agora aponta defeito de verdade. Sem WebKit na máquina, o teste dele é pulado com um motivo fixo; no CI, ele roda e falha se faltar. Os testes de ponta a ponta rodam em sequência, com um só AppHost por execução e o relógio do servidor às 20:00 de São Paulo. Os de integração começam em 2030, trocam serviços do host por `ConfigureServices` e têm um Postgres com 500 conexões. A migration criada pelo `dotnet ef` entra sem edição. O CI só roda mutação quando alguém pede, não cobra cobertura de linha das telas e dá 40 minutos ao E2E.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `513bc27`, `ec8a15f` (esqueleto) e `b78884f`; código em `d59acf2`, `c455a78`, `0114295` e `da34b24`; merge `b85cba2`.
+
+- `OncePerRun<T>` guarda o AppHost em `SharedAppHost`; a fixture de assembly `AppHostShutdown` só o desliga no fim. `NightClock` adianta o relógio uma vez por subida, logo após `/health/ready`.
+- A `PlaywrightFixture` pergunta a `MissingBrowser` se pula o teste, com o pulo dinâmico do xUnit.
+- `.editorconfig` ganhou a seção `Migrations` com `generated_code = true`, e a regra do `#pragma` ignora só essas pastas.
+- Desvio técnico: a sequência usa `Xunit.v3.Parallelization`, porque o `CollectionBehavior` citado na seção 4 original não compila no xUnit em uso. O contrato não mudou.
+- O G5 tem uma reprovação no histórico: a primeira execução rodou antes do merge, por erro de comando. A segunda, no commit certo, passou.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Continuam lá os dez jobs, os comandos, `--fail-under=80` e `--compare-branch=origin/main` | PASS | `CiWorkflowContractTests.cs`; CI 51719741505 do PR 24 |
+| CH-02 | Passam sem subir o AppHost e nenhum pedido começa com `/_test` | PASS | `SmokeRunTests.cs`; CI 51719741505 do PR 24 |
+| CH-03 | As duas são iguais | PASS | `PublicApiContractTests.cs`; CI 51719741505 do PR 24 |
+| UT-01 | Só o WebKit não instalado com `CI` ausente ou vazia é pulado, com o motivo exato, e todos os outros casos seguem para o Playwright | PASS | `MissingBrowserTests.cs`; CI 51719741505 do PR 24 |
+| UT-02 | Dão 60, 1, 0, 86.399 e 50.460 | PASS | `NightClockTests.cs`; CI 51719741505 do PR 24 |
+| UT-03 | São 1 subida e 1 desligamento, este só no fim; quando nenhuma classe o usa, são 0 subidas e o fim não dá erro | PASS | `OncePerRunTests.cs`; CI 51719741505 do PR 24 |
+| UT-04 | O paralelismo entre classes está desligado | PASS | `SequentialRunTests.cs`; CI 51719741505 do PR 24 |
+| UT-05 | Aponta a amostra e mais nenhum método | PASS | `FixedWaitConventionTests.cs`; CI 51719741505 do PR 24 |
+| UT-06 | Reprova só o segundo | PASS | `AnalyzerConfigurationTests.cs`; CI 51719741505 do PR 24 |
+| UT-07 | O único é `workflow_dispatch`. Substitui o teste que exigia o domingo às 03:17 UTC | PASS | `MutationWorkflowContractTests.cs`; CI 51719741505 do PR 24 |
+| UT-08 | O comando do `diff-cover` tem `--exclude '*/src/Web/*'`, `--fail-under=80` e `--compare-branch=origin/main`, e o `e2e` tem `timeout-minutes: 40` | PASS | `CiWorkflowContractTests.cs`; CI 51719741505 do PR 24 |
+| UT-09 | Existe só `tests/Juker.ArchitectureTests/PublicApi/Juker.SharedKernel.approved.txt` | PASS | `PublicApiContractTests.cs`; CI 51719741505 do PR 24 |
+| IT-01 | A segunda chamada leva o cookie e `Time` começou em 2030-01-01 12:00 UTC | PASS | `JukerApiFactoryTests.cs`; CI 51719741505 do PR 24 |
+| IT-02 | Vale o da segunda; e uma terceira chamada, depois de `CreateClient()`, lança `InvalidOperationException` com o texto da seção 6 | PASS | `JukerApiFactoryTests.cs`; CI 51719741505 do PR 24 |
+| IT-03 | Responde 500 | PASS | `PostgresFixtureTests.cs`; CI 51719741505 do PR 24 |
+| IT-04 | A compilação passa, o formato não aponta arquivo de `Migrations` e a tabela `clean_migration.gadgets` existe | PASS | `TemplateDatabaseMigrationTests.cs`; CI 51719741505 do PR 24 |
+| IT-05 | Chega um único pedido a `/_test/clock/advance` com `{"seconds":50460}`; com o relógio às 20:00:00 não chega nenhum | PASS | `NightClockTests.cs`; CI 51719741505 do PR 24 |
+| IT-06 | `/health/ready` responde 200, o servidor aceitou o avanço do relógio e as páginas de cliente, TV e painel abrem no Chromium; a página de cliente no WebKit é um caso… | PASS | `HarnessTests.cs`; CI 51719741505 do PR 24 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — um AppHost por execução (UT-03), 500 conexões (IT-03) e nenhuma chamada a `/_test/` em endereço externo (CH-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Dois achados menores da revisão ficam registrados: um comentário em `Juker.Infrastructure.csproj`, que a SPEC-0033 tira porque mexe nesse projeto, e um teste que pode ficar mais exigente (`OncePerRunTests`).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 24, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Dois achados menores da revisão ficam registrados: um comentário em `Juker.Infrastructure.csproj`, que a SPEC-0033 tira porque mexe nesse projeto, e um teste que pode ficar mais exigente (`OncePerRunTests`).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

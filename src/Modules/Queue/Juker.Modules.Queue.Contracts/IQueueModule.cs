@@ -1,0 +1,37 @@
+using Juker.Modules.Sessions.Contracts;
+using Juker.SharedKernel;
+
+namespace Juker.Modules.Queue.Contracts;
+
+/// <summary>Fila justa: única fonte da verdade sobre o que toca e o que vem depois.</summary>
+public interface IQueueModule
+{
+    Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>Pede uma música. Repetir um pedido da própria comanda que ainda espera devolve o mesmo pedido.</summary>
+    Task<Result<QueueItem>> AddAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken);
+
+    /// <summary>O cliente tira um pedido feito por este aparelho que ainda espera.</summary>
+    Task<Result> RemoveOwnAsync(GuestIdentity guest, Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Os últimos pedidos da comanda que acabaram nesta noite, o mais novo primeiro (menos os que ela mesma tirou).</summary>
+    Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken);
+
+    /// <summary>O gerente tira qualquer pedido que ainda espera.</summary>
+    Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Para ou volta a receber pedidos. Vale até a virada da noite.</summary>
+    Task SetAcceptingRequestsAsync(VenueId venue, bool accepting, CancellationToken cancellationToken);
+
+    /// <summary>Tira todos os pedidos que esperam. A que toca continua.</summary>
+    Task ClearAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Se nada toca, começa a próxima: o primeiro pedido da ordem justa ou, sem pedidos, uma da playlist da casa.
+    /// Com houseFirst, a da casa vem antes dos pedidos. Devolve a que está tocando.
+    /// </summary>
+    Task<QueueItem?> StartAsync(VenueId venue, bool houseFirst, CancellationToken cancellationToken);
+
+    /// <summary>Encerra a que toca. Se requestId não é ela, nada muda e devolve falso.</summary>
+    Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken);
+}

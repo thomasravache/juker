@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: none
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0031]
@@ -413,19 +413,35 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 334f808 | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.36); suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 0 (duration: 1m 47s 916ms); lint exit 0 () — cc20a70 | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 437ms) — cc20a70 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em cc20a70 (0 blocker, 0 major, 2 minor) — cc20a70 | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:09.93); test exit 0 (duration: 1m 38s 225ms); test_integration exit 0 (duration: 1m 45s 477ms); test_e2e exit 0 (duration: 24s 625ms); arch_test exit 0 (duration: 1s 442ms); security_scan exit 0 ([90m1:47AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e0d6e07 | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 — 57a58a0
+- G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T04:21:31Z | review | major | dubles-sem-teste | Boa parte de tests/Juker.Fakes (remover, limpar, pausar, pular, entrar e sair, banir, desbloquear, bloqueio que tira pedidos) não roda em nenhum teste; medido 73% das linhas novas, abaixo dos 80% do CI | teste:tests/Juker.IntegrationTests/Contracts/FakeQueueTests.cs | testes e89bae8, 3dcde2b e 82527f2; o Reviewer quebrou cada comportamento numa cópia e os testes falharam; 484/488 linhas cobertas em cc20a70; o job coverage do CI cobra 80% (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T04:21:31Z | review | minor | duble-diverge-do-modulo | FakePlayback.cs:54: pausar de novo troca PausedAt; a SPEC-0020 mantém a primeira hora | teste:tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs | Pausar_de_novo_na_mesma_noite_mantem_a_primeira_hora falha em 3dcde2b e passa em cc20a70 (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T04:21:32Z | review | minor | duble-diverge-do-modulo | FakePlayback.cs:45: Problem continua preenchido com a TV fora do ar; na SPEC-0020 é nulo | teste:tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs | TV_fora_do_ar_nao_mostra_problema falha em 3dcde2b e passa em cc20a70 (manual) | 2027-06-23 |
+| ACH-04 | 2026-12-25T04:21:33Z | review | minor | duble-diverge-do-modulo | FakeSessions.cs: código anterior sem os 15 minutos a mais, espaço nas pontas recusado e reentrada que não encerra a sessão antiga, diferente da SPEC-0013 | teste:tests/Juker.IntegrationTests/Contracts/FakeSessionsTests.cs | três testes de código anterior, espaço e reentrada falham em 3dcde2b e passam em cc20a70 (manual) | 2027-06-23 |
+| ACH-05 | 2026-12-25T04:21:34Z | review | minor | duble-diverge-do-modulo | FakeQueue.cs:150-164: FinishAsync aceita Removed; na SPEC-0018 lança ArgumentOutOfRangeException | teste:tests/Juker.IntegrationTests/Contracts/FakeQueueTests.cs | Terminar_como_tirada_e_erro_de_programacao falha em 3dcde2b e passa em cc20a70 (manual) | 2027-06-23 |
+| ACH-06 | 2026-12-25T04:42:05Z | review | minor | duble-diverge-do-modulo | FakePlayback.cs:82: SkipAsync não começa a próxima com NotAdvancing; na SPEC-0020 só soundBlocked e playerNotReady impedem |  |  |  |
+| ACH-07 | 2026-12-25T04:42:06Z | review | minor | concorrencia-sem-teste | FakeQueueConcurrencyTests.cs:80-104: falta uma rodada de pulos simultâneos com a TV no ar |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

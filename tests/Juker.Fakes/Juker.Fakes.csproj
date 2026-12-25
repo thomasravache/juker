@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dublês em memória dos contratos dos módulos, escritos à mão (SPEC-0032, ADR-0026). Referencia só os .Contracts.
+    Biblioteca (não é projeto de teste): consumida pelos projetos de tests/.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Venues\Juker.Modules.Venues.Contracts\Juker.Modules.Venues.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Juker.Modules.Sessions.Contracts\Juker.Modules.Sessions.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalog\Juker.Modules.Catalog.Contracts\Juker.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Queue\Juker.Modules.Queue.Contracts\Juker.Modules.Queue.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Playback\Juker.Modules.Playback.Contracts\Juker.Modules.Playback.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
