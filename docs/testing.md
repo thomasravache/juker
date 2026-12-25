@@ -102,13 +102,16 @@ Também valem para testes:
 - Asserções com AwesomeAssertions. FluentAssertions, MediatR e MassTransit são proibidos (ARQ-06).
 - Nada de EF Core InMemory/Sqlite nem mock de `HttpClient`/`HttpMessageHandler` (ARQ-08).
 
+A única foto de API pública (`*.approved.txt`) é a do `Juker.SharedKernel`, em `tests/Juker.ArchitectureTests/PublicApi/`
+(ADR-0026). Membro público novo no `Juker.Infrastructure` ou nos TestKits não pede aprovação.
+
 ## Testes de integração com o `Juker.TestKit`
 
 ### `PostgresFixture`
 
 É uma fixture de assembly (`[assembly: AssemblyFixture(typeof(PostgresFixture))]` em
 `tests/Juker.IntegrationTests/Harness/AssemblyFixtures.cs`): **um container `postgres:18` por execução**, com senha
-gerada a cada execução.
+gerada a cada execução e `max_connections=500`, para muitos hosts de teste ao mesmo tempo.
 
 Na subida, a fixture cria o banco `juker_template` com:
 
@@ -173,8 +176,12 @@ mesma tabela no `juker_template`.
 ele falhar, crie a migration no projeto do módulo:
 
 ```bash
-dotnet ef migrations add <Nome> --project src/Modules/<Módulo>/Juker.Modules.<Módulo>
+dotnet ef migrations add <Nome> --project src/Modules/<Módulo>/Juker.Modules.<Módulo> \
+  --output-dir Infrastructure/Persistence/Migrations
 ```
+
+Os arquivos criados entram no repositório sem nenhuma edição. O `.editorconfig` trata toda pasta `Migrations` como
+código gerado: os analisadores e o `dotnet format` a ignoram, e o `#pragma` de lá não precisa de comentário.
 
 ### `JukerApiFactory`
 
@@ -182,19 +189,21 @@ dotnet ef migrations add <Nome> --project src/Modules/<Módulo>/Juker.Modules.<M
 
 - o banco da factory é clonado do `juker_template` quando o host é construído (`ConnectionStrings:juker`);
 - o ambiente é `Testing`;
-- o `TimeProvider` é substituído pelo `FakeTimeProvider` exposto em `factory.Time` (começa em 2026-01-01 12:00 UTC);
+- o `TimeProvider` é substituído pelo `FakeTimeProvider` exposto em `factory.Time` (começa em 2030-01-01 12:00 UTC,
+  que é 09:00 em São Paulo; à frente do relógio da máquina, para o cliente HTTP não jogar fora cookie com validade);
 - `Outbox:DispatcherEnabled=false`, e os eventos são entregues pelo `DrainOutboxAsync` (SPEC-0004);
 - os esquemas de autenticação são os reais (SPEC-0009). Não existe handler de teste que libere tudo.
 
 ```csharp
 await using var factory = new JukerApiFactory(db);
-factory.UseTestIssuers(services => { /* emissores de teste da SPEC-0009 */ });   // antes de criar o cliente
+factory.ConfigureServices(services => services.AddSingleton<IIdGenerator>(fakeIds));   // antes de criar o cliente
 using var client = factory.CreateClient();
 
 factory.Time.Advance(TimeSpan.FromMinutes(5));
 ```
 
-`UseTestIssuers` registra os emissores que produzem credenciais válidas para os esquemas reais. Chame antes do
+`ConfigureServices` troca ou acrescenta serviços do host (dublês, emissores de credencial de teste para os esquemas
+reais). Roda depois dos registros do host e pode ser chamado mais de uma vez: vale o último registro. Chame antes do
 primeiro `CreateClient()` ou `Services`. Chamar depois lança `InvalidOperationException`.
 
 ### `FakeHttpServer`
@@ -229,6 +238,11 @@ npx -y playwright@1.63.0 install chromium webkit
 sudo npx -y playwright@1.63.0 install-deps chromium webkit   # bibliotecas do sistema (Linux)
 ```
 
+O WebKit é opcional na máquina de desenvolvimento. Sem ele, o teste que pede `BrowserKind.WebKit` é pulado com o motivo
+"WebKit não instalado nesta máquina; o CI roda este teste."; no CI (variável `CI` preenchida), ele falha. O Chromium é
+obrigatório em qualquer lugar. O pulo acontece dentro de `NewGuestPageAsync`: o teste não precisa de código para isso,
+mas o que cobre os dois navegadores tem um caso para cada um (`[Theory]`), para o pulo de um não esconder o outro.
+
 ### Regras
 
 - **Jornada pela interface, pré-condições pela API de teste.** O que o teste verifica é feito na tela, como o usuário
@@ -237,11 +251,14 @@ sudo npx -y playwright@1.63.0 install-deps chromium webkit   # bibliotecas do si
 - **Seletores por papel e rótulo.** `GetByRole`, `GetByLabel` e `GetByText` primeiro; `data-testid` só quando não
   houver alternativa semântica. CSS e XPath ficam de fora.
 - **Sem espera fixa.** Nada de `Thread.Sleep`/`Task.Delay` (RS0030 e o teste de convenção `FixedWaitConventionTests`,
-  SPEC-0025:UT-01, que lê o IL dos testes, inclusive `async` e lambdas). Espere por condição: auto-wait do
-  Playwright, `Assertions.Expect(...)`, ou um `PeriodicTimer` com prazo.
+  SPEC-0025:UT-01, que lê o IL dos testes e de todos os métodos do `Juker.TestKit.E2E`, inclusive `async` e lambdas).
+  Espere por condição: auto-wait do Playwright, `Assertions.Expect(...)`, ou um `PeriodicTimer` com prazo.
 - **Sem retry de teste.** Teste instável é defeito e ganha uma spec `lite`.
-- **Cada teste cria os próprios dados** (bar com slug único, `e2e-<guid>`); nada é limpo e os testes rodam em paralelo
-  por classe.
+- **Cada teste cria os próprios dados** (bar com slug único, `e2e-<guid>`); nada é limpo.
+- **Uma classe por vez.** Nenhuma classe do `Juker.E2ETests` roda ao mesmo tempo que outra
+  (`Harness/AssemblyFixtures.cs`), porque o servidor e o relógio dele são um só.
+- **O relógio só anda para a frente, e para todos.** Teste que adianta o relógio muda a hora dos testes seguintes da
+  mesma execução. Adiante só o necessário e não conte com uma hora exata.
 - **Acessibilidade:** chame `AssertNoA11yViolationsAsync(page)` (axe-core, WCAG A/AA) em toda tela nova.
 - **Page objects** por tela em `tests/Juker.E2ETests/Pages/<Área>/`, herdando de `PageObject`. O teste descreve a
   jornada; o page object tem os cliques e os seletores.
@@ -250,9 +267,13 @@ sudo npx -y playwright@1.63.0 install-deps chromium webkit   # bibliotecas do si
 
 | Tipo | Uso |
 |---|---|
-| `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe uma vez e é compartilhado por todas as instâncias do processo (a última a ser liberada o derruba). O host roda com `ASPNETCORE_ENVIRONMENT=E2E` |
+| `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe no primeiro uso, serve todas as classes e é desligado uma vez, no fim da execução, pela fixture de assembly `AppHostShutdown`; execução só com testes `Unit` não o sobe. O host roda com `ASPNETCORE_ENVIRONMENT=E2E` |
 | `PlaywrightFixture` | `IClassFixture`: `NewGuestPageAsync(BrowserKind.Chromium \| BrowserKind.WebKit)` (390×844, pt-BR, America/Sao_Paulo), `NewTvPageAsync()` (Chromium, 1920×1080), `NewAdminPageAsync(mobile)` (Chromium, 1280×800 ou 390×844), `AssertNoA11yViolationsAsync(page)`. Cada navegador abre no primeiro uso |
-| `TestControlClient` | `AdvanceClockAsync(TimeSpan)` e `CreateVenueAsync(VenueSetup?)` (endpoint da SPEC-0007) |
+| `TestControlClient` | `AdvanceClockAsync(TimeSpan)` |
+
+O relógio do **servidor** começa às 20:00 de São Paulo: logo depois de `/health/ready` responder, a fixture o adianta
+até as próximas 20:00, e dali em diante ele anda junto com o real. Só o "agora" anda; os temporizadores do servidor
+seguem o tempo real. Com `JUKER_E2E_BASE_URL`, nenhum relógio é adiantado.
 
 O relógio do **servidor** avança por `app.Control.AdvanceClockAsync(...)`; o do **navegador** (debounce, timers do
 cliente), pela API `page.Clock` do Playwright.
@@ -268,9 +289,9 @@ public sealed class PedirMusicaTests(AspireAppFixture app, PlaywrightFixture bro
     [Trait("Spec", "SPEC-0012:E2E-01")]
     public async Task Cliente_pede_uma_musica(BrowserKind kind)
     {
-        var venue = await app.Control.CreateVenueAsync();          // pré-condição pela API de teste
+        await app.Control.AdvanceClockAsync(TimeSpan.FromMinutes(1));   // pré-condição pela API de teste
         var page = await browsers.NewGuestPageAsync(kind);
-        var search = await new SearchPage(page).OpenAsync(app.HostUrl, venue.Slug);   // jornada pela interface
+        var search = await new SearchPage(page).OpenAsync(app.HostUrl);   // jornada pela interface
         await search.PedirAsync("Evidências");
         await browsers.AssertNoA11yViolationsAsync(page);
     }
@@ -300,12 +321,10 @@ Só existe no ambiente `E2E`: o `Program.cs` chama `AddE2ETestingSupport()` (tro
 |---|---|
 | `POST /_test/clock/advance` `{ "seconds": 900 }` | 204; o relógio do host avança (nunca volta) |
 | `GET /_test/ping` | 200, HTML mínimo (página de teste do harness) |
-| `POST /_test/venues` `{ "slug"?, "name"? }` | 201 `{ venueId, slug }` (SPEC-0007) |
 
 Para acrescentar um atalho de pré-condição, a spec que precisa dele mapeia a rota dentro de
 `E2ETestingSupport.MapTestEndpoints` (`src/Juker.Host/Testing/E2ETestingSupport.cs`), no grupo `/_test`, e o método
-correspondente no `TestControlClient` (o que muda o contrato do `Juker.TestKit.E2E`, então pede emenda do snapshot do
-SPEC-0025:CT-01). Nunca registre nada de teste fora desse ponto condicional.
+correspondente no `TestControlClient`. Nunca registre nada de teste fora desse ponto condicional.
 
 ### Smoke contra um ambiente implantado
 

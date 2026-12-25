@@ -99,7 +99,8 @@ teste. Nunca a internet. Guia: `docs/testing.md`.
   (use `IHttpClientFactory`), `.Result`/`.Wait()` (use `await`), `Console` fora de `src/Juker.Host/Cli/**` (use `ILogger`);
   em projetos de teste também `Thread.Sleep`/`Task.Delay` (espere por condição).
 - Regras de analisador só são desligadas no `.editorconfig`, com comentário do motivo. `#pragma warning disable` exige
-  comentário de justificativa na mesma linha ou na anterior.
+  comentário de justificativa na mesma linha ou na anterior, menos em pastas `Migrations`: lá o código é gerado pelo
+  `dotnet ef` e não se edita.
 - Sem MediatR, MassTransit ou FluentAssertions (ADR-0002, ADR-0011); asserções com AwesomeAssertions.
 - Logs estruturados (`logger.LogInformation("... {Campo}", valor)`), nunca interpolação. Nunca vão para o log: senha, código
   da TV, passe do QR, código de sessão, chave de API e endereço de rede (exceção: o registro de acesso do Caddy, SPEC-0006).

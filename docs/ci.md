@@ -6,7 +6,7 @@ ADR-0017). São dois workflows:
 | Workflow | Quando roda | Bloqueia PR? |
 |---|---|---|
 | `.github/workflows/ci.yml` | todo PR para a `main` e todo push na `main` | pela política: só há merge com todos os checks verdes (ver abaixo) |
-| `.github/workflows/mutation.yml` | domingo às 03:17 UTC e sob demanda (Actions → mutation → Run workflow) | não |
+| `.github/workflows/mutation.yml` | só sob demanda (Actions → mutation → Run workflow) | não |
 
 Hoje o bloqueio é de processo, não da plataforma: pela política `h2_policy: auto-on-green` do
 `docs/specs/sdd-config.yml`, um PR só é mesclado com todos os checks do `ci.yml` verdes. A proteção da `main` pelo
@@ -29,7 +29,7 @@ O nome de cada check é o id do job no `ci.yml`. São estes 10 os checks que a p
 | `architecture` | `dotnet test --project tests/Juker.ArchitectureTests -c Release` | violação de ARQ-01..ARQ-08 ou das convenções de teste |
 | `e2e` | `playwright install --with-deps chromium webkit` e `dotnet test --project tests/Juker.E2ETests -c Release` | jornada E2E vermelha (Chromium ou WebKit) |
 | `security` | `dotnet list package --vulnerable --include-transitive` e `gitleaks detect` | pacote com vulnerabilidade High/Critical ou segredo no histórico |
-| `coverage` | ReportGenerator junta a cobertura do `unit` e do `integration`; `diff-cover --compare-branch=origin/main --fail-under=80` | menos de 80% das linhas alteradas do PR cobertas |
+| `coverage` | ReportGenerator junta a cobertura do `unit` e do `integration`; `diff-cover --compare-branch=origin/main --fail-under=80 --exclude '*/src/Web/*'` | menos de 80% das linhas alteradas do PR cobertas, sem contar as telas (`src/Web/**`), que o `e2e` prova |
 | `sdd` | `spec_graph.py validate --exclude-drafts` e, no PR, `spec_graph.py pr-check` | spec inválida; PR sem spec aprovada, sem gates, fora do `touches` ou com título fora do padrão |
 | `image` | imagem do `Juker.Host` pelo SDK container, só para conferir que ela é montada; não publica (seção "Pacote no GHCR") | falha ao montar a imagem (só roda depois de todos os outros) |
 
@@ -128,7 +128,7 @@ voltar a ser privado no GitHub Free: 2.000 minutos de Actions por mês e 500 MB 
 - `actions/cache` para `~/.nuget/packages` e `~/.cache/ms-playwright` (o cache do Actions tem cota própria de 10 GB e
   não conta nos 500 MB);
 - a saída do build (~900 MB) não vira artefato: cada job compila o que usa;
-- mutation semanal, e não diário; Dependabot agrupado, no máximo 2 PRs por ecossistema.
+- mutation só sob demanda, sem execução agendada; Dependabot agrupado, no máximo 2 PRs por ecossistema.
 
 Estimativa por execução completa do `ci.yml` (runner de 2 núcleos, cobrança por job arredondada para cima):
 
@@ -146,9 +146,9 @@ Estimativa por execução completa do `ci.yml` (runner de 2 núcleos, cobrança 
 | `image` | 3 |
 | **Total** | **~33** (a SPEC-0005 estima ~40) |
 
-Com ~40 execuções por mês (PRs, pushes por PR e merges) são ~1.300 min, mais ~4 execuções do `mutation.yml`
-(~5 min cada) e os PRs do Dependabot. O consumo real fica em Settings → Billing and plans → Usage (ou na página
-`https://github.com/settings/billing`); a duração e os minutos de cada execução, em
+Com ~40 execuções por mês (PRs, pushes por PR e merges) são ~1.300 min, mais os PRs do Dependabot e ~5 min por
+execução do `mutation.yml`, quando alguém a pede. O consumo real fica em Settings → Billing and plans → Usage (ou na
+página `https://github.com/settings/billing`); a duração e os minutos de cada execução, em
 `gh api repos/<owner>/juker/actions/runs/<id>/timing`. Qualquer coisa que exija plano pago é decisão do fundador
 (ADR-0019).
 

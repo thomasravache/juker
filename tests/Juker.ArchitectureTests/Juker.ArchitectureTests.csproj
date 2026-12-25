@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Juker.Host\Juker.Host.csproj" />
-    <!-- Snapshot da API pública do kit (SPEC-0004:CT-01) -->
+    <!-- Snapshot da API pública do Juker.SharedKernel (SPEC-0004:CT-01) -->
     <ProjectReference Include="..\..\src\BuildingBlocks\Juker.Infrastructure\Juker.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Web\Juker.Web\Juker.Web.csproj" />
     <!-- Fixtures compilados só para estes testes (UT-01 e IT-02) -->

@@ -8,8 +8,9 @@ namespace Juker.TestKit.E2E;
 /// <c>Smoke</c> rodam contra a URL informada, sem a API <c>/_test/*</c>.
 /// </summary>
 /// <remarks>
-/// Todas as instâncias do processo compartilham o mesmo AppHost: a primeira o sobe e a última a ser liberada o
-/// derruba. Cada teste cria os próprios dados (bar com slug único), então o compartilhamento não acopla testes.
+/// Todas as instâncias do processo compartilham o mesmo AppHost: a primeira o sobe, com o relógio do servidor às 20:00
+/// de São Paulo, e o <see cref="AppHostShutdown"/> do assembly de teste o desliga no fim da execução (SPEC-0031).
+/// Cada teste cria os próprios dados (bar com slug único), então o compartilhamento não acopla testes.
 /// </remarks>
 public sealed class AspireAppFixture : IAsyncLifetime
 {
@@ -19,7 +20,6 @@ public sealed class AspireAppFixture : IAsyncLifetime
     private Uri? _hostUrl;
     private TestControlClient? _control;
     private HttpClient? _http;
-    private bool _holdsSharedApp;
 
     /// <summary>Endereço base do host (o do AppHost, ou <c>JUKER_E2E_BASE_URL</c> no smoke).</summary>
     public Uri HostUrl => _hostUrl ?? throw NotInitialized();
@@ -48,23 +48,18 @@ public sealed class AspireAppFixture : IAsyncLifetime
             return;
         }
 
-        var app = await SharedAppHost.AcquireAsync(TestContext.Current.CancellationToken);
-        _holdsSharedApp = true;
+        var app = await SharedAppHost.Run.GetAsync(TestContext.Current.CancellationToken);
         _hostUrl = app.HostUrl;
         _http = app.CreateHostClient();
         _control = new TestControlClient(_http);
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _http?.Dispose();
         _http = null;
         _control = null;
-        if (_holdsSharedApp)
-        {
-            _holdsSharedApp = false;
-            await SharedAppHost.ReleaseAsync();
-        }
+        return ValueTask.CompletedTask;
     }
 
     private static InvalidOperationException NotInitialized() =>

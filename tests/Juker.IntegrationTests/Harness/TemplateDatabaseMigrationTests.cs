@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Juker.IntegrationTests.Testing;
 using Juker.IntegrationTests.Tooling;
 using Xunit;
 
@@ -12,23 +13,34 @@ public sealed class TemplateDatabaseMigrationTests
     // Tabela criada pela única migration do fixture (CreateGadgets), no schema do GadgetsDbContext.
     private const string MigratedTable = "clean_migration.gadgets";
 
+    private static readonly string FixtureProject =
+        RepositoryPaths.Combine("tests", "Juker.IntegrationTests", "Fixtures", "CleanMigration", "CleanMigration.csproj");
+
     [Fact(Timeout = 600_000)]
     [Trait("Spec", "SPEC-0027:IT-01")]
-    public async Task Banco_clonado_da_classe_tem_a_tabela_da_migration_de_um_DbContext_aplicada_pelo_modelo()
+    [Trait("Spec", "SPEC-0031:IT-04")]
+    public async Task Migration_sem_edicao_compila_passa_no_formato_e_a_tabela_chega_ao_banco_clonado()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var workspace = Directory.CreateTempSubdirectory("juker-0027-it01-");
         try
         {
-            // Dado um DbContext de fixture com uma migration, num processo próprio (o juker_template desta suíte
-            // continua só com os módulos reais, SPEC-0003:IT-04)
+            // Dado um DbContext de fixture com a migration como o `dotnet ef migrations add` a criou, sem edição, num
+            // processo próprio (o juker_template desta suíte continua só com os módulos reais, SPEC-0003:IT-04)
             var artifacts = Path.Combine(workspace.FullName, "artifacts");
             var build = await DotnetCli.RunAsync(
-                ["build", RepositoryPaths.Combine("tests", "Juker.IntegrationTests", "Fixtures", "CleanMigration"), "-c", "Release", "--artifacts-path", artifacts],
+                ["build", FixtureProject, "-c", "Release", "--artifacts-path", artifacts],
                 cancellationToken);
             build.ExitCode.Should().Be(0, "o fixture deve compilar. Saída:\n{0}", build.Output);
             var executable = Directory.EnumerateFiles(artifacts, FixtureAssembly + ".dll", SearchOption.AllDirectories)
                 .Single(path => path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+            // E o formato não aponta nenhum arquivo de Migrations (saída do restore fora do repositório)
+            var format = await DotnetWithEnvironment.RunAsync(
+                ["format", FixtureProject, "--verify-no-changes"],
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["ArtifactsPath"] = Path.Combine(workspace.FullName, "format") },
+                cancellationToken);
+            format.ExitCode.Should().Be(0, "a migration passa no formato sem edição. Saída:\n{0}", format.Output);
 
             // Quando a PostgresFixture prepara o juker_template (TemplateDatabase) e clona o banco de uma classe
             var tablesFile = Path.Combine(workspace.FullName, "tables.txt");

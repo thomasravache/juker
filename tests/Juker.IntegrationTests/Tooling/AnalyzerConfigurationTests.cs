@@ -7,8 +7,6 @@ namespace Juker.IntegrationTests.Tooling;
 [Trait("Category", "Unit")]
 public sealed class AnalyzerConfigurationTests
 {
-    private const string PragmaDisable = "#pragma warning disable";
-
     [Fact]
     [Trait("Spec", "SPEC-0002:UT-03")]
     public void Supressoes_sao_justificadas_e_os_analisadores_estao_referenciados()
@@ -20,7 +18,7 @@ public sealed class AnalyzerConfigurationTests
         sources.Should().NotBeEmpty();
 
         // Então todo #pragma warning disable vem com comentário de justificativa (mesma linha ou anterior)
-        var unjustified = sources.SelectMany(UnjustifiedPragmas).ToList();
+        var unjustified = sources.SelectMany(PragmaJustification.Missing).ToList();
         unjustified.Should().BeEmpty("toda supressão precisa de um comentário com o motivo");
 
         // E o Directory.Build.props referencia o Meziantou e o BannedApiAnalyzers
@@ -37,35 +35,31 @@ public sealed class AnalyzerConfigurationTests
         referenced.Should().Contain("Microsoft.CodeAnalysis.BannedApiAnalyzers");
     }
 
-    private static IEnumerable<string> UnjustifiedPragmas(string file)
+    [Fact]
+    [Trait("Spec", "SPEC-0031:UT-06")]
+    public void Regra_do_pragma_ignora_so_os_arquivos_de_uma_pasta_Migrations()
     {
-        var lines = File.ReadAllLines(file);
-        for (var index = 0; index < lines.Length; index++)
+        // Dado a mesma supressão sem comentário num arquivo de Migrations e num arquivo com nome parecido
+        var workspace = Directory.CreateTempSubdirectory("juker-0031-ut06-");
+        try
         {
-            var line = lines[index].Trim();
-            if (!line.StartsWith(PragmaDisable, StringComparison.Ordinal))
+            string[] files =
+            [
+                Path.Combine(workspace.FullName, "Persistence", "Migrations", "20300101000000_Initial.Designer.cs"),
+                Path.Combine(workspace.FullName, "Features", "MigrationsHelper.cs"),
+            ];
+            foreach (var file in files)
             {
-                continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllText(file, "#pragma warning disable 612, 618\n");
             }
 
-            var sameLine = HasComment(line[PragmaDisable.Length..]);
-            var previousLine = index > 0 && IsCommentLine(lines[index - 1]);
-            if (!sameLine && !previousLine)
-            {
-                yield return $"{Path.GetRelativePath(RepositoryPaths.Root, file)}:{index + 1}";
-            }
+            // Quando a regra olha os dois, então reprova só o que está fora de Migrations
+            files.SelectMany(PragmaJustification.Missing).Should().ContainSingle().Which.Should().EndWith("MigrationsHelper.cs:1");
         }
-    }
-
-    private static bool HasComment(string text)
-    {
-        var start = text.IndexOf("//", StringComparison.Ordinal);
-        return start >= 0 && !string.IsNullOrWhiteSpace(text[(start + 2)..]);
-    }
-
-    private static bool IsCommentLine(string line)
-    {
-        var trimmed = line.Trim();
-        return trimmed.StartsWith("//", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(trimmed[2..]);
+        finally
+        {
+            workspace.Delete(recursive: true);
+        }
     }
 }

@@ -105,3 +105,9 @@ dotnet_diagnostic.CA1707.severity = none
 # MA0004: pede ConfigureAwait(false), que conflita com o xUnit1030: em teste, sair do contexto de
 # sincronização do xUnit quebra o controle de paralelismo do runner.
 dotnet_diagnostic.MA0004.severity = none
+
+# Migrations do EF Core
+[**/Migrations/**.cs]
+# Código gerado por `dotnet ef migrations add`: os analisadores e o `dotnet format` o deixam como a ferramenta o criou,
+# para ninguém precisar editar uma migration à mão (SPEC-0031).
+generated_code = true

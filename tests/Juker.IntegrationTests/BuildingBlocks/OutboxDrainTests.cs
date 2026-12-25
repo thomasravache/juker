@@ -45,7 +45,7 @@ public sealed class OutboxDrainTests(PostgresFixture db)
         await using var factory = new JukerApiFactory(db);
         var probe = new ConsumerProbe(factory.Time);
         var venue = new VenueId(Guid.NewGuid());
-        factory.UseTestIssuers(services =>
+        factory.ConfigureServices(services =>
         {
             services.AddSingleton(probe);
             services.RemoveAll<ITenantContext>();

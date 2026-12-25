@@ -1,7 +1,6 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Tooling;
-using Juker.TestKit;
 using Xunit;
 
 namespace Juker.IntegrationTests.Harness;
@@ -40,18 +39,6 @@ public sealed class TestKitContractTests
         all.Tests.Should().HaveCountGreaterThan(expected.Count, "há testes de outras categorias na solução");
 
         filtered.Tests.Should().BeEquivalentTo(expected);
-    }
-
-    [Fact]
-    [Trait("Spec", "SPEC-0003:CT-01")]
-    public void Api_publica_do_TestKit_bate_com_o_snapshot_aprovado()
-    {
-        // Dado o snapshot aprovado do contrato do Juker.TestKit
-        var approved = File.ReadAllText(RepositoryPaths.Combine("tests", "Juker.IntegrationTests", "Harness", "Juker.TestKit.approved.txt"))
-            .ReplaceLineEndings("\n");
-
-        // Quando a API pública do assembly é extraída, então é idêntica ao snapshot
-        PublicApiSnapshot.Render(typeof(PostgresFixture).Assembly).Should().Be(approved);
     }
 
     private static async Task<(IReadOnlyList<string> Assemblies, IReadOnlyList<string> Tests)> ListAsync(

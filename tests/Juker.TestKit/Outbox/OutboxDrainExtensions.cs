@@ -5,8 +5,7 @@ namespace Juker.TestKit.Outbox;
 
 /// <summary>
 /// Entrega do outbox sob comando nos IT (ADR-0012, regra 6): com o dispatcher desligado, o teste drena o que está
-/// pendente de forma síncrona. Interno (InternalsVisibleTo Juker.IntegrationTests) para não alterar a API pública
-/// congelada do TestKit (SPEC-0003:CT-01).
+/// pendente de forma síncrona. Interno (InternalsVisibleTo Juker.IntegrationTests).
 /// </summary>
 internal static class OutboxDrainExtensions
 {

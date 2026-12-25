@@ -1,15 +1,13 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Juker.IntegrationTests.Harness;
 using Juker.IntegrationTests.Tooling;
 using Xunit;
 
 namespace Juker.IntegrationTests.Testing;
 
 /// <summary>
-/// SPEC-0025:CT-01 — o contrato do TestKit de E2E, consumido pela SPEC-0005 e por todas as specs com E2E: a API
-/// pública do <c>Juker.TestKit.E2E</c> e os comandos <c>test_e2e</c>/<c>smoke_test</c> do <c>sdd-config.yml</c>.
-/// O snapshot aprovado foi escrito a partir da seção 6 da spec (contrato v3); qualquer diferença exige emenda.
+/// SPEC-0025:CT-01 — os comandos <c>test_e2e</c>/<c>smoke_test</c> do <c>sdd-config.yml</c>, consumidos pela SPEC-0005 e
+/// por todas as specs com E2E.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed partial class TestKitE2EContractTests
@@ -17,18 +15,6 @@ public sealed partial class TestKitE2EContractTests
     // Comandos do contrato (SPEC-0025, seção 6)
     private const string TestE2ECommand = "dotnet test --project tests/Juker.E2ETests -c Release";
     private const string SmokeTestCommand = "dotnet test --project tests/Juker.E2ETests -c Release --filter-trait \"Category=Smoke\"";
-
-    [Fact]
-    [Trait("Spec", "SPEC-0025:CT-01")]
-    public void Api_publica_do_TestKit_E2E_bate_com_o_snapshot_aprovado()
-    {
-        // Dado o snapshot aprovado do contrato do Juker.TestKit.E2E
-        var approved = File.ReadAllText(RepositoryPaths.Combine("tests", "Juker.IntegrationTests", "Testing", "Juker.TestKit.E2E.approved.txt"))
-            .ReplaceLineEndings("\n");
-
-        // Quando a API pública do assembly é extraída, então é idêntica ao snapshot
-        E2ETestsOutput.ReadTestKitE2E(PublicApiSnapshot.Render).Should().Be(approved);
-    }
 
     [Fact]
     [Trait("Spec", "SPEC-0025:CT-01")]
