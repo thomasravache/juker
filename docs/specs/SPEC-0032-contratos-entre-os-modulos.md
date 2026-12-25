@@ -416,7 +416,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 334f808 | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:07.36); suíte completa (Directory.Packages.props e mais 1 sem suíte): test exit 0 (duration: 1m 47s 916ms); lint exit 0 () — cc20a70 | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 1s 437ms) — cc20a70 | 2026-12-25 |
-| G4 Review | FAIL | CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em cc20a70 (0 blocker, 0 major, 2 minor) — cc20a70 | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -424,6 +424,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 48d9707: dublês sem teste (73% das linhas novas, CI pede 80%) e quatro diferenças menores para as SPEC-0013, 0018 e 0020 — 57a58a0
+- G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
