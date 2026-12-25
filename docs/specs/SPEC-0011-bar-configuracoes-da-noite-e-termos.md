@@ -312,9 +312,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-25T17:03:14Z | review | major | comportamento-sem-teste | nenhum teste prova que a entrada certa devolve a reserva da rede (SignInHandler.cs:47): sem essa linha, 30 entradas certas em 15 min bloqueariam a rede do bar e a suíte passaria |  |  |  |
-| ACH-02 | 2026-12-25T17:03:14Z | review | minor | memoria-sem-limite | o usuário digitado entra inteiro na chave do limite (SignInHandler.cs:32-34): mil tentativas com 60 mil letras prenderam 114 MB. Ainda não há rota que chegue ali |  |  |  |
-| ACH-03 | 2026-12-25T17:03:15Z | review | minor | reserva-nao-devolvida | se a busca da pessoa falha ou é cancelada, as duas reservas ficam gastas sem conferir senha (SignInHandler.cs:39) |  |  |  |
+| ACH-01 | 2026-12-25T17:03:14Z | review | major | comportamento-sem-teste | nenhum teste prova que a entrada certa devolve a reserva da rede (SignInHandler.cs:47): sem essa linha, 30 entradas certas em 15 min bloqueariam a rede do bar e a suíte passaria | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | 31 entradas certas na mesma rede; sem o Release da rede, falha na 31ª (00be5fb) (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T17:03:14Z | review | minor | memoria-sem-limite | o usuário digitado entra inteiro na chave do limite (SignInHandler.cs:32-34): mil tentativas com 60 mil letras prenderam 114 MB. Ainda não há rota que chegue ali | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | chave de até 256 caracteres com usuário de 60 mil letras; falhava em 00be5fb e passa em 70595c8 (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T17:03:15Z | review | minor | reserva-nao-devolvida | se a busca da pessoa falha ou é cancelada, as duas reservas ficam gastas sem conferir senha (SignInHandler.cs:39) | teste:tests/Juker.IntegrationTests/Venues/StaffSignInTests.cs | entradas canceladas e com falha do banco antes da conferência não gastam o limite; falhava em 00be5fb e passa em 70595c8 (manual) | 2027-06-23 |
 | ACH-04 | 2026-12-25T17:03:15Z | review | minor | dependencia-invertida | SaveStaff, SaveVenue e ListStaff dependem de Cli/, que é a borda; os próximos módulos copiariam isso |  |  |  |
 
 ## 14. Relatório de Entrega
