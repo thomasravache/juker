@@ -21,7 +21,6 @@ internal static class SolutionScope
         "Juker.Modules.Playback",
         "Juker.Modules.Playback.Contracts",
         "Juker.Web",
-        "Juker.Web.Client",
     ];
 
     private static readonly string[] ExpectedTests = ["Juker.ArchitectureTests", "Juker.IntegrationTests"];
