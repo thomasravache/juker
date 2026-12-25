@@ -1,7 +1,7 @@
 #pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0015): lança NotImplementedException até a implementação
 using Juker.SharedKernel;
 
-namespace Juker.Modules.Catalog.Domain;
+namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 
 /// <summary>A planilha de músicas do <c>import-catalog</c>, já lida (SPEC-0015, seção 6).</summary>
 /// <param name="Songs">As músicas, na ordem do arquivo. Só valem se não há linha com erro.</param>

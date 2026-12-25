@@ -1,6 +1,6 @@
 using Juker.Modules.Catalog.Contracts;
 
-namespace Juker.Modules.Catalog.Domain;
+namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 
 /// <summary>Uma linha certa da planilha de músicas.</summary>
 /// <param name="VideoId">O código de 11 caracteres do vídeo.</param>

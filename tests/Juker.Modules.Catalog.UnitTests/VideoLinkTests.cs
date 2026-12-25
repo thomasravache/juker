@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Juker.Modules.Catalog.Domain;
+using Juker.Modules.Catalog.Infrastructure.Sheet;
 using Xunit;
 
 namespace Juker.Modules.Catalog.UnitTests;
