@@ -9,12 +9,10 @@ using Juker.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ValidateOnBuild desligado também em Development, onde o .NET o liga sozinho: os módulos entram um por vez e o host
-// precisa subir sem os que faltam. A SPEC-0036 liga de volta.
 builder.Host.UseDefaultServiceProvider((context, options) =>
 {
     options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
-    options.ValidateOnBuild = false;
+    options.ValidateOnBuild = true;
 });
 
 builder.AddServiceDefaults();

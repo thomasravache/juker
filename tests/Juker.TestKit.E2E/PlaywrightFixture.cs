@@ -152,6 +152,8 @@ public sealed class PlaywrightFixture : IAsyncLifetime
             Locale = Locale,
             TimezoneId = TimezoneId,
             RecordVideoDir = videoDirectory,
+            IgnoreHTTPSErrors = JourneyTarget.AcceptsInternalCertificate(
+                Environment.GetEnvironmentVariable(AspireAppFixture.BaseUrlVariable)),
         });
 
         try

@@ -17,6 +17,7 @@ public sealed class AspireAppFixture : IAsyncLifetime
     /// <summary>Variável com o endereço de um ambiente implantado (smoke de staging e produção).</summary>
     internal const string BaseUrlVariable = "JUKER_E2E_BASE_URL";
 
+    private SharedAppHost? _app;
     private Uri? _hostUrl;
     private TestControlClient? _control;
     private HttpClient? _http;
@@ -39,6 +40,10 @@ public sealed class AspireAppFixture : IAsyncLifetime
         }
     }
 
+    private SharedAppHost App => _app ?? throw (_hostUrl is null
+        ? NotInitialized()
+        : new InvalidOperationException($"Com {BaseUrlVariable} definido não há AppHost: o host da URL não é deste teste para parar nem subir."));
+
     public async ValueTask InitializeAsync()
     {
         var baseUrl = Environment.GetEnvironmentVariable(BaseUrlVariable);
@@ -48,10 +53,10 @@ public sealed class AspireAppFixture : IAsyncLifetime
             return;
         }
 
-        var app = await SharedAppHost.Run.GetAsync(TestContext.Current.CancellationToken);
-        _hostUrl = app.HostUrl;
-        _http = app.CreateHostClient();
-        _control = new TestControlClient(_http);
+        _app = await SharedAppHost.Run.GetAsync(TestContext.Current.CancellationToken);
+        _hostUrl = _app.HostUrl;
+        _http = _app.CreateHostClient();
+        _control = _app.CreateControl(_http);
     }
 
     public ValueTask DisposeAsync()
@@ -61,6 +66,18 @@ public sealed class AspireAppFixture : IAsyncLifetime
         _control = null;
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>
+    /// Para o <c>juker-host</c>, como uma queda, e volta quando ele não responde mais; o Postgres continua no ar. As outras classes usam o
+    /// mesmo host: quem o para tem de subi-lo de novo.
+    /// </summary>
+    public Task StopHostAsync() => App.StopHostAsync();
+
+    /// <summary>
+    /// Sobe o host no mesmo endereço, espera <c>/health/ready</c> e põe o relógio dele de volta na hora de teste. Até esta chamada acabar,
+    /// deixe as páginas sem rede: uma batida chegaria com a hora errada.
+    /// </summary>
+    public Task StartHostAsync() => App.StartHostAsync();
 
     private static InvalidOperationException NotInitialized() =>
         new($"{nameof(AspireAppFixture)} ainda não foi inicializado (InitializeAsync).");

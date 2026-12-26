@@ -383,15 +383,20 @@ mas o que cobre os dois navegadores tem um caso para cada um (`[Theory]`), para 
 
 | Tipo | Uso |
 |---|---|
-| `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe no primeiro uso, serve todas as classes e é desligado uma vez, no fim da execução, pela fixture de assembly `AppHostShutdown`; execução só com testes `Unit` não o sobe. O host roda com `ASPNETCORE_ENVIRONMENT=E2E` |
+| `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe no primeiro uso, serve todas as classes e é desligado uma vez, no fim da execução, pela fixture de assembly `AppHostShutdown`; execução só com testes `Unit` não o sobe. O host roda com `ASPNETCORE_ENVIRONMENT=E2E`. `StopHostAsync()` e `StartHostAsync()` derrubam e sobem o host, com o Postgres no ar |
 | `PlaywrightFixture` | `IClassFixture`: `NewGuestPageAsync(BrowserKind.Chromium \| BrowserKind.WebKit)` (390×844, pt-BR, America/Sao_Paulo), `NewTvPageAsync()` (Chromium, 1920×1080), `NewAdminPageAsync(mobile)` (Chromium, 1280×800 ou 390×844), `AssertNoA11yViolationsAsync(page)`. Cada navegador abre no primeiro uso |
-| `TestControlClient` | `AdvanceClockAsync(TimeSpan)`; `RunAdminAsync(args, input)`, que roda um comando de administração dentro do servidor, com o relógio de teste; `ConnectTvAsync(slug, ct)`, que devolve uma `TestTv`; e `AddRequestAsync(slug, comanda, title, ct)`, que pede a música com esse título inteiro e devolve o pedido |
+| `TestControlClient` | `AdvanceClockAsync(TimeSpan)`; `AdvanceClockToAsync(TimeOnly)`, que adianta até a próxima vez em que forem essas horas em São Paulo; `RunAdminAsync(args, input)`, que roda um comando de administração dentro do servidor, com o relógio de teste; `ConnectTvAsync(slug, ct)`, que devolve uma `TestTv`; e `AddRequestAsync(slug, comanda, title, ct)`, que pede a música com esse título inteiro e devolve o pedido |
 | `TestTv` | A TV do bar sem página nem player: `SyncAsync(new TvBeat(…), ct)` manda uma batida e devolve a `TvAnswer`, com os campos da resposta. Status diferente de 200 vira `HttpRequestException` com ele |
 
 O relógio do **servidor** começa às 20:00 de São Paulo: logo depois de `/health/ready` responder, a fixture o adianta
 até as próximas 20:00, e dali em diante ele anda junto com o real. Só o "agora" anda; os temporizadores do servidor
 seguem o tempo real, então adiantar o relógio não dispara tarefa diária. Com `JUKER_E2E_BASE_URL`, nenhum relógio é
 adiantado.
+
+O teste que chama `StopHostAsync()` sobe o host de novo no `DisposeAsync`, mesmo quando falha: as outras classes usam o mesmo. O
+`StartHostAsync()` devolve o host pronto, no mesmo endereço e na hora de teste, que a queda apagaria. Até ele voltar, deixe as páginas
+sem rede (`SetOfflineAsync`) e espere acabar o que já estava a caminho: o proxy do Aspire segura o pedido feito com o host parado e o
+entrega antes de o relógio ser acertado. `PageNetwork`, em `Rehearsal`, faz isso.
 
 Com a `TestTv`, o teste faz a música começar e acabar sem abrir a tela da TV. Cada bar tem uma TV só: conectar outra derruba
 a anterior, que passa a receber 401. O servidor ignora fim avisado antes de 5 s de música, então adiante o relógio antes:
@@ -525,6 +530,58 @@ JUKER_E2E_BASE_URL=https://staging.<domínio> \
 
 Um teste `Smoke` só usa `HostUrl` (e as credenciais do bar `juker-smoke`, ADR-0013 regra 12), nunca `Control`. Sem a
 variável, os mesmos `Smoke` rodam contra o AppHost local.
+
+### Ensaio geral
+
+As jornadas inteiras, com a TV, o painel e os celulares juntos (SPEC-0036), ficam em `tests/Juker.E2ETests/Rehearsal`:
+
+| Jornada | O que ensaia | Comando |
+|---|---|---|
+| Sexta-feira | uma noite inteira, com quatro celulares, até a virada | `dotnet test --project tests/Juker.E2ETests -c Release --filter-class "*FridayNightTests"` |
+| Noite ruim | o host cai duas vezes no meio da música | `dotnet test --project tests/Juker.E2ETests -c Release --filter-class "*OutageNightTests"` |
+| Jornada curta | entrar, pedir, tocar e pular | `dotnet test --project tests/Juker.E2ETests -c Release --filter-class "*ShortJourneyTests"` |
+
+Cada uma tem 5 min, conferidos a cada passo pelo `Journey`, e a saída do teste mostra quando cada passo começou.
+
+A jornada curta pede "Evidências" do artista "Ensaio Geral". O catálogo é um só, outros testes importam a mesma música, e a busca
+mostra 20 resultados: a suíte já cria umas 11. Teste novo que só precisa de uma música qualquer usa outro título.
+
+#### Contra o pacote
+
+Com a solução já compilada, porque o `dotnet test` de dentro usa `--no-build`:
+
+```bash
+dotnet build Juker.slnx -c Release
+dotnet test --project tests/Juker.IntegrationTests -c Release --no-build --filter-class "*RehearsalTests"
+```
+
+O `RehearsalTests` monta o pacote de `deploy/` em `https://localhost`, numa porta livre, cria um bar para cada teste pelo comando do
+pacote e roda contra ele a jornada curta e as medidas de `PackageMeasureTests`. No fim, desfaz tudo. A saída traz os números:
+
+| Medida | Limite |
+|---|---|
+| peso da página de entrada | 133.120 bytes; acima dele, falha e mostra os 5 arquivos mais pesados |
+| JavaScript do cliente em Entrar, Buscar e Fila | 35.840 bytes; idem |
+| trecho da Fila com 3 pedidos | nenhum |
+| tempo até a entrada responder ao toque, na rede lenta | nenhum; a meta é 3 s, e passar dela não reprova |
+
+Para apontar um teste para um pacote que já está no ar, crie o bar com `docker compose exec -T juker dotnet Juker.Host.dll admin …`
+e use as quatro variáveis:
+
+| Variável | Valor |
+|---|---|
+| `JUKER_E2E_BASE_URL` | o endereço, como `https://localhost:20443`. Sem ela, a jornada curta usa o AppHost e as medidas são puladas |
+| `JUKER_E2E_VENUE` | o slug de um bar que aceita a comanda 12, com "Evidências" e mais 3 músicas do artista "Ensaio Geral" e nenhuma playlist da casa |
+| `JUKER_E2E_USER` | alguém da equipe desse bar |
+| `JUKER_E2E_PASSWORD` | a senha que o comando `staff` mostrou |
+
+```bash
+JUKER_E2E_BASE_URL=https://localhost:20443 JUKER_E2E_VENUE=ensaio JUKER_E2E_USER=gil JUKER_E2E_PASSWORD=… \
+  dotnet test --project tests/Juker.E2ETests -c Release --filter-class "*ShortJourneyTests"
+```
+
+Um bar novo para cada teste: a jornada e as medidas contam com a fila vazia. Faltou uma variável, o teste falha com o nome dela. O
+navegador só aceita o certificado interno do Caddy quando o endereço é `https` e o host é exatamente `localhost`.
 
 ## Suíte de arquitetura
 

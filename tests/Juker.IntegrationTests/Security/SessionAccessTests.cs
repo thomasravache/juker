@@ -142,7 +142,7 @@ public sealed class SessionAccessTests(PostgresFixture db)
             services.RemoveAll<ISessionsModule>();
             services.RemoveAll<IStaffAccounts>();
             services.RemoveAll<IPlaybackModule>();
-        });
+        }, builder => builder.UseDefaultServiceProvider(options => options.ValidateOnBuild = false));
         var token = Guid.NewGuid().ToString("N");
         using var client = host.Client()
             .UseSession(AccessPolicies.Guest, token)
