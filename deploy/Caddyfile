@@ -1,0 +1,71 @@
+# A porta de entrada do site: certificado automático, compressão e endereços internos fechados.
+# Não ligue trusted_proxies: sem ele, o Caddy joga fora o X-Forwarded-* de quem chama e escreve o próprio.
+
+# O que sai de todo registro do Caddy: nada que diga quem era o cliente.
+(sem_cliente) {
+	format filter {
+		request>remote_ip delete
+		request>remote_port delete
+		request>client_ip delete
+		request>headers delete
+		# "write tcp 172.30.0.2:443->203.0.113.9:50000: broken pipe": o endereço de quem sumiu vem depois da seta.
+		error regexp `->\S+` `->(oculto):`
+	}
+}
+
+{
+	servers {
+		# A porta UDP do HTTP/3 não é publicada.
+		protocols h1 h2
+	}
+
+	log {
+		exclude http.log.error
+		import sem_cliente
+	}
+
+	# O erro que o handle_errors responde sai em DEBUG: sem este registro à parte, a queda do Juker não apareceria.
+	log erros {
+		include http.log.error
+		level DEBUG
+		import sem_cliente
+	}
+}
+
+(aviso) {
+	respond <<HTML
+		<!doctype html>
+		<html lang="pt-BR">
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width">
+		<title>Juker</title>
+		<p style="margin:20vh 2rem;font:1.5rem sans-serif;text-align:center">{args[0]}</p>
+		</html>
+		HTML {err.status_code}
+}
+
+{$JUKER_DOMAIN} {
+	encode zstd gzip {
+		# O padrão, 512, deixaria de fora a página inicial.
+		minimum_length 256
+	}
+
+	@interno path /_test /_test/* /_diag /_diag/* /health /health/*
+	respond @interno 404
+
+	reverse_proxy juker:8080
+
+	# O navegador não tenta de novo sozinho depois de um erro, e a TV ligada nessa hora ficaria parada.
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		@abrir method GET
+		handle @abrir {
+			header Refresh 5
+			import aviso "O Juker está voltando. Esta página tenta de novo sozinha."
+		}
+		handle {
+			import aviso "O Juker está voltando. Volte e tente de novo em 1 minuto."
+		}
+	}
+}
