@@ -49,6 +49,8 @@ internal sealed class TvEndpoints : IWebEndpoints
             return AddressPage(configuration, StatusCodes.Status422UnprocessableEntity);
         }
 
+        // Lido antes da senha: depois dela, um pedido cancelado não deixaria saber qual painel encerrar.
+        var panel = await http.AuthenticateAsync(AccessPolicies.Staff).ConfigureAwait(false);
         var network = NetworkKey.Of(http.Connection.RemoteIpAddress);
         var entered = await staff.SignInAsync(userName ?? "", password ?? "", network, cancellationToken).ConfigureAwait(false);
         if (entered.IsFailure)
@@ -56,8 +58,13 @@ internal sealed class TvEndpoints : IWebEndpoints
             return Refuse(userName, entered.Error!);
         }
 
-        var tv = await ConnectAndSignOutAsync(entered.Value, staff, playback, cancellationToken).ConfigureAwait(false);
-        await ClosePanelAsync(http, staff).ConfigureAwait(false);
+        var panelToken = panel.Principal is { } person ? AccessSession.TokenOf(person) : null;
+        var tv = await ConnectAndSignOutAsync(entered.Value, panelToken, staff, playback, cancellationToken).ConfigureAwait(false);
+        if (!panel.None)
+        {
+            await http.SignOutAsync(AccessPolicies.Staff).ConfigureAwait(false);
+        }
+
         await http.SignInAsync(
             AccessPolicies.Tv,
             AccessSession.FromToken(tv.Token),
@@ -66,8 +73,12 @@ internal sealed class TvEndpoints : IWebEndpoints
         return TypedResults.StatusCode(StatusCodes.Status303SeeOther);
     }
 
+    /// <summary>
+    /// Conecta a TV e encerra a sessão que a senha abriu e a do painel que estava aberto neste navegador: o computador da TV fica
+    /// no salão, ao alcance de todos. As duas acabam mesmo que conectar falhe ou que alguém feche a página no meio.
+    /// </summary>
     private static async Task<TvSession> ConnectAndSignOutAsync(
-        StaffSession session, IStaffAccounts staff, IPlaybackModule playback, CancellationToken cancellationToken)
+        StaffSession session, string? panelToken, IStaffAccounts staff, IPlaybackModule playback, CancellationToken cancellationToken)
     {
         try
         {
@@ -75,26 +86,12 @@ internal sealed class TvEndpoints : IWebEndpoints
         }
         finally
         {
-            // Sem o cancelamento: quem fecha a página no meio não pode deixar a sessão da equipe aberta.
             await staff.SignOutAsync(session.Token, CancellationToken.None).ConfigureAwait(false);
+            if (panelToken is not null)
+            {
+                await staff.SignOutAsync(panelToken, CancellationToken.None).ConfigureAwait(false);
+            }
         }
-    }
-
-    /// <summary>Encerra o painel que estava aberto neste navegador: o computador da TV fica no salão, ao alcance de todos.</summary>
-    private static async Task ClosePanelAsync(HttpContext http, IStaffAccounts staff)
-    {
-        var panel = await http.AuthenticateAsync(AccessPolicies.Staff).ConfigureAwait(false);
-        if (panel.None)
-        {
-            return;
-        }
-
-        if (panel.Principal is { } person && AccessSession.TokenOf(person) is { } token)
-        {
-            await staff.SignOutAsync(token, CancellationToken.None).ConfigureAwait(false);
-        }
-
-        await http.SignOutAsync(AccessPolicies.Staff).ConfigureAwait(false);
     }
 
     private static RazorComponentResult<TvConnectPage> Refuse(string? userName, Error error)
