@@ -227,7 +227,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.61); suítes afetadas 5/14: web exit 0 (duration: 13s 526ms); it_produto exit 0 (duration: 4s 479ms); e2e exit 0 (duration: 29s 792ms); arquitetura exit 0 (duration: 3s 170ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)); lint exit 0 () — d2c67f4 | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 231ms) — d2c67f4 | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em d2c67f4 (ACH-01, 02, 03 e 06 fechados; ACH-04 vai para a SPEC-0021 e ACH-05 para a SPEC-0043) — d2c67f4 | 2026-12-26 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:42.76); test exit 0 (duration: 5m 03s 966ms); test_integration exit 0 (duration: 4m 52s 254ms); test_e2e exit 0 (duration: 29s 137ms); arch_test exit 0 (duration: 3s 254ms); security_scan exit 0 ([90m3:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0e195b3 | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
