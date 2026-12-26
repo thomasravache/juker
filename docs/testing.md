@@ -189,7 +189,9 @@ código gerado: os analisadores e o `dotnet format` a ignoram, e o `#pragma` de 
 
 É um `WebApplicationFactory<Program>` com o host real:
 
-- o banco da factory é clonado do `juker_template` quando o host é construído (`ConnectionStrings:juker`);
+- o banco da factory é clonado do `juker_template` quando o host é construído (`ConnectionStrings:juker`) e some no
+  `DisposeAsync` da factory que o criou. Quem recebe `ConnectionStrings:juker` pronta, pelo `UseSetting`, não cria nem
+  apaga banco;
 - o ambiente é `Testing`;
 - o `TimeProvider` é substituído pelo `FakeTimeProvider` exposto em `factory.Time` (começa em 2030-01-01 12:00 UTC,
   que é 09:00 em São Paulo; à frente do relógio da máquina, para o cliente HTTP não jogar fora cookie com validade);
@@ -308,6 +310,9 @@ using var youtube = new FakeHttpServer();
 ```
 
 Uma requisição sem gravação correspondente recebe 404. Nenhum teste chama a API real.
+
+`Requests` tem os endereços pedidos, na ordem de chegada. As gravações `youtube-csv-*` são escritas à mão, com vídeos
+inventados (SPEC-0016): o `README.md` da pasta diz como mexer nelas, e o script abaixo não as toca.
 
 Para regravar as respostas da YouTube Data API (quando o contrato mudar), use uma chave real, fora do CI:
 
