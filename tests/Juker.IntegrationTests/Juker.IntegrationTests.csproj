@@ -12,6 +12,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- O core.js no Jint e o player de mentira são os dos testes de unidade da TV (SPEC-0045) -->
+    <Compile Include="../Juker.Web.UnitTests/Tv/TvAnswer.cs;../Juker.Web.UnitTests/Tv/TvBody.cs;../Juker.Web.UnitTests/Tv/TvCommand.cs" LinkBase="Web/Tv" />
+    <Compile Include="../Juker.Web.UnitTests/Tv/TvCore.cs;../Juker.Web.UnitTests/Tv/TvPlayer.cs;../Juker.Web.UnitTests/Tv/TvReport.cs" LinkBase="Web/Tv" />
+    <Compile Include="../Juker.Web.UnitTests/Tv/TvScripts.cs;../Juker.Web.UnitTests/Tv/TvSong.cs;../Juker.Web.UnitTests/Tv/TvView.cs" LinkBase="Web/Tv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
@@ -23,6 +30,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Jint" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="xunit.v3" />
