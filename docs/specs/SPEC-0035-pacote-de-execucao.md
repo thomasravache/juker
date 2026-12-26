@@ -294,18 +294,32 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 541ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 124ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)) — b9edbbf | 2026-12-25 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:41.81); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 668ms); pacote exit 0 (duration: 2m 59s 251ms); e2e exit 0 (duration: 28s 656ms); arquitetura exit 0 (duration: 3s 075ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)); lint exit 0 () — 1b218b2 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 457ms) — 1b218b2 | 2026-12-26 |
+| G4 Review | FAIL | atualizar.sh interrompido perde a última imagem boa (ACH-01) e o log do Caddy guarda o endereço do cliente dentro do campo error (ACH-02) | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — atualizar.sh interrompido perde a última imagem boa (ACH-01) e o log do Caddy guarda o endereço do cliente dentro do campo error (ACH-02) — 8c74bd5
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T03:37:27Z | review | major | interrupcao-sem-volta | deploy/atualizar.sh:76: interrompido na espera, deixa a imagem ruim no .env sem avisar, e a atualização seguinte a trata como a anterior: a última imagem boa se perde |  |  |  |
+| ACH-02 | 2026-12-26T03:37:27Z | review | major | dado-pessoal-no-log | deploy/Caddyfile:5: o endereço do cliente que some no meio da resposta (HTTP/1.1) sai dentro do texto do campo error |  |  |  |
+| ACH-03 | 2026-12-26T03:37:27Z | review | minor | corrida-entre-scripts | deploy/copia.sh:27: dois scripts ao mesmo tempo: duas cópias no mesmo minuto ficam com o mesmo nome e uma apaga a outra |  |  |  |
+| ACH-04 | 2026-12-26T03:37:28Z | review | minor | sobra-de-interrupcao | deploy/copia.sh:19 e deploy/atualizar.sh:17: queda de energia deixa .incompleta-* com dados do banco, e Ctrl+C deixa a pasta da montagem |  |  |  |
+| ACH-05 | 2026-12-26T03:37:28Z | review | minor | texto-incompleto | deploy/restaurar.sh:35: se religar o Juker falhar, o texto não diz que ele ficou parado |  |  |  |
+| ACH-06 | 2026-12-26T03:37:28Z | review | minor | queda-de-energia | deploy/restaurar.sh:68: faltou luz durante a restauração e o Juker não volta sozinho; o guia não diz o que fazer |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
