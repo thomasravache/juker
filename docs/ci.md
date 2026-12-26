@@ -26,7 +26,7 @@ O nome de cada check é o id do job no `ci.yml`. São estes 10 os checks que a p
 | `lint` | `dotnet format Juker.slnx --verify-no-changes` | arquivo fora da formatação ou do estilo do `.editorconfig` |
 | `unit` | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Unit"`, com cobertura do coverlet | teste de unidade vermelho |
 | `integration` | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Integration"` (Postgres no Docker do runner; Chromium do Playwright para os testes do harness de E2E), com cobertura | teste de integração vermelho |
-| `architecture` | `dotnet test --project tests/Juker.ArchitectureTests -c Release` | violação de ARQ-01..ARQ-08 ou das convenções de teste |
+| `architecture` | `dotnet test --project tests/Juker.ArchitectureTests -c Release` | violação de ARQ-01..ARQ-09 ou das convenções de teste |
 | `e2e` | `playwright install --with-deps chromium webkit` e `dotnet test --project tests/Juker.E2ETests -c Release` | jornada E2E vermelha (Chromium ou WebKit) |
 | `security` | `dotnet list package --vulnerable --include-transitive` e `gitleaks detect` | pacote com vulnerabilidade High/Critical ou segredo no histórico |
 | `coverage` | ReportGenerator junta a cobertura do `unit` e do `integration`; `diff-cover --compare-branch=origin/main --fail-under=80 --exclude '*/src/Web/*'` | menos de 80% das linhas alteradas do PR cobertas, sem contar as telas (`src/Web/**`), que o `e2e` prova |

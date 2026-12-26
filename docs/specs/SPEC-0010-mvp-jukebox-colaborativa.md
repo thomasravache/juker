@@ -177,7 +177,8 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 - Chave do YouTube: SPEC-0044. Servidor, domínio e segredos: SPEC-0006.
 - Melhorias já escritas: épico SPEC-0037, que pede uma nova autorização para ser construído.
 - `Admin/NowForm.cs` responde 500 a formulário malformado, só para a equipe: pede uma spec `lite`.
-- Propostas de emenda das SPEC-0023, SPEC-0024 e SPEC-0048 esperam a decisão da pessoa; estão no Relatório de Entrega de cada uma.
+- Faltam dois testes da TV: o do prazo de 15 s dos arquivos da página e o do aviso "Sem conexão com o Juker" nesse caso (SPEC-0021, ACH-05 e ACH-06).
+- Propostas de emenda esperam a decisão da pessoa: as das SPEC-0023 e SPEC-0024 estão no Relatório de Entrega de cada uma; a da SPEC-0048, no achado ACH-07 dela.
 
 ## 12. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

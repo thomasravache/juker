@@ -454,7 +454,7 @@ Com o relógio do navegador parado (`page.Clock.InstallAsync` e `PauseAtAsync`, 
   sozinho entre dois comandos do Playwright. Dois toques seguidos, que não podem ter nada no meio, saem num script só.
 - A rede continua em tempo real. Espere o pedido ou a resposta chegar e só então ande o relógio: andar antes pode fazer a
   pergunta desistir por demora.
-- `AbortSignal.timeout` não obedece a esse relógio. Por isso o código das telas usa `setTimeout` com `AbortController`.
+- `AbortSignal.timeout` também obedece a esse relógio: um salto maior que o prazo cancela a chamada em andamento.
 - O axe usa temporizadores: abra a página com o relógio andando para chamar `AssertNoA11yViolationsAsync`.
 
 O page object `Pages/Live/LivePage.cs` (SPEC-0048) tem isso pronto para uma página com trecho ao vivo.
