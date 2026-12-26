@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
@@ -242,30 +242,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: entrar e proteger**
-- [ ] Red: IT-01 e IT-02 com a tag `SPEC-0023:<ID>`, falhando porque as rotas não existem
-- [ ] Green: tela de entrar, sair e as rotas com a política `Staff`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 e IT-02 com a tag `SPEC-0023:<ID>`, falhando porque as rotas não existem
+- [x] Green: tela de entrar, sair e as rotas com a política `Staff`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: página "Agora"**
-- [ ] Red: UT-01, UT-02, UT-03, UT-04 e IT-03 falhando pelo motivo certo
-- [ ] Green: trecho ao vivo com TV, faixas, avisos, música atual, controles, fila e bloqueadas
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02, UT-03, UT-04 e IT-03 falhando pelo motivo certo
+- [x] Green: trecho ao vivo com TV, faixas, avisos, música atual, controles, fila e bloqueadas
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: ações**
-- [ ] Red: IT-04 a IT-09 falhando pelo motivo certo
-- [ ] Green: os POST da seção 6, os diálogos e o número digitado na pergunta do bloqueio
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-04 a IT-09 falhando pelo motivo certo
+- [x] Green: os POST da seção 6, os diálogos e o número digitado na pergunta do bloqueio
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: jornada**
-- [ ] Red: E2E-01 e E2E-02 com os page objects de Entrar e Agora, falhando no primeiro passo que falta
-- [ ] Green: ajustes de disposição, foco e contraste nos dois tamanhos
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 e E2E-02 com os page objects de Entrar e Agora, falhando no primeiro passo que falta
+- [x] Green: ajustes de disposição, foco e contraste nos dois tamanhos
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -277,9 +277,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 659ms) — 79ce85c | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 2058b7e (ACH-01 e ACH-07 resolvidos; minors registrados) — 2058b7e | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:44.19); test exit 0 (duration: 5m 18s 177ms); test_integration exit 0 (duration: 5m 15s 430ms); test_e2e exit 0 (duration: 4m 47s 566ms); arch_test exit 0 (duration: 3s 215ms); security_scan exit 0 ([90m11:20AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 40b26d5 | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 7252061 (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors — 1f16f67
@@ -308,39 +308,57 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O gerente conduz a noite pelo celular ou pelo computador. Ele entra com usuário e senha e vê, numa tela só que se atualiza sozinha, a situação da TV, a música atual e a fila. Dali ele pausa, pula, remove, tira uma música do bar (e desfaz), para e volta a receber pedidos, bloqueia e libera comandas e recomeça a fila. O que não dá para desfazer pergunta antes, e um toque duplo não atinge a música seguinte.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `e4ca63f` (esqueleto), `d2e6d60`, `ab861d0`, `422a27b`, `efb904d` e `2058b7e`; código em `a00d4ea`, `5647b14`, `6a3f4c4`, `2b3128f`, `647f8d6` e `79ce85c`.
+
+- `SignInEndpoints` cuida de entrar e sair; `NowEndpoints` tem as outras doze rotas, com o bar sempre vindo da sessão; `NowFragment` desenha o trecho ao vivo.
+- A primeira revisão achou que um toque duplo atingia a página nova e pulava ou removia outra música. `first-second.js` segura os envios no primeiro segundo depois de a página aparecer; os testes falhavam antes. A segunda revisão aprovou.
+- Decisões tomadas aqui: vetar com `requestId` malformado não muda nada; `/admin/fila/abc/remover` responde 404; hora sem zero à esquerda ("9h05"); a comanda recusada continua no campo; a pergunta de bloqueio é uma por comanda.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Mostra o texto de cada situação com 1, 1, 12 e 1 min, e {endereço} é `juker.exemplo` com `Juker:PublicUrl` = `https://juker.exemplo` e `localhost:5080` sem a chave | PASS | `TvLineTests.cs`; CI 51960299749 do PR 40 |
+| UT-02 | Aparece só o texto daquela situação, com o botão da faixa, e nenhum aviso da TV quando ela está sem sinal | PASS | `WarningTests.cs`; CI 51960299749 do PR 40 |
+| UT-03 | Os botões e textos são os da seção 6; a da casa não tem "Bloquear comanda", um pedido de 00:47 UTC mostra "21h47" e, com 60 pedidos, "Pausar pedidos" e "Recomeçar a… | PASS | `FragmentRulesTests.cs`, `NowPlayingTests.cs`, `QueueTests.cs`; CI 51960299749 do PR 40 |
+| UT-04 | Termina em "Pediu por ela 1 aparelho." e em "Pediram por ela 2 aparelhos.", e nenhum código de aparelho aparece no HTML; o campo de "Bloquear comanda nº" tem… | PASS | `BlockQuestionTests.cs`; CI 51960299749 do PR 40 |
+| IT-01 | Recebe 303 `/admin` e o cookie da equipe por 30 dias; `/admin/entrar` responde 303 `/admin`; depois de "Sair", o cookie copiado leva a `/admin/entrar`; senha errada… | PASS | `SignInTests.cs`; CI 51960299749 do PR 40 |
+| IT-02 | Todas respondem 303 `/admin/entrar` e fila, pausa, bloqueios e código continuam iguais; com a sessão de `ana`, GET `/admin` responde 200 | PASS | `AccessTests.cs`; CI 51960299749 do PR 40 |
+| IT-03 | Os dois mostram "TV ligada", o código de `GetPinAsync`, a música atual, a ordem justa com hora e comanda e o título como texto, e o trecho não tem o cabeçalho | PASS | `FragmentCostTests.cs`, `NowTests.cs`, `PrivacyTests.cs`; CI 51960299749 do PR 40 |
+| IT-04 | A segunda começa na primeira vez e continua nas outras duas; "Pausar" mostra "Música pausada há 1 min.", e "Pular" depois disso toca a terceira sem a faixa | PASS | `PlayerControlTests.cs`; CI 51960299749 do PR 40 |
+| IT-05 | A resposta é 303 sem o da 7, 422 "Essa música não está mais esperando." e 422 "Esse pedido não existe."; `aceitar=0`, `aceitar=x` e `aceitar=1` param, mantêm parado e… | PASS | `QueueControlTests.cs`; CI 51960299749 do PR 40 |
+| IT-06 | A da 7 sai da fila, a que toca é pulada e a da 30 começa, as duas vetadas somem de `SearchAsync`, a página de `vetada` mostra o aviso com "Desfazer", a desfeita volta… | PASS | `BanTests.cs`, `InterruptedActionTests.cs`; CI 51960299749 do PR 40 |
+| IT-07 | As três saem, a repetição não dá erro, as inválidas dão 422 "Comanda inválida.", 12 entra e sai de "Comandas bloqueadas" e volta a poder pedir | PASS | `BlockTests.cs`; CI 51960299749 do PR 40 |
+| IT-08 | Nenhum pedido espera, as três sessões não valem mais, `EnterAsync` recusa o passe de antes e aceita o novo, a página mostra o código novo e a música atual é a mesma | PASS | `InterruptedActionTests.cs`, `QueueControlTests.cs`; CI 51960299749 do PR 40 |
+| IT-09 | `samba` continua igual em fila, veto e bloqueio; e as mesmas ações com os dados de `rock` funcionam | PASS | `VenueSeparationTests.cs`; CI 51960299749 do PR 40 |
+| E2E-01 | Vê "Nenhuma TV conectada."; a TV de mentira conecta e fala, e a página passa sozinha a "TV ligada" com a primeira música da casa. A comanda 7 pede P1, a 12 pede P2 e… | PASS | `AdminNightTests.cs`, `DoubleTapTests.cs`; CI 51960299749 do PR 40 |
+| E2E-02 | A senha fica legível, o aviso "A TV está sem som." aparece sem recarregar e dá lugar a "TV sem sinal há 2 min."; nada passa da largura da tela, o axe não acha… | PASS | `AdminNightTests.cs`; CI 51960299749 do PR 40 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — o resultado do próprio toque vem na resposta (IT-04); 18 consultas por atualização, e o número não cresce com a fila (IT-03); outro bar não é visto nem mudado (IT-09); sem violação de acessibilidade no axe em 390×844 e 1280×800 (E2E-01, E2E-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Propostas de emenda para a pessoa decidir: "TV sem sinal" em horas depois de 60 min; voltar ao endereço `/admin` depois de um erro; manter a rolagem depois de remover. Para olhar na noite piloto: a tela que muda debaixo do dedo quando a música vira (ACH-02). Para depois: a fila é lida duas vezes por atualização, e a resposta "nada mudou" economizaria dados no celular. Falta conferir num iPhone de verdade.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 40, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Propostas de emenda para a pessoa decidir: "TV sem sinal" em horas depois de 60 min; voltar ao endereço `/admin` depois de um erro; manter a rolagem depois de remover. Para olhar na noite piloto: a tela que muda debaixo do dedo quando a música vira (ACH-02). Para depois: a fila é lida duas vezes por atualização, e a resposta "nada mudou" economizaria dados no celular. Falta conferir num iPhone de verdade.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
