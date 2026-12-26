@@ -289,8 +289,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 588ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 4466818 | 2026-12-26 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:24.18); suítes afetadas 5/14: web exit 0 (duration: 11s 759ms); it_produto exit 0 (duration: 4s 624ms); e2e exit 0 (duration: 4m 57s 763ms); arquitetura exit 0 (duration: 3s 451ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)); lint exit 0 () — 9a940ee | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 447ms) — 9a940ee | 2026-12-26 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
