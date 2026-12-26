@@ -24,7 +24,7 @@ internal sealed class TvEndpoints : IWebEndpoints
         routes.MapPost("/tv/entrar", ConnectAsync).AllowAnonymous();
     }
 
-    private static async Task<IResult> OpenAsync(HttpContext http, IConfiguration configuration)
+    private static async Task<IResult> OpenAsync(HttpContext http, [FromServices] IConfiguration configuration)
     {
         if (IsByNumber(http.Request))
         {
@@ -37,9 +37,9 @@ internal sealed class TvEndpoints : IWebEndpoints
 
     private static async Task<IResult> ConnectAsync(
         HttpContext http,
-        IConfiguration configuration,
-        IStaffAccounts staff,
-        IPlaybackModule playback,
+        [FromServices] IConfiguration configuration,
+        [FromServices] IStaffAccounts staff,
+        [FromServices] IPlaybackModule playback,
         [FromForm(Name = "usuario")] string? userName,
         [FromForm(Name = "senha")] string? password,
         CancellationToken cancellationToken)
