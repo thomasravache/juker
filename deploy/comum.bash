@@ -6,13 +6,18 @@ falhar() {
   exit 1
 }
 
-# Entra na pasta do pacote e a reserva: só um dos três roda por vez. A reserva é um flock na própria pasta, pelo descritor 9,
-# e acaba com o script, até quando ele morre. O copia.sh chamado por outro script recebe o descritor dele e passa.
+# Só um dos três roda por vez. A reserva é um flock na própria pasta, pelo descritor 9, e acaba com o script, até quando ele
+# morre. O copia.sh chamado por outro script recebe o descritor dele e passa.
+reservar() {
+  flock -n 9 || falhar "Outro comando do Juker está rodando nesta pasta. Espere ele terminar e tente de novo."
+}
+
+# Entra na pasta do pacote e a reserva.
 entrar_na_pasta() {
   cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" || exit 1
   [[ -f .env ]] || falhar "Falta o .env. Rode ./preparar.sh primeiro."
   [[ /proc/self/fd/9 -ef . ]] || exec 9< .
-  flock -n 9 || falhar "Outro comando do Juker está rodando nesta pasta. Espere ele terminar e tente de novo."
+  reservar
 
   espera="${JUKER_WAIT_SECONDS:-90}"
   [[ "$espera" =~ ^[1-9][0-9]*$ ]] || falhar "JUKER_WAIT_SECONDS é um número inteiro de segundos."

@@ -13,6 +13,14 @@ sql() {
     psql -X -q -v ON_ERROR_STOP=1 -U juker -d postgres "$@" < /dev/null
 }
 
+# Só o pg_restore sabe se a cópia está inteira, e ele roda no Postgres.
+conferir_arquivo() {
+  local recusa="Esse arquivo não é uma cópia inteira do Juker."
+  [[ -f "$arquivo" && -r "$arquivo" ]] || falhar "$recusa"
+  compose up -d --wait --no-recreate postgres || falhar "O Postgres não ligou. Nada foi mudado."
+  compose exec -T postgres pg_restore -f /dev/null < "$arquivo" || falhar "$recusa"
+}
+
 # Qualquer saída com o Juker parado e os dados ainda não trocados, inclusive por Ctrl+C ou terminal fechado.
 restaurando=""
 ao_sair() {
@@ -32,14 +40,16 @@ trap 'exit 1' INT TERM HUP PIPE
 arquivo="${1:+$(readlink -m -- "$1")}"
 entrar_na_pasta
 [[ -n "$arquivo" ]] || falhar "Uso: ./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump"
+conferir_arquivo
 
-[[ -f "$arquivo" && -r "$arquivo" ]] || falhar "Esse arquivo não é uma cópia inteira do Juker."
-compose up -d --wait --no-recreate postgres || falhar "O Postgres não ligou. Nada foi mudado."
-compose exec -T postgres pg_restore -f /dev/null < "$arquivo" || falhar "Esse arquivo não é uma cópia inteira do Juker."
-
+# A pasta fica livre durante a pergunta: um terminal esquecido aqui não pode impedir a cópia da madrugada.
+flock -u 9
 nome="$(basename -- "$arquivo")"
 read -rp "Isto troca os dados de agora pelos de $nome. Digite RESTAURAR para continuar: " resposta || true
 [[ "$resposta" == RESTAURAR ]] || falhar "Nada foi mudado."
+reservar
+# De novo, porque uma cópia feita nesse meio-tempo pode ter apagado o arquivo, se ele era a mais antiga das 14.
+conferir_arquivo
 
 saida="$(JUKER_PRESERVAR="$arquivo" ./copia.sh)" || falhar "A cópia de antes falhou. Nada foi mudado."
 echo "$saida"
