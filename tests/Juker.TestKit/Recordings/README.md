@@ -16,7 +16,7 @@ Estas não vêm da API: os vídeos, os canais e as playlists são inventados, no
 | `youtube-csv-playlist.json` | a playlist de 52 vídeos em duas páginas, 7 deles fora da planilha |
 | `youtube-csv-canal.json` | um canal, pelo nome e pelo código, com vídeo repetido |
 | `youtube-csv-erros.json` | cada recusa do YouTube e cada resposta que não é a esperada |
-| `youtube-csv-instavel.json` | 5xx seguido de resposta boa, e resposta que demora |
+| `youtube-csv-instavel.json` | 5xx seguido de resposta boa, e as respostas que o teste segura |
 | `youtube-csv-bordas.json` | playlist vazia, só com vídeo privado e com página que aponta para ela mesma |
 
 Para mexer nelas:
@@ -24,7 +24,8 @@ Para mexer nelas:
 - Todas exigem `key=chave-de-teste`, que não é uma chave de verdade.
 - O WireMock ignora parâmetro a mais: a gravação com `pageToken` tem `Priority` 1, e a da primeira página, 2.
 - Valor com vírgula (`part` e `id`) só casa se a chamada mandar a vírgula codificada (`%2C`).
-- Resposta que muda na segunda vez usa `Scenario`, `WhenStateIs` e `SetStateTo`; a que demora, `Delay`, em milissegundos.
+- Resposta que muda na segunda vez usa `Scenario`, `WhenStateIs` e `SetStateTo`.
+- Resposta que demora não usa `Delay`: o teste chama `HoldAnswers` e solta cada uma com `ReleaseAnswer`.
 
 ## As outras `youtube-*`: gravadas da API
 

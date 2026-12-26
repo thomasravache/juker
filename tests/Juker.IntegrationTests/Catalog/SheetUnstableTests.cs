@@ -11,7 +11,7 @@ namespace Juker.IntegrationTests.Catalog;
 [Trait("Category", "Integration")]
 public sealed class SheetUnstableTests(PostgresFixture db)
 {
-    // Menos que os 10 s das respostas gravadas como lentas: quem espera por elas não passa.
+    // Só para o teste não ficar parado se o comando não acabar: a demora das respostas é o teste que decide.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(8);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -54,23 +54,16 @@ public sealed class SheetUnstableTests(PostgresFixture db)
     {
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
-        var start = factory.Time.GetUtcNow();
+        youtube.HoldAnswers();
 
-        // Quando a chamada já saiu e o relógio falso anda de 1 em 1 s até o comando acabar
+        // Dada a chamada no ar, quando o relógio falso chega aos 5 s e só depois a resposta boa sai
         var run = factory.RefuseSheetAsync(YouTubeShortcuts.Playlist("PLlenta"));
         await ArriveAsync(youtube, 1, run);
-        await Eventually.UntilAsync(
-            "o comando acaba",
-            () => Task.FromResult(run.IsCompleted),
-            Patience,
-            Ct,
-            () => factory.Time.Advance(TimeSpan.FromSeconds(1)),
-            TimeSpan.FromMilliseconds(500));
+        factory.Time.Advance(TimeSpan.FromSeconds(5));
+        youtube.ReleaseAnswer();
 
-        // Então ele acabou no quinto segundo, e não antes. Pelo relógio do sistema, o falso já teria andado mais de 8 s
-        (await run).Should().Be(YouTubeShortcuts.NoAnswer);
-        (factory.Time.GetUtcNow() - start).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(5))
-            .And.BeLessThan(TimeSpan.FromSeconds(8));
+        // Então ela já não vale. Se o limite fosse do relógio do sistema, ela seria aceita e os vídeos, pedidos
+        (await run.WaitAsync(Patience, Ct)).Should().Be(YouTubeShortcuts.NoAnswer);
         youtube.Requests.Should().HaveCount(1);
     }
 
@@ -80,16 +73,20 @@ public sealed class SheetUnstableTests(PostgresFixture db)
     {
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        youtube.HoldAnswers();
 
         // Dado 4 s gastos até o 503
         var run = factory.RefuseSheetAsync(YouTubeShortcuts.Playlist("PLretomada"));
         await ArriveAsync(youtube, 1, run);
         factory.Time.Advance(TimeSpan.FromSeconds(4));
+        youtube.ReleaseAnswer();
 
-        // Quando a segunda tentativa também demora, então só resta 1 s para ela
+        // Quando a segunda tentativa também demora, então só resta 1 s para ela: a resposta boa sai tarde demais
         await ArriveAsync(youtube, 2, run);
         factory.Time.Advance(TimeSpan.FromSeconds(1));
+        youtube.ReleaseAnswer();
         (await run.WaitAsync(Patience, Ct)).Should().Be(YouTubeShortcuts.NoAnswer);
+        youtube.Requests.Should().HaveCount(2);
     }
 
     [Fact]
@@ -98,13 +95,16 @@ public sealed class SheetUnstableTests(PostgresFixture db)
     {
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        youtube.HoldAnswers();
 
-        // Duas chamadas de 4 s cada uma
+        // Duas chamadas de 4,9 s cada uma: nenhuma chega ao limite
         var run = factory.WriteSheetAsync(YouTubeShortcuts.Playlist("PLdevagar"));
-        await ArriveAsync(youtube, 1, run);
-        factory.Time.Advance(TimeSpan.FromSeconds(4));
-        await ArriveAsync(youtube, 2, run);
-        factory.Time.Advance(TimeSpan.FromSeconds(4));
+        foreach (var call in new[] { 1, 2 })
+        {
+            await ArriveAsync(youtube, call, run);
+            factory.Time.Advance(TimeSpan.FromSeconds(4.9));
+            youtube.ReleaseAnswer();
+        }
 
         (await run.WaitAsync(Patience, Ct)).Summary.Should().Be("Escrita 1 música.");
     }
@@ -116,6 +116,7 @@ public sealed class SheetUnstableTests(PostgresFixture db)
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        youtube.HoldAnswers();
         await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Quando a pessoa desiste com a chamada no ar e o relógio parado

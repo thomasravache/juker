@@ -17,6 +17,8 @@ public sealed class FakeHttpServer : IDisposable
 
     private readonly WireMockServer _server;
     private readonly ConcurrentQueue<Uri> _requests = new();
+    private readonly SemaphoreSlim _released = new(0);
+    private volatile bool _holding;
 
     public FakeHttpServer()
     {
@@ -36,7 +38,17 @@ public sealed class FakeHttpServer : IDisposable
     /// <summary>Os endereços pedidos, na ordem de chegada. Cada um entra antes de a resposta sair (SPEC-0016).</summary>
     public IReadOnlyList<Uri> Requests => [.. _requests];
 
-    public void Dispose() => _server.Dispose();
+    /// <summary>Daqui em diante, cada resposta só sai com um <see cref="ReleaseAnswer"/>: o teste decide a demora (SPEC-0016).</summary>
+    public void HoldAnswers() => _holding = true;
+
+    /// <summary>Solta uma resposta: a que espera ou, se nenhuma espera, a próxima.</summary>
+    public void ReleaseAnswer() => _released.Release();
+
+    public void Dispose()
+    {
+        _server.Dispose();
+        _released.Dispose();
+    }
 
     // O WireMockServer sempre cria um WireMockConsoleLogger, mesmo com outro Logger na configuração, e ele atribui o
     // Console.OutputEncoding. No Unix, isso descarrega e joga fora o Console.Out e o Console.Error com a trava do Console
@@ -51,9 +63,14 @@ public sealed class FakeHttpServer : IDisposable
     }
 
     // O registro do próprio WireMock só ganha a chamada depois da resposta: não serve para a que demora.
-    private void RecordRequests(object app) => ((IApplicationBuilder)app).Use((context, next) =>
+    private void RecordRequests(object app) => ((IApplicationBuilder)app).Use(async (context, next) =>
     {
         _requests.Enqueue(new Uri(context.Request.GetEncodedUrl()));
-        return next(context);
+        if (_holding)
+        {
+            await _released.WaitAsync(context.RequestAborted);
+        }
+
+        await next(context);
     });
 }

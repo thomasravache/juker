@@ -159,7 +159,7 @@
     }
   },
   {
-    "Title": "YouTube inventado - resposta que demora 10 s",
+    "Title": "YouTube inventado - playlist que o teste segura",
     "Priority": 2,
     "Request": {
       "Methods": ["GET"],
@@ -173,7 +173,6 @@
     },
     "Response": {
       "StatusCode": 200,
-      "Delay": 10000,
       "Headers": {"Content-Type": "application/json; charset=UTF-8"},
       "BodyAsJson": {
         "kind": "youtube#playlistItemListResponse",
@@ -184,7 +183,7 @@
     }
   },
   {
-    "Title": "YouTube inventado - 503 que demora",
+    "Title": "YouTube inventado - 503 que o teste segura",
     "Priority": 2,
     "Scenario": "PLretomada",
     "SetStateTo": "de novo",
@@ -200,13 +199,12 @@
     },
     "Response": {
       "StatusCode": 503,
-      "Delay": 1500,
       "Headers": {"Content-Type": "text/html; charset=UTF-8"},
       "Body": "indisponível"
     }
   },
   {
-    "Title": "YouTube inventado - nova tentativa que demora 10 s",
+    "Title": "YouTube inventado - 200 na nova tentativa que o teste segura",
     "Priority": 2,
     "Scenario": "PLretomada",
     "WhenStateIs": "de novo",
@@ -222,7 +220,6 @@
     },
     "Response": {
       "StatusCode": 200,
-      "Delay": 10000,
       "Headers": {"Content-Type": "application/json; charset=UTF-8"},
       "BodyAsJson": {
         "kind": "youtube#playlistItemListResponse",
@@ -233,7 +230,7 @@
     }
   },
   {
-    "Title": "YouTube inventado - playlist devagar",
+    "Title": "YouTube inventado - playlist devagar, solta pelo teste",
     "Priority": 2,
     "Request": {
       "Methods": ["GET"],
@@ -247,7 +244,6 @@
     },
     "Response": {
       "StatusCode": 200,
-      "Delay": 1500,
       "Headers": {"Content-Type": "application/json; charset=UTF-8"},
       "BodyAsJson": {
         "kind": "youtube#playlistItemListResponse",
@@ -258,7 +254,7 @@
     }
   },
   {
-    "Title": "YouTube inventado - vídeos devagar",
+    "Title": "YouTube inventado - vídeos devagar, soltos pelo teste",
     "Request": {
       "Methods": ["GET"],
       "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
@@ -270,7 +266,6 @@
     },
     "Response": {
       "StatusCode": 200,
-      "Delay": 1500,
       "Headers": {"Content-Type": "application/json; charset=UTF-8"},
       "BodyAsJson": {
         "kind": "youtube#videoListResponse",

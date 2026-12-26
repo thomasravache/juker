@@ -9,6 +9,7 @@ public sealed class SheetFromChannelTests(PostgresFixture db)
 {
     private const string Channel = "@jukerteste";
     private const int MostCalls = 21;
+    private const int MostPages = 10;
 
     [Fact]
     [Trait("Spec", "SPEC-0016:IT-02")]
@@ -90,6 +91,8 @@ public sealed class SheetFromChannelTests(PostgresFixture db)
             .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         youtube.Requests.Should().HaveCountGreaterThan(1).And.HaveCountLessThanOrEqualTo(MostCalls);
+        youtube.Operations().Count(operation => string.Equals(operation, "playlistItems", StringComparison.Ordinal))
+            .Should().BeLessThanOrEqualTo(MostPages);
 
         // E sai o que foi lido, cada vídeo uma vez
         YouTubeShortcuts.Lines(sheet.Csv).Skip(1).Select(line => line.Split("https://youtu.be/")[1][..11]).Should().Equal(videos);
