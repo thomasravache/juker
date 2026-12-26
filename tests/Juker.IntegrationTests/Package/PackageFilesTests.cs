@@ -1,0 +1,123 @@
+using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
+using AwesomeAssertions;
+using Juker.IntegrationTests.Harness;
+using Juker.IntegrationTests.Tooling;
+using Xunit;
+
+namespace Juker.IntegrationTests.Package;
+
+/// <summary>Os arquivos da pasta <c>deploy/</c> e o guia do bar, lidos do repositório.</summary>
+[Trait("Category", "Unit")]
+[Collection(NestedTestRun.Name)]
+[UnsupportedOSPlatform("windows")]
+public sealed partial class PackageFilesTests
+{
+    private static readonly string[] Variables =
+    [
+        "JUKER_DOMAIN", "JUKER_CONTACT", "JUKER_DB_PASSWORD", "JUKER_IMAGE", "JUKER_PUBLIC_URL", "YOUTUBE_API_KEY",
+        "JUKER_HTTP_PORT", "JUKER_HTTPS_PORT", "JUKER_SUBNET_V4", "JUKER_SUBNET_V6",
+    ];
+
+    private static readonly string[] GuideTitles =
+    [
+        "Abrir a casa", "Fechar a casa", "Ligar a TV pela primeira vez", "Sem som", "Sem internet", "Plano B", "Músicas novas",
+        "Alguém saiu da equipe", "Para quem cuida do servidor",
+    ];
+
+    private static readonly string[] GuideCommands =
+    [
+        """
+        "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required --hide-crash-restore-bubble https://juker.meubar.com.br/tv
+        """,
+        "google-chrome --kiosk --autoplay-policy=no-user-gesture-required --hide-crash-restore-bubble https://juker.meubar.com.br/tv",
+        """
+        docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > casa.csv
+        """,
+        "docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < casa.csv",
+    ];
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:UT-01")]
+    public async Task Exemplo_traz_todas_as_variaveis_sem_segredo_e_o_git_ignora_o_env_e_as_copias()
+    {
+        // Dado as variáveis que o compose.yaml e o Caddyfile usam
+        var used = UsedVariables().Matches(ReadDeploy("compose.yaml"))
+            .Concat(UsedVariables().Matches(ReadDeploy("Caddyfile")))
+            .Select(match => match.Groups["name"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        used.Should().BeEquivalentTo(Variables, "são as variáveis da spec, sem faltar nem sobrar");
+
+        // Então o exemplo traz todas
+        var example = Repository("deploy", ".env.exemplo");
+        File.Exists(example).Should().BeTrue("o .env.exemplo vai no repositório");
+        var values = File.ReadAllLines(example)
+            .Select(line => Assignment().Match(line))
+            .Where(match => match.Success)
+            .ToDictionary(match => match.Groups["name"].Value, match => match.Groups["value"].Value.Trim(), StringComparer.Ordinal);
+        values.Keys.Should().Contain(used);
+
+        // E nenhum segredo preenchido
+        values["JUKER_DB_PASSWORD"].Should().BeEmpty();
+        values["YOUTUBE_API_KEY"].Should().BeEmpty();
+
+        // E o Git só esconde o que é de quem instalou
+        (await IsIgnoredAsync("deploy/.env")).Should().BeTrue();
+        (await IsIgnoredAsync("deploy/copias/x.dump")).Should().BeTrue();
+        (await IsIgnoredAsync("deploy/.env.exemplo")).Should().BeFalse();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:UT-04")]
+    public async Task Os_quatro_scripts_sao_executaveis_validos_e_nunca_apagam_volume()
+    {
+        var scripts = Directory.GetFiles(Repository("deploy"), "*.sh");
+        scripts.Select(Path.GetFileName).Should().BeEquivalentTo("preparar.sh", "atualizar.sh", "copia.sh", "restaurar.sh");
+
+        foreach (var script in scripts)
+        {
+            var name = Path.GetFileName(script);
+            File.GetUnixFileMode(script).Should().HaveFlag(UnixFileMode.UserExecute, "o {0} é chamado por ./{0}", name);
+
+            var syntax = await ChildProcess.RunAsync("bash", ["-n", script], RepositoryPaths.Root, TestContext.Current.CancellationToken);
+            syntax.ExitCode.Should().Be(0, "o {0} precisa ser Bash válido: {1}", name, syntax.Error);
+
+            (await File.ReadAllTextAsync(script, TestContext.Current.CancellationToken)).Should()
+                .NotContain("down -v").And.NotContain("--volumes").And.NotContain("volume rm").And.NotContain("prune");
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:UT-05")]
+    public void Guia_do_bar_cabe_em_90_linhas_e_tem_os_titulos_os_comandos_e_o_plano_B()
+    {
+        var guide = Repository("docs", "piloto.md");
+        File.Exists(guide).Should().BeTrue("o guia do bar é o docs/piloto.md");
+
+        var lines = File.ReadAllLines(guide);
+        lines.Should().HaveCountLessThanOrEqualTo(90);
+        lines.Where(line => line.StartsWith('#')).Select(line => line.TrimStart('#').Trim()).Should().Contain(GuideTitles);
+        lines.Select(line => line.Trim()).Should().Contain(GuideCommands);
+        string.Join('\n', lines).Should().Contain("caiu tudo: toque no celular do bar a playlist que já está baixada");
+    }
+
+    private static string Repository(params string[] parts) => RepositoryPaths.Combine(parts);
+
+    private static string ReadDeploy(string file) => File.ReadAllText(Repository("deploy", file));
+
+    private static async Task<bool> IsIgnoredAsync(string path)
+    {
+        var result = await ChildProcess.RunAsync(
+            "git", ["check-ignore", "--no-index", "--quiet", path], RepositoryPaths.Root, TestContext.Current.CancellationToken);
+        result.ExitCode.Should().BeOneOf([0, 1], "o git precisa responder se ignora {0}: {1}", path, result.Error);
+        return result.ExitCode == 0;
+    }
+
+    // ${NOME} e ${NOME:?texto} no compose.yaml; {$NOME} no Caddyfile. $${NOME} no compose.yaml é texto, não variável.
+    [GeneratedRegex(@"(?<!\$)(\$\{|\{\$)(?<name>[A-Z][A-Z0-9_]*)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex UsedVariables();
+
+    [GeneratedRegex("^(?<name>[A-Z][A-Z0-9_]*)=(?<value>.*)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Assignment();
+}
