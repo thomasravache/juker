@@ -33,7 +33,7 @@ internal sealed class NetworkMeter
             if (meter._open.TryGetValue(IdOf(message), out var url))
             {
                 meter._files.Enqueue(new ReceivedFile(url, (long)message!.Value.GetProperty("encodedDataLength").GetDouble()));
-                meter._open.TryRemove(IdOf(message), out _);
+                meter._open.TryRemove(IdOf(message), out string? _);
             }
         };
         cdp.Event("Network.loadingFailed").OnEvent += (_, message) =>
@@ -41,7 +41,7 @@ internal sealed class NetworkMeter
             if (meter._open.TryGetValue(IdOf(message), out var url))
             {
                 meter._failures.Enqueue(url);
-                meter._open.TryRemove(IdOf(message), out _);
+                meter._open.TryRemove(IdOf(message), out string? _);
             }
         };
         await cdp.SendAsync("Network.enable");
