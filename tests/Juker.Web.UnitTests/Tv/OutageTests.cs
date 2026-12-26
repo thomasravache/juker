@@ -62,6 +62,70 @@ public sealed class OutageTests
 
     [Fact]
     [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Segunda_queda_da_noite_segue_o_rodizio_de_onde_parou()
+    {
+        // Dado uma queda de 0:10 a 1:00, que tocou a primeira da casa, e outra a partir de 1:10
+        var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 }, new TvSong("B") { Seconds = 30 }).WithHouse(House));
+        tv.PlayUntil("0:10");
+        tv.Bar.Down = true;
+        tv.PlayUntil("1:00");
+        tv.Bar.Down = false;
+        tv.PlayUntil("1:10");
+        tv.Bar.Down = true;
+        tv.PlayUntil("1:45");
+
+        // Então a segunda queda toca a segunda da casa, 10 s depois de B acabar
+        tv.Moves.Should().Equal(
+            "0:00.5 load video-A 0", "0:41 load casa-1 0", "1:00.5 load video-B 0", "1:41 load casa-2 0");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Resposta_que_ainda_traz_a_mesma_musica_a_carrega_no_lugar_da_reserva()
+    {
+        // Dado A que acabou e a da casa que entrou com o Juker fora
+        var answer = TvAnswer.Playing(new TvSong("A")) with { Reserve = [new("youtube", "casa-1", "Casa 1", "Artista")] };
+        var core = TvCore.Load();
+        core.Tick(0);
+        core.Answer(0.5, answer);
+        core.Player(1, "video-A", "playing", 0);
+        core.Player(1.5, "video-A", "ended", 180);
+        core.Silence(2.5);
+        List<TvCommand> commands = [];
+        for (var at = 4; at <= 14; at += 2)
+        {
+            commands.AddRange(core.Tick(at));
+            commands.AddRange(core.Silence(at + 0.5));
+        }
+
+        commands.Should().ContainSingle(command => command.Is("load")).Which.VideoId.Should().Be("casa-1");
+
+        // Quando o Juker volta e, para ele, A ainda é a atual, então A carrega de novo, no ponto da resposta
+        core.Tick(16);
+        var back = core.Answer(16.5, answer with { Now = answer.Now! with { StartAt = 62 } });
+        back.Should().ContainSingle(command => command.Is("load")).Which.ToString().Should().Be("load video-A 62");
+        back[^1].View!.Song!.Title.Should().Be("A");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Chamadas_perdidas_que_nao_sao_seguidas_nao_sao_queda()
+    {
+        // Dado A de 30 s, B e uma rede que perde uma chamada sim, outra não, por 2 min
+        var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 }, new TvSong("B")).WithHouse(House));
+        for (var at = 0.5; at <= 120; at += 0.5)
+        {
+            tv.PlayUntil(at);
+            tv.Bar.Down = tv.Calls.Count % 2 != 0;
+            tv.View!.Notice.Should().BeNull("às {0} não houve duas seguidas", TvStage.Clock(at));
+        }
+
+        tv.Calls.Count(call => call.Answer is null).Should().BeGreaterThan(10, "a rede tem de ter falhado de verdade");
+        tv.Moves.Should().HaveCount(2).And.NotContain(move => move.Contains("casa-", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-07")]
     public void Pausa_do_controle_remoto_na_musica_da_casa_tambem_e_desfeita()
     {
         var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 }).WithHouse(House));

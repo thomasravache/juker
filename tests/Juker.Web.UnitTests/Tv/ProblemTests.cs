@@ -93,5 +93,52 @@ public sealed class ProblemTests
         tv.Moves.Should().NotContain(move => move.Contains("reloadPage", StringComparison.Ordinal));
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-08")]
+    [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Problema_durante_a_reserva_para_o_vigia_dela_que_depois_segue_de_onde_parou()
+    {
+        // Dado o Juker fora e uma da casa que carrega às 0:41 e não começa
+        var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 })
+            .WithHouse(new TvSong("Casa 1") { VideoId = "casa-1", NeverStarts = true }, new TvSong("Casa 2") { VideoId = "casa-2" }));
+        tv.PlayUntil("0:10");
+        tv.Bar.Down = true;
+
+        // Quando o som fica bloqueado de 1:01 a 2:21, então nada carrega; depois, faltam os 40 s que faltavam
+        tv.PlayUntil("1:01");
+        tv.Report("soundBlocked");
+        tv.PlayUntil("2:21");
+        tv.Report(null);
+        tv.PlayUntil("3:05");
+        tv.Moves.Should().Equal("0:00.5 load video-A 0", "0:41 load casa-1 0", "2:01 retryPlayer", "3:01 load casa-2 0");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-08")]
+    [Trait("Spec", "SPEC-0045:UT-06")]
+    public void Ultimo_video_que_toca_depois_do_stop_tira_o_problema_e_ninguem_o_manda_tocar()
+    {
+        // Dado A pulada sem nada na fila, e o som bloqueado
+        var tv = new TvStage(new TvBar(new TvSong("A")));
+        tv.PlayUntil("0:20");
+        tv.Bar.Skip(tv.Now);
+        tv.PlayUntil("0:21");
+        tv.Report("soundBlocked");
+        tv.Calls[^1].Body.Problem.Should().Be("soundBlocked");
+
+        // Quando alguém dá play no controle às 0:26, entre duas batidas, então o som está liberado e a batida avisa na hora
+        tv.PlayUntil("0:26");
+        tv.Player.Play();
+        tv.PlayUntil("0:26.5");
+        var call = tv.Calls[^1];
+        call.StartedAt.Should().Be(26);
+        (call.Body.Playing, call.Body.State, call.Body.Problem).Should().Be(((string?)null, "idle", (string?)null));
+
+        // E, parado de novo, ele continua parado
+        tv.Player.Pause();
+        tv.PlayUntil("0:40");
+        tv.Moves.Should().Equal("0:00.5 load video-A 0", "0:20.5 stop");
+    }
+
     private static TvStage Open(bool starts = true) => new(new TvBar(new TvSong("A") { NeverStarts = !starts }, new TvSong("B")));
 }

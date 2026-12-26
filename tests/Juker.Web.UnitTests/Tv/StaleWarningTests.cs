@@ -74,6 +74,51 @@ public sealed class StaleWarningTests
         }
     }
 
+    [Theory]
+    [InlineData("NaN")]
+    [InlineData("undefined")]
+    [InlineData("null")]
+    [InlineData("-1")]
+    [InlineData("86401")]
+    [InlineData("'sem posição'")]
+    [InlineData("'1.5'")]
+    [Trait("Spec", "SPEC-0045:UT-02")]
+    public void Posicao_que_nao_e_um_numero_da_faixa_e_ignorada(string position)
+    {
+        // Dado B na posição 1, quando o player dá uma posição inválida, então a batida leva a última boa
+        var core = PlayB();
+        core.PlayerWithRawPosition(6, B.VideoId, "playing", position)
+            .Concat(core.Tick(6)).Should().ContainSingle(command => command.Is("sync"))
+            .Which.Body!.Should().BeEquivalentTo(new { State = "playing", Position = 1d, Played = 1d });
+
+        // E a posição boa seguinte continua a conta de onde estava
+        core.Answer(6.5, TvAnswer.Playing(B));
+        core.Player(7, B.VideoId, "playing", 2);
+        var body = core.Tick(8).Should().ContainSingle(command => command.Is("sync")).Subject.Body!;
+        (body.Position, body.Played).Should().Be((2, 2));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(86_400)]
+    [Trait("Spec", "SPEC-0045:UT-02")]
+    public void Posicao_no_limite_da_rota_vale(double position)
+    {
+        var core = PlayB();
+        var commands = core.Player(6, B.VideoId, "playing", position).Concat(core.Tick(6));
+        var body = commands.Should().ContainSingle(command => command.Is("sync")).Subject.Body!;
+        (body.Position, body.Played).Should().Be((position, 1), "é um salto: muda a posição e não conta como tocado");
+    }
+
+    // B toca desde os 5 s e está na posição 1; a próxima batida é aos 6 s.
+    private static TvCore PlayB()
+    {
+        var core = LoadB();
+        core.Player(5, B.VideoId, "playing", 0);
+        core.Player(5.5, B.VideoId, "playing", 1);
+        return core;
+    }
+
     // A tocou até a posição 120 e o gerente a pulou: B carregou aos 4,5 s, com a última chamada aos 4 s.
     private static TvCore LoadB()
     {

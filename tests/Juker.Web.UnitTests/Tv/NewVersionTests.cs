@@ -51,6 +51,23 @@ public sealed class NewVersionTests
 
     [Fact]
     [Trait("Spec", "SPEC-0045:UT-09")]
+    [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Versao_nova_que_chega_com_a_reserva_tocando_recarrega_na_hora()
+    {
+        // Dado o Juker que cai às 0:10, troca de versão e volta à 1:00, com uma da casa tocando e B na fila
+        var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 }, new TvSong("B")).WithHouse(new TvSong("Casa") { VideoId = "casa" }));
+        tv.PlayUntil("0:10");
+        tv.Bar.Down = true;
+        tv.PlayUntil("1:00");
+        (tv.Bar.Down, tv.Bar.Version) = (false, "ffffffffffffffff");
+        tv.PlayUntil("1:20");
+
+        // Então a página recarrega no lugar de carregar B
+        tv.Moves.Should().Equal("0:00.5 load video-A 0", "0:41 load casa 0", "1:00.5 reloadPage");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-09")]
     public void A_mesma_versao_nunca_recarrega()
     {
         var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 20 }, new TvSong("B") { Seconds = 20 }));

@@ -28,6 +28,14 @@ internal sealed class TvCore
     public IReadOnlyList<TvCommand> Player(double at, string videoId, string status, double position) =>
         Step(new { type = "player", at, videoId, status, position });
 
+    /// <summary>Uma posição que o JSON não leva, escrita em JavaScript: <c>NaN</c>, <c>undefined</c>, <c>'41'</c>.</summary>
+    public IReadOnlyList<TvCommand> PlayerWithRawPosition(double at, string videoId, string status, string position) =>
+        TvCommand.Read(_engine.Invoke(
+            _engine.Evaluate("(core, event, position) => JSON.stringify(core.step({ ...JSON.parse(event), position }))"),
+            _core,
+            JsonSerializer.Serialize(new { type = "player", at, videoId, status }),
+            _engine.Evaluate(position)).AsString());
+
     public IReadOnlyList<TvCommand> Error(double at, string videoId, string failure) => Step(new { type = "error", at, videoId, failure });
 
     public IReadOnlyList<TvCommand> Answer(double at, TvAnswer answer) => Answer(at, JsonSerializer.Serialize(answer, JsonSerializerOptions.Web));
