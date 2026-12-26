@@ -1,0 +1,5 @@
+# O que é de quem instalou: os segredos, a versão anterior e as cópias do banco.
+.env
+.versao-anterior
+copias/
+!.env.exemplo

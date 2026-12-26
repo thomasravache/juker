@@ -1,0 +1,3 @@
+# Os scripts leem o comum.bash: o shellcheck precisa abri-lo junto.
+external-sources=true
+source-path=SCRIPTDIR
