@@ -2,6 +2,7 @@ using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.SharedKernel;
 using Juker.Web.Components;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -12,7 +13,7 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Guest;
 
 /// <summary>
-/// Buscar e pedir (SPEC-0024). O bar, a comanda e o aparelho são sempre os da sessão. Deu certo, 303;
+/// Buscar, pedir, acompanhar a fila e sair (SPEC-0024). O bar, a comanda e o aparelho são sempre os da sessão. Deu certo, 303;
 /// a regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
@@ -26,6 +27,10 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var guest = routes.MapGroup("/b/{slug}").RequireAuthorization(AccessPolicies.Guest);
         guest.MapGet("/buscar", SearchAsync);
         guest.MapPost("/pedidos", RequestAsync);
+        guest.MapGet("/fila", OpenQueueAsync);
+        guest.MapGet("/fila/trecho", ReadFragmentAsync);
+        guest.MapPost("/pedidos/{id:guid}/remover", RemoveAsync);
+        guest.MapPost("/sair", LeaveAsync);
     }
 
     private static Task<IResult> SearchAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "q")] string? query) =>
@@ -47,6 +52,41 @@ internal sealed class InsideEndpoints : IWebEndpoints
             SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error);
     }
 
+    private static Task<IResult> OpenQueueAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added) =>
+        QueuePageAsync(http, modules, StatusCodes.Status200OK, added: IdOf(added));
+
+    private static async Task<IResult> ReadFragmentAsync(
+        HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added, CancellationToken ct)
+    {
+        var guest = GuestOf(http);
+        var model = await modules.ReadAsync(guest, ct).ConfigureAwait(false);
+        var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, ct).ConfigureAwait(false);
+        return new RazorComponentResult<QueueFragment>(new { Model = model, Finished = finished, NewRequest = IdOf(added) });
+    }
+
+    private static async Task<IResult> RemoveAsync(HttpContext http, [AsParameters] GuestModules modules, [FromRoute] Guid id, CancellationToken ct)
+    {
+        var removed = await modules.Queue.RemoveOwnAsync(GuestOf(http), id, ct).ConfigureAwait(false);
+        return removed.IsSuccess
+            ? http.SeeOther($"{AddressOf(http)}/fila")
+            : await QueuePageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, removed.Error!.Message).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> LeaveAsync(HttpContext http, [AsParameters] GuestModules modules, CancellationToken ct)
+    {
+        // Sair para entrar com outro número contornaria o bloqueio.
+        var guest = GuestOf(http);
+        if (await modules.Blocks.IsBlockedAsync(guest.Venue, guest.Comanda, ct).ConfigureAwait(false))
+        {
+            return await QueuePageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, GuestBands.Blocked).ConfigureAwait(false);
+        }
+
+        // Sem o token da requisição: sair vale mesmo que a pessoa feche a página no meio.
+        await modules.Sessions.LeaveAsync(AccessSession.TokenOf(http.User)!, CancellationToken.None).ConfigureAwait(false);
+        await http.SignOutAsync(AccessPolicies.Guest).ConfigureAwait(false);
+        return http.SeeOther(AddressOf(http));
+    }
+
     private static async Task<IResult> SearchPageAsync(HttpContext http, GuestModules modules, int status, string? query, string? error = null)
     {
         var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
@@ -63,6 +103,20 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var house = await catalog.GetHousePlaylistAsync(model.Venue.Id, ct).ConfigureAwait(false);
         return [.. house.Where(song => song.Duration <= model.Rules.MaxVideoDuration).Take(MaxSuggestions)];
     }
+
+    private static async Task<IResult> QueuePageAsync(
+        HttpContext http, GuestModules modules, int status, string? error = null, Guid? added = null)
+    {
+        var guest = GuestOf(http);
+        var model = await modules.ReadAsync(guest, http.RequestAborted).ConfigureAwait(false);
+        var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, http.RequestAborted).ConfigureAwait(false);
+        return new RazorComponentResult<QueuePage>(new { Model = model, Finished = finished, NewRequest = added, Error = error })
+        {
+            StatusCode = status,
+        };
+    }
+
+    private static Guid? IdOf(string? text) => Guid.TryParse(text, out var id) ? id : null;
 
     private static GuestIdentity GuestOf(HttpContext http) => http.Features.GetRequiredFeature<GuestIdentity>();
 

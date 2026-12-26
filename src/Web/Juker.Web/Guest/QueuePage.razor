@@ -1,6 +1,10 @@
 @using Juker.Modules.Queue.Contracts
 @layout GuestLayout
 @* O cabeçalho e a navegação são da página, e não de um layout. O resto é o trecho ao vivo, com o QueueFragment dentro. *@
+<PageTitle>Fila · Juker</PageTitle>
+<GuestFrame Model="@Model" IsQueue="true" Error="@Error">
+  <LiveRegion Url="@FragmentUrl" EverySeconds="4"><QueueFragment Model="@Model" Finished="@Finished" NewRequest="@NewRequest" /></LiveRegion>
+</GuestFrame>
 
 @code {
   [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
@@ -13,4 +17,6 @@
 
   /// <summary>O texto da ação recusada, ou nulo.</summary>
   [Parameter] public string? Error { get; set; }
+
+  private string FragmentUrl => $"/b/{Model.Venue.Slug}/fila/trecho{(NewRequest is { } request ? $"?novo={request}" : "")}";
 }
