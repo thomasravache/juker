@@ -68,6 +68,7 @@ Todos ficam guardados por 7 dias.
 | Artefato | Job | Conteúdo |
 |---|---|---|
 | `test-results-unit`, `test-results-integration`, `test-results-architecture`, `test-results-e2e` | o job de teste | TRX de cada projeto de teste (sempre, inclusive com falha) |
+| `playwright-traces-integration` | `integration` | só quando o `integration` falha num teste com navegador: o mesmo conteúdo do `playwright-traces` |
 | `playwright-traces` | `e2e` | só quando o `e2e` falha: `TestResults/playwright/<teste>/` com trace, vídeo e screenshot |
 | `coverage-unit`, `coverage-integration` | `unit`, `integration` | um Cobertura por projeto de teste (entrada do job `coverage`) |
 | `coverage-report` | `coverage` | `Cobertura.xml` juntado, `diff-cover.html`/`.md` e o resumo HTML da cobertura total (informativo: não há meta global) |

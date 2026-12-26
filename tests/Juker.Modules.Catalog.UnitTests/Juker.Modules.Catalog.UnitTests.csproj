@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Testes de unidade do módulo Catalog (domínio, sem infraestrutura). -->
+  <!-- Testes de unidade do módulo Catalog (regras e leitura de planilha e link, sem banco nem rede). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
