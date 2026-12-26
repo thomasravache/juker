@@ -73,4 +73,4 @@ Rode tudo na pasta `deploy`. Atualize só com o bar fechado.
 - `./copia.sh`: guarda uma cópia dos dados em `copias/`. Ficam as 14 mais novas.
 - `./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump`: troca os dados de agora pelos dessa cópia.
 - `docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana`: senha nova para `ana`.
-- `docker compose up -d`: rode depois de mudar o `.env`. `docker compose logs juker`: mostra o que o Juker registrou.
+- `docker compose up -d`: rode depois de mudar o `.env`. Não exporte essas variáveis no terminal: elas valeriam mais que o arquivo. `docker compose logs juker`: mostra o que o Juker registrou.

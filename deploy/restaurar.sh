@@ -48,6 +48,9 @@ cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 [[ -n "$arquivo" ]] || falhar "Uso: ./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump"
 espera="${JUKER_WAIT_SECONDS:-90}"
 [[ "$espera" =~ ^[1-9][0-9]*$ ]] || falhar "JUKER_WAIT_SECONDS é um número inteiro de segundos."
+# Vale o que está no .env: o Compose daria preferência a uma variável de mesmo nome exportada no terminal de quem chamou.
+unset JUKER_DOMAIN JUKER_CONTACT JUKER_DB_PASSWORD JUKER_IMAGE JUKER_PUBLIC_URL YOUTUBE_API_KEY \
+  JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6
 
 [[ -f "$arquivo" && -r "$arquivo" ]] || falhar "Esse arquivo não é uma cópia inteira do Juker."
 docker compose up -d --wait --no-recreate postgres || falhar "O Postgres não ligou. Nada foi mudado."

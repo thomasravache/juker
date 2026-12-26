@@ -53,8 +53,9 @@ cd "$pasta"
 [[ -f .env ]] || falhar "Falta o .env. Rode ./preparar.sh primeiro."
 espera="${JUKER_WAIT_SECONDS:-90}"
 [[ "$espera" =~ ^[1-9][0-9]*$ ]] || falhar "JUKER_WAIT_SECONDS é um número inteiro de segundos."
-# Vale a imagem do .env, e não uma que esteja no terminal de quem chamou: o Compose daria preferência a ela.
-unset JUKER_IMAGE
+# Vale o que está no .env: o Compose daria preferência a uma variável de mesmo nome exportada no terminal de quem chamou.
+unset JUKER_DOMAIN JUKER_CONTACT JUKER_DB_PASSWORD JUKER_IMAGE JUKER_PUBLIC_URL YOUTUBE_API_KEY \
+  JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6
 
 if [[ $# -gt 0 ]]; then
   nova="$1"
