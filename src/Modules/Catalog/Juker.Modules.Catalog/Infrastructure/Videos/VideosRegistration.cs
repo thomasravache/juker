@@ -16,6 +16,10 @@ public static class VideosRegistration
 
         services.Configure<YouTubeOptions>(configuration.GetSection("YouTube"));
         services.PostConfigure<YouTubeOptions>(options => options.BaseUrl ??= DefaultBaseUrl);
+
+        // Sem os logs do HttpClient, que escrevem o endereço da chamada, com a chave. O tempo limite é o do YouTubeClient.
+        services.AddHttpClient<YouTubeClient>(http => http.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
+        services.AddTransient<IVideoLists, YouTubeVideoLists>();
         return services;
     }
 }
