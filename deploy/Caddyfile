@@ -8,6 +8,8 @@
 		request>remote_port delete
 		request>client_ip delete
 		request>headers delete
+		# "write tcp 172.30.0.2:443->203.0.113.9:50000: broken pipe": o endereço de quem sumiu vem depois da seta.
+		error regexp `->\S+` `->(oculto):`
 	}
 }
 
