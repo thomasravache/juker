@@ -214,7 +214,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 306ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 12 aviso(s)) — abacb45 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:41.97); suítes afetadas 5/14: web exit 0 (duration: 11s 361ms); it_produto exit 0 (duration: 5s 340ms); e2e exit 0 (duration: 36s 865ms); arquitetura exit 0 (duration: 3s 618ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — fc432df | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 402ms) — fc432df | 2026-12-26 |
-| G4 Review | FAIL | o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em fc432df (ACH-01, 02, 05 e 06 fechados; ACH-03 e 04 aceitos; 1 minor novo, ACH-07) — fc432df | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -222,6 +222,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) — aab1848
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
