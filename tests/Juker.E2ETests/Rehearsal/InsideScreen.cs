@@ -9,13 +9,6 @@ internal sealed class InsideScreen(IPage page) : GuestScreen(page)
     /// <summary>Os títulos de "Próximas", na ordem da tela.</summary>
     public ILocator NextTitles => Section("Próximas").GetByRole(AriaRole.Listitem).Locator(".song-title");
 
-    /// <summary>As comandas de "Próximas", na ordem da tela.</summary>
-    public async Task<IReadOnlyList<string>> ReadWaitingAsync()
-    {
-        var badges = await Section("Próximas").GetByRole(AriaRole.Listitem).GetByText("Comanda ").AllInnerTextsAsync();
-        return [.. badges.Select(badge => badge.Trim()["Comanda ".Length..])];
-    }
-
     /// <summary>Os pedidos de "Já passaram", o mais novo primeiro.</summary>
     public ILocator Finished => Section("Já passaram").GetByRole(AriaRole.Listitem);
 

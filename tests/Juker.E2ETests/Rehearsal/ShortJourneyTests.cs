@@ -64,7 +64,8 @@ public sealed class ShortJourneyTests(AspireAppFixture app, PlaywrightFixture br
     /// <summary>No site em HTTPS, o cookie da sessão e o do aparelho têm o nome protegido e só andam em HTTPS.</summary>
     private static async Task ShouldHaveSafeCookieAsync(IPage page)
     {
-        var cookies = await page.Context.CookiesAsync();
+        // Só o nome e a proteção: a falha imprime a lista, e o valor abre a sessão
+        var cookies = (await page.Context.CookiesAsync()).Select(cookie => (cookie.Name, cookie.Secure)).ToList();
         cookies.Should().ContainSingle(cookie => cookie.Name == "__Host-juker-cliente");
         cookies.Should().OnlyContain(cookie => cookie.Secure && cookie.Name.StartsWith("__Host-", StringComparison.Ordinal));
     }

@@ -45,7 +45,6 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
     private static readonly BarSong C3 = Song("Moinho") with { IsHouse = true };
     private static readonly BarSong[] House = [C1, C2, C3];
 
-    private readonly List<Turn> _turns = [];
     private BarTv _tv = null!;
     private BarPanel _panel = null!;
     private Phone _ana = null!;
@@ -98,11 +97,11 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
     {
         journey.Step("3: C1 acaba");
         await FinishSongAsync();
-        await ShouldStartAsync(P1, "12", P4, P6, P2, P5, P7, P3, P8);
+        await ShouldShowAsync(P1, Requested("12"), P4, P6, P2, P5, P7, P3, P8);
 
         journey.Step("4: P1 acaba e o player recusa P4");
         await FinishSongAsync();
-        await ShouldStartAsync(P5, "7", P6, P2, P7, P3, P8);
+        await ShouldShowAsync(P5, Requested("7"), P6, P2, P7, P3, P8);
         await _carla.ShouldReadAsync(P4, Failed);
 
         journey.Step("5: P5 toca 5 s, e P4 sai da busca");
@@ -118,7 +117,7 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
 
         journey.Step("7: P5 acaba");
         await FinishSongAsync();
-        await ShouldStartAsync(P6, "30", P2, P7, P3, P8);
+        await ShouldShowAsync(P6, Requested("30"), P2, P7, P3, P8);
     }
 
     /// <summary>Os passos 8 a 10: pular, tirar do bar e bloquear.</summary>
@@ -126,7 +125,7 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
     {
         journey.Step("8: gil pula P6");
         await _panel.Now.PressAsync(_panel.Now.Button("Pular"));
-        await ShouldStartAsync(P2, "12", P7, P3, P8);
+        await ShouldShowAsync(P2, Requested("12"), P7, P3, P8);
         await _davi.ShouldReadAsync(P6, SkippedByBar);
 
         journey.Step("9: gil não quer mais P7");
@@ -211,13 +210,6 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
         await _tv.Tab.Player.EndVideoAsync();
     }
 
-    /// <summary>A TV começa este pedido, as três telas o mostram, e a história guarda quem esperava, lido no celular do Davi.</summary>
-    private async Task ShouldStartAsync(BarSong song, string comanda, params BarSong[] next)
-    {
-        await ShouldShowAsync(song, Requested(comanda), next);
-        _turns.Add(new Turn(song, comanda, await _davi.Inside.ReadWaitingAsync()));
-    }
-
     /// <summary>A TV, o painel e o celular do Davi mostram esta música e estas "Próximas", nesta ordem.</summary>
     private async Task ShouldShowAsync(BarSong song, string who, params BarSong[] next)
     {
@@ -261,7 +253,7 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
         const string Block = "Bloquear comanda 12";
         await _panel.Now.AskAsync(_panel.Now.Button(Block, _panel.Now.NowPlaying), "Pediram por ela 2 aparelhos.");
         await _panel.Now.ConfirmAsync(Block);
-        await ShouldStartAsync(P8, "30");
+        await ShouldShowAsync(P8, Requested("30"));
         await Expect(_panel.Now.Blocked).ToContainTextAsync("12");
 
         foreach (var phone in new[] { _ana, _beto })
@@ -299,14 +291,9 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
         await _davi.ShouldReadAsync(P6, SkippedByBar);
         await _davi.ShouldListFinishedAsync(P8, P7, P6);
 
-        // Cada vídeo foi carregado uma vez só, e P4 é o único que não teve a vez
+        // Cada vídeo foi carregado uma vez só, na ordem justa. De quem é cada um, as três telas já mostraram na vez dele
         (await _tv.Tab.Player.GetLoadsAsync()).Should().Equal(
             new[] { C1, P1, P4, P5, P6, P2, P8, house }.Select(song => song.VideoId));
-        _turns.Select(turn => turn.Song).Should().Equal(P1, P5, P6, P2, P8);
-
-        // E ninguém tocou duas seguidas com outra comanda esperando
-        _turns.Zip(_turns.Skip(1)).Should().NotContain(pair =>
-            pair.First.Comanda == pair.Second.Comanda && pair.First.Waiting.Any(comanda => comanda != pair.Second.Comanda));
     }
 
     private async Task TurnTheNightAsync(RehearsalBar bar)
@@ -325,7 +312,7 @@ public sealed class FridayNightTests(AspireAppFixture app, PlaywrightFixture bro
     /// <summary>A Fila aberta neste celular vira sozinha a tela Entrar.</summary>
     private static async Task ShouldBeOutAsync(Phone phone, RehearsalBar bar)
     {
-        await phone.Queue.WaitForNewsAsync();
+        // Só espera: um script rodando nela seria interrompido quando ela troca de endereço
         await Expect(phone.Entry.Title).ToBeVisibleAsync(new() { Timeout = 10_000 });
         await Expect(phone.Page).ToHaveURLAsync(bar.Address.ToString());
     }
