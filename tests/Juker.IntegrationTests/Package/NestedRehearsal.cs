@@ -1,4 +1,5 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0036): lança NotImplementedException até a implementação
+using System.Reflection;
+using Juker.IntegrationTests.Tooling;
 
 namespace Juker.IntegrationTests.Package;
 
@@ -10,6 +11,24 @@ internal static class NestedRehearsal
     /// deste bar. A tela sai em inglês, com a saída também de quem passou e o resumo no fim.
     /// </summary>
     /// <param name="testId">A tag, como <c>SPEC-0036:IT-04</c>.</param>
-    public static Task<ScriptResult> RunAsync(string testId, BarPackage package, PackageVenue venue, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public static Task<ScriptResult> RunAsync(string testId, BarPackage package, PackageVenue venue, CancellationToken cancellationToken)
+    {
+        var configuration = typeof(NestedRehearsal).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
+        return ChildProcess.RunAsync(
+            "dotnet",
+            [
+                "test", "--project", "tests/Juker.E2ETests", "-c", configuration, "--no-build",
+                "--filter-trait", $"Spec={testId}", "--output", "Detailed",
+            ],
+            RepositoryPaths.Root,
+            cancellationToken,
+            environment: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["JUKER_E2E_BASE_URL"] = package.PublicUrl,
+                ["JUKER_E2E_VENUE"] = venue.Slug,
+                ["JUKER_E2E_USER"] = venue.UserName,
+                ["JUKER_E2E_PASSWORD"] = venue.Password,
+                ["DOTNET_CLI_UI_LANGUAGE"] = "en",
+            });
+    }
 }
