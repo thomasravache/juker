@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace Juker.Web.Admin;
+namespace Juker.Web.Components;
 
 internal static class Redirects
 {
