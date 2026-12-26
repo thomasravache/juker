@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Põe uma versão do Juker no ar.
+# Põe uma versão do Juker no ar, com uma cópia dos dados antes. Se ela não funcionar, volta sozinho para a anterior.
 #
 # Uso: ./atualizar.sh           monta a imagem com o código da pasta acima (ou o da variável JUKER_REPO)
 #      ./atualizar.sh <imagem>  usa uma imagem que já está nesta máquina
@@ -67,10 +67,22 @@ else
   montar "$codigo" "$etiqueta" || falhar "A imagem não foi montada. Nada foi atualizado."
 fi
 
-gravar_imagem "$nova"
+anterior="$(sed -n 's/^JUKER_IMAGE=//p' .env | tail -n 1 | tr -d "\"' ")"
+if [[ -n "$anterior" ]]; then
+  { docker compose up -d --wait --no-recreate postgres && ./copia.sh; } || falhar "A cópia falhou. Nada foi atualizado."
+fi
+
+gravar_imagem "$nova" || falhar "Não consegui gravar o .env. Nada foi atualizado."
 if ! subir; then
   docker compose logs --no-log-prefix --tail 30 juker >&2 || true
-  falhar "A imagem $nova não ficou pronta em $espera s e não há versão anterior. Veja: docker compose logs juker"
+  problema="A imagem $nova não ficou pronta em $espera s"
+  if [[ -z "$anterior" ]]; then
+    falhar "$problema e não há versão anterior. Veja: docker compose logs juker"
+  fi
+  if gravar_imagem "$anterior" && subir; then
+    falhar "$problema. O Juker voltou para $anterior."
+  fi
+  falhar "$problema, e $anterior também não. Veja: docker compose logs juker"
 fi
 
 site="$(docker compose exec -T juker printenv Juker__PublicUrl < /dev/null)"
