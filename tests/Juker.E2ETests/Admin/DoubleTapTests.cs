@@ -86,6 +86,46 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
         await Expect(signIn.Title).ToBeVisibleAsync();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0023:E2E-01")]
+    public async Task No_sinal_ruim_o_segundo_conta_de_quando_a_pagina_aparece_na_tela()
+    {
+        // Dado o relógio de verdade e uma resposta que demora mais que o segundo da trava
+        var bar = await AdminBar.CreateAsync(app);
+        await bar.SpeakAsync();
+        await bar.RequestAsync(7, 1);
+        await bar.RequestAsync(12, 2);
+        var page = await playwright.NewAdminPageAsync(mobile: true);
+        var signIn = new SignInScreen(page);
+        var now = new NowScreen(page);
+        await signIn.OpenAsync(app.HostUrl, realClock: true);
+        await signIn.FillAsync(bar.UserName, bar.Password);
+        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await signIn.EnterButton.ClickAsync();
+        await Expect(now.Waiting).ToHaveCountAsync(2);
+        await page.RouteAsync("**/admin/pular", HoldAsync, new() { Times = 1 });
+
+        // Quando o segundo toque chega logo que a página nova aparece
+        var skip = await now.Button("Pular").CenterAsync();
+        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await page.TapAsync(skip);
+        await page.WaitOnScreenAsync(milliseconds: 0);
+        await page.TapAsync(skip);
+
+        // Então ele não pula outra música, e o toque de um segundo depois pula
+        await Expect(now.NowPlaying).ToContainTextAsync(bar.P(1));
+        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await page.TapAsync(skip);
+        await Expect(now.NowPlaying).ToContainTextAsync(bar.P(2));
+
+        // A demora é o sinal ruim, e não uma espera por alguma coisa.
+        async Task HoldAsync(IRoute route)
+        {
+            await page.WaitForTimeoutAsync(1_500);
+            await route.ContinueAsync();
+        }
+    }
+
     /// <summary>A Ana entrou pelo celular, e a TV do bar está ligada.</summary>
     private async Task<(AdminBar Bar, IPage Page)> OpenAsync()
     {

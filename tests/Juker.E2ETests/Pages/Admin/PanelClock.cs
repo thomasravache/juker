@@ -28,6 +28,12 @@ internal static class PanelClock
     public static Task WaitForFormsAsync(this IPage page) => page.Clock.RunForAsync(UntilFormsWork);
 
     /// <summary>
+    /// Com o relógio de verdade, espera a página aparecer na tela e ficar à vista por este tempo, em milissegundos.
+    /// </summary>
+    public static Task WaitOnScreenAsync(this IPage page, int milliseconds) => page.WaitForFunctionAsync(
+        "time => performance.now() - performance.getEntriesByName('first-contentful-paint')[0]?.startTime >= time", milliseconds);
+
+    /// <summary>
     /// Para o relógio e abre a página de novo: daqui em diante ele só anda quando o teste manda, e o trecho não muda sozinho.
     /// </summary>
     public static async Task StopClockAsync(this IPage page)
