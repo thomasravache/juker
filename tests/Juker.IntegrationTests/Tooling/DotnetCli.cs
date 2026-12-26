@@ -21,9 +21,11 @@ internal static class DotnetCli
             startInfo.ArgumentList.Add(argument);
         }
 
-        // O processo de teste herda variáveis do MSBuild do `dotnet test`; o build filho deve ser independente.
+        // O processo de teste herda variáveis do `dotnet test`; o filho deve ser independente. As do MSBuild mudam o build. E com o
+        // identificador da execução de fora (TESTINGPLATFORM_…), os projetos de um `dotnet test` aninhado se confundem e um some da lista.
         var inherited = startInfo.Environment.Keys
-            .Where(key => key.StartsWith("MSBuild", StringComparison.OrdinalIgnoreCase))
+            .Where(key => key.StartsWith("MSBuild", StringComparison.OrdinalIgnoreCase)
+                || key.StartsWith("TESTINGPLATFORM_", StringComparison.OrdinalIgnoreCase))
             .ToList();
         foreach (var key in inherited)
         {

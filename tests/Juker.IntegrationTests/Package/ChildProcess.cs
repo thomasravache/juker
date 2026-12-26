@@ -5,8 +5,9 @@ using AwesomeAssertions;
 namespace Juker.IntegrationTests.Package;
 
 /// <summary>
-/// Roda um processo filho do pacote. Ele não herda as variáveis de quem já usa o Juker nesta máquina nem as do MSBuild, e é
-/// sempre encerrado. Prazo esgotado vira resultado, e não exceção: a asserção mostra o que já tinha saído na tela.
+/// Roda um processo filho do pacote. Ele não herda as variáveis de quem já usa o Juker nesta máquina, as do MSBuild nem as do
+/// <c>dotnet test</c> de fora, e é sempre encerrado. Prazo esgotado vira resultado, e não exceção: a asserção mostra o que já tinha
+/// saído na tela.
 /// </summary>
 internal static class ChildProcess
 {
@@ -21,7 +22,7 @@ internal static class ChildProcess
     // Só contra impasse. A primeira subida monta a imagem do Juker e pode baixar as três imagens públicas.
     private static readonly TimeSpan Deadline = TimeSpan.FromMinutes(9);
 
-    private static readonly string[] NotInherited = ["JUKER_", "YOUTUBE_", "MSBuild", "COMPOSE_"];
+    private static readonly string[] NotInherited = ["JUKER_", "YOUTUBE_", "MSBuild", "COMPOSE_", "TESTINGPLATFORM_"];
 
     public static async Task<ScriptResult> RunAsync(
         string fileName,
