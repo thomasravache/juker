@@ -7,7 +7,8 @@ namespace Juker.Web.UnitTests.Tv;
 internal sealed class TvBar(params TvSong[] requests)
 {
     private readonly Queue<TvSong> _waiting = new(requests);
-    private readonly Dictionary<string, TvSong> _videos = requests.ToDictionary(song => song.VideoId, StringComparer.Ordinal);
+    private readonly Dictionary<string, TvSong> _videos =
+        requests.DistinctBy(song => song.VideoId, StringComparer.Ordinal).ToDictionary(song => song.VideoId, StringComparer.Ordinal);
     private readonly Dictionary<string, string> _started = new(StringComparer.Ordinal);
     private TvSong[] _house = [];
     private int _houseStarts;

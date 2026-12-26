@@ -18,6 +18,8 @@ internal sealed class TvStage
     private readonly List<TvCall> _calls = [];
     private readonly HashSet<string> _loaded = new(StringComparer.Ordinal);
     private readonly HashSet<string> _over = new(StringComparer.Ordinal);
+    private TvAnswer.CurrentSong? _now;
+    private string? _request;
     private TvCall? _inFlight;
     private bool _isLate;
     private int _tenths;
@@ -50,7 +52,7 @@ internal sealed class TvStage
     /// <summary>O que a TV fez, com a hora, sem as batidas e a tela: <c>1:31 load video-A 0</c>.</summary>
     public IEnumerable<string> Moves => _moves.Select(move => $"{Clock(move.At)} {move.Command}");
 
-    /// <summary>A última vez em que a posição andou ou outra música foi carregada.</summary>
+    /// <summary>A última vez em que a posição andou ou outra música foi carregada. O mesmo vídeo em outro pedido é outra música.</summary>
     public double LastProgress { get; private set; }
 
     /// <summary>Anda até esta hora, sem entrar nela: o que o teste muda agora já vale nela.</summary>
@@ -81,9 +83,9 @@ internal sealed class TvStage
         if (_tenths % TenthsPerBeat == 0)
         {
             var reports = Player.Advance(Now);
-            if (Player.Ended)
+            if (Player.Ended && _request is not null)
             {
-                _over.Add(Player.VideoId!);
+                _over.Add(_request);
             }
 
             foreach (var report in reports)
@@ -113,6 +115,7 @@ internal sealed class TvStage
             }
 
             _inFlight = null;
+            _now = call.Answer is null ? _now : call.Answer.Now;
             Do(call.Answer is null ? _core.Silence(Now) : _core.Answer(Now, call.Answer));
         }
     }
@@ -142,10 +145,7 @@ internal sealed class TvStage
                 Shows++;
                 return;
             case "load":
-                LastProgress = string.Equals(command.VideoId, Player.VideoId, StringComparison.Ordinal) ? LastProgress : Now;
-                _loaded.Add(command.VideoId!);
-                _over.Remove(command.VideoId!);
-                Player.Load(command.VideoId!, command.StartAt!.Value, Now);
+                Load(command.VideoId!, command.StartAt!.Value);
                 break;
             case "play":
                 Player.Play();
@@ -162,6 +162,23 @@ internal sealed class TvStage
         }
 
         _moves.Add((Now, command));
+    }
+
+    // O vídeo da última resposta é do pedido dela; outro é da reserva, que não tem pedido.
+    private void Load(string videoId, double startAt)
+    {
+        var request = string.Equals(videoId, _now?.ExternalId, StringComparison.Ordinal) ? _now!.RequestId : null;
+        var isReload = string.Equals(request, _request, StringComparison.Ordinal)
+            && string.Equals(videoId, Player.VideoId, StringComparison.Ordinal);
+        LastProgress = isReload ? LastProgress : Now;
+        _request = request;
+        if (request is not null)
+        {
+            _loaded.Add(request);
+            _over.Remove(request);
+        }
+
+        Player.Load(videoId, startAt, Now);
     }
 
     private void Call(TvBody body)
@@ -183,14 +200,14 @@ internal sealed class TvStage
             return null;
         }
 
-        if (body.Playing is null || Bar.VideoOf(body.Playing) is not { } video || !_loaded.Contains(video))
+        if (body.Playing is null || Bar.VideoOf(body.Playing) is not { } video || !_loaded.Contains(body.Playing))
         {
             return $"{body} é de uma música que não carregou";
         }
 
         return body.State switch
         {
-            "ended" when !_over.Contains(video) => $"{body}, mas o vídeo não acabou",
+            "ended" when !_over.Contains(body.Playing) => $"{body}, mas o vídeo não acabou",
             "failed" when !Bar.Find(video).CanFail => $"{body}, mas o vídeo não tem defeito",
             _ => null,
         };

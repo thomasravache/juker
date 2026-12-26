@@ -68,10 +68,69 @@ public sealed class NewVersionTests
 
     [Fact]
     [Trait("Spec", "SPEC-0045:UT-09")]
+    [Trait("Spec", "SPEC-0045:UT-03")]
+    public void Versao_nova_no_passo_em_que_o_vigia_vence_so_recarrega_a_pagina()
+    {
+        // Dado A carregada aos 0,5 s e que não começa, quando a resposta com B e a versão nova chega 60 s depois
+        var core = TvCore.Load();
+        core.Tick(0);
+        core.Answer(0.5, TvAnswer.Playing(new TvSong("A")));
+        core.Tick(58).Should().ContainSingle(command => command.Is("sync"));
+
+        // Então A não carrega de novo
+        ShouldOnlyReload(core, 60.5, TvAnswer.Playing(new TvSong("B")));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-09")]
+    [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Versao_nova_no_passo_em_que_a_reserva_entraria_so_recarrega_a_pagina()
+    {
+        // Dado o Juker fora e A, que acabou aos 8 s
+        TvAnswer.ReserveSong[] house = [new("youtube", "casa-1", "Casa 1", "Artista")];
+        var core = TvCore.Load();
+        core.Tick(0);
+        core.Answer(0.5, TvAnswer.Playing(new TvSong("A")) with { Reserve = house });
+        core.Player(1, "video-A", "playing", 0);
+        core.Tick(2);
+        core.Silence(3);
+        core.Tick(4);
+        core.Silence(5)[^1].View!.Notice.Should().Be("offline");
+        core.Player(8, "video-A", "ended", 180).Should().ContainSingle(command => command.Is("sync"));
+        core.Silence(13);
+        core.Tick(13.5).Should().NotContain(command => command.Is("load"));
+
+        // Quando o Juker volta com a versão nova aos 18 s, então a da casa não carrega
+        ShouldOnlyReload(core, 18, TvAnswer.Playing(new TvSong("B")) with { Reserve = house });
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-09")]
+    [Trait("Spec", "SPEC-0045:UT-08")]
+    public void Versao_nova_no_passo_em_que_o_problema_recarregaria_recarrega_uma_vez_so()
+    {
+        // Dado o player que não abre desde 1 s, quando a versão nova chega 60 s depois
+        var core = TvCore.Load();
+        core.Tick(0);
+        core.Answer(0.5, new TvAnswer());
+        core.Problem(1, "playerNotReady").Should().ContainSingle(command => command.Is("sync"));
+        core.Answer(1.5, new TvAnswer());
+        core.Tick(59).Should().ContainSingle(command => command.Is("sync"));
+        ShouldOnlyReload(core, 61, new TvAnswer());
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-09")]
     public void A_mesma_versao_nunca_recarrega()
     {
         var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 20 }, new TvSong("B") { Seconds = 20 }));
         tv.PlayUntil("1:30");
         tv.Moves.Should().Equal("0:00.5 load video-A 0", "0:21.5 load video-B 0", "0:42.5 stop");
+    }
+
+    private static void ShouldOnlyReload(TvCore core, double at, TvAnswer answer)
+    {
+        core.Answer(at, answer with { Version = "ffffffffffffffff" }).Select(command => command.ToString()).Should().Equal("reloadPage");
+        core.Tick(at + 2).Concat(core.Tick(at + 60)).Should().BeEmpty();
     }
 }

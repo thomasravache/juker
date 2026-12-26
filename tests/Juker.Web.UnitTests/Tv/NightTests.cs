@@ -27,6 +27,7 @@ public sealed class NightTests
 
         // As noites chegaram perto do limite e passaram pelo freio, pelas recargas e pelas pausas do controle
         Reports.Value.Should().Contain(night => night.LongestStill > 150);
+        Total(RepeatedVideos).Should().BeGreaterThan(20);
         Total(night => night.Bar.Brakes).Should().BeGreaterThan(20);
         Total(night => Failures(night, "stalled")).Should().BeGreaterThan(20);
         Total(night => Failures(night, "broken")).Should().BeGreaterThan(20);
@@ -73,6 +74,14 @@ public sealed class NightTests
     }
 
     private static int Total(Func<TvStage, int> count) => Reports.Value.Sum(night => count(night.Stage));
+
+    // Pedidos seguidos do mesmo vídeo, contados pelas batidas que o servidor recebeu.
+    private static int RepeatedVideos(TvStage night)
+    {
+        var requests = night.Calls.Select(call => call.Body.Playing).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return requests.Zip(requests.Skip(1)).Count(pair =>
+            string.Equals(night.Bar.VideoOf(pair.First), night.Bar.VideoOf(pair.Second), StringComparison.Ordinal));
+    }
 
     private static int Failures(TvStage night, string failure) =>
         night.Calls.Count(call => string.Equals(call.Body.Failure, failure, StringComparison.Ordinal));

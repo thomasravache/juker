@@ -110,6 +110,23 @@ public sealed class StaleWarningTests
         (body.Position, body.Played).Should().Be((position, 1), "é um salto: muda a posição e não conta como tocado");
     }
 
+    [Theory]
+    [InlineData("unavailable")]
+    [InlineData("broken")]
+    [Trait("Spec", "SPEC-0045:UT-02")]
+    public void Erro_de_musica_que_ja_acabou_e_ignorado(string failure)
+    {
+        // Dado B que acabou, quando o player ainda dá um erro dela, então nada sai
+        var core = PlayB();
+        core.Player(6, B.VideoId, "ended", 180).Should().ContainSingle(command => command.Is("sync"));
+        core.Error(6.5, B.VideoId, failure).Should().BeEmpty();
+
+        // E, sem resposta, a batida seguinte continua dizendo que ela acabou
+        core.Silence(7).Should().BeEmpty();
+        var body = core.Tick(8).Should().ContainSingle().Subject.Body!;
+        (body.Playing, body.State, body.Failure).Should().Be((B.RequestId, "ended", (string?)null));
+    }
+
     // B toca desde os 5 s e está na posição 1; a próxima batida é aos 6 s.
     private static TvCore PlayB()
     {

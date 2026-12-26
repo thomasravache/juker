@@ -20,14 +20,18 @@ internal sealed record TvNight(TvSong[] Songs, (int Tenths, bool Late)[] Calls, 
     private static readonly Gen<TvTouch> SomeTouch =
         Gen.OneOf(TvTouch.Skip, TvTouch.RemotePause, TvTouch.RemotePause, TvTouch.RemotePlay);
 
-    /// <summary>Em metade das noites quase todo vídeo tem defeito; em um terço, toda chamada demora.</summary>
+    /// <summary>
+    /// Em metade das noites quase todo vídeo tem defeito; em um terço, toda chamada demora. Um pedido em cada quatro é do mesmo
+    /// vídeo do anterior.
+    /// </summary>
     public static Gen<TvNight> Any { get; } =
         from failing in Gen.Bool
         from slow in Gen.Int[0, 2].Select(third => third == 0)
         from songs in SongOf(failing).Array[MaxSongs]
+        from repeats in Gen.Int[0, 3].Select(quarter => quarter == 0).Array[MaxSongs]
         from calls in Gen.Select(slow ? Gen.Int[40, 49] : Gen.Int[0, 49], Gen.Bool).Array[MaxCalls]
         from touches in Gen.Select(Gen.Int[0, Beats - 1], SomeTouch).Array[0, 15]
-        select new TvNight(Named(songs), calls, [.. touches.OrderBy(touch => touch.Item1)]);
+        select new TvNight(Named(songs, repeats), calls, [.. touches.OrderBy(touch => touch.Item1)]);
 
     public TvStage Open(TvCore core)
     {
@@ -48,8 +52,19 @@ internal sealed record TvNight(TvSong[] Songs, (int Tenths, bool Late)[] Calls, 
         return $"músicas {string.Join("; ", Songs.Take(30).Select(Describe))}; mexeram em {touches}";
     }
 
-    private static TvSong[] Named(TvSong[] songs) =>
-        [.. songs.Select((song, index) => song with { Title = $"{index + 1}", VideoId = $"video-{index + 1}" })];
+    private static TvSong[] Named(TvSong[] songs, bool[] repeats)
+    {
+        var named = new TvSong[songs.Length];
+        for (var index = 0; index < songs.Length; index++)
+        {
+            var title = $"{index + 1}";
+            named[index] = index > 0 && repeats[index]
+                ? named[index - 1] with { Title = title }
+                : songs[index] with { Title = title, VideoId = $"video-{title}" };
+        }
+
+        return named;
+    }
 
     private static Gen<TvSong> SongOf(bool failing) =>
         from seconds in Gen.Int[8, 200]
@@ -77,6 +92,6 @@ internal sealed record TvNight(TvSong[] Songs, (int Tenths, bool Late)[] Calls, 
             _ => "normal",
         };
         var extras = $"{(song.AdSeconds > 0 ? $", propaganda de {song.AdSeconds} s" : "")}{(song.RepeatsEnd ? ", fim repetido" : "")}{(song.RepeatsPosition ? ", posição velha" : "")}";
-        return string.Create(CultureInfo.InvariantCulture, $"{song.Title} de {song.Seconds} s {defect}{extras}");
+        return string.Create(CultureInfo.InvariantCulture, $"{song.Title} ({song.VideoId}) de {song.Seconds} s {defect}{extras}");
     }
 }

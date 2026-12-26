@@ -126,6 +126,31 @@ public sealed class OutageTests
 
     [Fact]
     [Trait("Spec", "SPEC-0045:UT-07")]
+    public void Depois_do_stop_a_reserva_espera_10_segundos_desde_ele()
+    {
+        // Dado A tocando há 20 s e uma resposta sem nada para tocar, aos 20,5 s
+        var answer = TvAnswer.Playing(new TvSong("A")) with { Reserve = [new("youtube", "casa-1", "Casa 1", "Artista")] };
+        var core = TvCore.Load();
+        core.Tick(0);
+        core.Answer(0.5, answer);
+        core.Player(1, "video-A", "playing", 0);
+        core.Tick(20);
+        core.Answer(20.5, answer with { Now = null }).Should().Contain(command => command.Is("stop"));
+
+        // Quando o Juker cai logo depois, então a da casa entra aos 30,5 s, e não assim que a queda é notada
+        var loads = new List<string>();
+        for (var at = 21.0; at <= 32; at += 0.5)
+        {
+            var commands = core.Tick(at);
+            commands = commands.Any(command => command.Is("sync")) ? [.. commands, .. core.Silence(at)] : commands;
+            loads.AddRange(commands.Where(command => command.Is("load")).Select(command => $"{TvStage.Clock(at)} {command}"));
+        }
+
+        loads.Should().Equal("0:30.5 load casa-1 0");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0045:UT-07")]
     public void Pausa_do_controle_remoto_na_musica_da_casa_tambem_e_desfeita()
     {
         var tv = new TvStage(new TvBar(new TvSong("A") { Seconds = 30 }).WithHouse(House));
