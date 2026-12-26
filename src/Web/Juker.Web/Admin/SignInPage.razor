@@ -1,0 +1,30 @@
+@layout AdminLayout
+@inject AssetLinks Links
+<PageTitle>Painel do bar · Juker</PageTitle>
+<script type="module" src="@Links["js/admin/sign-in.js"]"></script>
+<div class="sign-in">
+  <p class="brand">Juker</p>
+  <h1>Painel do bar</h1>
+  <form method="post" action="/admin/entrar">
+    @if (Error is not null)
+    {
+      <Notice Kind="NoticeKind.Error">@Error</Notice>
+    }
+    <Field Name="usuario" Label="Usuário" Value="@UserName" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus="@(Error is null)" />
+    <Field Name="senha" Label="Senha" type="password" autocomplete="current-password" autofocus="@(Error is not null)" />
+    <label class="show-password"><input id="mostrar-senha" type="checkbox" /> Mostrar senha</label>
+    <Button Once="true" id="entrar">Entrar</Button>
+  </form>
+  <p class="help">Esqueceu a senha? Fale com quem instalou o Juker: @(string.IsNullOrWhiteSpace(Contact) ? "não configurado" : Contact).</p>
+</div>
+
+@code {
+  /// <summary>O usuário digitado antes do erro.</summary>
+  [Parameter] public string? UserName { get; set; }
+
+  /// <summary>O texto do erro, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>O <c>Juker:Contact</c>, ou nulo sem a chave.</summary>
+  [Parameter] public string? Contact { get; set; }
+}

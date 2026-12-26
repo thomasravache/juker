@@ -1,1 +1,217 @@
 /* Só o que é do painel do gerente. Cor, fonte e componentes ficam em juker.css. */
+
+main {
+  max-width: 80rem;
+}
+
+/* Entrar */
+
+.sign-in {
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.brand {
+  margin: 0;
+  color: var(--color-primary-soft);
+  font: 600 1.375rem/1.75rem var(--font-title);
+}
+
+.sign-in h1 {
+  margin-bottom: 1rem;
+}
+
+.show-password {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.show-password input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.help {
+  margin-top: 1.5rem;
+  color: var(--color-text-soft);
+}
+
+/* Agora: uma coluna no celular. */
+
+.bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.bar-head h1 {
+  min-width: 0;
+  margin: 0;
+}
+
+.bar-head form {
+  flex: none;
+}
+
+main > .notice,
+main > .band {
+  margin-bottom: 1rem;
+}
+
+.now,
+.now-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.now {
+  gap: 1.5rem;
+}
+
+.tv-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.tv-line .notice {
+  flex: 1 0 100%;
+}
+
+.tv-code {
+  margin: 0;
+}
+
+.tv-code strong {
+  font: 600 1.375rem/1.75rem var(--font-title);
+  letter-spacing: 0.1em;
+}
+
+/* Aviso com botão. */
+.band .notice {
+  align-items: center;
+}
+
+.band .notice-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.band p {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+/* As miniaturas ficam uma embaixo da outra. */
+.queue .song-position {
+  min-width: 1.75rem;
+}
+
+/* Na linha da música, tudo o que não é a música vai para baixo dela. */
+.now .song-extra {
+  flex: 1 0 100%;
+}
+
+.playing-buttons {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.playing-buttons .button {
+  min-height: 3.5rem;
+}
+
+.song-buttons {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.requested-at {
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.queue ol,
+.blocked ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocked li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.blocked-number {
+  font: 600 1.375rem/1.75rem var(--font-title);
+}
+
+.block-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+  max-width: 24rem;
+  margin-top: 2rem;
+}
+
+.credit {
+  margin: 1.5rem 0 0;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+}
+
+/* No tablet deitado e no computador, a fila vai para a direita. */
+@media (min-width: 60rem) {
+  .now {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 27rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .queue {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  /* A comanda e a hora vão para o fim da linha, e só os botões ficam embaixo. */
+  .queue .song-extra {
+    display: contents;
+  }
+}

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
@@ -272,19 +272,37 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 179ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 14 aviso(s)) — da3ff35 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:48.73); suítes afetadas 5/14: web exit 0 (duration: 11s 190ms); it_produto exit 0 (duration: 4s 569ms); e2e exit 0 (duration: 4m 48s 157ms); arquitetura exit 0 (duration: 3s 495ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 14 aviso(s)); lint exit 0 () — 79ce85c | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 659ms) — 79ce85c | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 2058b7e (ACH-01 e ACH-07 resolvidos; minors registrados) — 2058b7e | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:44.19); test exit 0 (duration: 5m 18s 177ms); test_integration exit 0 (duration: 5m 15s 430ms); test_e2e exit 0 (duration: 4m 47s 566ms); arch_test exit 0 (duration: 3s 215ms); security_scan exit 0 ([90m11:20AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 40b26d5 | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors — 1f16f67
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T12:22:45Z | review | major | toque-duplo-na-pagina-nova | now.js: data-once só segura a página antiga; o segundo toque cai no mesmo ponto da página nova e pula ou remove outra música, ou pausa o bar; contraria as seções 5 e 6 | teste:tests/Juker.E2ETests/Admin/DoubleTapTests.cs | vermelho em 422a27b (pulava duas músicas), verde em 647f8d6; revisor repetiu com relógio e toque de verdade (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T12:22:45Z | review | minor | tela-muda-debaixo-do-dedo | NowFragment.razor:99-114: quando a música vira, a fila sobe um cartão e um toque logo depois da troca atinge o pedido seguinte |  |  |  |
+| ACH-03 | 2026-12-26T12:22:45Z | review | minor | recusa-deixa-endereco-morto | NowEndpoints.cs:163-177: depois do 422 o endereço fica o da ação; aberto por GET dá 405 com texto genérico, e recarregar pergunta se quer reenviar |  |  |  |
+| ACH-04 | 2026-12-26T12:22:45Z | review | minor | volta-ao-topo | depois do 303 a página abre no topo; tirar três músicas do fim da fila é rolar três vezes |  |  |  |
+| ACH-05 | 2026-12-26T12:22:46Z | review | minor | spec-desatualizada | TV sem sinal há {m} min não tem teto: ao abrir o bar mostra algo como há 960 min; propor emenda à pessoa |  |  |  |
+| ACH-06 | 2026-12-26T12:22:59Z | review | minor | repetido-com-a-tv | Redirects.cs, NowModel.cs:33 e SignInEndpoints.cs:44-48 repetem o 303, o endereço sem https e o 429 de TvEndpoints.cs; Tv/** está fora do touches |  |  |  |
+| ACH-07 | 2026-12-26T13:37:30Z | review | minor | trava-no-instante-em-que-aparece | first-second.js:19: o navegador registra a primeira pintura alguns ms depois dela; nesse intervalo a conta volta para a abertura e, com resposta de mais de 1 s, o envio passa | teste:tests/Juker.E2ETests/Admin/DoubleTapTests.cs | com a reserva antiga (?? 0) o caso novo de 2058b7e falha; com a de 79ce85c passa, 5 de 5 (manual) | 2027-06-24 |
+| ACH-08 | 2026-12-26T13:37:30Z | review | minor | script-que-chega-tarde | AdminLayout.razor:6: com first-second.js atrasado, o toque duplo volta a valer; risco só na primeira página depois de uma versão nova; aceito |  |  |  |
+| ACH-09 | 2026-12-26T13:37:30Z | review | minor | toque-ignorado-em-silencio | quem toca de propósito no primeiro segundo não recebe aviso; olhar na noite piloto; aceito |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

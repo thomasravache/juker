@@ -1,0 +1,23 @@
+@* Um botão que envia sozinho: o que ele leva são os campos escondidos do conteúdo. *@
+<form method="post" action="@Action" data-confirm="@Question">
+  @ChildContent
+  <Button Kind="@Kind" Icon="@Icon" Once="true" id="@Id">@Text</Button>
+</form>
+
+@code {
+  [Parameter, EditorRequired] public string Action { get; set; } = "";
+
+  /// <summary>Fixo, porque o trecho é trocado com a pessoa mexendo: o do botão de um pedido vem do pedido, nunca da posição.</summary>
+  [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+  [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+  [Parameter] public ButtonKind Kind { get; set; } = ButtonKind.Plain;
+
+  [Parameter] public string? Icon { get; set; }
+
+  /// <summary>O <c>id</c> do <see cref="Dialog"/> que pergunta antes, ou nulo se o botão vale no primeiro toque.</summary>
+  [Parameter] public string? Question { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}
