@@ -134,6 +134,27 @@ public sealed class ConnectTvTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0021:IT-02")]
+    public async Task Se_conectar_falha_com_a_senha_certa_o_painel_aberto_neste_navegador_tambem_e_encerrado()
+    {
+        // Dado o painel aberto neste navegador e também em outro
+        await using var site = await TvSite.OpenAsync(db);
+        var here = await site.Factory.OpenSessionAsync(TvSite.UserName, site.Password);
+        var elsewhere = await site.Factory.OpenSessionAsync(TvSite.UserName, site.Password);
+        site.IsConnectionBroken = true;
+        using var browser = site.Browser().UseSession(AccessPolicies.Staff, here.Token);
+
+        // Quando a senha é aceita e conectar a TV lança
+        using var response = await browser.EnterAsync(TvSite.UserName, site.Password);
+
+        // Então acabam a sessão que a conexão abriu e a do painel daqui; a do outro navegador continua
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        (await site.Factory.FindSessionAsync(site.Attempts[^1].ReadToken())).Should().BeNull("a conexão a abriu");
+        (await site.Factory.FindSessionAsync(here.Token)).Should().BeNull("o computador da TV fica no salão");
+        (await site.Factory.FindSessionAsync(elsewhere.Token)).Should().NotBeNull();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0021:IT-02")]
     public async Task Senha_e_codigos_nao_ficam_no_log()
     {
         // Dado um log que guarda tudo, em todos os níveis
