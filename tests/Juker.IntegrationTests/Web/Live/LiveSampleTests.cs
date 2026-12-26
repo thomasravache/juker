@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.Fakes;
@@ -139,6 +140,29 @@ public sealed partial class LiveSampleTests
         await ReadAsync(client, PagePath, HttpStatusCode.OK);
         await SetStateAsync(client, "Boate Azul", 200);
         (await ReadAsync(client, FragmentPath, HttpStatusCode.OK)).Should().Contain("Boate Azul");
+    }
+
+    [Theory]
+    [InlineData("""{ "text": "Boate Azul", "status": 404 }""")]
+    [InlineData("""{ "text": "Boate Azul", "status": 0 }""")]
+    [InlineData("""{ "text": "Boate Azul" }""")]
+    [InlineData("""{ "text": null, "status": 401 }""")]
+    [InlineData("""{ "status": 401 }""")]
+    [Trait("Spec", "SPEC-0048:IT-01")]
+    public async Task Estado_invalido_responde_400_e_o_de_antes_continua(string body)
+    {
+        await using var host = HostIn(E2EEnvironment);
+        using var client = ClientOf(host);
+        await SetStateAsync(client, "Evidências", 200);
+
+        // Quando chega um estado que o trecho não sabe responder
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+        using var response = await client.PostAsync(new Uri(StatePath, UriKind.Relative), content, TestContext.Current.CancellationToken);
+
+        // Então ele é recusado, e nem o texto nem o status mudam
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ReadAsync(client, FragmentPath, HttpStatusCode.OK)).Should().Contain("Evidências").And.NotContain("Boate Azul");
+        (await ReadAsync(client, PagePath, HttpStatusCode.OK)).Should().Contain("Evidências").And.NotContain("Boate Azul");
     }
 
     [Theory]

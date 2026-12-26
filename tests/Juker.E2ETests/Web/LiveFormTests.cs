@@ -93,6 +93,85 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
         live.Posts.Should().HaveCount(2);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Pagina_que_termina_de_abrir_depois_do_toque_nao_solta_o_segundo()
+    {
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+        await live.Name.FillAsync("Ana");
+
+        // Quando o navegador avisa que a página abriu entre dois toques, antes de o botão desligar, então o segundo não sai
+        await live.PostAsync(async () => (await live.TapTwiceWhileOpeningAsync()).Should().Be(1));
+        await live.PassAsync(1);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+
+        // Quando o aviso chega depois, então o botão continua desligado até os 10 s, e nenhum toque sai
+        await live.FinishOpeningAsync();
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+        await live.Send.ClickAsync(new() { Force = true });
+        await live.Name.PressAsync("Enter");
+        await live.PassAsync(9_900);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+        await live.PassAsync(99);
+        await Assertions.Expect(live.Send).ToBeEnabledAsync();
+        live.Posts.Should().ContainSingle();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Segundo_envio_depois_de_voltar_conta_os_proprios_10_segundos()
+    {
+        // Dado um envio e a volta pelo histórico
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+        await live.Name.FillAsync("Ana");
+        await live.PostAsync(() => live.Send.ClickAsync());
+        await live.PassAsync(1);
+        await live.ComeBackByHistoryAsync();
+
+        // Quando outro envio sai aos 5 s
+        await live.PassAsync(4_999);
+        await live.PostAsync(() => live.Send.ClickAsync());
+        await live.PassAsync(1);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+
+        // Então, 10 s depois do primeiro, o botão continua desligado e nada sai
+        await live.PassAsync(5_000);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+        await live.Name.PressAsync("Enter");
+        await live.PassAsync(4_900);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+        live.Posts.Should().HaveCount(2);
+
+        // E ele religa 10 s depois do segundo
+        await live.PassAsync(99);
+        await Assertions.Expect(live.Send).ToBeEnabledAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Envio_de_um_formulario_nao_segura_o_outro()
+    {
+        // Dado um formulário que acabou de sair
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+        await live.Name.FillAsync("Ana");
+        await live.PostAsync(() => live.Send.ClickAsync());
+        await live.PassAsync(1);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+
+        // Quando a pessoa usa o outro, então ele pergunta e sai
+        await AskToRemoveAsync(live, byKeyboard: false);
+        await live.PostAsync(() => live.Confirm.ClickAsync());
+        live.Posts.Should().HaveCount(2);
+
+        // E cada botão conta o próprio tempo
+        await live.PassAsync(1);
+        await Assertions.Expect(live.Send).ToBeDisabledAsync();
+        await Assertions.Expect(live.Remove).ToBeDisabledAsync();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -348,6 +348,88 @@ public sealed class LiveRegionTests(AspireAppFixture app, PlaywrightFixture brow
         live.Posts.Should().ContainSingle("o envio não se repete");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Spec", "SPEC-0048:E2E-01")]
+    public async Task Pagina_que_demora_a_abrir_de_novo_nao_comeca_outra_vez(bool leavesTheTab)
+    {
+        // Dado o acesso que acabou e a página que demora a abrir
+        var live = await OpenAsync(A);
+        await live.SetStateAsync(A, 401);
+        await live.NeverOpenAgainAsync();
+        await live.AskAndNavigateAsync();
+        var questions = live.Questions.Count;
+        var openings = live.Openings.Count;
+
+        // Quando passam mais de 4 s, com ou sem a pessoa ir a outra aba e voltar
+        if (leavesTheTab)
+        {
+            await live.SetHiddenAsync(true);
+            await live.SetHiddenAsync(false);
+            await live.AnswerAsync();
+        }
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            await live.PassAsync(4_000);
+        }
+
+        // Então não saiu outra pergunta nem outra navegação
+        live.Openings.Should().HaveCount(openings);
+        live.Questions.Should().HaveCount(questions);
+        (await live.IsStillHereAsync()).Should().BeTrue("a página de antes ainda está na tela");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-01")]
+    public async Task Endereco_com_interrogacao_vai_na_pergunta_e_na_pagina_que_abre_de_novo()
+    {
+        // Dado um trecho de endereço /trecho?novo=1
+        var page = await browsers.NewGuestPageAsync(BrowserKind.Chromium);
+        var live = new LivePage(page, app.HostUrl);
+        await live.SetStateAsync(A, 401);
+        await live.AddToRegionAddressAsync("?novo=1");
+        await live.OpenAsync();
+
+        // Quando o acesso acaba
+        var navigation = await live.AskAndNavigateAsync();
+
+        // Então a página abre com a mesma parte depois do ?
+        live.Questions[0].Should().Be("/_test/live/trecho?novo=1");
+        navigation.Method.Should().Be("GET");
+        new Uri(navigation.Url).PathAndQuery.Should().Be("/_test/live?novo=1");
+        await live.WaitUntilReplacedAsync();
+        await Assertions.Expect(live.Title).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-01")]
+    public async Task Ir_a_outra_aba_e_voltar_com_a_pergunta_a_caminho_nao_faz_outra()
+    {
+        // Dado uma pergunta sem resposta
+        var live = await OpenAsync(A);
+        await live.HoldAnswersAsync();
+        await live.AskAsync();
+        var asked = await live.AskedAsync();
+
+        // Quando a pessoa troca de aba e volta, duas vezes, então não sai outra
+        for (var turn = 0; turn < 2; turn++)
+        {
+            await live.SetHiddenAsync(true);
+            await live.SetHiddenAsync(false);
+        }
+
+        await live.PassAsync(9_000);
+        (await live.AskedAsync()).Should().Be(asked, "é uma pergunta por vez");
+
+        // E, quando a parada desiste, o trecho segue com uma a cada 4 s
+        await live.AnswerAgainAsync();
+        await live.PassAsync(1_000);
+        await live.SetStateAsync(B);
+        await ShouldEnterAsync(live, B, A);
+    }
+
     private async Task<LivePage> OpenAsync(string text, int height = 844, int status = 200)
     {
         var page = await browsers.NewGuestPageAsync(BrowserKind.Chromium);

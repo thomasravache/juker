@@ -51,6 +51,8 @@ internal sealed class LivePage : PageObject
 
     private readonly Uri _address;
     private readonly ConcurrentQueue<string> _posts = new();
+    private readonly ConcurrentQueue<string> _questions = new();
+    private readonly ConcurrentQueue<string> _openings = new();
 
     public LivePage(IPage page, Uri hostUrl)
         : base(page)
@@ -62,11 +64,25 @@ internal sealed class LivePage : PageObject
             {
                 _posts.Enqueue(request.PostData ?? string.Empty);
             }
+            else if (IsFragment(request.Url))
+            {
+                _questions.Enqueue(new Uri(request.Url).PathAndQuery);
+            }
+            else if (request.IsNavigationRequest)
+            {
+                _openings.Enqueue(new Uri(request.Url).PathAndQuery);
+            }
         };
     }
 
     /// <summary>O corpo de cada POST que saiu da página, na ordem.</summary>
     public IReadOnlyList<string> Posts => [.. _posts];
+
+    /// <summary>O endereço de cada pergunta do trecho, na ordem. Dá para ler mesmo com a página trocando.</summary>
+    public IReadOnlyList<string> Questions => [.. _questions];
+
+    /// <summary>O endereço de cada abertura de página por GET, na ordem, com a do próprio teste.</summary>
+    public IReadOnlyList<string> Openings => [.. _openings];
 
     public ILocator Title => Page.GetByRole(AriaRole.Heading, new() { Name = "Exemplo", Exact = true });
 
@@ -202,11 +218,13 @@ internal sealed class LivePage : PageObject
     public Task AnswerAgainAsync() => Page.UnrouteAsync(IsFragment);
 
     /// <summary>Responde todo envio com 204, para a página não sair do lugar.</summary>
-    public Task AnswerPostsWithNothingAsync() => Page.RouteAsync(
-        url => string.Equals(new Uri(url).AbsolutePath, Path, StringComparison.Ordinal),
-        route => string.Equals(route.Request.Method, "POST", StringComparison.Ordinal)
-            ? route.FulfillAsync(new() { Status = 204 })
-            : route.ContinueAsync());
+    public Task AnswerPostsWithNothingAsync() => AnswerWithNothingAsync("POST");
+
+    /// <summary>
+    /// Daqui em diante a página não chega a abrir: para a que está na tela, é igual a uma que demora. Com a resposta presa, o
+    /// Playwright não conseguiria mais andar o relógio nem ler a página.
+    /// </summary>
+    public Task NeverOpenAgainAsync() => AnswerWithNothingAsync("GET");
 
     /// <summary>Faz o que manda o formulário e espera o POST sair; devolve o pedido.</summary>
     public Task<IRequest> PostAsync(Func<Task> action) =>
@@ -220,6 +238,22 @@ internal sealed class LivePage : PageObject
         return await Page.RunAndWaitForRequestAsync(
             () => Page.Clock.RunForAsync(EveryMilliseconds), request => request.IsNavigationRequest);
     }
+
+    /// <summary>
+    /// Troca, no HTML que chega ao navegador, o endereço do trecho por outro com esta parte depois do <c>?</c>: a página de
+    /// exemplo não tem nenhuma.
+    /// </summary>
+    public Task AddToRegionAddressAsync(string query) => Page.RouteAsync(IsPage, async route =>
+    {
+        var response = await route.FetchAsync();
+        var html = await response.TextAsync();
+        await route.FulfillAsync(new()
+        {
+            Status = response.Status,
+            ContentType = "text/html; charset=utf-8",
+            Body = html.Replace($"=\"{FragmentPath}\"", $"=\"{FragmentPath}{query}\"", StringComparison.Ordinal),
+        });
+    });
 
     /// <summary>Toca em "Tirar" e confirma, se a pergunta abrir.</summary>
     public async Task RemoveAndConfirmAsync()
@@ -245,6 +279,28 @@ internal sealed class LivePage : PageObject
     /// <summary>O navegador voltou a esta página pelo histórico, com ela como estava.</summary>
     public Task ComeBackByHistoryAsync() => Page.EvaluateAsync(
         "() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+
+    /// <summary>O navegador terminou de abrir a página: o mesmo evento da volta pelo histórico, sem ser uma volta.</summary>
+    public Task FinishOpeningAsync() => Page.EvaluateAsync(
+        "() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))");
+
+    /// <summary>
+    /// Toca em "Enviar", termina de abrir a página e toca de novo; devolve quantos envios não foram barrados. É um script só
+    /// porque, mesmo com o relógio parado, um <c>setTimeout(0)</c> às vezes dispara entre dois comandos do Playwright.
+    /// </summary>
+    public Task<int> TapTwiceWhileOpeningAsync() => Send.EvaluateAsync<int>(
+        """
+        button => {
+          let leaving = 0;
+          const count = event => { leaving += event.defaultPrevented ? 0 : 1; };
+          window.addEventListener('submit', count);
+          button.click();
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+          button.click();
+          window.removeEventListener('submit', count);
+          return leaving;
+        }
+        """);
 
     /// <summary>Marca a página que está aberta, para <see cref="IsStillHereAsync"/>.</summary>
     public Task StayHereAsync() => Page.EvaluateAsync("() => { window.__mesmaPagina = true; }");
@@ -335,6 +391,14 @@ internal sealed class LivePage : PageObject
           return [...new Set(wrong.map(element => element.getAttribute('class')))];
         }
         """);
+
+    private Task<IAsyncDisposable> AnswerWithNothingAsync(string method) => Page.RouteAsync(
+        IsPage,
+        route => string.Equals(route.Request.Method, method, StringComparison.Ordinal)
+            ? route.FulfillAsync(new() { Status = 204 })
+            : route.ContinueAsync());
+
+    private static bool IsPage(string url) => string.Equals(new Uri(url).AbsolutePath, Path, StringComparison.Ordinal);
 
     private static bool IsFragment(string url) => string.Equals(new Uri(url).AbsolutePath, FragmentPath, StringComparison.Ordinal);
 }
