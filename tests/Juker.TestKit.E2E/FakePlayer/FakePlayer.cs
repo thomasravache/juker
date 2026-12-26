@@ -87,8 +87,15 @@ public sealed partial class FakePlayer
     /// <summary>O que ele faz agora, ou nulo se a página não o abriu.</summary>
     internal async Task<FakePlayerState?> GetStateAsync()
     {
-        var json = await _page.EvaluateAsync<string>("() => JSON.stringify(window.fakePlayer?.state() ?? null)");
-        return JsonSerializer.Deserialize<FakePlayerState>(json, JsonSerializerOptions.Web);
+        try
+        {
+            var json = await _page.EvaluateAsync<string>("() => JSON.stringify(window.fakePlayer?.state() ?? null)");
+            return JsonSerializer.Deserialize<FakePlayerState>(json, JsonSerializerOptions.Web);
+        }
+        catch (PlaywrightException error) when (error.Message.Contains("Execution context was destroyed", StringComparison.Ordinal))
+        {
+            return null; // A página foi trocada no meio da pergunta, e a nova ainda não abriu o player.
+        }
     }
 
     // Escrito também na sintaxe do JavaScript: quem o confere é o navegador.
