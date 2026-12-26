@@ -1,0 +1,8 @@
+@layout GuestLayout
+@inherits LayoutComponentBase
+@inject AssetLinks Links
+@* O que só as telas do cliente têm. A página de exemplo dos testes (SPEC-0048) usa o GuestLayout e envia assim que abre.
+   Com async, os dois começam a valer sem esperar o resto da página chegar: o passe sai logo do endereço. *@
+<script type="module" async src="@Links["js/guest/pass.js"]"></script>
+<script type="module" async src="@Links["js/first-second.js"]"></script>
+@Body

@@ -2,9 +2,6 @@
 @inherits LayoutComponentBase
 @inject AssetLinks Links
 <link rel="stylesheet" href="@Links["css/guest.css"]" />
-@* Com async, os dois primeiros começam a valer sem esperar o resto da página chegar: o passe sai logo do endereço. *@
-<script type="module" async src="@Links["js/guest/pass.js"]"></script>
-<script type="module" async src="@Links["js/first-second.js"]"></script>
 <script type="module" src="@Links["js/live.js"]"></script>
 <script type="module" src="@Links["js/page.js"]"></script>
 <main>
