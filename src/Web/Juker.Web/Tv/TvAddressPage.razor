@@ -1,6 +1,12 @@
 @layout TvLayout
+<PageTitle>Conectar esta TV · Juker</PageTitle>
+<h1 class="tv-address">@Text</h1>
 
 @code {
   /// <summary>O <c>Juker:PublicUrl</c> sem o <c>https://</c>, ou nulo sem a chave.</summary>
   [Parameter] public string? Address { get; set; }
+
+  private string Text => Address is null
+    ? "Abra esta página pelo endereço do Juker, não pelo número."
+    : $"Abra {Address}/tv. Pelo número, o YouTube não toca.";
 }

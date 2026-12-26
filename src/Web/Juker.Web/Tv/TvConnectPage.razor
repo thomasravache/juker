@@ -1,4 +1,20 @@
 @layout TvLayout
+<PageTitle>Conectar esta TV · Juker</PageTitle>
+<div class="tv-connect">
+  <h1>Conectar esta TV</h1>
+  <p>Entre com o usuário e a senha do painel.</p>
+  <form method="post" action="/tv/entrar">
+    @if (Error is not null)
+    {
+      <Notice Kind="NoticeKind.Error">@Error</Notice>
+    }
+    <Field Name="usuario" Label="Usuário" Value="@UserName" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus="@(Error is null)" />
+    <Field Name="senha" Label="Senha" type="password" autocomplete="off" autofocus="@(Error is not null)" />
+    <Button>Conectar</Button>
+  </form>
+  <p>Esta TV vai continuar conectada. A anterior será desligada.</p>
+  <p>Se o navegador oferecer para salvar a senha, escolha Nunca.</p>
+</div>
 
 @code {
   /// <summary>O usuário digitado antes do erro.</summary>

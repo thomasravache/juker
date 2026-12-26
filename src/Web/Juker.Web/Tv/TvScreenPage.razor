@@ -1,1 +1,83 @@
 @layout TvLayout
+@inject AssetLinks Links
+<PageTitle>TV · Juker</PageTitle>
+<script type="module" src="@Links["js/tv/main.js"]"></script>
+@* Todo texto nasce aqui, escondido. O js/tv/screen.js mostra cada data-part na hora dele e escreve dentro dos data-text. *@
+<div class="tv" data-part="screen" data-screen="waiting" data-player="@Links["js/tv/youtube.js"]">
+  <header class="tv-head">
+    <h1 data-text="venue"></h1>
+    <p>Vídeos do YouTube</p>
+  </header>
+
+  <div class="tv-video" data-part="video"></div>
+
+  <h2 class="tv-empty" data-part="empty" hidden>A fila está vazia</h2>
+
+  <div class="tv-side">
+    <section class="tv-next" data-part="next" hidden>
+      <h2>A seguir</h2>
+      <ol>
+        @for (var place = 0; place < MaxNext; place++)
+        {
+          <li data-part="nextSong" hidden>
+            <p class="tv-title" data-text="title"></p>
+            <p class="tv-detail">
+              <span class="tv-artist" data-text="artist"></span>
+              <span class="tv-comanda" data-part="comanda">Comanda <span data-text="comanda"></span></span>
+            </p>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="tv-invite">
+      <h2 data-part="inviteSong" hidden>Peça sua música</h2>
+      <h2 data-part="inviteEmpty" hidden>Aponte a câmera e peça a primeira música</h2>
+      <h2 data-part="closed" hidden>Pedidos pausados</h2>
+      <img data-part="qrCode" alt="QR Code para pedir música" hidden />
+      <p class="tv-code" data-part="code" hidden>Código <span data-text="code"></span></p>
+      <p class="tv-ask" data-part="askStaff" hidden>Peça o código à equipe do bar</p>
+      <p class="tv-url" data-part="address" hidden><span data-text="address"></span></p>
+    </section>
+  </div>
+
+  <footer class="tv-band">
+    <div class="tv-song" data-part="song" hidden>
+      <p class="tv-now">
+        <span>Tocando agora</span>
+        <span data-kind="clip" hidden><Badge>Clipe</Badge></span>
+        <span data-kind="karaoke" hidden><Badge>Karaokê</Badge></span>
+        <span data-kind="lyric" hidden><Badge>Letra</Badge></span>
+        <span data-kind="live" hidden><Badge>Ao vivo</Badge></span>
+        <span class="tv-comanda" data-part="comanda" hidden>Pedido da comanda <span data-text="comanda"></span></span>
+        <span class="tv-comanda" data-part="house" hidden>Playlist da casa</span>
+      </p>
+      <p class="tv-title" data-text="title"></p>
+      <p class="tv-detail"><span class="tv-artist" data-text="artist"></span></p>
+    </div>
+
+    <div class="tv-notice">
+      <div data-notice="playerNotReady" hidden>
+        <Notice Kind="NoticeKind.Warning">O YouTube não abriu. Tentando de novo…</Notice>
+      </div>
+      <div data-notice="soundBlocked" hidden>
+        <Button Icon="volume-x" type="button" data-part="sound">Aperte Enter para ligar o som</Button>
+      </div>
+      <div data-notice="offline" hidden>
+        <Notice Kind="NoticeKind.Warning">Sem conexão com o Juker. Tentando de novo…</Notice>
+      </div>
+      <div data-notice="paused" hidden>
+        <Notice>Pausado pelo bar</Notice>
+      </div>
+      <div data-notice="retry" hidden>
+        <Notice Kind="NoticeKind.Warning">O vídeo não tocou. Tentando de novo em <span data-text="retryIn"></span> s…</Notice>
+      </div>
+    </div>
+  </footer>
+</div>
+<h1 class="tv-other-window" data-part="otherWindow" hidden>O Juker está aberto em outra janela.</h1>
+
+@code {
+  /// <summary>Quantas músicas de "A seguir" a batida traz (SPEC-0020).</summary>
+  private const int MaxNext = 3;
+}
