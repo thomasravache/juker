@@ -26,10 +26,14 @@ public sealed class LiveRegionTests : BunitContext
             .ContainSingle(element => ValuesOf(element).Contains(url), "o endereço do trecho vai num atributo").Subject;
         ValuesOf(live).Should().Contain(value => value == "37" || value == "37000");
 
-        // E o aviso já veio, escondido, num papel de status só
+        // E o status já veio, à vista do leitor de tela, um só, com o texto do aviso
         var notice = region.FindAll("[role='status']").Should().ContainSingle().Subject;
         notice.TextContent.Trim().Should().Be(Offline);
-        HiddenAround(notice).Should().NotBeNull("sem queda, o aviso não aparece");
+        HiddenAround(notice).Should().BeNull("o leitor de tela só anuncia o que entra num status que ele já conhece");
+
+        // E o texto dentro dele está escondido: sem queda, não há o que ouvir nem ver
+        notice.Descendants<IText>().Where(text => !string.IsNullOrWhiteSpace(text.Data))
+            .Should().OnlyContain(text => HiddenAround(text.ParentElement!) != null, "sem queda, o aviso não aparece");
         HiddenAround(content).Should().BeNull("o conteúdo aparece");
 
         // E fora do que é trocado, que é o que está em volta do conteúdo

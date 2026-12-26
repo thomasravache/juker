@@ -12,6 +12,7 @@ internal sealed class LivePage : PageObject
     private const string Path = "/_test/live";
     private const string FragmentPath = Path + "/trecho";
     private const int EveryMilliseconds = 4_000;
+    private const string Offline = "Sem conexão. Tentando de novo…";
 
     // Anota cada pergunta do trecho e a resposta que chegou, sem mudar nada para a página. É assim que o teste sabe que uma
     // resposta que não entrou foi mesmo recebida, e quando a pergunta saiu, com o relógio parado.
@@ -86,7 +87,11 @@ internal sealed class LivePage : PageObject
 
     public ILocator Title => Page.GetByRole(AriaRole.Heading, new() { Name = "Exemplo", Exact = true });
 
-    public ILocator OfflineNotice => Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Sem conexão. Tentando de novo…" });
+    /// <summary>O aviso de conexão, como se vê: a caixa com o texto.</summary>
+    public ILocator OfflineNotice => Page.Locator(".notice-warning").Filter(new() { HasText = Offline });
+
+    /// <summary>O mesmo aviso para o leitor de tela: quem anuncia o texto quando ele entra. Só acha o que está na árvore dele.</summary>
+    public ILocator OfflineStatus => Page.GetByRole(AriaRole.Status).Filter(new() { HasText = Offline });
 
     /// <summary>
     /// O trecho: o elemento que leva o endereço dele num atributo, qualquer que seja o nome do atributo. Fora os formulários,
@@ -227,8 +232,18 @@ internal sealed class LivePage : PageObject
     public Task NeverOpenAgainAsync() => AnswerWithNothingAsync("GET");
 
     /// <summary>Faz o que manda o formulário e espera o POST sair; devolve o pedido.</summary>
-    public Task<IRequest> PostAsync(Func<Task> action) =>
-        Page.RunAndWaitForRequestAsync(action, request => string.Equals(request.Method, "POST", StringComparison.Ordinal));
+    public async Task<IRequest> PostAsync(Func<Task> action)
+    {
+        try
+        {
+            return await Page.RunAndWaitForRequestAsync(
+                action, request => string.Equals(request.Method, "POST", StringComparison.Ordinal), new() { Timeout = 5_000 });
+        }
+        catch (TimeoutException timeout)
+        {
+            throw new InvalidOperationException("O envio não saiu da página em 5 s.", timeout);
+        }
+    }
 
     /// <summary>Anda o relógio até a pergunta que faz a página abrir de novo e devolve o pedido da navegação.</summary>
     public async Task<IRequest> AskAndNavigateAsync()
@@ -255,15 +270,84 @@ internal sealed class LivePage : PageObject
         });
     });
 
+    /// <summary>Anda o relógio até a pergunta que acabou de abrir aceitar resposta.</summary>
+    public Task WaitToAnswerAsync() => PassAsync(500);
+
     /// <summary>Toca em "Tirar" e confirma, se a pergunta abrir.</summary>
     public async Task RemoveAndConfirmAsync()
     {
         await Remove.ClickAsync();
         if (await Dialog.IsVisibleAsync())
         {
+            await WaitToAnswerAsync();
             await Confirm.ClickAsync();
         }
     }
+
+    /// <summary>
+    /// Toca duas vezes no mesmo ponto, com o "Tirar" da linha posto onde o "Tirar" da pergunta aparece: numa lista comprida,
+    /// alguma linha sempre está ali.
+    /// </summary>
+    public async Task TapTwiceWhereTheAnswerAppearsAsync()
+    {
+        await Remove.ClickAsync();
+        var box = (await Confirm.BoundingBoxAsync())!;
+        await Dialog.PressAsync("Escape");
+        await Assertions.Expect(Dialog).ToBeHiddenAsync();
+        var isThere = await Remove.EvaluateAsync<bool>(
+            """
+            (button, { x, y, width, height }) => {
+              Object.assign(button.style, { position: 'fixed', left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+              return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+            }
+            """,
+            new { x = (double)box.X, y = (double)box.Y, width = (double)box.Width, height = (double)box.Height });
+        isThere.Should().BeTrue("o primeiro toque é no botão da linha");
+        await Page.Mouse.DblClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+    }
+
+    /// <summary>Aperta Enter onde o foco estiver.</summary>
+    public Task PressEnterAsync() => Page.Keyboard.PressAsync("Enter");
+
+    /// <summary>Segura Enter onde o foco estiver, com a repetição do teclado a cada 100 ms.</summary>
+    public async Task HoldEnterAsync(int milliseconds)
+    {
+        await Page.Keyboard.DownAsync("Enter");
+        for (var passed = 0; passed < milliseconds; passed += 100)
+        {
+            await PassAsync(100);
+            await Page.Keyboard.DownAsync("Enter");
+        }
+
+        await Page.Keyboard.UpAsync("Enter");
+    }
+
+    /// <summary>Faz o formulário "Enviar" perguntar antes, com a pergunta que já existe na página.</summary>
+    public Task AskBeforeSendingAsync() => Form.EvaluateAsync(
+        "form => { form.dataset.confirm = document.querySelector('dialog').id; }");
+
+    /// <summary>Tira do navegador uma função que os antigos não têm. Antes de abrir a página.</summary>
+    public Task RemoveFromBrowserAsync(string type, string function) =>
+        Page.AddInitScriptAsync($"delete {type}.prototype.{function};");
+
+    /// <summary>Aperta o botão do trecho sem soltar, e passa a contar os cliques dele.</summary>
+    public async Task PressRegionButtonAsync()
+    {
+        await RegionButton.EvaluateAsync(
+            "button => { window.__cliques = 0; button.addEventListener('click', () => { window.__cliques++; }); }");
+        await RegionButton.HoverAsync();
+        await Page.Mouse.DownAsync();
+    }
+
+    /// <summary>Solta o botão do mouse onde ele está; devolve quantos cliques o botão do trecho recebeu.</summary>
+    public async Task<int> ReleaseAsync()
+    {
+        await Page.Mouse.UpAsync();
+        return await Page.EvaluateAsync<int>("() => window.__cliques");
+    }
+
+    /// <summary>Leva o mouse, como estiver, para fora do trecho.</summary>
+    public Task MoveAwayAsync() => Page.Mouse.MoveAsync(1, 1);
 
     /// <summary>Finge que a pessoa trocou de aba ou voltou.</summary>
     public Task SetHiddenAsync(bool hidden) => Page.EvaluateAsync(

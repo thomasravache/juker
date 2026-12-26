@@ -162,6 +162,50 @@ public sealed class LiveRegionTests(AspireAppFixture app, PlaywrightFixture brow
 
     [Fact]
     [Trait("Spec", "SPEC-0048:E2E-01")]
+    public async Task Com_um_botao_do_trecho_apertado_o_texto_novo_espera_e_o_clique_vale()
+    {
+        // Dado um botão do trecho apertado, ainda não solto
+        var live = await OpenAsync(A);
+        await live.AskAndWaitAsync();
+        await live.PressRegionButtonAsync();
+
+        // Quando chega um texto novo, então ele fica de fora, e soltar o botão vale como clique
+        await live.SetStateAsync(B);
+        await ShouldBeHeldAsync(live, B, A);
+        (await live.ReleaseAsync()).Should().Be(1, "o botão é o mesmo que a pessoa apertou");
+        await ShouldEnterAsync(live, B, A);
+
+        // E quem solta fora do botão desiste do clique, e a troca também entra
+        await live.PressRegionButtonAsync();
+        await live.MoveAwayAsync();
+        (await live.ReleaseAsync()).Should().Be(0);
+        await live.SetStateAsync(C);
+        await ShouldEnterAsync(live, C, B);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-01")]
+    public async Task Leitor_de_tela_ja_conhece_o_aviso_vazio_e_o_texto_entra_na_segunda_falha()
+    {
+        // Dado o aviso na árvore de acessibilidade desde o começo, sem texto: só assim o que entra depois é anunciado
+        var live = await OpenAsync(A, status: 502);
+        await Assertions.Expect(live.OfflineStatus).ToHaveCountAsync(1);
+        (await live.OfflineStatus.InnerTextAsync()).Trim().Should().BeEmpty();
+
+        await live.AskAndWaitAsync();
+        (await live.OfflineStatus.InnerTextAsync()).Trim().Should().BeEmpty("uma falha só não avisa");
+
+        // Quando vem a segunda, então ele ganha o texto, e some com a resposta boa
+        await live.AskAndWaitAsync();
+        (await live.OfflineStatus.InnerTextAsync()).Trim().Should().Be("Sem conexão. Tentando de novo…");
+        await Assertions.Expect(live.OfflineStatus).ToHaveCountAsync(1);
+        await live.SetStateAsync(A);
+        await live.AskAndWaitAsync();
+        (await live.OfflineStatus.InnerTextAsync()).Trim().Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-01")]
     public async Task Aba_escondida_nao_pergunta_e_quando_volta_pergunta_na_hora()
     {
         var live = await OpenAsync(A);

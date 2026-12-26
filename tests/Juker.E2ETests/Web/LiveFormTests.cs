@@ -163,6 +163,7 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
 
         // Quando a pessoa usa o outro, então ele pergunta e sai
         await AskToRemoveAsync(live, byKeyboard: false);
+        await live.WaitToAnswerAsync();
         await live.PostAsync(() => live.Confirm.ClickAsync());
         live.Posts.Should().HaveCount(2);
 
@@ -184,7 +185,15 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
         // Quando a pergunta abre e a pessoa desiste
         await AskToRemoveAsync(live, byKeyboard);
         await Assertions.Expect(live.Dialog).ToHaveAccessibleNameAsync($"Tirar “{A}” da lista?");
-        await (byKeyboard ? live.Dialog.PressAsync("Escape") : live.Cancel.ClickAsync());
+        if (byKeyboard)
+        {
+            await live.Dialog.PressAsync("Escape"); // vale desde o começo
+        }
+        else
+        {
+            await live.WaitToAnswerAsync();
+            await live.Cancel.ClickAsync();
+        }
 
         // Então nada sai e o botão continua ligado, agora e depois
         await Assertions.Expect(live.Dialog).ToBeHiddenAsync();
@@ -194,7 +203,7 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
 
         // Quando ela pede de novo e confirma
         await AskToRemoveAsync(live, byKeyboard);
-        await live.PassAsync(100);
+        await live.WaitToAnswerAsync();
         live.Posts.Should().BeEmpty("abrir a pergunta não é envio");
         var sent = await live.PostAsync(() => byKeyboard ? live.Confirm.PressAsync("Enter") : live.Confirm.ClickAsync());
 
@@ -221,6 +230,7 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
 
         // Quando a pessoa confirma, então ele vai para a página, e não para o endereço do trecho
         await AskToRemoveAsync(live, byKeyboard: false);
+        await live.WaitToAnswerAsync();
         var sent = await live.PostAsync(() => live.Confirm.ClickAsync());
         new Uri(sent.Url).AbsolutePath.Should().Be("/_test/live");
 
@@ -230,6 +240,112 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
         await Assertions.Expect(live.NameRequired).ToHaveCountAsync(0);
         await Assertions.Expect(live.Remove).ToBeEnabledAsync();
         live.Posts.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Resposta_nos_primeiros_500_ms_da_pergunta_nao_vale(bool confirms)
+    {
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+        var answer = confirms ? live.Confirm : live.Cancel;
+
+        // Quando a pessoa responde antes de dar tempo de ler, então a pergunta continua aberta e nada sai
+        await AskToRemoveAsync(live, byKeyboard: false);
+        await live.PassAsync(490);
+        await answer.ClickAsync();
+        await live.PassAsync(1);
+        live.Posts.Should().BeEmpty();
+        await Assertions.Expect(live.Dialog).ToBeVisibleAsync();
+
+        // Quando ela responde depois, então vale
+        await live.PassAsync(9);
+        await answer.ClickAsync();
+        await Assertions.Expect(live.Dialog).ToBeHiddenAsync();
+        await live.PassAsync(1);
+        live.Posts.Should().HaveCount(confirms ? 1 : 0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Toque_duplo_no_lugar_da_resposta_abre_a_pergunta_e_nao_confirma()
+    {
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+
+        await live.TapTwiceWhereTheAnswerAppearsAsync();
+        await live.PassAsync(1);
+
+        live.Posts.Should().BeEmpty();
+        await Assertions.Expect(live.Dialog).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Enter_duas_vezes_no_campo_abre_a_pergunta_e_nao_confirma()
+    {
+        // Dado um formulário com campo e pergunta, como o de bloquear uma comanda
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+        await live.AskBeforeSendingAsync();
+        await live.Name.FillAsync("12");
+
+        await live.PressEnterAsync();
+        await Assertions.Expect(live.Dialog).ToBeVisibleAsync();
+        await live.PressEnterAsync();
+        await live.PassAsync(1);
+
+        live.Posts.Should().BeEmpty();
+        await Assertions.Expect(live.Dialog).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Pergunta_abre_com_o_foco_em_Cancelar_e_Enter_segurado_nunca_confirma()
+    {
+        var live = await OpenAsync();
+        await live.AnswerPostsWithNothingAsync();
+
+        // Quando a pessoa segura Enter no botão por mais tempo do que a pergunta leva para aceitar resposta
+        await live.Remove.FocusAsync();
+        await live.HoldEnterAsync(1_200);
+        await live.PassAsync(1);
+        live.Posts.Should().BeEmpty();
+
+        // Então é porque o foco começa em "Cancelar"
+        if (await live.Dialog.IsVisibleAsync())
+        {
+            await live.Dialog.PressAsync("Escape");
+        }
+
+        await AskToRemoveAsync(live, byKeyboard: true);
+        await Assertions.Expect(live.Cancel).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [InlineData("HTMLFormElement", "requestSubmit")] // iOS antes do 16
+    [InlineData("HTMLDialogElement", "showModal")] // iOS antes do 15.4
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Navegador_antigo_envia_direto_e_uma_vez_so(string type, string function)
+    {
+        // Dado um navegador que não sabe perguntar, ou não sabe enviar depois da resposta
+        var live = await OpenAsync(live => live.RemoveFromBrowserAsync(type, function));
+        await live.AnswerPostsWithNothingAsync();
+
+        // Quando a pessoa toca duas vezes em "Tirar", então sai um envio, sem pergunta
+        var sent = await live.PostAsync(() => live.Remove.DblClickAsync());
+        sent.PostData.Should().MatchRegex("(^|&)nome=[^&]+");
+        await live.PassAsync(1);
+        await Assertions.Expect(live.Dialog).ToBeHiddenAsync();
+        live.Posts.Should().ContainSingle();
+
+        // E, com o botão religado, o toque seguinte também envia
+        await live.PassAsync(10_000);
+        await live.PostAsync(() => live.Remove.ClickAsync());
+        await Assertions.Expect(live.Dialog).ToBeHiddenAsync();
+        live.Posts.Should().HaveCount(2);
     }
 
     [Fact]
@@ -298,10 +414,15 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
         (await live.ClassesThatIgnoreHiddenAsync()).Should().BeEmpty();
     }
 
-    private async Task<LivePage> OpenAsync()
+    private async Task<LivePage> OpenAsync(Func<LivePage, Task>? beforeOpening = null)
     {
         var live = new LivePage(await browsers.NewGuestPageAsync(BrowserKind.Chromium), app.HostUrl);
         await live.SetStateAsync(A);
+        if (beforeOpening is not null)
+        {
+            await beforeOpening(live);
+        }
+
         await live.OpenAsync();
         return live;
     }
