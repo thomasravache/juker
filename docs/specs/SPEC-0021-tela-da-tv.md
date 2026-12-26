@@ -249,9 +249,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T09:39:44Z | review | major | comando-perdido | main.js: load que chega antes de o youtube.js terminar de importar some; a música só vem pelo vigia de 60 s, sem som e sem aviso; seção 6 manda guardar o último load |  |  |  |
-| ACH-02 | 2026-12-26T09:39:44Z | review | major | pagina-morta | main.js importa api.js, core.js e screen.js de forma estática: se um não chega, não há batida, aviso nem nova tentativa até alguém recarregar |  |  |  |
-| ACH-03 | 2026-12-26T09:39:45Z | review | minor | sessao-aberta | TvEndpoints.cs: a leitura da sessão antiga do painel usa RequestAborted e vem depois de conectar; pedido cancelado ali deixa a sessão valendo (AB-02) |  |  |  |
+| ACH-01 | 2026-12-26T09:39:44Z | review | major | comando-perdido | main.js: load que chega antes de o youtube.js terminar de importar some; a música só vem pelo vigia de 60 s, sem som e sem aviso; seção 6 manda guardar o último load | teste:tests/Juker.E2ETests/Tv/LateFileTests.cs | vermelho em 6b38377 (a música ficava em loading), verde em 59f6c38; revisor: 0 de 120 aberturas perdem o load (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T09:39:44Z | review | major | pagina-morta | main.js importa api.js, core.js e screen.js de forma estática: se um não chega, não há batida, aviso nem nova tentativa até alguém recarregar | teste:tests/Juker.E2ETests/Tv/LateFileTests.cs | vermelho em 6b38377 (o arquivo não era pedido de novo), verde em 59f6c38; revisor repetiu s2 e s8 (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T09:39:45Z | review | minor | sessao-aberta | TvEndpoints.cs: a leitura da sessão antiga do painel usa RequestAborted e vem depois de conectar; pedido cancelado ali deixa a sessão valendo (AB-02) | teste:tests/Juker.IntegrationTests/Web/Tv/ConnectTvTests.cs | vermelho em 6b38377 e a412926 (a sessão do painel seguia valendo), verde em b37c9dd (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T10:55:41Z | review | minor | ordem-de-encerrar | TvEndpoints.cs:89-93: a sessão recém-aberta é encerrada antes da do painel; se o banco cair entre as duas, sobra a que está no cookie do navegador |  |  |  |
+| ACH-05 | 2026-12-26T10:55:42Z | review | minor | comportamento-sem-teste | main.js:220: o prazo de 15 s dos três arquivos da página não tem teste permanente; vai no PR de fechamento |  |  |  |
+| ACH-06 | 2026-12-26T10:55:43Z | review | minor | comportamento-sem-teste | LateFileTests.cs:95-160: nenhum teste confere o aviso Sem conexão com o Juker quando um arquivo da página não chega; vai no PR de fechamento |  |  |  |
+| ACH-07 | 2026-12-26T10:55:43Z | review | minor | doc-contradiz-teste | docs/testing.md, Player falso: manda não adiantar o relógio da página, e ProblemTests adianta; dizer quando pode; vai no PR de fechamento |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
