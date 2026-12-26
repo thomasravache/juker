@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0015]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "tests/Juker.TestKit/**", "tools/recordings/**", "docs/testing.md"]
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "tests/Juker.TestKit/**", "tools/recordings/**", "docs/testing.md", "tests/Juker.IntegrationTests/Harness/FakeHttpServerTests.cs", "tests/Juker.IntegrationTests/Harness/ProcessConsole.cs"]
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
