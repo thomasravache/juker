@@ -75,6 +75,47 @@ public sealed class ConnectTvTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0021:IT-02")]
+    public async Task Pagina_fechada_no_meio_da_conexao_nao_deixa_nenhuma_sessao_da_equipe_valendo()
+    {
+        // Dado o painel aberto neste navegador, e alguém que fecha a página assim que a TV conecta
+        await using var site = await TvSite.OpenAsync(db);
+        var here = await site.Factory.OpenSessionAsync(TvSite.UserName, site.Password);
+        using var page = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        site.OnConnected = async request =>
+        {
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var registration = request.Register(closed.SetResult);
+            await page.CancelAsync();
+            await closed.Task.WaitAsync(TestContext.Current.CancellationToken); // O servidor já sabe que ela fechou.
+        };
+        using var browser = site.Browser().UseSession(AccessPolicies.Staff, here.Token);
+
+        // Quando ela entra e o servidor termina o que começou
+        await browser.Awaiting(one => one.EnterUntilAsync(TvSite.UserName, site.Password, page.Token))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await site.EnterEnd.First.WaitAsync(TestContext.Current.CancellationToken);
+
+        // Então não vale mais nem a sessão que a conexão abriu nem a do painel
+        (await site.Factory.FindSessionAsync(site.Attempts[^1].ReadToken())).Should().BeNull("a conexão a abriu");
+        (await site.Factory.FindSessionAsync(here.Token)).Should().BeNull("o painel estava aberto no computador da TV");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0021:IT-02")]
+    public async Task Senha_errada_nao_encerra_o_painel_aberto()
+    {
+        await using var site = await TvSite.OpenAsync(db);
+        var here = await site.Factory.OpenSessionAsync(TvSite.UserName, site.Password);
+        using var browser = site.Browser().UseSession(AccessPolicies.Staff, here.Token);
+
+        using var refused = await browser.EnterAsync(TvSite.UserName, TvSite.WrongPassword);
+
+        await refused.ShouldRefuseAsync(HttpStatusCode.UnprocessableEntity, "Usuário ou senha inválidos.", TvSite.UserName);
+        (await site.Factory.FindSessionAsync(here.Token)).Should().NotBeNull();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0021:IT-02")]
     public async Task Se_conectar_falha_a_sessao_da_equipe_acaba_do_mesmo_jeito()
     {
         await using var site = await TvSite.OpenAsync(db);

@@ -17,10 +17,15 @@ internal static partial class TvSiteExtensions
         browser.GetAsync(new Uri("/tv", UriKind.Relative), TestContext.Current.CancellationToken);
 
     /// <summary>Manda o formulário da conexão, como o navegador: do próprio site.</summary>
-    public static async Task<HttpResponseMessage> EnterAsync(this HttpClient browser, string userName, string password)
+    public static Task<HttpResponseMessage> EnterAsync(this HttpClient browser, string userName, string password) =>
+        browser.EnterUntilAsync(userName, password, TestContext.Current.CancellationToken);
+
+    /// <summary>O mesmo, por alguém que pode fechar a página no meio.</summary>
+    public static async Task<HttpResponseMessage> EnterUntilAsync(
+        this HttpClient browser, string userName, string password, CancellationToken cancellationToken)
     {
         using var form = new FormUrlEncodedContent([KeyValuePair.Create("usuario", userName), KeyValuePair.Create("senha", password)]);
-        return await browser.PostAsync(new Uri("/tv/entrar", UriKind.Relative), form, TestContext.Current.CancellationToken);
+        return await browser.PostAsync(new Uri("/tv/entrar", UriKind.Relative), form, cancellationToken);
     }
 
     /// <summary>200 com a página da conexão, e não a tela.</summary>

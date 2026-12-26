@@ -3,11 +3,23 @@ using Juker.SharedKernel;
 
 namespace Juker.IntegrationTests.Web.Tv;
 
-/// <summary>O módulo de verdade, com <c>ConnectTvAsync</c> quebrado enquanto o teste quiser.</summary>
-internal sealed class BrokenConnection(IPlaybackModule inner, Func<bool> isBroken) : IPlaybackModule
+/// <summary>
+/// O módulo de verdade, com <c>ConnectTvAsync</c> quebrado enquanto o teste quiser, ou com algo que acontece depois de a TV
+/// conectar e antes de ele responder. Esse recebe o cancelamento do pedido.
+/// </summary>
+internal sealed class BrokenConnection(IPlaybackModule inner, Func<bool> isBroken, Func<CancellationToken, Task> onConnected) : IPlaybackModule
 {
-    public Task<TvSession> ConnectTvAsync(VenueId venue, CancellationToken cancellationToken) =>
-        isBroken() ? throw new InvalidOperationException("A TV não conecta neste teste.") : inner.ConnectTvAsync(venue, cancellationToken);
+    public async Task<TvSession> ConnectTvAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        if (isBroken())
+        {
+            throw new InvalidOperationException("A TV não conecta neste teste.");
+        }
+
+        var session = await inner.ConnectTvAsync(venue, cancellationToken);
+        await onConnected(cancellationToken);
+        return session;
+    }
 
     public Task<PlayerStatus> GetStatusAsync(VenueId venue, CancellationToken cancellationToken) => inner.GetStatusAsync(venue, cancellationToken);
 

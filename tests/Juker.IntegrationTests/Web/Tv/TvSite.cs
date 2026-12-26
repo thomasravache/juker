@@ -42,9 +42,10 @@ internal sealed class TvSite : IAsyncDisposable
         Factory = factory;
         factory.ConfigureServices(services =>
         {
+            services.AddSingleton<IStartupFilter>(EnterEnd);
             services.AddSingleton<IStartupFilter>(new FixedAddress(Network));
             Wrap<IStaffAccounts>(services, inner => new ObservedStaffAccounts(inner, _attempts));
-            Wrap<IPlaybackModule>(services, inner => new BrokenConnection(inner, () => IsConnectionBroken));
+            Wrap<IPlaybackModule>(services, inner => new BrokenConnection(inner, () => IsConnectionBroken, ct => OnConnected(ct)));
             if (logs is not null)
             {
                 RecordEverything(services, logs);
@@ -60,6 +61,12 @@ internal sealed class TvSite : IAsyncDisposable
 
     /// <summary>Se <c>ConnectTvAsync</c> lança.</summary>
     public bool IsConnectionBroken { get; set; }
+
+    /// <summary>O que acontece dentro de <c>ConnectTvAsync</c>, depois de a TV conectar.</summary>
+    public Func<CancellationToken, Task> OnConnected { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Quando o servidor acaba a conexão pela página.</summary>
+    public RequestEnd EnterEnd { get; } = new();
 
     /// <summary>As chamadas a <c>SignInAsync</c>, na ordem.</summary>
     public IReadOnlyList<SignInAttempt> Attempts => [.. _attempts];
