@@ -4,11 +4,14 @@
  * A página da TV (SPEC-0021). Conta ao core.js o que o player, a rede e o relógio fizeram e executa o que ele manda; o que
  * tocar e o que mostrar é decisão dele. A TV passa a noite sozinha: um defeito em qualquer passo vai para o console, e o
  * passo seguinte acontece do mesmo jeito.
+ *
+ * A abertura começa no fim deste arquivo, em `openPage`, e segue esta ordem:
+ * 1. Os módulos: core.js (decide), screen.js (escreve na tela) e api.js (fala com o Juker). Se um deles não chega, nada mais
+ *    começa: a página avisa e abre `/tv` de novo até conseguir.
+ * 2. A trava das janelas: esta passa a ser a que toca, e a que tocava para.
+ * 3. A batida, a cada 0,5 s. Daqui em diante o core.js decide tudo.
+ * 4. O player, que demora mais. A música que o Juker mandar antes de ele chegar fica guardada.
  */
-
-import { canOpenTv, sync } from './api.js';
-import { TvCore } from './core.js';
-import { TvScreen } from './screen.js';
 
 /**
  * @typedef {import('./core.js').Command} Command
@@ -18,24 +21,50 @@ import { TvScreen } from './screen.js';
 
 // Em milissegundos.
 const BEAT_EVERY = 500;
-const PLAYER_ARRIVES_WITHIN = 15_000;
+const FILES_ARRIVE_WITHIN = 15_000;
+const LONGEST_WAIT = 5_000;
 const HOLD_BEFORE_OPENING = 5_000;
 const RETRY_EVERY = 1_000;
+const RETRY_FILES_EVERY = 5_000;
 
 const WINDOW_LOCK = 'juker-tv';
 
 class TvPage {
-  #core = new TvCore();
-  #screen = new TvScreen(() => attempt(() => this.#turnSoundOn()));
+  #core;
+  #screen;
+  #sync;
+  /** Falso depois que outra janela toma a vez: a página para de ouvir e de mandar. */
   #isOn = true;
 
   /** O arquivo do player vem do endereço escrito na página: só ele conhece o fornecedor (ADR-0024). */
   #playerUrl = /** @type {HTMLElement} */ (document.querySelector('[data-player]')).dataset.player ?? '';
-  /** @type {any} O `Player` desse arquivo. */
+  /** @type {any} O `Player` desse arquivo, ou nulo enquanto ele não chega. */
   #player = null;
-  #hasVideo = false;
+  /** @type {{ videoId: string, startAt: number } | null} O último `load`, até um `stop`. */
+  #video = null;
 
+  /**
+   * @param {typeof import('./core.js').TvCore} TvCore
+   * @param {typeof import('./screen.js').TvScreen} TvScreen
+   * @param {typeof import('./api.js').sync} sync
+   */
+  constructor(TvCore, TvScreen, sync) {
+    this.#core = new TvCore();
+    this.#screen = new TvScreen(() => attempt(() => this.#turnSoundOn()));
+    this.#sync = sync;
+  }
+
+  /** Nenhum passo espera o anterior terminar: a trava fica pedida a noite toda, e o player pode demorar. */
   start() {
+    this.#playWhileNewest();
+    this.#startBeating();
+    this.#openPlayer();
+    keepScreenOn();
+  }
+
+  // --- A batida ---
+
+  #startBeating() {
     setInterval(() => this.#beat(), BEAT_EVERY);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
@@ -43,9 +72,6 @@ class TvPage {
         keepScreenOn();
       }
     });
-    keepScreenOn();
-    this.#playWhileNewest();
-    this.#openPlayer();
     this.#beat();
   }
 
@@ -76,16 +102,13 @@ class TvPage {
   #run(command) {
     switch (command.do) {
       case 'load':
-        this.#hasVideo = true;
+        this.#video = command;
         this.#player?.load(command.videoId, command.startAt);
         break;
-      case 'stop':
-        this.#hasVideo = false;
-        this.#player?.stop();
-        break;
+      case 'stop': this.#stop(); break;
       case 'play': this.#player?.play(); break;
       case 'pause': this.#player?.pause(); break;
-      case 'sync': this.#sync(command.body); break;
+      case 'sync': this.#callJuker(command.body); break;
       case 'show': this.#screen.show(command.view); break;
       case 'retryPlayer': this.#retryPlayer(); break;
       case 'reloadPage': openTvAgain(() => this.#isOn); break;
@@ -93,8 +116,8 @@ class TvPage {
   }
 
   /** @param {SyncBody} body */
-  async #sync(body) {
-    const reply = await sync(body);
+  async #callJuker(body) {
+    const reply = await this.#sync(body);
     if (reply.type === 'signedOut') {
       openTvAgain(() => this.#isOn);
     } else {
@@ -106,14 +129,22 @@ class TvPage {
 
   async #openPlayer() {
     // O player conta o próprio prazo, mas só depois que o arquivo dele chega.
-    const late = setTimeout(() => this.#tellProblem('playerNotReady'), PLAYER_ARRIVES_WITHIN);
+    const late = setTimeout(() => this.#tellProblem('playerNotReady'), FILES_ARRIVE_WITHIN);
     try {
       const { Player } = await import(this.#playerUrl);
+      if (this.#player !== null) {
+        return; // Duas tentativas esperavam o mesmo arquivo, e a outra já o abriu.
+      }
+
       this.#player = new Player(document.querySelector('[data-part="video"]'), {
         onNews: () => this.#beat(),
         onError: (/** @type {object} */ error) => this.#tell({ type: 'error', ...error }),
         onProblem: (/** @type {Problem | null} */ problem) => this.#tellProblem(problem),
       });
+      if (this.#video !== null) {
+        this.#player.load(this.#video.videoId, this.#video.startAt); // Chegou antes do player.
+      }
+
       this.#player.open();
     } catch (error) {
       console.error(error);
@@ -134,12 +165,18 @@ class TvPage {
     }
   }
 
+  /** Esquece também a música que ainda esperava o player: ele não pode chegar tocando o que já saiu. */
+  #stop() {
+    this.#video = null;
+    this.#player?.stop();
+  }
+
   /**
    * Toca o que está carregado. Sem vídeo não há o que tocar, e com um problema o Juker não começa música: o problema sai, a
    * próxima carrega e, se o navegador a bloquear também, o aviso volta.
    */
   #turnSoundOn() {
-    if (this.#hasVideo) {
+    if (this.#video !== null) {
       this.#player?.play();
     } else {
       this.#tellProblem(null);
@@ -165,13 +202,39 @@ class TvPage {
     }
 
     this.#isOn = false;
-    attempt(() => this.#player?.stop());
+    attempt(() => this.#stop());
     attempt(() => this.#screen.showOtherWindow());
     while (true) {
       await openTvOnMyTurn();
       await wait(RETRY_EVERY);
     }
   }
+}
+
+/** Os módulos vêm por `import()`, e não no alto do arquivo, porque lá um que falhasse impediria este código de rodar. */
+async function openPage() {
+  let page;
+  try {
+    const [{ TvCore }, { TvScreen }, { sync }] = await Promise.race([
+      Promise.all([import('./core.js'), import('./screen.js'), import('./api.js')]),
+      failAfter(FILES_ARRIVE_WITHIN),
+    ]);
+    page = new TvPage(TvCore, TvScreen, sync);
+  } catch (error) {
+    console.error(error);
+    await openAgainWithoutFiles();
+    return;
+  }
+
+  page.start();
+}
+
+/** Espera antes da primeira pergunta: com o Juker no ar e um arquivo faltando, a página recarregaria sem parar. */
+async function openAgainWithoutFiles() {
+  const notice = /** @type {HTMLElement} */ (document.querySelector('[data-notice="offline"]'));
+  notice.hidden = false;
+  await wait(RETRY_FILES_EVERY);
+  await openTvAgain(() => true, RETRY_FILES_EVERY);
 }
 
 /**
@@ -198,15 +261,25 @@ async function openTvOnMyTurn() {
 /**
  * Abre `/tv` assim que o Juker responde. Com ele fora, ficaria na TV a página de erro do navegador, que não sai sozinha.
  * @param {() => boolean} isStillWanted
+ * @param {number} retryEvery
  */
-async function openTvAgain(isStillWanted) {
+async function openTvAgain(isStillWanted, retryEvery = RETRY_EVERY) {
   while (isStillWanted()) {
     if (await canOpenTv() && isStillWanted()) {
       location.replace('/tv');
       return;
     }
 
-    await wait(RETRY_EVERY);
+    await wait(retryEvery);
+  }
+}
+
+/** Se `/tv` abriria agora. */
+async function canOpenTv() {
+  try {
+    return (await fetch('/tv', { signal: AbortSignal.timeout(LONGEST_WAIT) })).ok;
+  } catch {
+    return false;
   }
 }
 
@@ -233,6 +306,15 @@ function wait(milliseconds) {
   return new Promise(resolve => { setTimeout(resolve, milliseconds); });
 }
 
+/**
+ * @param {number} milliseconds
+ * @returns {Promise<never>}
+ */
+async function failAfter(milliseconds) {
+  await wait(milliseconds);
+  throw new Error(`Os arquivos da página não chegaram em ${milliseconds / 1000} s.`);
+}
+
 /** @type {Promise<void>} */
 const forever = new Promise(() => {});
 
@@ -241,4 +323,4 @@ function isStolen(error) {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-new TvPage().start();
+openPage();

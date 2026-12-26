@@ -33,15 +33,6 @@ export async function sync(body) {
   }
 }
 
-/** Se `/tv` abriria agora. */
-export async function canOpenTv() {
-  try {
-    return (await fetch('/tv', { signal: AbortSignal.timeout(LONGEST_WAIT) })).ok;
-  } catch {
-    return false;
-  }
-}
-
 /** @param {unknown} value */
 function isObject(value) {
   return typeof value === 'object' && value !== null;
