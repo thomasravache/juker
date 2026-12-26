@@ -1,4 +1,4 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0036): lança NotImplementedException até a implementação
+using System.Globalization;
 
 namespace Juker.TestKit.E2E;
 
@@ -16,11 +16,31 @@ public sealed record PageWeight(long Total, string? Problem)
     /// <summary>O limite do JavaScript de Entrar, Buscar e Fila: 35 KB.</summary>
     public const int ScriptLimit = 35_840;
 
+    private const int HeaviestShown = 5;
+
     /// <summary>O peso da página de entrada: tudo o que ela recebeu.</summary>
-    public static PageWeight OfEntry(IReadOnlyCollection<ReceivedFile> files) => throw new NotImplementedException();
+    public static PageWeight OfEntry(IReadOnlyCollection<ReceivedFile> files) => Of(files, EntryLimit);
 
     /// <summary>
     /// O peso do JavaScript: só os arquivos <c>.js</c>, cada endereço uma vez, com o que ele pesou quando veio pela rede.
     /// </summary>
-    public static PageWeight OfScripts(IReadOnlyCollection<ReceivedFile> files) => throw new NotImplementedException();
+    public static PageWeight OfScripts(IReadOnlyCollection<ReceivedFile> files) => Of(
+        [.. files.Where(IsScript).GroupBy(file => file.Url, StringComparer.Ordinal).Select(same => same.MaxBy(file => file.Bytes)!)],
+        ScriptLimit);
+
+    private static bool IsScript(ReceivedFile file) => new Uri(file.Url).AbsolutePath.EndsWith(".js", StringComparison.Ordinal);
+
+    private static PageWeight Of(IReadOnlyCollection<ReceivedFile> files, int limit)
+    {
+        var total = files.Sum(file => file.Bytes);
+        if (total <= limit)
+        {
+            return new PageWeight(total, null);
+        }
+
+        var heaviest = files.OrderByDescending(file => file.Bytes).Take(HeaviestShown)
+            .Select(file => string.Create(CultureInfo.InvariantCulture, $"{file.Url}: {file.Bytes} bytes"));
+        var summary = string.Create(CultureInfo.InvariantCulture, $"Vieram {total} bytes, e o limite é {limit}. Os mais pesados:");
+        return new PageWeight(total, string.Join('\n', [summary, .. heaviest]));
+    }
 }
