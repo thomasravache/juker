@@ -1,8 +1,42 @@
 @using Juker.Modules.Venues.Contracts
 @using Juker.SharedKernel
 @layout GuestLayout
+<PageTitle>@Venue.Name · Juker</PageTitle>
+<div class="entry">
+  <p class="brand">Juker</p>
+  <p class="entry-venue">@Venue.Name</p>
+  <h1>Você escolhe o som da noite</h1>
+  @if (HasEnded)
+  {
+    <Notice Kind="NoticeKind.Warning">Sua entrada acabou e os pedidos saíram da fila. Digite a comanda e o código da TV para entrar de novo.</Notice>
+  }
+  @if (Refusal is not null && !IsAboutComanda && !IsAboutCode)
+  {
+    <Notice Kind="NoticeKind.Error">@Refusal.Message</Notice>
+  }
+  <form method="post" action="@Address">
+    <Field Name="comanda" Label="Número da comanda" Value="@Comanda" Error="@(IsAboutComanda ? Refusal!.Message : null)"
+           inputmode="numeric" maxlength="5" required="true" autocomplete="off" autofocus="@IsAboutComanda" />
+    @* Só um dos dois vai no envio: o outro está escondido e desligado. Quem troca um pelo outro é o js/guest/pass.js. *@
+    <div id="codigo-digitado" hidden="@(Pass is not null)">
+      <Field Name="codigo" Label="Código da TV" Error="@(IsAboutCode ? Refusal!.Message : null)"
+             inputmode="numeric" maxlength="4" required="true" autocomplete="off" autofocus="@IsAboutCode" disabled="@(Pass is not null)" />
+    </div>
+    <div id="codigo-lido" class="pass-read" hidden="@(Pass is null)">
+      <input id="passe" type="hidden" name="codigo" value="@Pass" disabled="@(Pass is null)" />
+      <p><Icon Name="check" /> Código lido do QR Code</p>
+      <Button Kind="ButtonKind.Plain" id="digitar-codigo" form="digitar">Digitar o código</Button>
+    </div>
+    <Button Once="true" id="entrar">Entrar</Button>
+  </form>
+  @* Sem JavaScript, "Digitar o código" abre esta tela limpa. *@
+  <form id="digitar" action="@Address"></form>
+  <p class="entry-terms">Sem cadastro e sem app. Guardamos o número da comanda, um código deste aparelho e as músicas pedidas, por até 30 dias, e o registro de acesso, por 6 meses. Ao entrar, você concorda com o <a href="/privacidade">aviso de privacidade</a> e com os <a href="https://www.youtube.com/t/terms">Termos do YouTube</a>.</p>
+</div>
 
 @code {
+  private const int PassLength = 22;
+
   [Parameter, EditorRequired] public VenueInfo Venue { get; set; } = default!;
 
   /// <summary>Se o navegador guardava uma entrada que não vale mais.</summary>
@@ -16,4 +50,16 @@
 
   /// <summary>Por que a entrada foi recusada, ou nulo. O <c>Code</c> dele diz onde o texto aparece; <c>COMANDA_BLOCKED</c> é no alto.</summary>
   [Parameter] public Error? Refusal { get; set; }
+
+  private string Address => $"/b/{Venue.Slug}";
+
+  private bool IsAboutComanda => Refusal?.Code is "COMANDA_OUT_OF_RANGE" or "DEVICE_COMANDA_LIMIT";
+
+  private bool IsAboutCode => Refusal?.Code is "PIN_INVALID" or "TOO_MANY_ATTEMPTS";
+
+  private string? Pass => IsAboutComanda && IsPass(Code) ? Code : null;
+
+  // O mesmo formato que o js/guest/pass.js aceita.
+  private static bool IsPass(string? code) =>
+    code?.Length == PassLength && code.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 }

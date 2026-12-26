@@ -1,0 +1,25 @@
+@* As faixas do topo do conteúdo, de Buscar e do trecho da Fila. Podem aparecer juntas, sempre nesta ordem. *@
+@if (Model.IsBlocked)
+{
+  <Notice Kind="NoticeKind.Warning">@Blocked</Notice>
+}
+@if (!Model.Queue.AcceptingRequests)
+{
+  <Notice Kind="NoticeKind.Warning">O bar pausou os pedidos por enquanto.</Notice>
+}
+@if (Model.Player.Paused)
+{
+  <Notice Kind="NoticeKind.Warning">A música está pausada pelo bar.</Notice>
+}
+@if (!Model.Player.Online)
+{
+  <Notice Kind="NoticeKind.Warning">A TV está sem conexão. A fila continua guardada.</Notice>
+}
+
+@code {
+  /// <summary>O que a comanda bloqueada lê, aqui e quando tenta sair ou entrar com outro número.</summary>
+  public const string Blocked =
+    "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.";
+
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+}

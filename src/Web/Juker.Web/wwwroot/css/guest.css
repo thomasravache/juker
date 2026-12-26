@@ -1,1 +1,218 @@
 /* Só o que é das telas do cliente. Cor, fonte e componentes ficam em juker.css. */
+
+/* A altura da navegação fixa, para ela não cobrir o que está em foco nem o fim da página. */
+html {
+  scroll-padding-bottom: 5rem;
+}
+
+main {
+  padding-top: 1rem;
+}
+
+/* Entrar e Privacidade */
+
+.entry {
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.brand {
+  margin: 0;
+  color: var(--color-primary-soft);
+  font: 600 1.375rem/1.75rem var(--font-title);
+}
+
+.entry-venue {
+  margin: 1.5rem 0 0;
+  color: var(--color-text-soft);
+  font-weight: 600;
+}
+
+.entry h1 {
+  margin-bottom: 1.5rem;
+}
+
+.entry > .notice {
+  margin-bottom: 1.5rem;
+}
+
+.pass-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.pass-read p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.pass-read .icon {
+  color: var(--color-green);
+}
+
+.entry-terms {
+  margin-top: 1.5rem;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+}
+
+.privacy section {
+  margin-top: 1.5rem;
+}
+
+/* Buscar e Fila */
+
+.guest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.guest-names {
+  min-width: 0;
+}
+
+.guest-head h1 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+.guest-names p {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.guest-head form {
+  flex: none;
+}
+
+.guest-content,
+.queue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.search {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.guest-content ol,
+.guest-content ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guest-content p {
+  margin: 0;
+}
+
+/* O que não é a música vai para baixo dela, com o botão no fim da linha. */
+.guest-content .song-extra {
+  flex: 1 0 100%;
+}
+
+.guest-content .song-extra form,
+.song-state {
+  margin-left: auto;
+}
+
+.song-state {
+  color: var(--color-primary-soft);
+  font-weight: 600;
+}
+
+/* As miniaturas ficam uma embaixo da outra. */
+.queue .song-position {
+  min-width: 1.75rem;
+}
+
+.queue section {
+  margin-top: 0.5rem;
+}
+
+.playing .song {
+  background: var(--color-surface-3);
+}
+
+.playing .song-title {
+  font: 600 1.375rem/1.75rem var(--font-title);
+}
+
+.wait,
+.ending {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.queue .count,
+.queue .note {
+  margin-bottom: 0.5rem;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.mine ol + .note {
+  margin: 0.5rem 0 0;
+}
+
+.credit {
+  margin: 1.5rem 0 4rem;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+}
+
+.tabs {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--color-surface-4);
+  background: var(--color-surface-1);
+}
+
+.tabs a {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 20rem;
+  min-height: 4rem;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  color: var(--color-primary);
+}
+
+/* Por dentro: por fora, a borda da janela cortaria o contorno. */
+.tabs a:focus-visible {
+  outline-offset: -4px;
+}
