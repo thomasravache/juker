@@ -1,6 +1,5 @@
 using System.Globalization;
 using CsvHelper;
-using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Domain;
 
 namespace Juker.Modules.Catalog.Infrastructure.Sheet;
@@ -11,7 +10,8 @@ internal sealed class SheetLines
     private const int MaxLetters = Media.MaxTextLength;
     private const char ByteOrderMark = '\uFEFF';
 
-    private static readonly string[] Header = ["titulo", "artista", "tipo", "youtube", "duracao", "casa"];
+    /// <summary>As colunas, na ordem.</summary>
+    public static readonly string[] Header = ["titulo", "artista", "tipo", "youtube", "duracao", "casa"];
     private static readonly string[] DurationFormats = [@"m\:ss", @"h\:mm\:ss"];
 
     private readonly List<SheetSong> _songs = [];
@@ -94,16 +94,6 @@ internal sealed class SheetLines
 
     private static string WithoutProtection(string text) => text is ['\'', '=' or '+' or '-' or '@' or '\'', ..] ? text[1..] : text;
 
-    private static MediaKind? ReadKind(string text) => PlainText.Of(text) switch
-    {
-        "clipe" => MediaKind.Clip,
-        "karaoke" => MediaKind.Karaoke,
-        "letra" => MediaKind.Lyric,
-        "ao-vivo" => MediaKind.Live,
-        "outro" => MediaKind.Other,
-        _ => null,
-    };
-
     private static TimeSpan? ReadDuration(string text) =>
         TimeSpan.TryParseExact(text, DurationFormats, CultureInfo.InvariantCulture, out var duration) && duration > TimeSpan.Zero
             ? duration
@@ -144,7 +134,7 @@ internal sealed class SheetLines
     {
         var title = WithoutProtection(fields[0]);
         var artist = WithoutProtection(fields[1]);
-        var kind = ReadKind(fields[2]);
+        var kind = SheetKind.Read(fields[2]);
         var videoId = VideoLink.ReadId(fields[3]);
         var duration = ReadDuration(fields[4]);
         var house = ReadHouse(fields[5]);

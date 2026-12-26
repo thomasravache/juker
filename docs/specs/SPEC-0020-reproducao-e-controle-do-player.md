@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, integracao]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
@@ -268,25 +268,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regra da batida**
-- [ ] Red: UT-01 a UT-08 com a tag `SPEC-0020:<ID>`, falhando porque as regras não existem
-- [ ] Green: classe pura da batida, situação da TV e versão do programa
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-08 com a tag `SPEC-0020:<ID>`, falhando porque as regras não existem
+- [x] Green: classe pura da batida, situação da TV e versão do programa
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: conexão, batida e controles**
-- [ ] Red: CT-01 e IT-01 a IT-07, falhando porque `IPlaybackModule` não tem registro e as rotas não existem
-- [ ] Green: `DbContext`, migration, os cinco métodos de `IPlaybackModule`, `POST /api/v1/tv/sync` e `qr.svg`, com uma operação por vez em cada bar
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: CT-01 e IT-01 a IT-07, falhando porque `IPlaybackModule` não tem registro e as rotas não existem
+- [x] Green: `DbContext`, migration, os cinco métodos de `IPlaybackModule`, `POST /api/v1/tv/sync` e `qr.svg`, com uma operação por vez em cada bar
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: kit de teste**
-- [ ] Red: IT-08 e IT-09, falhando porque as rotas `/_test/tv` e `/_test/requests` e o `TestTv` não existem
-- [ ] Green: as duas rotas, `TestTv`, os métodos novos do `TestControlClient` e `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-08 e IT-09, falhando porque as rotas `/_test/tv` e `/_test/requests` e o `TestTv` não existem
+- [x] Green: as duas rotas, `TestTv`, os métodos novos do `TestControlClient` e `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -298,9 +298,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 737ms) — e83da6f | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 69e5f6b e, na mudança do TestKit, em 3b43ded (0 blocker, 0 major; minors anotados) — e83da6f | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.50); test exit 0 (duration: 1m 57s 179ms); test_integration exit 0 (duration: 1m 52s 952ms); test_e2e exit 0 (duration: 28s 085ms); arch_test exit 0 (duration: 3s 042ms); security_scan exit 0 ([90m9:49PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 43e50df | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 9967b20 (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 207ffb2: 1 major (a trava da vez sem teste que a prove) e 3 minor — 642ba8a
@@ -328,38 +328,63 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A TV já conversa com o servidor: a cada 2 segundos conta o que está tocando e recebe o que tocar, com as próximas, o código da noite e o endereço do bar. O servidor começa a próxima música sozinho, pula vídeo que falha, espera 30 segundos depois de três falhas seguidas e só tira um vídeo do catálogo quando outro prova que o defeito era dele. O gerente pode pausar, pular e ver se a TV está ligada. A TV também recebe o QR Code da entrada.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `26bab54`, `2c8cf9f` (esqueleto), `53ff765`, `30f6a37`, `b6b0a61`, `207ffb2`, `c012de7`, `a433058` e `3b43ded` (apoio dos testes); código em `553d4d6`, `1eecd77`, `0e0421f`, `56bace4` e `69e5f6b`.
+
+- A regra da batida é uma função pura; o handler junta os dados, executa e grava.
+- O que toca vem da fila; Playback guarda só posição, falhas, pausa e conexão, numa linha por bar.
+- O banco guarda só o hash do código da TV.
+- O `touches` ganhou os dublês e o teste do dublê da TV, para o dublê seguir a regra de pular da spec (SPEC-0032, ACH-06). O contrato não mudou.
+- O exemplo da seção 6 mostra `startAt` 0 com a posição em 63,2; valeu a regra escrita, que devolve a posição guardada.
+- Depois de ter a vez do bar, a operação vai até o fim mesmo que a TV ou o painel desista no meio (ACH-02).
+- O G5 reprovou duas vezes nesta máquina por tempo esgotado no Docker, com o SSD gravando a 25 MB/s; a CI passou no mesmo código. A causa era o TestKit, que criava 406 bancos e não apagava nenhum. Agora cada banco some com o host que o criou: a suíte de integração grava 84% menos. Por isso o `touches` ganhou o TestKit.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Encerra com o motivo da linha, começa ou não a próxima e devolve o `now` e o `retryIn` da linha | PASS | `BeatTableTests.cs`; CI 51873292057 do PR 34 |
+| UT-02 | `retryIn` é 30 e depois 28, nada começa até 20:00:35, a próxima é pedida com `houseFirst` e, se ela falha às 20:00:36, a espera vai até 20:01:06; quando uma música… | PASS | `BrakeTests.cs`; CI 51873292057 do PR 34 |
+| UT-03 | Saem do catálogo, nessa ordem: A; só A; só A; ninguém; ninguém | PASS | `SuspectTests.cs`; CI 51873292057 do PR 34 |
+| UT-04 | `startAt` é 62,4, 0 e 0 | PASS | `StartAtTests.cs`; CI 51873292057 do PR 34 |
+| UT-05 | Ela é encerrada como `Skipped` nos dois primeiros casos e continua nos outros dois; às 05:00, depois de 3 h calada, também continua, porque a noite é a mesma | PASS | `OldSongTests.cs`; CI 51873292057 do PR 34 |
+| UT-06 | Dado uma música tocando, quando a situação é lida, então: última batida há 15 s dá `Online`; há 16 s, fora do ar e sem `Problem`; `soundBlocked` com o freio ligado dá… | PASS | `StatusTests.cs`; CI 51873292057 do PR 34 |
+| UT-07 | É a mesma, com 16 letras; quando um byte de um deles muda, ou um arquivo troca de nome, então é outra; quando muda um arquivo que não é `Juker.*`, então é a mesma | PASS | `ProgramVersionTests.cs`; CI 51873292057 do PR 34 |
+| UT-08 | Valem INV-01, INV-02 e INV-03 | PASS | `BeatPropertyTests.cs`; CI 51873292057 do PR 34 |
+| IT-01 | `now` e `retryIn` são nulos. Quando a comanda 12 pede "Evidências" e a TV bate de novo, então `now` é "Evidências", com `comanda` 12 e `startAt` 0. Com mais 5 pedidos… | PASS | `SyncTests.cs`; CI 51873292057 do PR 34 |
+| IT-02 | As duas respostas trazem B e A acabou uma vez, como `Played`. Quando 10 avisos iguais, `failed` com `unavailable`, de B chegam ao mesmo tempo, então B acaba uma vez,… | PASS | `SyncTests.cs`, `TurnTests.cs`; CI 51873292057 do PR 34 |
+| IT-03 | A batida traz `paused` verdadeiro e `PausedAt` é 22:00. Quando o bar continua, então `paused` é falso. Com o bar em pausa de novo, `SkipAsync` com outro pedido não… | PASS | `ControlTests.cs`, `TurnTests.cs`; CI 51873292057 do PR 34 |
+| IT-04 | A antiga recebe 401 `UNAUTHENTICATED` e a nova recebe 200 com A; 365 dias depois, a nova também recebe 401. A tabela `players` não tem nenhum dos dois códigos, e um… | PASS | `TvConnectionTests.cs`; CI 51873292057 do PR 34 |
+| IT-05 | A resposta é `image/svg+xml`, com `no-store`, igual ao desenho que a biblioteca faz para `https://juker.exemplo/b/rock#k={passe}`, e `address` é… | PASS | `QrCodeTests.cs`; CI 51873292057 do PR 34 |
+| IT-06 | Respondem 401. Quando a TV de `samba` manda `ended` com o pedido de `rock` e os campos `venue` e `paused` a mais, então recebe a música de `samba`, sem pausa, e a de… | PASS | `TvAccessTests.cs`; CI 51873292057 do PR 34 |
+| IT-07 | A batida com `playing` nulo traz A com `startAt` 62,4 em `rock` e `retryIn` 20 em `samba`. Quando a TV de `rock` fica calada de 01:50 até 18:00, então a primeira… | PASS | `RestartTests.cs`; CI 51873292057 do PR 34 |
+| IT-08 | O código devolvido abre a batida e ela traz "Evidências", da comanda 12; "Sozinho" dá 409 `AMBIGUOUS_TITLE`, título fora do catálogo dá 404 `MEDIA_NOT_FOUND` e bar… | PASS | `TestRoutesTests.cs`; CI 51873292057 do PR 34 |
+| IT-09 | Os caminhos e corpos são os da seção 6, as duas batidas levam os seis campos e o cookie `juker-tv` com o código recebido, e `TvAnswer` traz todos os valores do… | PASS | `TestTvTests.cs`; CI 51873292057 do PR 34 |
+| CT-01 | As duas respostas têm todos os campos do exemplo, com os mesmos nomes e tipos, e nulos só em `now`, `comanda` e `retryIn`; campo novo não reprova. O JavaScript da TV… | PASS | `SyncContractTests.cs`; CI 51873292057 do PR 34 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — reiniciar o servidor não muda o que toca (IT-07); a mesma batida repetida não tem efeito dobrado (UT-08 e IT-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. O teste numa TV de verdade é a SPEC-0043, que depende do bar.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 34, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. O teste numa TV de verdade é a SPEC-0043, que depende do bar.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

@@ -1,0 +1,154 @@
+[
+  {
+    "Title": "YouTube inventado - playlist vazia",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLvazia"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#playlistItemListResponse", "items": []}
+    }
+  },
+  {
+    "Title": "YouTube inventado - só um vídeo privado, repetido",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLprivada"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "items": [
+          {"contentDetails": {"videoId": "privado0001"}},
+          {"contentDetails": {"videoId": "privado0001"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - vídeo privado",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "privado0001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#videoListResponse", "items": []}
+    }
+  },
+  {
+    "Title": "YouTube inventado - página que aponta para outra",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLvolta"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "nextPageToken": "VOLTA",
+        "items": [
+          {"contentDetails": {"videoId": "videoAAAA01"}},
+          {"contentDetails": {"videoId": "videoBBBB02"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - página que aponta para ela mesma",
+    "Priority": 1,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLvolta"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "pageToken", "Matchers": [{"Name": "ExactMatcher", "Pattern": "VOLTA"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#playlistItemListResponse",
+        "nextPageToken": "VOLTA",
+        "items": [
+          {"contentDetails": {"videoId": "videoBBBB02"}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - página vazia que aponta para outra",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLoca"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#playlistItemListResponse", "nextPageToken": "OCA", "items": []}
+    }
+  },
+  {
+    "Title": "YouTube inventado - página vazia que aponta para ela mesma",
+    "Priority": 1,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLoca"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "pageToken", "Matchers": [{"Name": "ExactMatcher", "Pattern": "OCA"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"kind": "youtube#playlistItemListResponse", "nextPageToken": "OCA", "items": []}
+    }
+  }
+]
