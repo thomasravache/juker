@@ -36,6 +36,9 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
     private readonly PostgresFixture _db = db;
     private readonly List<Action<IServiceCollection>> _serviceChanges = [];
     private readonly List<(string Key, string Value)> _settings = [];
+
+    // Mais de um quando o teste sobe outro host com o WithWebHostBuilder.
+    private readonly List<string> _databases = [];
     private bool _hostConfigured;
 
     /// <summary>Relógio controlado pelo teste; substitui o <see cref="TimeProvider"/> do host.</summary>
@@ -85,14 +88,32 @@ public sealed class JukerApiFactory(PostgresFixture db) : WebApplicationFactory<
         }
     }
 
+    /// <summary>Encerra o host e apaga o banco que esta factory criou; o que veio de outra, pelo <see cref="UseSetting"/>, fica.</summary>
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync().ConfigureAwait(false);
+        foreach (var connectionString in _databases)
+        {
+            await PostgresFixture.DropDatabaseAsync(connectionString).ConfigureAwait(false);
+        }
+
+        _databases.Clear();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         _hostConfigured = true;
 
-        // Banco próprio desta factory, clonado do juker_template (síncrono: o host é construído de forma síncrona).
         builder.UseEnvironment(TestingEnvironment);
-        builder.UseSetting(ConnectionStringKey, _db.CreateDatabase());
+        if (!_settings.Exists(setting => string.Equals(setting.Key, ConnectionStringKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Banco próprio desta factory, clonado do juker_template (síncrono: o host é construído de forma síncrona).
+            var connectionString = _db.CreateDatabase();
+            _databases.Add(connectionString);
+            builder.UseSetting(ConnectionStringKey, connectionString);
+        }
+
         builder.UseSetting(OutboxDispatcherKey, bool.FalseString);
         builder.UseSetting(MigrateOnStartupKey, bool.FalseString);
         builder.UseSetting(DailyJobsKey, bool.FalseString);
