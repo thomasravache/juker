@@ -53,7 +53,9 @@ public sealed partial class PrepareScriptTests
     [InlineData("juker.meubar.com.br/tv")]
     [InlineData("192.168.0.10")]
     [InlineData("juker")]
+    [InlineData("josé.bar.com")]
     [InlineData("juker.josé.com.br")]
+    [InlineData("juker.bar.josé")]
     [InlineData("")]
     [Trait("Spec", "SPEC-0035:UT-03")]
     public Task Recusa_o_endereco_que_nao_e_nome_de_site(string address) =>

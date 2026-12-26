@@ -22,6 +22,16 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
     private const string BackupFailed = "A cópia falhou. As cópias antigas continuam em copias/.";
     private const string NotABackup = "Esse arquivo não é uma cópia inteira do Juker.";
 
+    // Vem antes do pg_dump de verdade no PATH do contêiner do Postgres.
+    private const string CuttingPgDump = """
+        #!/bin/bash
+        inteira="$(mktemp)"
+        /usr/lib/postgresql/18/bin/pg_dump "$@" > "$inteira"
+        head -c "$(($(stat -c %s "$inteira") / 2))" "$inteira"
+        rm "$inteira"
+
+        """;
+
     private const UnixFileMode OnlyOwnerFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const UnixFileMode OnlyOwnerFolder = OnlyOwnerFile | UnixFileMode.UserExecute;
 
@@ -177,6 +187,62 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
     }
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0035:IT-06")]
+    public async Task Copia_nova_fica_mesmo_com_as_antigas_datadas_no_futuro()
+    {
+        // Dado 14 cópias feitas com o relógio adiantado
+        var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        var folder = package.Folder.Backups;
+        var old = AddOldBackups(folder, days: 14);
+        var now = TimeProvider.System.GetUtcNow();
+        for (var i = 0; i < old.Length; i++)
+        {
+            File.SetLastWriteTimeUtc(Path.Combine(folder, old[i]), now.AddDays(old.Length - i).UtcDateTime);
+        }
+
+        // Quando o copia.sh roda, então a nova fica, e a que sai é a mais antiga das outras
+        var result = await package.Folder.RunAsync("copia.sh", [], Cancellation);
+        result.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", result.Screen);
+        var created = Names(folder).Except(old, StringComparer.Ordinal).Should().ContainSingle("a cópia de agora nunca é a que sai").Subject;
+        Names(folder).Should().BeEquivalentTo([.. old[..^1], created]);
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0035:IT-07")]
+    public async Task Copia_que_sai_cortada_nao_ganha_o_nome_final()
+    {
+        // Dado um pg_dump que perde o fim da cópia e mesmo assim diz que deu certo, com o índice dela inteiro
+        var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await package.SqlAsync(
+            "create table prova_07 as select md5(random()::text) as texto from generate_series(1, 50000)", Cancellation);
+        await BackupAsync(package);
+        var before = await SnapshotAsync(package.Folder.Backups);
+        var install = await package.Folder.ComposeAsync(
+            ["exec", "-T", "postgres", "bash", "-c", "cat > /usr/local/bin/pg_dump && chmod 755 /usr/local/bin/pg_dump"],
+            Cancellation,
+            Encoding.UTF8.GetBytes(CuttingPgDump));
+        install.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", install.Screen);
+        try
+        {
+            var cut = await package.Folder.ComposeAsync(
+                ["exec", "-T", "postgres", "bash", "-c", "pg_dump -U juker -Fc juker | pg_restore --list"], Cancellation);
+            cut.ExitCode.Should().Be(0, "o corte precisa passar no pg_restore --list, que lê só o começo: {0}", cut.Error);
+
+            // Quando o copia.sh roda
+            var result = await package.Folder.RunAsync("copia.sh", [], Cancellation);
+
+            // Então ele percebe, e a pasta fica igual
+            result.Error.Should().Contain(BackupFailed);
+            result.ExitCode.Should().Be(1);
+            (await SnapshotAsync(package.Folder.Backups)).Should().Equal(before);
+        }
+        finally
+        {
+            await package.ComposeAsync(CancellationToken.None, "exec", "-T", "postgres", "rm", "/usr/local/bin/pg_dump");
+        }
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0035:IT-07")]
     public async Task Copia_que_falha_nao_deixa_arquivo_incompleto_nem_mexe_nas_antigas()
     {
@@ -204,7 +270,7 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
     [Trait("Spec", "SPEC-0035:IT-08")]
     public async Task Restaurar_volta_aos_dados_da_copia_e_a_copia_de_antes_desfaz()
     {
-        // Dado a linha "antes" na cópia mais antiga de 14, e depois dela outra linha, outra tabela e uma sobra de restauração
+        // Dado a linha "antes" na cópia mais antiga de 14, e depois dela outra linha, outra tabela e as sobras de uma restauração
         var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
         var folder = package.Folder;
         await package.SqlAsync("create table prova_08 (texto text); insert into prova_08 values ('antes')", Cancellation);
@@ -214,6 +280,7 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         var before = Names(folder.Backups);
         await package.SqlAsync("insert into prova_08 values ('depois'); create table prova_08_nova (texto text)", Cancellation);
         await package.SqlAsync("create database juker_nova", Cancellation);
+        await package.SqlAsync("create database juker_antiga", Cancellation);
 
         // Quando ela é restaurada por caminho relativo, de outra pasta
         var restore = await folder.RunAsync(
@@ -314,6 +381,51 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
     }
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0035:IT-09")]
+    public async Task Restauracao_interrompida_no_meio_deixa_os_dados_de_antes_no_ar()
+    {
+        // Dado a cópia de uma tabela que demora um minuto para entrar em banco de outro nome
+        var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await package.SqlAsync(
+            "create table prova_09_lenta (texto text, check (current_database() = 'juker' or pg_sleep(60)::text = '')); "
+            + "insert into prova_09_lenta values ('antes')",
+            Cancellation);
+        try
+        {
+            var backup = await BackupAsync(package);
+            await package.SqlAsync("insert into prova_09_lenta values ('depois')", Cancellation);
+
+            // Quando o script é encerrado com a tabela entrando no banco novo
+            var halfway = false;
+            var result = await package.Folder.RunAsync(
+                "restaurar.sh",
+                [Path.Combine(package.Folder.Backups, backup)],
+                Cancellation,
+                answers: "RESTAURAR\n",
+                whileRunning: async script =>
+                {
+                    halfway = await BarPackage.WaitUntilAsync(
+                        () => IsRestoringAsync(package), TimeSpan.FromSeconds(60), Cancellation);
+                    await ChildProcess.RunAsync(
+                        "kill", ["-TERM", script.ToString(CultureInfo.InvariantCulture)], package.Folder.Elsewhere, Cancellation);
+                });
+
+            // Então ele desfaz o que começou, e os dados de agora continuam no ar
+            halfway.Should().BeTrue("o sinal precisa chegar no meio da restauração. Tela:\n{0}", result.Screen);
+            result.Error.Should().Contain("A restauração falhou. Os dados de antes continuam valendo.");
+            result.ExitCode.Should().NotBe(0);
+            (await package.SqlAsync("select texto from prova_09_lenta order by texto", Cancellation)).Should().Equal("antes", "depois");
+            (await DatabasesAsync(package)).Should().Equal("juker", "postgres");
+            (await package.HomeStatusAsync(Cancellation)).Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            // Com ela no banco, toda restauração desta classe levaria um minuto a mais.
+            await package.SqlAsync("drop table prova_09_lenta", CancellationToken.None);
+        }
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0035:IT-10")]
     public async Task Atualizar_copia_antes_troca_a_imagem_e_faz_valer_o_Caddyfile_novo()
     {
@@ -327,8 +439,12 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         var changed = SiteBlock().Replace(caddyfile, "$0\n\theader X-Prova 1");
         await shared.ReplaceCaddyfileAsync(Encoding.UTF8.GetBytes(changed), Cancellation);
 
-        // Quando o atualizar.sh recebe a etiqueta
-        var result = await package.Folder.RunAsync("atualizar.sh", [tag], Cancellation);
+        // Quando o atualizar.sh recebe a etiqueta, num terminal que ainda tem a imagem de antes em JUKER_IMAGE
+        var result = await package.Folder.RunAsync(
+            "atualizar.sh",
+            [tag],
+            Cancellation,
+            environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["JUKER_IMAGE"] = package.Image! });
 
         // Então ela está no ar e no .env, que não muda em mais nada
         result.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", result.Screen);
@@ -398,6 +514,42 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         (await File.ReadAllBytesAsync(folder.EnvFile, Cancellation)).Should().Equal(env);
         (await package.RunOfAsync("juker", Cancellation)).Should().Be(run);
         (await package.HomeStatusAsync(Cancellation)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0035:IT-12")]
+    public async Task Espera_que_nao_e_numero_de_segundos_e_recusada_antes_de_mudar_algo()
+    {
+        // Dado o pacote no ar, uma cópia boa e outra etiqueta da mesma imagem
+        var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        var folder = package.Folder;
+        var backup = Path.Combine(folder.Backups, await BackupAsync(package));
+        var tag = await package.TagAsync(package.Image!, Cancellation);
+        var env = await File.ReadAllBytesAsync(folder.EnvFile, Cancellation);
+        var backups = await SnapshotAsync(folder.Backups);
+        var run = await package.RunOfAsync("juker", Cancellation);
+
+        // Quando JUKER_WAIT_SECONDS não serve, então os dois scripts dizem o nome dela e saem com 1
+        (string Script, string Argument)[] calls = [("atualizar.sh", tag), ("restaurar.sh", backup)];
+        foreach (var (script, argument) in calls)
+        {
+            foreach (var wait in (string[])["noventa", "0", "1.5"])
+            {
+                var result = await folder.RunAsync(
+                    script,
+                    [argument],
+                    Cancellation,
+                    answers: "RESTAURAR\n",
+                    environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["JUKER_WAIT_SECONDS"] = wait });
+                result.Error.Should().Contain("JUKER_WAIT_SECONDS", "o {0} não aceita {1}", script, wait);
+                result.ExitCode.Should().Be(1);
+            }
+        }
+
+        // E nada mudou, nem uma cópia a mais
+        (await File.ReadAllBytesAsync(folder.EnvFile, Cancellation)).Should().Equal(env);
+        (await SnapshotAsync(folder.Backups)).Should().Equal(backups);
+        (await package.RunOfAsync("juker", Cancellation)).Should().Be(run);
     }
 
     [Fact]
@@ -506,6 +658,10 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
 
     private static Task<string[]> DatabasesAsync(BarPackage package) =>
         package.SqlAsync("select datname from pg_database where not datistemplate order by datname", Cancellation);
+
+    // A tabela lenta está entrando no banco novo neste momento.
+    private static async Task<bool> IsRestoringAsync(BarPackage package) => await package.SqlAsync(
+        "select 1 from pg_stat_activity where datname = 'juker_nova' and wait_event = 'PgSleep'", Cancellation) is ["1"];
 
     private static Task<string> ImageOnAirAsync(BarPackage package) => package.InspectAsync("juker", "{{.Config.Image}}", Cancellation);
 

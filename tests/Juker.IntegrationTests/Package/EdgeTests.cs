@@ -31,6 +31,9 @@ public sealed partial class EdgeTests : IAsyncLifetime
           admin off
         }
         :8080 {
+          @cortada path /cortada
+          header @cortada Content-Length 1000
+          respond @cortada "só o começo"
           respond "eco|{http.request.header.X-Forwarded-For}|{http.request.header.X-Forwarded-Proto}|{http.request.uri}|"
         }
         """;
@@ -73,7 +76,11 @@ public sealed partial class EdgeTests : IAsyncLifetime
         similar.StatusCode.Should().Be(HttpStatusCode.OK);
         (await similar.Content.ReadAsStringAsync(cancellationToken)).Should().Contain("|/healthy|");
 
-        // Quando o Juker para
+        // Quando a resposta do Juker é cortada no meio, um erro que o Caddy escreve no registro padrão, e não no dos erros tratados
+        var cut = async () => await client.SendAsync(Request(HttpMethod.Get, "/cortada"), cancellationToken);
+        await cut.Should().ThrowAsync<HttpRequestException>("a resposta não chega inteira");
+
+        // E quando o Juker para
         await _package.ComposeAsync(cancellationToken, "stop", "juker");
 
         // Então quem abre uma página vê o aviso, e ela tenta de novo sozinha
@@ -86,13 +93,17 @@ public sealed partial class EdgeTests : IAsyncLifetime
         await ShouldBeTheNoticeAsync(post, "O Juker está voltando. Volte e tente de novo em 1 minuto.", cancellationToken);
         BarPackage.HeaderOf(post, "Refresh").Should().BeEmpty();
 
-        // E o log do Caddy tem o erro, sem nada que diga quem era o cliente
+        // E o log do Caddy tem os dois erros, sem nada que diga quem era o cliente
         var log = "";
         var logged = await BarPackage.WaitUntilAsync(
-            async () => BadGateway().IsMatch(log = await _package.ComposeAsync(cancellationToken, "logs", "--no-log-prefix", "caddy")),
+            async () =>
+            {
+                log = await _package.ComposeAsync(cancellationToken, "logs", "--no-log-prefix", "caddy");
+                return BadGateway().IsMatch(log) && log.Contains("aborting with incomplete response", StringComparison.Ordinal);
+            },
             TimeSpan.FromSeconds(10),
             cancellationToken);
-        logged.Should().BeTrue("o erro 502 precisa estar no log do Caddy:\n{0}", log);
+        logged.Should().BeTrue("o erro 502 e o da resposta cortada precisam estar no log do Caddy:\n{0}", log);
         log.Should().NotContain(ForgedAddress).And.NotContain(_clientMark).And.NotContain("handled request", "não há log de acesso");
         Regex.IsMatch(log, $@"(?<![\d.]){Regex.Escape(arrived)}(?!\d)", RegexOptions.None, TimeSpan.FromSeconds(1))
             .Should().BeFalse("o endereço {0} é o do cliente:\n{1}", arrived, log);
@@ -132,9 +143,9 @@ public sealed partial class EdgeTests : IAsyncLifetime
         return received[1];
     }
 
-    private HttpRequestMessage Request(HttpMethod method)
+    private HttpRequestMessage Request(HttpMethod method, string path = "/")
     {
-        var request = new HttpRequestMessage(method, new Uri("/", UriKind.Relative));
+        var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
         request.Headers.Add("X-Forwarded-For", ForgedAddress);
         request.Headers.Add(ClientHeader, _clientMark);
         return request;

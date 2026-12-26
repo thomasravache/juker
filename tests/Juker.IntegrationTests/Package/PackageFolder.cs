@@ -39,21 +39,26 @@ internal sealed class PackageFolder : IDisposable
 
     public static string RandomLetters() => RandomNumberGenerator.GetString("abcdefghijklmnopqrstuvwxyz", 8);
 
-    /// <summary>Roda o script do jeito da pessoa: pelo próprio arquivo, que precisa ser executável.</summary>
+    /// <summary>
+    /// Roda o script do jeito da pessoa: pelo próprio arquivo, que precisa ser executável. O <paramref name="whileRunning"/>
+    /// recebe o número do processo do script e roda antes de esperar o fim dele.
+    /// </summary>
     public Task<ScriptResult> RunAsync(
         string script,
         IEnumerable<string> arguments,
         CancellationToken cancellationToken,
         string answers = "",
         string? from = null,
-        IReadOnlyDictionary<string, string>? environment = null) =>
+        IReadOnlyDictionary<string, string>? environment = null,
+        Func<int, Task>? whileRunning = null) =>
         ChildProcess.RunAsync(
             "bash",
             ["-c", "exec \"$0\" \"$@\"", Path.Combine(Deploy, script), .. arguments],
             from ?? Elsewhere,
             cancellationToken,
             Encoding.UTF8.GetBytes(answers),
-            WithProject(environment));
+            WithProject(environment),
+            whileRunning);
 
     public Task<ScriptResult> PrepareAsync(string address, string contact, CancellationToken cancellationToken) =>
         RunAsync("preparar.sh", [], cancellationToken, $"{address}\n{contact}\n");

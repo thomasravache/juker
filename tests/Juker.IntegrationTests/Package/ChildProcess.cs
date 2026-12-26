@@ -21,7 +21,8 @@ internal static class ChildProcess
         string workingDirectory,
         CancellationToken cancellationToken,
         byte[]? input = null,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null,
+        Func<int, Task>? whileRunning = null)
     {
         using var process = new Process { StartInfo = StartInfo(fileName, arguments, workingDirectory, environment) };
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -33,6 +34,11 @@ internal static class ChildProcess
         try
         {
             await WriteAsync(process, input ?? [], deadline.Token);
+            if (whileRunning is not null)
+            {
+                await whileRunning(process.Id);
+            }
+
             await process.WaitForExitAsync(deadline.Token);
             return new ScriptResult(process.ExitCode, await output, await error);
         }
