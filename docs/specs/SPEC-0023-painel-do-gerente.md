@@ -275,16 +275,29 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 179ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 14 aviso(s)) — da3ff35 | 2026-12-26 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors — 1f16f67
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T12:22:45Z | review | major | toque-duplo-na-pagina-nova | now.js: data-once só segura a página antiga; o segundo toque cai no mesmo ponto da página nova e pula ou remove outra música, ou pausa o bar; contraria as seções 5 e 6 |  |  |  |
+| ACH-02 | 2026-12-26T12:22:45Z | review | minor | tela-muda-debaixo-do-dedo | NowFragment.razor:99-114: quando a música vira, a fila sobe um cartão e um toque logo depois da troca atinge o pedido seguinte |  |  |  |
+| ACH-03 | 2026-12-26T12:22:45Z | review | minor | recusa-deixa-endereco-morto | NowEndpoints.cs:163-177: depois do 422 o endereço fica o da ação; aberto por GET dá 405 com texto genérico, e recarregar pergunta se quer reenviar |  |  |  |
+| ACH-04 | 2026-12-26T12:22:45Z | review | minor | volta-ao-topo | depois do 303 a página abre no topo; tirar três músicas do fim da fila é rolar três vezes |  |  |  |
+| ACH-05 | 2026-12-26T12:22:46Z | review | minor | spec-desatualizada | TV sem sinal há {m} min não tem teto: ao abrir o bar mostra algo como há 960 min; propor emenda à pessoa |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
