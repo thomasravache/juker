@@ -244,12 +244,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T05:42:42Z | review | major | regra-sem-teste | core.js:218: nenhum teste separa o mesmo pedido do mesmo vídeo; sem a regra, duas comandas com a mesma música, ou playlist da casa de uma música só, deixam a TV muda |  |  |  |
-| ACH-02 | 2026-12-26T05:42:43Z | review | minor | comando-depois-de-recarregar | core.js:137: se um prazo vence no mesmo passo da versão nova, sai comando depois do reloadPage |  |  |  |
-| ACH-03 | 2026-12-26T05:42:43Z | review | minor | resposta-inesperada-cala-a-tv | core.js:216: resposta 200 sem now lança exceção com a chamada em curso, e a TV nunca mais chama |  |  |  |
+| ACH-01 | 2026-12-26T05:42:42Z | review | major | regra-sem-teste | core.js:218: nenhum teste separa o mesmo pedido do mesmo vídeo; sem a regra, duas comandas com a mesma música, ou playlist da casa de uma música só, deixam a TV muda | teste:tests/Juker.Web.UnitTests/Tv/NormalSongTests.cs | a troca de requestId por externalId derruba os dois testes novos e o INV-01 (bd4c9b4; confirmado pelo revisor) (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T05:42:43Z | review | minor | comando-depois-de-recarregar | core.js:137: se um prazo vence no mesmo passo da versão nova, sai comando depois do reloadPage | teste:tests/Juker.Web.UnitTests/Tv/NewVersionTests.cs | vermelho em bd4c9b4, verde em d2c67f4 (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T05:42:43Z | review | minor | resposta-inesperada-cala-a-tv | core.js:216: resposta 200 sem now lança exceção com a chamada em curso, e a TV nunca mais chama | teste:tests/Juker.Web.UnitTests/Tv/NormalSongTests.cs | vermelho em bd4c9b4 (exceção lendo requestId), verde em d2c67f4 (manual) | 2027-06-24 |
 | ACH-04 | 2026-12-26T05:42:43Z | review | minor | spec-lacuna | problema que não sai: música com soundBlocked que falha em seguida e now nulo deixam a TV só em retryPlayer |  |  |  |
 | ACH-05 | 2026-12-26T05:42:44Z | review | minor | spec-lacuna | fim repetido que chega depois da posição velha, no endereço do vídeo novo, encerra a música nova; não se sabe se o player real faz isso (conferir na SPEC-0043) |  |  |  |
-| ACH-06 | 2026-12-26T05:42:44Z | review | minor | regra-sem-teste | core.js:256 e hearError: 10 s desde o idle e erro de música que já acabou passam sem teste |  |  |  |
+| ACH-06 | 2026-12-26T05:42:44Z | review | minor | regra-sem-teste | core.js:256 e hearError: 10 s desde o idle e erro de música que já acabou passam sem teste | teste:tests/Juker.Web.UnitTests/Tv/OutageTests.cs | as duas trocas que passavam agora derrubam os testes novos (bd4c9b4; confirmado pelo revisor) (manual) | 2027-06-24 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
