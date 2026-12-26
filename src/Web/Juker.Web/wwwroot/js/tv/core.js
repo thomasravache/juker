@@ -135,6 +135,10 @@ export class TvCore {
 
     this.#passTime(event.at);
     this.#hear(event);
+    if (this.#isReloadingPage) {
+      return this.#commands;
+    }
+
     this.#checkWatchdog();
     this.#startReserve();
     this.#retryProblem();
@@ -214,17 +218,20 @@ export class TvCore {
 
   /** @param {Answer} answer */
   #hearAnswer(answer) {
-    const { now } = answer;
+    // Antes de ler a resposta: se ela vier num formato que ninguém espera, a TV continua chamando.
+    this.#isCalling = false;
+    this.#silences = 0;
+
+    const now = answer?.now ?? null;
+    const version = answer?.version ?? null;
     const isSame = now !== null && this.#reserve === null && now.requestId === this.#song?.requestId;
 
-    this.#version ??= answer.version;
-    if (answer.version !== this.#version && !(isSame && isActive(this.#song))) {
+    this.#version ??= version;
+    if (version !== this.#version && !(isSame && isActive(this.#song))) {
       this.#reloadPage();
       return;
     }
 
-    this.#isCalling = false;
-    this.#silences = 0;
     this.#answer = answer;
     this.#answeredAt = this.#at;
 
@@ -468,7 +475,7 @@ export class TvCore {
       retryIn: notice === 'retry' ? this.#retryIn() : null,
       venue: answer?.venue ?? null,
       song: this.#viewSong(),
-      next: (answer?.next ?? []).map(({ title, artist, comanda }) => ({ title, artist, comanda })),
+      next: answer?.next ?? [],
       invite: this.#invite(),
       code: answer?.code ?? null,
       address: answer?.address ?? null,
