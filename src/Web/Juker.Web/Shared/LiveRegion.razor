@@ -1,0 +1,10 @@
+@code {
+  /// <summary>O endereço da página mais <c>/trecho</c>, com a mesma parte depois do <c>?</c>.</summary>
+  [Parameter, EditorRequired] public string Url { get; set; } = "";
+
+  [Parameter, EditorRequired] public int EverySeconds { get; set; }
+
+  [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+  protected override void OnParametersSet() => throw new NotImplementedException();
+}
