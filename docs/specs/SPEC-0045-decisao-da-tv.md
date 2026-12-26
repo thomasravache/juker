@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [integracao]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0020]
@@ -208,15 +208,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: a decisão**
-- [ ] Red: UT-01 a UT-11, IT-01 e IT-02 com a tag `SPEC-0045:<ID>`, falhando porque `core.js` e `youtube.js` não existem
-- [ ] Green: as duas funções do `youtube.js` e o `core.js`, na ordem dos UT; o UT-11 e os IT por último
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-11, IT-01 e IT-02 com a tag `SPEC-0045:<ID>`, falhando porque `core.js` e `youtube.js` não existem
+- [x] Green: as duas funções do `youtube.js` e o `core.js`, na ordem dos UT; o UT-11 e os IT por último
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -228,9 +228,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 231ms) — d2c67f4 | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em d2c67f4 (ACH-01, 02, 03 e 06 fechados; ACH-04 vai para a SPEC-0021 e ACH-05 para a SPEC-0043) — d2c67f4 | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:42.76); test exit 0 (duration: 5m 03s 966ms); test_integration exit 0 (duration: 4m 52s 254ms); test_e2e exit 0 (duration: 29s 137ms); arch_test exit 0 (duration: 3s 254ms); security_scan exit 0 ([90m3:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0e195b3 | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 149535b (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — falta teste que separe a mesma música do mesmo vídeo: a troca do requestId pelo externalId passa nos 80 testes (ACH-01) — 498a671
@@ -256,38 +256,56 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A TV já sabe decidir sozinha o que fazer a cada meio segundo: tocar, pausar, trocar o vídeo que travou ou foi recusado, tocar as músicas da casa quando o Juker cai e escolher o aviso da tela. Em 100 noites simuladas com defeitos, com o Juker no ar, ela nunca passou de 175 segundos sem tocar nem trocar de música. Ainda não há tela: ela chega com a SPEC-0021.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `086dbc8`, `f4f5bfc`, `6026ffa` e `bd4c9b4`; código em `51dbd6f`, `acbaa0a` e `d2c67f4`.
+
+- `core.js` tem a classe `TvCore`, com um método só: entram eventos, saem comandos. Não toca em página, rede nem relógio.
+- `youtube.js` traduz os estados e os erros do player para os nomes do Juker.
+- Os mesmos auxiliares de teste servem aos testes de unidade e aos de integração, incluídos por link no `.csproj`.
+- Decidido na construção, sem mudar o contrato: posição que não é número, ou fora de 0 a 86.400, é ignorada; depois de recarregar o vídeo, o estado volta a `loading`; `closed` vem antes de `askStaff`; o vigia da reserva só para com problema.
+- A primeira revisão pediu um teste que faltava e dois ajustes; a segunda aprovou, com 12.000 noites próprias sem violação.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Saem `sync` com `playing` nulo, `load` de A, um `sync` a cada 2 s com posição e `played` certos, `sync` com `ended` no mesmo passo do fim e, com a resposta que traz… | PASS | `NormalSongTests.cs`; CI 51907369958 do PR 37 |
+| UT-02 | Não sai fim, falha nem `load`; `playing` de B na posição 120, em que A parou, uma vez logo depois do `load`, deixa `played` em 0, e 55 s de propaganda não recarregam… | PASS | `NormalSongTests.cs`, `StaleWarningTests.cs`; CI 51907369958 do PR 37 |
+| UT-03 | Saem um `load` em 62 e `failed` com `stalled`; propaganda até 55 s não faz nada; com chamadas de 4,5 s o prazo é o mesmo; com o Juker fora, com pausa do bar ou com… | PASS | `NewVersionTests.cs`, `StuckVideoTests.cs`; CI 51907369958 do PR 37 |
+| UT-04 | Saem `load` em 41, `load` em 41 e `failed` com `stalled` e `played` 41; um avanço no meio zera o vigia e não devolve recargas | PASS | `StuckVideoTests.cs`; CI 51907369958 do PR 37 |
+| UT-05 | Devolvem o que ela diz. Dado A tocando, `unavailable` dá `failed` no mesmo passo; `broken` dá `load` no mesmo ponto e, na segunda vez, `failed` com `broken` | PASS | `PlayerLanguageTests.cs`; CI 51907369958 do PR 37 |
+| UT-06 | Os comandos saem nas horas dela; com o bar em pausa, `playing` do player faz sair `pause`; com o Juker fora, a pausa do controle remoto também é desfeita no fim da… | PASS | `PauseTests.cs`, `ProblemTests.cs`; CI 51907369958 do PR 37 |
+| UT-07 | O aviso, a reserva e a volta saem nas horas dela, a primeira toca inteira, a segunda é trocada em 60 s, a terceira, 10 s depois do erro, e toda batida continua… | PASS | `NewVersionTests.cs`, `OutageTests.cs`, `ProblemTests.cs`; CI 51907369958 do PR 37 |
+| UT-08 | Os comandos saem nas horas dela e o vigia não falha A. Dado `playerNotReady`, 60 s depois sai `reloadPage`, sem nada depois, e, com o Juker fora, `retryPlayer` | PASS | `NewVersionTests.cs`, `OutageTests.cs`, `ProblemTests.cs`; CI 51907369958 do PR 37 |
+| UT-09 | Sai `reloadPage` e não `load`; com `now` nulo, sai na hora | PASS | `NewVersionTests.cs`, `NormalSongTests.cs`; CI 51907369958 do PR 37 |
+| UT-10 | Ela tem esses valores; com dois avisos vale o primeiro da ordem; `retryIn` cai de 30 para 29 em 1 s; 14 min 59 s sem resposta mantém `open` e 15 min troca por… | PASS | `OutageTests.cs`, `ViewTests.cs`; CI 51907369958 do PR 37 |
+| UT-11 | Valem INV-01, INV-02 e INV-03 | PASS | `NightTests.cs`; CI 51907369958 do PR 37 |
+| IT-01 | Saem `load` de A, B e C, nessa ordem, sem mais nenhum; na fila, A acabou como `Played`, B como `Failed` e C está tocando; e a última `view` traz o título de C, a… | PASS | `TvPageTests.cs`; CI 51907369958 do PR 37 |
+| IT-02 | A `view` fica em `waiting`, com `retry` e `retryIn` caindo de 30, e a da casa carrega 30 s depois da terceira falha. Quando um `TvCore` novo entra no lugar do… | PASS | `TvPageTests.cs`; CI 51907369958 do PR 37 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — com o Juker no ar, nunca mais de 175 s sem tocar nem trocar de música, e uma chamada por vez (UT-11, 100 noites geradas); com o Juker fora, a reserva entra em 10 s (UT-07)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Na SPEC-0021: `playerNotReady` chega como `problem`, e não como `error`; e Enter sem vídeo carregado tira o `soundBlocked` (ACH-04). Na SPEC-0043: ver se o player real repete o fim do vídeo anterior depois da posição dele (ACH-05).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 37, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Na SPEC-0021: `playerNotReady` chega como `problem`, e não como `error`; e Enter sem vídeo carregado tira o `soundBlocked` (ACH-04). Na SPEC-0043: ver se o player real repete o fim do vídeo anterior depois da posição dele (ACH-05).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
