@@ -15,7 +15,14 @@ public static class VideosRegistration
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.Configure<YouTubeOptions>(configuration.GetSection("YouTube"));
-        services.PostConfigure<YouTubeOptions>(options => options.BaseUrl ??= DefaultBaseUrl);
+        services.PostConfigure<YouTubeOptions>(options =>
+        {
+            // Só com espaços, a configuração vira um Uri relativo, e não nulo.
+            if (string.IsNullOrWhiteSpace(options.BaseUrl?.OriginalString))
+            {
+                options.BaseUrl = DefaultBaseUrl;
+            }
+        });
 
         // Sem os logs do HttpClient, que escrevem o endereço da chamada, com a chave. O tempo limite é o do YouTubeClient.
         services.AddHttpClient<YouTubeClient>(http => http.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
