@@ -90,24 +90,12 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
     [Trait("Spec", "SPEC-0023:E2E-01")]
     public async Task No_sinal_ruim_o_segundo_conta_de_quando_a_pagina_aparece_na_tela()
     {
-        // Dado o relógio de verdade e uma resposta que demora mais que o segundo da trava
-        var bar = await AdminBar.CreateAsync(app);
-        await bar.SpeakAsync();
-        await bar.RequestAsync(7, 1);
-        await bar.RequestAsync(12, 2);
-        var page = await playwright.NewAdminPageAsync(mobile: true);
-        var signIn = new SignInScreen(page);
+        var (bar, page) = await OpenOnBadSignalAsync();
         var now = new NowScreen(page);
-        await signIn.OpenAsync(app.HostUrl, realClock: true);
-        await signIn.FillAsync(bar.UserName, bar.Password);
-        await page.WaitOnScreenAsync(milliseconds: 1_000);
-        await signIn.EnterButton.ClickAsync();
-        await Expect(now.Waiting).ToHaveCountAsync(2);
-        await page.RouteAsync("**/admin/pular", HoldAsync, new() { Times = 1 });
+        var skip = await now.Button("Pular").CenterAsync();
 
         // Quando o segundo toque chega logo que a página nova aparece
-        var skip = await now.Button("Pular").CenterAsync();
-        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await bar.SpeakAsync();
         await page.TapAsync(skip);
         await page.WaitOnScreenAsync(milliseconds: 0);
         await page.TapAsync(skip);
@@ -115,8 +103,49 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
         // Então ele não pula outra música, e o toque de um segundo depois pula
         await Expect(now.NowPlaying).ToContainTextAsync(bar.P(1));
         await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await bar.SpeakAsync();
         await page.TapAsync(skip);
         await Expect(now.NowPlaying).ToContainTextAsync(bar.P(2));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0023:E2E-01")]
+    public async Task No_sinal_ruim_o_toque_duplo_nao_vale_antes_de_o_navegador_registrar_a_pagina()
+    {
+        var (bar, page) = await OpenOnBadSignalAsync();
+        var now = new NowScreen(page);
+        var skip = await now.Button("Pular").CenterAsync();
+
+        // Dado que a página nova já está na tela, e o navegador ainda não diz desde quando
+        await page.AddInitScriptAsync("performance.getEntriesByName = () => [];");
+        await bar.SpeakAsync();
+        await page.TapAsync(skip);
+        await Expect(now.Button("Pular")).ToBeVisibleAsync();
+        await page.TapAsync(skip);
+
+        await Expect(now.NowPlaying).ToContainTextAsync(bar.P(1));
+    }
+
+    /// <summary>
+    /// Com o relógio de verdade, a Ana entrou pelo celular, com duas músicas na fila e os botões já valendo. A resposta do primeiro
+    /// "Pular" vai demorar mais que o segundo da trava.
+    /// </summary>
+    private async Task<(AdminBar Bar, IPage Page)> OpenOnBadSignalAsync()
+    {
+        var bar = await AdminBar.CreateAsync(app);
+        await bar.SpeakAsync();
+        await bar.RequestAsync(7, 1);
+        await bar.RequestAsync(12, 2);
+        var page = await playwright.NewAdminPageAsync(mobile: true);
+        var signIn = new SignInScreen(page);
+        await signIn.OpenAsync(app.HostUrl, realClock: true);
+        await signIn.FillAsync(bar.UserName, bar.Password);
+        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        await signIn.EnterButton.ClickAsync();
+        await Expect(new NowScreen(page).Waiting).ToHaveCountAsync(2);
+        await page.RouteAsync("**/admin/pular", HoldAsync, new() { Times = 1 });
+        await page.WaitOnScreenAsync(milliseconds: 1_000);
+        return (bar, page);
 
         // A demora é o sinal ruim, e não uma espera por alguma coisa.
         async Task HoldAsync(IRoute route)
