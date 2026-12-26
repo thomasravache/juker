@@ -226,16 +226,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 112ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)) — 9ac2722 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:39.73); suítes afetadas 5/14: web exit 0 (duration: 11s 346ms); it_produto exit 0 (duration: 4s 512ms); e2e exit 0 (duration: 27s 746ms); arquitetura exit 0 (duration: 3s 099ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)); lint exit 0 () — acbaa0a | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 167ms) — acbaa0a | 2026-12-26 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | falta teste que separe a mesma música do mesmo vídeo: a troca do requestId pelo externalId passa nos 80 testes (ACH-01) | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — falta teste que separe a mesma música do mesmo vídeo: a troca do requestId pelo externalId passa nos 80 testes (ACH-01) — 498a671
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T05:42:42Z | review | major | regra-sem-teste | core.js:218: nenhum teste separa o mesmo pedido do mesmo vídeo; sem a regra, duas comandas com a mesma música, ou playlist da casa de uma música só, deixam a TV muda |  |  |  |
+| ACH-02 | 2026-12-26T05:42:43Z | review | minor | comando-depois-de-recarregar | core.js:137: se um prazo vence no mesmo passo da versão nova, sai comando depois do reloadPage |  |  |  |
+| ACH-03 | 2026-12-26T05:42:43Z | review | minor | resposta-inesperada-cala-a-tv | core.js:216: resposta 200 sem now lança exceção com a chamada em curso, e a TV nunca mais chama |  |  |  |
+| ACH-04 | 2026-12-26T05:42:43Z | review | minor | spec-lacuna | problema que não sai: música com soundBlocked que falha em seguida e now nulo deixam a TV só em retryPlayer |  |  |  |
+| ACH-05 | 2026-12-26T05:42:44Z | review | minor | spec-lacuna | fim repetido que chega depois da posição velha, no endereço do vídeo novo, encerra a música nova; não se sabe se o player real faz isso (conferir na SPEC-0043) |  |  |  |
+| ACH-06 | 2026-12-26T05:42:44Z | review | minor | regra-sem-teste | core.js:256 e hearError: 10 s desde o idle e erro de música que já acabou passam sem teste |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
