@@ -348,11 +348,9 @@ public sealed class LiveRegionTests(AspireAppFixture app, PlaywrightFixture brow
         live.Posts.Should().ContainSingle("o envio não se repete");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Fact]
     [Trait("Spec", "SPEC-0048:E2E-01")]
-    public async Task Pagina_que_demora_a_abrir_de_novo_nao_comeca_outra_vez(bool leavesTheTab)
+    public async Task Pagina_que_demora_a_abrir_de_novo_nao_comeca_outra_vez_sozinha()
     {
         // Dado o acesso que acabou e a página que demora a abrir
         var live = await OpenAsync(A);
@@ -362,23 +360,21 @@ public sealed class LiveRegionTests(AspireAppFixture app, PlaywrightFixture brow
         var questions = live.Questions.Count;
         var openings = live.Openings.Count;
 
-        // Quando passam mais de 4 s, com ou sem a pessoa ir a outra aba e voltar
-        if (leavesTheTab)
-        {
-            await live.SetHiddenAsync(true);
-            await live.SetHiddenAsync(false);
-            await live.AnswerAsync();
-        }
-
+        // Quando passam mais de 4 s, então não sai outra pergunta nem outra navegação
         for (var turn = 0; turn < 3; turn++)
         {
             await live.PassAsync(4_000);
         }
 
-        // Então não saiu outra pergunta nem outra navegação
         live.Openings.Should().HaveCount(openings);
         live.Questions.Should().HaveCount(questions);
         (await live.IsStillHereAsync()).Should().BeTrue("a página de antes ainda está na tela");
+
+        // Quando a pessoa vai a outra aba e volta, então ele pergunta na hora: o trecho não morre
+        await live.SetHiddenAsync(true);
+        await live.SetHiddenAsync(false);
+        await live.AnswerAsync();
+        (await live.AskedAsync()).Should().Be(questions + 1);
     }
 
     [Fact]
