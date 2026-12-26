@@ -258,17 +258,19 @@ internal sealed class LivePage : PageObject
     /// Troca, no HTML que chega ao navegador, o endereço do trecho por outro com esta parte depois do <c>?</c>: a página de
     /// exemplo não tem nenhuma.
     /// </summary>
-    public Task AddToRegionAddressAsync(string query) => Page.RouteAsync(IsPage, async route =>
-    {
-        var response = await route.FetchAsync();
-        var html = await response.TextAsync();
-        await route.FulfillAsync(new()
-        {
-            Status = response.Status,
-            ContentType = "text/html; charset=utf-8",
-            Body = html.Replace($"=\"{FragmentPath}\"", $"=\"{FragmentPath}{query}\"", StringComparison.Ordinal),
-        });
-    });
+    public Task AddToRegionAddressAsync(string query) => RewriteAsync(
+        html => html.Replace($"=\"{FragmentPath}\"", $"=\"{FragmentPath}{query}\"", StringComparison.Ordinal));
+
+    /// <summary>
+    /// Troca o nome do elemento <c>dialog</c>, no HTML que chega ao navegador, por um que ele não conhece: é como o navegador
+    /// antigo vê a pergunta, sem a regra dele que a esconde.
+    /// </summary>
+    public Task ForgetDialogElementAsync() => RewriteAsync(html => html
+        .Replace("<dialog ", "<desconhecido ", StringComparison.Ordinal)
+        .Replace("</dialog>", "</desconhecido>", StringComparison.Ordinal));
+
+    /// <summary>A pergunta que o navegador não conhece como diálogo.</summary>
+    public ILocator UnknownDialog => Page.Locator("desconhecido");
 
     /// <summary>Anda o relógio até a pergunta que acabou de abrir aceitar resposta.</summary>
     public Task WaitToAnswerAsync() => PassAsync(500);
@@ -329,6 +331,18 @@ internal sealed class LivePage : PageObject
     /// <summary>Tira do navegador uma função que os antigos não têm. Antes de abrir a página.</summary>
     public Task RemoveFromBrowserAsync(string type, string function) =>
         Page.AddInitScriptAsync($"delete {type}.prototype.{function};");
+
+    /// <summary>Faz a primeira chamada de <c>requestSubmit</c> dar erro; as outras funcionam. Antes de abrir a página.</summary>
+    public Task FailFirstRequestSubmitAsync() => Page.AddInitScriptAsync(
+        """
+        (() => {
+          const real = HTMLFormElement.prototype.requestSubmit;
+          HTMLFormElement.prototype.requestSubmit = () => {
+            HTMLFormElement.prototype.requestSubmit = real;
+            throw new Error('requestSubmit falhou, de propósito');
+          };
+        })();
+        """);
 
     /// <summary>Aperta o botão do trecho sem soltar, e passa a contar os cliques dele.</summary>
     public async Task PressRegionButtonAsync()
@@ -481,6 +495,18 @@ internal sealed class LivePage : PageObject
         route => string.Equals(route.Request.Method, method, StringComparison.Ordinal)
             ? route.FulfillAsync(new() { Status = 204 })
             : route.ContinueAsync());
+
+    private Task<IAsyncDisposable> RewriteAsync(Func<string, string> rewrite) => Page.RouteAsync(IsPage, async route =>
+    {
+        var response = await route.FetchAsync();
+        var html = await response.TextAsync();
+        await route.FulfillAsync(new()
+        {
+            Status = response.Status,
+            ContentType = "text/html; charset=utf-8",
+            Body = rewrite(html),
+        });
+    });
 
     private static bool IsPage(string url) => string.Equals(new Uri(url).AbsolutePath, Path, StringComparison.Ordinal);
 

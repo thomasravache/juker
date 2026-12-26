@@ -350,6 +350,60 @@ public sealed class LiveFormTests(AspireAppFixture app, PlaywrightFixture browse
 
     [Fact]
     [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Navegador_que_nao_diz_qual_botao_enviou_tambem_segura_o_segundo_toque()
+    {
+        // Dado o iPhone de antes do iOS 15.4: sem pergunta e sem o botão no evento de envio
+        var live = await OpenAsync(async live =>
+        {
+            await live.RemoveFromBrowserAsync("SubmitEvent", "submitter");
+            await live.RemoveFromBrowserAsync("HTMLDialogElement", "showModal");
+            await live.RemoveFromBrowserAsync("HTMLFormElement", "requestSubmit");
+        });
+        await live.AnswerPostsWithNothingAsync();
+
+        // Quando o segundo toque vem com o primeiro envio já a caminho, então sai um só, e o botão desliga
+        await live.PostAsync(() => live.Remove.ClickAsync());
+        await live.Remove.ClickAsync(new() { Force = true });
+        await live.PassAsync(1);
+        live.Posts.Should().ContainSingle();
+        await Assertions.Expect(live.Remove).ToBeDisabledAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Confirmacao_que_deu_erro_nao_faz_o_toque_seguinte_enviar_sem_perguntar()
+    {
+        // Dado uma confirmação que deu erro no navegador
+        var live = await OpenAsync(live => live.FailFirstRequestSubmitAsync());
+        await live.AnswerPostsWithNothingAsync();
+        await AskToRemoveAsync(live, byKeyboard: false);
+        await live.WaitToAnswerAsync();
+        await live.Confirm.ClickAsync();
+        await Assertions.Expect(live.Dialog).ToBeHiddenAsync();
+        live.Posts.Should().BeEmpty("o erro foi no envio");
+
+        // Quando a pessoa toca de novo, então a pergunta abre, e só a resposta envia
+        await live.Remove.ClickAsync();
+        await live.WaitToAnswerAsync();
+        live.Posts.Should().BeEmpty("ela ainda não confirmou");
+        await Assertions.Expect(live.Dialog).ToBeVisibleAsync();
+        await live.PostAsync(() => live.Confirm.ClickAsync());
+        live.Posts.Should().ContainSingle();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
+    public async Task Navegador_que_nao_conhece_dialog_nao_mostra_a_pergunta_fechada()
+    {
+        var live = await OpenAsync(live => live.ForgetDialogElementAsync());
+
+        await Assertions.Expect(live.UnknownDialog).ToHaveCountAsync(1);
+        await Assertions.Expect(live.UnknownDialog).ToContainTextAsync($"Tirar “{A}” da lista?");
+        await Assertions.Expect(live.UnknownDialog).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0048:E2E-02")]
     public async Task Sem_JavaScript_o_botao_envia_direto()
     {
         // Dado o mesmo navegador com o JavaScript desligado
