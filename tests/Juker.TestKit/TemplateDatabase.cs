@@ -61,6 +61,10 @@ internal static class TemplateDatabase
     public static NpgsqlCommand CloneCommand(NpgsqlConnection connection, string database) =>
         new($"CREATE DATABASE \"{database}\" TEMPLATE {Name}", connection);
 
+    /// <summary>Apaga um clone. O FORCE derruba as conexões que o teste deixou abertas.</summary>
+    public static NpgsqlCommand DropCommand(NpgsqlConnection connection, string database) =>
+        new($"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)", connection);
+
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
     {
         await using var command = new NpgsqlCommand(sql, connection);

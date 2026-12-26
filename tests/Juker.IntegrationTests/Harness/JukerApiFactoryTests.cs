@@ -87,6 +87,41 @@ public sealed class JukerApiFactoryTests(PostgresFixture db)
             .Which.Message.Should().Be("ConfigureServices deve ser chamado antes de o host ser criado (CreateClient/Services).");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0003:IT-03")]
+    public async Task Banco_some_quando_a_factory_que_o_criou_termina_e_nao_quando_termina_a_que_o_reaproveitou()
+    {
+        // Dado uma factory com o próprio banco, e outra no mesmo banco, como o Juker que reiniciou
+        var original = new JukerApiFactory(db);
+        var connectionString = original.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!;
+        await using (var restarted = new JukerApiFactory(db))
+        {
+            restarted.UseSetting("ConnectionStrings:juker", connectionString);
+            restarted.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker").Should().Be(connectionString);
+        }
+
+        // Quando a segunda termina, então o banco continua; uma conexão do teste fica aberta nele
+        (await ExistsAsync(connectionString)).Should().BeTrue();
+        await using var forgotten = new NpgsqlConnection(connectionString);
+        await forgotten.OpenAsync(TestContext.Current.CancellationToken);
+
+        // Quando a primeira termina, então ele some; terminar de novo não faz nada
+        await original.DisposeAsync();
+        (await ExistsAsync(connectionString)).Should().BeFalse();
+        await original.DisposeAsync();
+    }
+
+    private static async Task<bool> ExistsAsync(string connectionString)
+    {
+        var database = new NpgsqlConnectionStringBuilder(connectionString);
+        var name = database.Database!;
+        database.Database = "postgres";
+        await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
+        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)");
+        command.Parameters.AddWithValue(name);
+        return (bool)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
     private sealed class FixedIdGenerator : IIdGenerator
     {
         public Guid NewId() => Guid.Empty;
