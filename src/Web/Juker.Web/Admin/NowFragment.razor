@@ -1,6 +1,176 @@
+@using Juker.Modules.Playback.Contracts
+@using Juker.Modules.Queue.Contracts
 @* O trecho ao vivo, sem layout: a página e /admin/trecho desenham este mesmo componente.
    "Tocando agora", "Fila" e "Comandas bloqueadas" são cada uma uma section com o nome num h2. Cada pedido da fila é um li. *@
+<div class="now">
+  <div class="now-main">
+    <div class="tv-line">
+      <p class="tv-code">Código da TV: <strong>@Model.TvCode</strong></p>
+      @if (!Player.Connected)
+      {
+        <Notice Kind="NoticeKind.Warning">Nenhuma TV conectada. Abra @(Model.Address)/tv no computador da TV e entre com o seu usuário e senha.</Notice>
+      }
+      else if (Player.Online)
+      {
+        <Badge Kind="BadgeKind.Green">TV ligada</Badge>
+      }
+      else
+      {
+        <Notice Kind="NoticeKind.Warning">TV sem sinal há @MinutesSince(Player.LastSeenAt) min. Confira a internet do bar e se o computador da TV está ligado.</Notice>
+      }
+    </div>
+
+    @if (Player.Paused)
+    {
+      <div class="band">
+        <Notice Kind="NoticeKind.Warning">
+          <p>Música pausada há @MinutesSince(Player.PausedAt) min.</p>
+          <ActionForm Action="/admin/continuar" Id="continuar-faixa" Text="Continuar" Icon="play" />
+        </Notice>
+      </div>
+    }
+    @if (!Model.Queue.AcceptingRequests)
+    {
+      <div class="band">
+        <Notice Kind="NoticeKind.Warning">
+          <p>Pedidos pausados.</p>
+          <ActionForm Action="/admin/pedidos" Id="receber-pedidos" Text="Voltar a receber pedidos">
+            <input type="hidden" name="aceitar" value="1" />
+          </ActionForm>
+        </Notice>
+      </div>
+    }
+    @if (Player is { Connected: true, Online: true, Problem: { } problem })
+    {
+      <Notice Kind="NoticeKind.Warning">@HelpWith(problem)</Notice>
+    }
+    @if (!Model.HasHousePlaylist)
+    {
+      <Notice Kind="NoticeKind.Warning">Sem playlist da casa: a TV fica em silêncio quando não há pedidos. Fale com quem instalou o Juker.</Notice>
+    }
+
+    <section class="playing">
+      <h2>Tocando agora</h2>
+      @if (Model.Queue.Now is { } playing)
+      {
+        <SongRow Title="@playing.Media.Title" Artist="@playing.Media.Artist" Duration="@playing.Media.Duration" Thumbnail="@playing.Media.Thumbnail" Highlight="true">
+          <Badge>@(playing.Comanda is { } comanda ? $"Comanda {comanda}" : "Playlist da casa")</Badge>
+          <div class="playing-buttons">
+            @if (Player.Paused)
+            {
+              <ActionForm Action="/admin/continuar" Id="continuar" Text="Continuar" Icon="play" />
+            }
+            else
+            {
+              <ActionForm Action="/admin/pausar" Id="pausar" Text="Pausar" Icon="pause" />
+            }
+            <ActionForm Action="/admin/pular" Id="@($"pular-{playing.RequestId}")" Text="Pular" Icon="skip-forward" Kind="ButtonKind.Primary">
+              <input type="hidden" name="requestId" value="@playing.RequestId" />
+            </ActionForm>
+          </div>
+          <div class="song-buttons"><SongActions Item="@playing" /></div>
+        </SongRow>
+      }
+      else
+      {
+        <p class="empty">Nada tocando agora.</p>
+      }
+    </section>
+
+    <div class="controls">
+      @if (Model.Queue.AcceptingRequests)
+      {
+        <ActionForm Action="/admin/pedidos" Id="pausar-pedidos" Text="Pausar pedidos">
+          <input type="hidden" name="aceitar" value="0" />
+        </ActionForm>
+      }
+      <ActionForm Action="/admin/recomecar" Id="recomecar" Text="Recomeçar a fila" Kind="ButtonKind.Danger" Question="recomecar-pergunta" />
+      <Dialog Id="recomecar-pergunta" Title="Tirar todos os pedidos e pedir o código da TV de novo a todos?" Confirm="Recomeçar a fila" Danger="true" />
+    </div>
+  </div>
+
+  <section class="queue">
+    <h2>Fila</h2>
+    @if (Model.Queue.Next.Count == 0)
+    {
+      <p class="empty">A fila está vazia</p>
+    }
+    else
+    {
+      <ol>
+        @foreach (var item in Model.Queue.Next)
+        {
+          <li>
+            <SongRow Title="@item.Media.Title" Artist="@item.Media.Artist" Duration="@item.Media.Duration" Thumbnail="@item.Media.Thumbnail" Position="@item.Position">
+              <Badge>Comanda @item.Comanda</Badge>
+              <span class="requested-at">@HourOf(item.RequestedAt)</span>
+              <div class="song-buttons">
+                <ActionForm Action="@($"/admin/fila/{item.RequestId}/remover")" Id="@($"remover-{item.RequestId}")" Text="Remover" />
+                <SongActions Item="@item" />
+              </div>
+            </SongRow>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  @if (Model.BlockedComandas.Count > 0)
+  {
+    <section class="blocked">
+      <h2>Comandas bloqueadas</h2>
+      <ul>
+        @foreach (var comanda in Model.BlockedComandas)
+        {
+          <li>
+            <span class="blocked-number">@comanda</span>
+            <ActionForm Action="/admin/desbloquear" Id="@($"desbloquear-{comanda}")" Text="Desbloquear">
+              <input type="hidden" name="comanda" value="@comanda" />
+            </ActionForm>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @foreach (var (comanda, devices) in DevicesByComanda())
+  {
+    <Dialog Id="@SongActions.BlockQuestionOf(comanda)" Title="@($"Bloquear a comanda {comanda} até o fim da noite?")" Confirm="@($"Bloquear comanda {comanda}")" Danger="true">
+      <p>As músicas dela saem da fila. @(devices == 1 ? "Pediu por ela 1 aparelho." : $"Pediram por ela {devices} aparelhos.")</p>
+    </Dialog>
+  }
+</div>
 
 @code {
   [Parameter, EditorRequired] public NowModel Model { get; set; } = default!;
+
+  private PlayerStatus Player => Model.Player;
+
+  // Minutos completos, nunca menos de 1. Sem a hora, 1.
+  private int MinutesSince(DateTimeOffset? since) => Math.Max(1, (int)(Model.At - (since ?? Model.At)).TotalMinutes);
+
+  private string HourOf(DateTimeOffset instant)
+  {
+    var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(instant, Model.TimeZoneId);
+    return $"{local.Hour}h{local.Minute:00}";
+  }
+
+  /// <summary>Quantos aparelhos pediram por cada comanda, entre a música que toca e as que esperam.</summary>
+  private IEnumerable<(int Comanda, int Devices)> DevicesByComanda()
+  {
+    IEnumerable<QueueItem> playing = Model.Queue.Now is { } now ? [now] : [];
+    return from item in playing.Concat(Model.Queue.Next)
+           where item.Comanda is not null
+           group item.DeviceId by item.Comanda!.Value into devices
+           select (devices.Key, devices.Distinct().Count());
+  }
+
+  private static string HelpWith(PlayerProblem problem) => problem switch
+  {
+    PlayerProblem.SoundBlocked => "A TV está sem som. Aperte Enter no teclado do computador da TV ou desligue e ligue esse computador.",
+    PlayerProblem.PlayerNotReady => "O vídeo não abriu na TV. Ela vai tentar de novo sozinha. Se não voltar em 1 minuto, desligue e ligue o computador da TV.",
+    PlayerProblem.VideosFailing => "Os últimos vídeos falharam. A TV tenta de novo a cada 30 segundos. Se a internet do bar estiver boa, desligue e ligue o computador da TV.",
+    PlayerProblem.NotAdvancing => "A música está parada. Se for propaganda, espere. Se não voltar em 1 minuto, toque em Pular.",
+    _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, "Problema da TV sem texto na SPEC-0023."),
+  };
 }

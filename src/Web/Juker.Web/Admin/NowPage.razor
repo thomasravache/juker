@@ -1,5 +1,40 @@
 @using Juker.Modules.Catalog.Contracts
 @layout AdminLayout
+@inject AssetLinks Links
+<PageTitle>Agora · Juker</PageTitle>
+<script type="module" src="@Links["js/admin/now.js"]"></script>
+<header class="bar-head">
+  <h1>@VenueName</h1>
+  <ActionForm Action="/admin/sair" Id="sair" Text="Sair" Icon="log-out" />
+</header>
+
+@if (Error is not null)
+{
+  <Notice Kind="NoticeKind.Error">@Error</Notice>
+}
+@if (Banned is not null)
+{
+  <div class="band">
+    <Notice>
+      <p>“@Banned.Title” não toca mais aqui.</p>
+      <ActionForm Action="/admin/vetar/desfazer" Id="desfazer" Text="Desfazer" Icon="undo-2">
+        <input type="hidden" name="mediaId" value="@Banned.MediaId" />
+      </ActionForm>
+    </Notice>
+  </div>
+}
+
+<LiveRegion Url="/admin/trecho" EverySeconds="3"><NowFragment Model="@Model" /></LiveRegion>
+
+@* A pergunta fica fora do trecho: a troca apagaria o número que o js/admin/now.js escreve nela. *@
+<form id="bloquear-comanda" class="block-form" method="post" action="/admin/bloquear" data-confirm="bloquear-pergunta" data-question="@QuestionOf("{comanda}")">
+  <Field Name="comanda" Label="Bloquear comanda nº" Value="@Comanda" inputmode="numeric" pattern="[0-9]{1,5}" required="true" autocomplete="off" />
+  <Button Kind="ButtonKind.Danger" Once="true" id="bloquear">Bloquear</Button>
+</form>
+<Dialog Id="bloquear-pergunta" Title="@QuestionOf("digitada")" Confirm="Bloquear" Danger="true">
+  <p>As músicas dela saem da fila.</p>
+</Dialog>
+<p class="credit">Vídeos do YouTube</p>
 
 @code {
   [Parameter, EditorRequired] public string VenueName { get; set; } = "";
@@ -10,6 +45,11 @@
   /// <summary>O texto da última ação recusada, ou nulo.</summary>
   [Parameter] public string? Error { get; set; }
 
+  /// <summary>O número digitado em "Bloquear comanda nº" antes do erro, ou nulo.</summary>
+  [Parameter] public string? Comanda { get; set; }
+
   /// <summary>A música do aviso com "Desfazer", ou nulo. Quem a passa já conferiu que ela está fora deste bar.</summary>
   [Parameter] public MediaItem? Banned { get; set; }
+
+  private static string QuestionOf(string comanda) => $"Bloquear a comanda {comanda} até o fim da noite?";
 }

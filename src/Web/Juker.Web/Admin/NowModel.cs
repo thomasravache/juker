@@ -1,4 +1,3 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0023): lança NotImplementedException até a implementação
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Microsoft.AspNetCore.Http;
@@ -31,5 +30,6 @@ public sealed record NowModel
     public required bool HasHousePlaylist { get; init; }
 
     /// <summary>O <c>Juker:PublicUrl</c> sem o <c>https://</c> ou, sem a chave, o endereço da requisição.</summary>
-    public static string AddressOf(string? publicUrl, HostString requested) => throw new NotImplementedException();
+    public static string AddressOf(string? publicUrl, HostString requested) =>
+        string.IsNullOrWhiteSpace(publicUrl) ? requested.Value ?? "" : new Uri(publicUrl).Authority;
 }
