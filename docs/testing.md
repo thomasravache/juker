@@ -107,6 +107,22 @@ Também valem para testes:
 A única foto de API pública (`*.approved.txt`) é a do `Juker.SharedKernel`, em `tests/Juker.ArchitectureTests/PublicApi/`
 (ADR-0026). Membro público novo no `Juker.Infrastructure` ou nos TestKits não pede aprovação.
 
+## Testes do JavaScript com Jint
+
+O que decide num arquivo de `wwwroot/js` é função pura e exportada, sem página, rede nem relógio. O Jint roda essas funções
+dentro do `Juker.Web.UnitTests`, sem navegador nem Node, lendo o arquivo do repositório:
+
+```csharp
+var engine = new Engine(options => options.EnableModules(pastaDosScripts));
+var script = engine.Modules.Import("./live.js");
+engine.Invoke(script.Get("shouldSwap"), null, "<p>A</p>", false).AsBoolean().Should().BeTrue();
+```
+
+- No Jint não existe `document`, `fetch` nem `setTimeout`. O arquivo que mexe na página só começa a trabalhar dentro de
+  `if (typeof document !== 'undefined')`: sem isso, a importação falha.
+- O que mexe na página é provado no navegador, com Playwright.
+- Exemplo: `Js/LiveScript.cs` e `Js/LiveScriptTests.cs` (SPEC-0048).
+
 ## Testes de integração com o `Juker.TestKit`
 
 ### `PostgresFixture`
@@ -314,6 +330,10 @@ Uma requisição sem gravação correspondente recebe 404. Nenhum teste chama a 
 `Requests` tem os endereços pedidos, na ordem de chegada. As gravações `youtube-csv-*` são escritas à mão, com vídeos
 inventados (SPEC-0016): o `README.md` da pasta diz como mexer nelas, e o script abaixo não as toca.
 
+Para testar uma resposta que demora, `HoldAnswers()` segura todas dali em diante, e cada `ReleaseAnswer()` solta uma: a que
+espera ou, se nenhuma espera, a próxima. O pedido entra em `Requests` antes de a resposta sair, então o teste espera por ele,
+adianta o `FakeTimeProvider` e só depois solta.
+
 Para regravar as respostas da YouTube Data API (quando o contrato mudar), use uma chave real, fora do CI:
 
 ```bash
@@ -387,6 +407,16 @@ await tv.SyncAsync(new TvBeat(request, "ended"), cancellationToken);   // acaba,
 O relógio do **servidor** avança por `app.Control.AdvanceClockAsync(...)`; o do **navegador** (debounce, timers do
 cliente), pela API `page.Clock` do Playwright.
 
+Com o relógio do navegador parado (`page.Clock.InstallAsync` e `PauseAtAsync`, antes de abrir a página):
+
+- Nenhum temporizador dispara, nem `setTimeout(0)`. `RunForAsync(4_000)` anda o relógio e dispara os que venceram.
+- A rede continua em tempo real. Espere o pedido ou a resposta chegar e só então ande o relógio: andar antes pode fazer a
+  pergunta desistir por demora.
+- `AbortSignal.timeout` não obedece a esse relógio. Por isso o código das telas usa `setTimeout` com `AbortController`.
+- O axe usa temporizadores: abra a página com o relógio andando para chamar `AssertNoA11yViolationsAsync`.
+
+O page object `Pages/Live/LivePage.cs` (SPEC-0048) tem isso pronto para uma página com trecho ao vivo.
+
 ```csharp
 [Trait("Category", "E2E")]
 public sealed class PedirMusicaTests(AspireAppFixture app, PlaywrightFixture browsers)
@@ -433,6 +463,12 @@ Só existe no ambiente `E2E`: o `Program.cs` chama `AddE2ETestingSupport()` (tro
 | `POST /_test/tv` `{ "slug": "rock" }` | 200 `{ "token": "…" }`, o código do cookie de uma TV nova, que toma o lugar da anterior. Bar que não existe, 404 |
 | `POST /_test/requests` `{ "slug": "rock", "comanda": 12, "title": "Evidências" }` | 200 `{ "requestId": "…" }`: pedido de um aparelho novo da comanda, da música com esse título inteiro. Bar que não existe, 404; título que não existe, 404 `MEDIA_NOT_FOUND`; mais de uma música com ele, 409 `AMBIGUOUS_TITLE`; pedido recusado, o status e o código da fila. Usa a busca do catálogo, que devolve até 20 músicas: prefira títulos que não apareçam dentro de muitos outros |
 | `GET /_test/ping` | 200, HTML mínimo (página de teste do harness) |
+| `GET /_test/live` | 200, a página de exemplo: um trecho ao vivo, os formulários com `data-once` e `data-confirm` e cada componente em cada tipo (SPEC-0048) |
+| `GET /_test/live/trecho` | só o pedaço que muda, ou o que o estado mandar |
+| `POST /_test/live`, formulário com `nome` | 303 para a página; sem nome, 422 com a página e "Preencha o nome." |
+| `POST /_test/live/estado` `{ "text": "B", "status": 200 }` | 204; escolhe o texto da página e o que o trecho responde dali em diante: 200, 303, 401, 500 ou 502. Outro status ou sem `text`, 400 `BAD_REQUEST`. O estado é um só no servidor: cada teste começa gravando o dele |
+
+A página de exemplo, em `src/Juker.Host/Testing/Live/`, é também o molde de uma tela com trecho ao vivo.
 
 As rotas não pedem senha, então só a própria máquina chega nelas (SPEC-0033): pedido de outro endereço ou com
 `X-Forwarded-For` recebe 404 antes de a rota rodar.
