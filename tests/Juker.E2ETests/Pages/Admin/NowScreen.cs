@@ -47,11 +47,16 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
         (await Page.EvaluateAsync<bool>("() => window.__mesmaPagina === true")).Should().BeTrue("a página muda sem recarregar");
 
     /// <summary>Toca num botão que vale no primeiro toque e espera a página nova.</summary>
-    public Task PressAsync(ILocator button) => ReplacePageAsync(() => button.ClickAsync());
+    public async Task PressAsync(ILocator button)
+    {
+        await Page.WaitForFormsAsync();
+        await ReplacePageAsync(() => button.ClickAsync());
+    }
 
     /// <summary>Toca num botão que pergunta e confere a pergunta, que fica aberta e já aceita resposta.</summary>
     public async Task AskAsync(ILocator button, string question)
     {
+        await Page.WaitForFormsAsync();
         await button.ClickAsync();
         await Assertions.Expect(Question).ToContainTextAsync(question);
         await Page.Clock.RunForAsync(TimeToRead);

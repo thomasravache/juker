@@ -14,6 +14,8 @@ internal sealed class SignInScreen(IPage page) : PageObject(page)
 
     public ILocator ShowPassword => Page.GetByLabel("Mostrar senha", new() { Exact = true });
 
+    public ILocator EnterButton => Page.GetByRole(AriaRole.Button, new() { Name = "Entrar", Exact = true });
+
     public ILocator Error => Page.GetByRole(AriaRole.Alert);
 
     /// <summary>
@@ -27,7 +29,7 @@ internal sealed class SignInScreen(IPage page) : PageObject(page)
             ContentType = "image/svg+xml",
             Body = """<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"/>""",
         }));
-        await Page.Clock.InstallAsync();
+        await Page.InstallClockAsync();
         await Page.GotoAsync(new Uri(hostUrl, "/admin").ToString());
         await Assertions.Expect(Title).ToBeVisibleAsync();
     }
@@ -38,5 +40,9 @@ internal sealed class SignInScreen(IPage page) : PageObject(page)
         await Password.FillAsync(password);
     }
 
-    public Task EnterAsync() => Page.GetByRole(AriaRole.Button, new() { Name = "Entrar", Exact = true }).ClickAsync();
+    public async Task EnterAsync()
+    {
+        await Page.WaitForFormsAsync();
+        await EnterButton.ClickAsync();
+    }
 }

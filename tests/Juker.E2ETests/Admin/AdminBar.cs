@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Juker.E2ETests.Admin;
 
-/// <summary>Um bar novo, com três músicas na playlist da casa, cinco para pedir e a Ana na equipe.</summary>
+/// <summary>Um bar novo, com três músicas na playlist da casa, nove para pedir e a Ana na equipe.</summary>
 internal sealed partial class AdminBar
 {
     private const string Letters = "abcdefghijklmnopqrstuvwxyz";
@@ -33,10 +33,10 @@ internal sealed partial class AdminBar
     /// <summary>As da casa, na ordem da playlist.</summary>
     public IReadOnlyList<string> House => [.. Enumerable.Range(1, 3).Select(number => $"Casa {number} {_slug}")];
 
-    /// <summary>O título da música para pedir com este número, de 1 a 4.</summary>
+    /// <summary>O título da música para pedir com este número, de 1 a 8.</summary>
     public string P(int number) => $"Pedido {number} {_slug}";
 
-    /// <summary>O título da quinta música para pedir, uma palavra só, comprida como o nome do artista dela.</summary>
+    /// <summary>O título da nona música para pedir, uma palavra só, comprida como o nome do artista dela.</summary>
     public string LongTitle => $"Comprido{string.Concat(Enumerable.Repeat(_slug, 8))}";
 
     public static async Task<AdminBar> CreateAsync(AspireAppFixture app)
@@ -51,7 +51,7 @@ internal sealed partial class AdminBar
         [
             "titulo;artista;tipo;youtube;duracao;casa",
             .. bar.House.Select(title => Line(title, "sim")),
-            .. Enumerable.Range(1, 4).Select(number => Line(bar.P(number), "")),
+            .. Enumerable.Range(1, 8).Select(number => Line(bar.P(number), "")),
             Line(bar.LongTitle, "", artist: $"Banda{bar.LongTitle}"),
         ];
         await RunAsync(app.Control, ["import-catalog", "--file", "-", "--venue", slug], string.Join('\n', sheet));
