@@ -1,4 +1,5 @@
 using System.Globalization;
+using Juker.Host.Testing.Live;
 using Juker.Infrastructure;
 using Juker.Infrastructure.Cli;
 using Juker.Modules.Catalog.Contracts;
@@ -69,6 +70,8 @@ internal static class E2ETestingSupport
         builder.Services.RemoveAll<TimeProvider>();
         builder.Services.AddSingleton<TimeProvider>(services => services.GetRequiredService<ControllableTimeProvider>());
 
+        builder.Services.AddSingleton<LiveSample>();
+
         return builder;
     }
 
@@ -87,6 +90,7 @@ internal static class E2ETestingSupport
         test.MapPost("/tv", ConnectTvAsync);
         test.MapPost("/requests", AddRequestAsync);
         test.MapGet("/ping", () => TypedResults.Content(PingHtml, "text/html; charset=utf-8"));
+        test.MapLiveSample();
 
         return endpoints;
     }

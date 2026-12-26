@@ -1,0 +1,14 @@
+@* O trecho: sem @layout, desenhado igual dentro da página e na rota /trecho. *@
+<p>@Text</p>
+<Field Name="recado" Label="Recado" />
+<Button Kind="ButtonKind.Plain" id="exemplo-botao" type="button">Botão do trecho</Button>
+@* Com action: sem ele, o Razor manda o formulário para o endereço do próprio trecho. *@
+<form method="post" action="/_test/live" data-confirm="exemplo-tirar-pergunta">
+  <input type="hidden" name="nome" value="@Text" />
+  <Button Kind="ButtonKind.Danger" Once="true" id="exemplo-tirar">Tirar</Button>
+</form>
+<Dialog Id="exemplo-tirar-pergunta" Title="@($"Tirar “{Text}” da lista?")" Confirm="Tirar" Danger="true" />
+
+@code {
+  [Parameter, EditorRequired] public string Text { get; set; } = "";
+}
