@@ -20,6 +20,9 @@ public sealed record VenueRules
 
     public string TimeZoneId { get; init; } = "America/Sao_Paulo";
 
+    /// <summary>Buscas fora do catálogo por comanda em cada noite. Com 0, o bar não tem músicas de fora.</summary>
+    public int ExternalSearchesPerComanda { get; init; } = 5;
+
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
     public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
 

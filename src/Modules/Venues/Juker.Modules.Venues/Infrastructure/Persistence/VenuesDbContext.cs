@@ -48,7 +48,13 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
             venue.Property(entity => entity.Slug).HasMaxLength(40);
             venue.HasIndex(entity => entity.Slug).IsUnique();
             venue.Property(entity => entity.Name).HasMaxLength(60);
-            venue.OwnsOne(entity => entity.Rules, rules => rules.Property(entity => entity.TimeZoneId).HasMaxLength(60));
+            venue.OwnsOne(entity => entity.Rules, rules =>
+            {
+                rules.Property(entity => entity.TimeZoneId).HasMaxLength(60);
+
+                // Esqueleto do contrato (SPEC-0014): sai junto com a migration que cria a coluna.
+                rules.Ignore(entity => entity.ExternalSearchesPerComanda);
+            });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });
 

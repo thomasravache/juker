@@ -41,6 +41,9 @@
   /// <summary>O texto do pedido recusado, ou nulo.</summary>
   [Parameter] public string? Error { get; set; }
 
+  /// <summary>Quantas buscas fora do catálogo a comanda ainda tem nesta noite, ou nulo quando o bar não as aceita.</summary>
+  [Parameter] public int? SearchesLeft { get; set; }
+
   private RenderFragment List =>
     @<ul class="songs">
       @foreach (var song in Songs)

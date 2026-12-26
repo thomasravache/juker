@@ -22,6 +22,7 @@ public static class CatalogModule
         s.AddModuleDbContext<CatalogDbContext>();
         s.AddModuleHandlers(typeof(CatalogModule).Assembly);
         s.AddScoped<ICatalogModule, CatalogFacade>();
+        s.AddScoped<IExternalCatalog, ExternalCatalog>();
         s.AddVideoLists(c);
         s.AddAdminCommand<ImportCatalogCommand>();
         s.AddAdminCommand<WriteSheetCommand>();

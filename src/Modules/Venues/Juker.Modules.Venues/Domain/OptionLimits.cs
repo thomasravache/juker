@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0014): ExternalSearches lança NotImplementedException até a implementação
 using System.Globalization;
 using Juker.SharedKernel;
 
@@ -58,6 +59,8 @@ public static class OptionLimits
         TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var cutoff) && cutoff < Noon
             ? Result<TimeOnly>.Success(cutoff)
             : Result<TimeOnly>.Failure(Invalid("--night-cutoff vai de 00:00 a 11:59, como 06:00."));
+
+    public static Result<int> ExternalSearches(string text) => throw new NotImplementedException();
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)
