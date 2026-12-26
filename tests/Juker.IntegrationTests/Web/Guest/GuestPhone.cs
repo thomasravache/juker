@@ -1,3 +1,4 @@
+using System.Text;
 using AwesomeAssertions;
 using Microsoft.Net.Http.Headers;
 using Xunit;
@@ -47,6 +48,14 @@ internal sealed class GuestPhone(HttpClient http, TimeProvider time) : IDisposab
     {
         using var form = new FormUrlEncodedContent(fields.Select(field => KeyValuePair.Create(field.Name, $"{field.Value}")));
         return await AskAsync(HttpMethod.Post, path, form);
+    }
+
+    /// <summary>Envia este corpo como está, com este <c>Content-Type</c> ou nenhum.</summary>
+    public async Task<GuestPage> SendBodyAsync(string path, string? type, string body)
+    {
+        using var content = new ByteArrayContent(Encoding.ASCII.GetBytes(body));
+        content.Headers.TryAddWithoutValidation(HeaderNames.ContentType, type);
+        return await AskAsync(HttpMethod.Post, path, content);
     }
 
     public void Dispose() => http.Dispose();

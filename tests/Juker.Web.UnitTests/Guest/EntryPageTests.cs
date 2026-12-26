@@ -84,6 +84,19 @@ public sealed class EntryPageTests : GuestTestContext
         }
     }
 
+    // O Firefox devolve ao recarregar o que o campo tinha, também no escondido e no desligado: iriam dois códigos.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Pass)]
+    [Trait("Spec", "SPEC-0024:UT-05")]
+    public void O_navegador_nao_guarda_o_passe_nem_o_codigo(string? code)
+    {
+        var screen = DrawEntry("301", code, Refusals["COMANDA_OUT_OF_RANGE"].Refusal);
+
+        screen.All("input[name='codigo']").Should().HaveCount(2)
+            .And.OnlyContain(field => field.GetAttribute("autocomplete") == "off", "o digitado e o passe do QR Code vão no mesmo campo");
+    }
+
     // 21, 23 e 22 com HTML: nenhum é um passe.
     [Theory]
     [InlineData("AbCdEfGhIjKlMnOpQr_-0")]
