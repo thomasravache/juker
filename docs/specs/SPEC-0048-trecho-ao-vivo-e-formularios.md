@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007]
@@ -191,20 +191,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: trecho e página de exemplo**
-- [ ] Red: UT-01, UT-02 e IT-01 com a tag `SPEC-0048:<ID>`, falhando porque `LiveRegion`, `live.js` e `/_test/live` não existem
-- [ ] Green: `LiveRegion`, funções que decidem no `live.js`, os scripts nos dois layouts e a página de exemplo
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02 e IT-01 com a tag `SPEC-0048:<ID>`, falhando porque `LiveRegion`, `live.js` e `/_test/live` não existem
+- [x] Green: `LiveRegion`, funções que decidem no `live.js`, os scripts nos dois layouts e a página de exemplo
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: no navegador**
-- [ ] Red: E2E-01 e E2E-02 com a tag `SPEC-0048:<ID>`, falhando porque nada se atualiza nem pergunta
-- [ ] Green: o resto do `live.js`, `page.js` e `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 e E2E-02 com a tag `SPEC-0048:<ID>`, falhando porque nada se atualiza nem pergunta
+- [x] Green: o resto do `live.js`, `page.js` e `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -215,10 +215,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:41.97); suítes afetadas 5/14: web exit 0 (duration: 11s 361ms); it_produto exit 0 (duration: 5s 340ms); e2e exit 0 (duration: 36s 865ms); arquitetura exit 0 (duration: 3s 618ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — fc432df | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 402ms) — fc432df | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em fc432df (ACH-01, 02, 05 e 06 fechados; ACH-03 e 04 aceitos; 1 minor novo, ACH-07) — fc432df | 2026-12-26 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:47.99); test exit 0 (duration: 5m 05s 495ms); test_integration exit 0 (duration: 4m 56s 711ms); test_e2e exit 0 (duration: 36s 572ms); arch_test exit 0 (duration: 3s 083ms); security_scan exit 0 ([90m5:04AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 9cccf7a | 2026-12-26 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 5c4fd1f (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) — aab1848
@@ -245,39 +245,49 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+As páginas do Juker já podem se manter em dia sozinhas: o servidor desenha o pedaço que muda e o navegador o troca, sem recarregar a página nem tirar a pessoa do lugar. Quando a conexão cai, aparece "Sem conexão. Tentando de novo…", e nenhum formulário sai da tela. O toque duplo manda um envio só, e o que não dá para desfazer pergunta antes, sem que um toque duplo ou um Enter repetido confirme sem querer.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `337d050` (esqueleto), `d7b7138`, `f08fce1`, `0eed64a`, `dd1f578` e `fc432df`; código em `bdedddc`, `35d9f3e` e `8371060`; documentação em `e94aded` e `f675d95`.
+
+- `LiveRegion` desenha o trecho pela primeira vez, `live.js` o mantém em dia e `page.js` cuida dos formulários. O que decide é função pura, testada com Jint; o resto, no navegador.
+- A página de exemplo, `/_test/live`, só existe no ambiente dos testes E2E e é o molde das telas do painel e do cliente.
+- Resolvidos aqui três achados da SPEC-0007: `hidden` agora esconde todo componente (ACH-02), a `class` passada ao botão soma à dele (ACH-01) e os layouts do cliente e do painel têm teste (ACH-03).
+- Decidido na construção, sem mudar o contrato: o botão só religa antes dos 10 s na volta pelo histórico, e, sem conexão, a pergunta de confirmação nem abre.
+- A primeira revisão achou dois defeitos sérios, corrigidos com teste antes: a confirmação sem querer (ACH-02) e o iPhone sem os recursos novos, que agora envia direto, sem a pergunta (ACH-01).
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Traz o conteúdo, o endereço, o intervalo e "Sem conexão. Tentando de novo…" escondido num `role="status"` fora do que é trocado; com `/x` e com `/x?y=/trecho`, dá erro | PASS | `ButtonClassTests.cs`, `LiveRegionTests.cs`; CI 51919364778 do PR 38 |
+| UT-02 | O resultado é, na ordem: troca; nada; troca; nada e depois troca; nada; aviso; nada; abrir a página. O arquivo tem até 120 linhas | PASS | `LiveScriptTests.cs`; CI 51919364778 do PR 38 |
+| IT-01 | Vem a página inteira, com o trecho dentro e os endereços de `live.js` e `page.js`, que respondem 200 com o conteúdo do repositório; `/_test/live/trecho` traz só o… | PASS | `LayoutTests.cs`, `LiveSampleTests.cs`; CI 51919364778 do PR 38 |
+| E2E-01 | "B" aparece sem recarregar, com a rolagem e o foco no lugar; um texto novo só entra depois de fechar o diálogo, depois de sair do campo e, com a aba escondida, na… | PASS | `LiveRegionTests.cs`; CI 51919364778 do PR 38 |
+| E2E-02 | Volta com "Preencha o nome." ligado ao campo; com "Ana" e toque duplo, sai um POST só, o botão fica desligado e religa em 10 s e no `pageshow`; "Cancelar" e Esc não… | PASS | `LiveFormTests.cs`; CI 51919364778 do PR 38 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — uma pergunta por vez e nenhuma com a aba escondida (E2E-01); `live.js` tem 120 linhas (UT-02); sem violação de acessibilidade no axe, com o diálogo aberto e fechado (E2E-02)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Tudo funciona do iOS 16 em diante; entre o 15 e o 16, algumas ações saem sem a pergunta antes. Os testes de navegador rodam só no Chromium: conferir num iPhone de verdade no ensaio do bar, inclusive o toque durante a troca do trecho (ACH-05) e o aviso falado (ACH-06).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 38, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Tudo funciona do iOS 16 em diante; entre o 15 e o 16, algumas ações saem sem a pergunta antes. Os testes de navegador rodam só no Chromium: conferir num iPhone de verdade no ensaio do bar, inclusive o toque durante a troca do trecho (ACH-05) e o aviso falado (ACH-06).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

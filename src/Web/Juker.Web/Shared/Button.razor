@@ -1,10 +1,10 @@
 @if (Href is null)
 {
-  <button type="submit" class="@Css" data-once="@Once" @attributes="Attributes">@Content</button>
+  <button type="submit" data-once="@Once" @attributes="Attributes" class="@Css">@Content</button>
 }
 else
 {
-  <a href="@Href" class="@Css" data-once="@Once" @attributes="Attributes">@Content</a>
+  <a href="@Href" data-once="@Once" @attributes="Attributes" class="@Css">@Content</a>
 }
 
 @code {
@@ -21,7 +21,10 @@ else
 
   [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-  private string Css => Kind switch
+  // A classe da página entra aqui, somada: o class vem depois de @attributes, e o último vence.
+  private string Css => Attributes?.GetValueOrDefault("class") is { } classes ? $"{Look} {classes}" : Look;
+
+  private string Look => Kind switch
   {
     ButtonKind.Plain => "button button-plain",
     ButtonKind.Danger => "button button-danger",
