@@ -1,0 +1,26 @@
+using Microsoft.Playwright;
+
+namespace Juker.E2ETests.Pages.Guest;
+
+/// <summary>A tela Buscar (SPEC-0024).</summary>
+internal sealed class SearchScreen(IPage page) : GuestScreen(page)
+{
+    public ILocator Field => Page.GetByLabel("Buscar música ou artista", new() { Exact = true });
+
+    public ILocator Songs => Page.GetByRole(AriaRole.Listitem).Filter(new() { Has = Page.Locator(".song") });
+
+    /// <summary>A música com este título e este artista: o catálogo tem as dos outros bares.</summary>
+    public ILocator SongOf(string title, string artist) => Songs.Filter(new() { HasText = title }).Filter(new() { HasText = artist });
+
+    public ILocator RequestButton(string title, string artist) => Button("Pedir", SongOf(title, artist));
+
+    /// <summary>Procura sem esperar: a busca não muda nada, e vale desde que a página abre.</summary>
+    public async Task SearchAsync(string text)
+    {
+        await Field.FillAsync(text);
+        await ReplacePageAsync(() => Button("Buscar").ClickAsync());
+    }
+
+    /// <summary>Toca em "Pedir" nesta música e espera a página que vier.</summary>
+    public Task RequestAsync(string title, string artist) => SendAsync(RequestButton(title, artist));
+}

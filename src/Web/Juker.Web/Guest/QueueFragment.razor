@@ -1,0 +1,135 @@
+@using Juker.Modules.Queue.Contracts
+@* O trecho ao vivo, sem layout: a página e /b/{slug}/fila/trecho desenham este mesmo componente.
+   "Tocando agora", "Suas músicas", "Já passaram" e "Próximas" são cada uma uma section com o nome num h2. Cada pedido é um li. *@
+<div class="queue">
+  <GuestBands Model="@Model" />
+  @if (Mine.Find(item => item.RequestId == NewRequest) is { } added)
+  {
+    <Notice>Pedido feito! É a @(added.Position)ª da fila.</Notice>
+  }
+
+  @if (Model.Queue.Now is { } playing)
+  {
+    <section class="playing">
+      <h2>Tocando agora</h2>
+      <MediaRow Media="@playing.Media" Highlight="@IsMine(playing)">
+        <Badge>@(playing.Comanda is { } comanda ? $"Comanda {comanda}" : "Playlist da casa")</Badge>
+      </MediaRow>
+    </section>
+  }
+
+  @if (!Model.IsBlocked)
+  {
+    <section class="mine">
+      <h2>Suas músicas</h2>
+      <p class="count">@Mine.Count de @Model.Rules.MaxPendingPerComanda esperando</p>
+      @if (Mine.Count > 0)
+      {
+        <ol>
+          @foreach (var item in Mine)
+          {
+            <li>
+              <MediaRow Media="@item.Media" Position="@item.Position" Highlight="true">
+                @if (WaitOf(item) is { } wait)
+                {
+                  <p class="wait">@wait</p>
+                }
+                @if (item.DeviceId == Model.Guest.DeviceId)
+                {
+                  <form method="post" action="@($"/b/{Model.Venue.Slug}/pedidos/{item.RequestId}/remover")" data-confirm="@QuestionOf(item)">
+                    <Button Kind="ButtonKind.Plain" Once="true" id="@($"remover-{item.RequestId}")">Remover</Button>
+                  </form>
+                }
+              </MediaRow>
+              @if (item.DeviceId == Model.Guest.DeviceId)
+              {
+                <Dialog Id="@QuestionOf(item)" Title="@($"Tirar “{item.Media.Title}” da fila?")" Confirm="Remover" Danger="true" />
+              }
+            </li>
+          }
+        </ol>
+        <p class="note">A posição pode mudar: quem ainda não ouviu nenhuma música passa na frente.</p>
+      }
+    </section>
+  }
+
+  @if (Finished.Count > 0)
+  {
+    <section class="finished">
+      <h2>Já passaram</h2>
+      <ul>
+        @foreach (var item in Finished.Take(MaxFinished))
+        {
+          <li>
+            <MediaRow Media="@item.Media"><p class="ending">@QueueTexts.Ending(item, Model.Rules.TimeZoneId)</p></MediaRow>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (Model.Queue.Next.Count > 0 || (Model.Queue.AcceptingRequests && !Model.IsBlocked))
+  {
+    <section class="next">
+      <h2>Próximas</h2>
+      <p class="note">Uma música de cada comanda por rodada. Ninguém paga para passar na frente.</p>
+      @if (Model.Queue.Next.Count == 0)
+      {
+        <p>A fila está vazia. Peça a primeira!</p>
+      }
+      else
+      {
+        <ol>
+          @foreach (var item in Model.Queue.Next.Take(MaxNext))
+          {
+            <li>
+              <MediaRow Media="@item.Media" Position="@item.Position" Highlight="@IsMine(item)"><Badge>Comanda @item.Comanda</Badge></MediaRow>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</div>
+
+@code {
+  /// <summary>Quantos pedidos que já acabaram a tela mostra.</summary>
+  public const int MaxFinished = 5;
+
+  private const int MaxNext = 30;
+
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>Os pedidos da comanda que já acabaram, o mais novo primeiro. Só os 5 primeiros aparecem.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<FinishedItem> Finished { get; set; } = [];
+
+  /// <summary>O pedido do <c>?novo=</c>, ou nulo. Se não é desta comanda ou não espera, é ignorado.</summary>
+  [Parameter] public Guid? NewRequest { get; set; }
+
+  /// <summary>Os pedidos da comanda que esperam, de todos os aparelhos dela.</summary>
+  private List<QueueItem> Mine { get; set; } = [];
+
+  protected override void OnParametersSet() => Mine = [.. Model.Queue.Next.Where(IsMine)];
+
+  private bool IsMine(QueueItem item) => item.Comanda == Model.Guest.Comanda;
+
+  /// <summary>A primeira diz quando deve tocar, se a música anda; as outras, que dependem das outras comandas.</summary>
+  private string? WaitOf(QueueItem item)
+  {
+    if (item.RequestId != Mine[0].RequestId)
+    {
+      return "Toca depois que as outras comandas tiverem a vez.";
+    }
+
+    return Model.Player is { Paused: false, Online: true } ? QueueTexts.Forecast(RestOfPlaying() + item.WaitAhead) : null;
+  }
+
+  // A TV pode passar da duração que o catálogo diz.
+  private TimeSpan RestOfPlaying()
+  {
+    var rest = Model.Queue.Now is { } playing ? playing.Media.Duration - Model.Player.Position : TimeSpan.Zero;
+    return rest > TimeSpan.Zero ? rest : TimeSpan.Zero;
+  }
+
+  private static string QuestionOf(QueueItem item) => $"remover-{item.RequestId}-pergunta";
+}

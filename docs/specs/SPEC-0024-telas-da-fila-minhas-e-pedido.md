@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/js/guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**"]
+touches: ["src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/js/guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "src/Web/Juker.Web/wwwroot/js/first-second.js", "src/Web/Juker.Web/wwwroot/js/admin/first-second.js", "src/Web/Juker.Web/Admin/AdminLayout.razor", "src/Web/Juker.Web/Shared/Redirects.cs", "src/Web/Juker.Web/Admin/Redirects.cs", "src/Web/Juker.Web/Admin/SignInEndpoints.cs", "src/Web/Juker.Web/Admin/NowEndpoints.cs"]
 adrs: [ADR-0020, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
@@ -288,11 +288,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 588ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 4466818 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:24.18); suítes afetadas 5/14: web exit 0 (duration: 11s 759ms); it_produto exit 0 (duration: 4s 624ms); e2e exit 0 (duration: 4m 57s 763ms); arquitetura exit 0 (duration: 3s 451ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)); lint exit 0 () — 9a940ee | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 447ms) — 9a940ee | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9a940ee (ACH-01, ACH-03 e ACH-04 resolvidos; demais minors registrados) — 9a940ee | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:53.36); test exit 0 (duration: 5m 35s 441ms); test_integration exit 0 (duration: 5m 17s 466ms); test_e2e exit 0 (duration: 4m 59s 048ms); arch_test exit 0 (duration: 3s 884ms); security_scan exit 0 ([90m1:36PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 1f201bc | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -301,6 +301,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T15:59:51Z | review | minor | formulario-malformado-500 | Guest/GuestForm.cs:10-18: corpo de formulário malformado responde 500 e suja o log, também na rota anônima; o certo é 400. Admin/NowForm.cs tem o mesmo código, só para a equipe | teste:tests/Juker.IntegrationTests/Web/Guest/MalformedFormTests.cs | 5 casos vermelhos em bd522b7 (500), verdes em 9a940ee (400) (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T15:59:52Z | review | minor | corrida-troca-de-numero | EntryEndpoints.cs:86-92 com InsideEndpoints.cs:46: um Pedir da comanda antiga que grava depois da troca de número fica na fila sem dono; exige dois envios simultâneos de propósito e rende no máximo 3 músicas; aceito |  |  |  |
+| ACH-03 | 2026-12-26T15:59:52Z | review | minor | entrada-interrompida-sem-teste | EntryEndpoints.cs:83-92: o código não para no meio quando a conexão cai, mas nenhum teste provava | teste:tests/Juker.IntegrationTests/Web/Guest/InterruptedActionTests.cs | em e4c848d; falha com o token da requisição plantado na retirada dos pedidos (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T15:59:52Z | review | minor | passe-restaurado-no-firefox | Guest/EntryPage.razor:26: campo escondido do passe sem autocomplete=off; ao recarregar, o Firefox pode devolver o valor antigo e o envio levar dois códigos | teste:tests/Juker.Web.UnitTests/Guest/EntryPageTests.cs | vermelho em bd522b7, verde em 9a940ee (manual) | 2027-06-24 |
+| ACH-05 | 2026-12-26T15:59:52Z | review | minor | endereco-do-422-sem-get | InsideEndpoints.cs:29,32,33: depois de uma recusa, abrir de novo o endereço responde 405 sem caminho de volta; segue a tabela da spec; propor emenda (GET responde 303) |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
