@@ -111,6 +111,22 @@ public sealed class EntryTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0024:IT-01")]
+    public async Task Endereco_em_maiusculas_leva_ao_mesmo_bar()
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        using var phone = site.Phone();
+
+        // Entrar
+        (await phone.GetAsync("/b/ROCK")).ShouldBeOk().Text.Should().Contain("Bar do Rock");
+        (await phone.SendAsync("/b/ROCK", ("comanda", 12), ("codigo", (await site.PinAsync()).Code))).ShouldGoTo("/b/rock/buscar");
+
+        // E, já dentro, a sessão vale do mesmo jeito
+        (await phone.GetAsync("/b/ROCK")).ShouldGoTo("/b/rock/fila");
+        (await phone.GetAsync("/b/ROCK/fila")).ShouldBeOk().Text.Should().ContainAll("Bar do Rock", "Comanda 12");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0024:IT-02")]
     public async Task Bar_que_nao_existe_e_404_ao_abrir_e_ao_entrar()
     {
@@ -179,7 +195,7 @@ public sealed class EntryTests(PostgresFixture db)
         var refused = await phone.SendAsync("/b/rock", ("comanda", 301), ("codigo", pin.Pass));
         refused.ShouldRefuseEntry(HttpStatusCode.UnprocessableEntity, EntryErrors.ComandaOutOfRange.Message);
         refused.Text.Should().Contain(GuestTexts.PassRead);
-        refused.ValuesOf("codigo").Should().Contain(pin.Pass);
+        refused.SentIn("codigo").Should().Equal(pin.Pass);
 
         // O código digitado não volta nem em erro de comanda
         (await phone.SendAsync("/b/rock", ("comanda", 301), ("codigo", pin.Code)))
@@ -190,6 +206,23 @@ public sealed class EntryTests(PostgresFixture db)
         var wrong = await phone.SendAsync("/b/rock", ("comanda", 12), ("codigo", expired));
         wrong.ShouldRefuseEntry(HttpStatusCode.UnprocessableEntity, EntryErrors.PinInvalid.Message);
         wrong.Html.Should().NotContain(expired);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0024:IT-02")]
+    public async Task Digitar_o_codigo_funciona_sem_JavaScript()
+    {
+        // Dado a tela que voltou com o passe por causa da comanda
+        await using var site = await GuestSite.OpenAsync(db);
+        var pin = await site.PinAsync();
+        using var phone = site.Phone();
+        var refused = await phone.SendAsync("/b/rock", ("comanda", 301), ("codigo", pin.Pass));
+        refused.SentIn("codigo").Should().Equal(pin.Pass);
+
+        // Quando o botão abre o formulário dele, então a tela vem sem o passe e o que vale é o campo
+        var clean = (await phone.GetAsync($"{refused.AddressOpenedBy("Digitar o código")}?")).ShouldBeOk();
+        clean.Html.Should().NotContain(pin.Pass);
+        clean.SentIn("codigo").Should().Equal("");
     }
 
     [Fact]
@@ -205,7 +238,7 @@ public sealed class EntryTests(PostgresFixture db)
 
         third.ShouldRefuseEntry(HttpStatusCode.UnprocessableEntity, EntryErrors.DeviceComandaLimit(13).Message);
         third.ValuesOf("comanda").Should().Equal("14");
-        third.Text.Should().Contain(GuestTexts.PassRead, "o erro é da comanda");
+        third.SentIn("codigo").Should().Equal([pin.Pass], "o erro é da comanda, e o passe continua");
         (await site.WhoIsAsync(phone.Session))!.Comanda.Should().Be(13);
     }
 
@@ -229,8 +262,10 @@ public sealed class EntryTests(PostgresFixture db)
         var pin = await site.PinAsync();
         foreach (var code in new[] { pin.Code, pin.Pass })
         {
-            (await phone.SendAsync("/b/rock", ("comanda", 13), ("codigo", code)))
-                .ShouldRefuseEntry(HttpStatusCode.UnprocessableEntity, QueueErrors.ComandaBlocked.Message);
+            var refused = await phone.SendAsync("/b/rock", ("comanda", 13), ("codigo", code));
+            refused.ShouldRefuseEntry(HttpStatusCode.UnprocessableEntity, QueueErrors.ComandaBlocked.Message);
+            refused.Html.Should().NotContain(pin.Pass, "o passe só continua em erro de comanda");
+            refused.SentIn("codigo").Should().Equal("");
         }
 
         phone.Session.Should().Be(session);

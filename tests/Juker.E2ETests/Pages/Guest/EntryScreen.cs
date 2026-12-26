@@ -24,7 +24,8 @@ internal sealed class EntryScreen(IPage page) : GuestScreen(page)
     /// Deixa o relógio do navegador como é. Só com ele o navegador diz quando a página apareceu na tela; em troca, o teste espera
     /// de verdade, e não pode usar o que adianta o relógio.
     /// </param>
-    public async Task OpenAsync(Uri address, bool realClock = false)
+    /// <param name="until">O que esperar da página: com um arquivo dela seguro, <c>Load</c> não chega.</param>
+    public async Task OpenAsync(Uri address, bool realClock = false, WaitUntilState until = WaitUntilState.Load)
     {
         await Page.RouteAsync("https://i.ytimg.com/**", route => route.FulfillAsync(new()
         {
@@ -36,9 +37,19 @@ internal sealed class EntryScreen(IPage page) : GuestScreen(page)
             await Page.InstallClockAsync();
         }
 
-        await Page.GotoAsync(address.ToString());
+        await Page.GotoAsync(address.ToString(), new() { WaitUntil = until });
         await Assertions.Expect(Title).ToBeVisibleAsync();
     }
+
+    /// <summary>Lê o QR Code neste mesmo navegador: abre o endereço dele por cima da página que estiver aberta.</summary>
+    public Task ReadQrCodeAsync(Uri qrCode) => Page.GotoAsync(qrCode.ToString());
+
+    /// <summary>Segura o arquivo que lê o passe, como o sinal ruim, até esta tarefa acabar.</summary>
+    public Task HoldPassScriptAsync(Task release) => Page.RouteAsync("**/js/guest/pass*", async route =>
+    {
+        await release;
+        await route.ContinueAsync();
+    });
 
     public async Task FillAsync(string comanda, string code)
     {

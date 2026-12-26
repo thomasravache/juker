@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.E2ETests.Pages.Guest;
 using Juker.TestKit.E2E;
@@ -117,6 +118,50 @@ public sealed class GuestNightTests(AspireAppFixture app, PlaywrightFixture play
         await Expect(entry.Title).ToBeVisibleAsync();
         await Expect(entry.PassRead).ToHaveCountAsync(0);
         seen.Should().NotBeEmpty().And.NotContain(text => text.Contains(pass, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(Browsers))]
+    [Trait("Spec", "SPEC-0024:E2E-02")]
+    public async Task O_passe_sai_do_endereco_tambem_quando_chega_tarde_com_a_pagina_aberta_ou_ja_dentro_do_bar(BrowserKind browser)
+    {
+        // Dado o sinal ruim: quem leu o QR Code já digita, e o arquivo que lê o passe ainda não chegou
+        var (first, second) = (new string('A', 22), new string('B', 22));
+        var bar = await GuestBar.CreateAsync(app);
+        var page = await playwright.NewGuestPageAsync(browser);
+        var entry = new EntryScreen(page);
+        var sent = new ConcurrentQueue<string?>();
+        page.Request += (_, request) => sent.Enqueue(request.PostData);
+        var arrival = new TaskCompletionSource();
+        await entry.HoldPassScriptAsync(arrival.Task);
+        await entry.OpenAsync(new Uri($"{bar.Address}#k={first}"), until: WaitUntilState.DOMContentLoaded);
+        await entry.FillAsync("12", "99");
+        await Expect(page).ToHaveURLAsync(new Regex("#k=", RegexOptions.None, TimeSpan.FromSeconds(1)));
+
+        // Quando ele chega, então o passe toma o lugar do que foi digitado
+        arrival.SetResult();
+        await Expect(entry.PassRead).ToBeVisibleAsync();
+        await Expect(entry.Code).ToHaveCountAsync(0);
+        await Expect(page).ToHaveURLAsync(bar.Address.ToString());
+
+        // E, com outro QR Code lido na página aberta, é o passe dele que vai no envio
+        await entry.TypeCodeButton.ClickAsync();
+        await entry.Code.FillAsync("99");
+        await entry.ReadQrCodeAsync(new Uri($"{bar.Address}#k={second}"));
+        await Expect(entry.PassRead).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(bar.Address.ToString());
+        await Expect(entry.Comanda).ToHaveValueAsync("12");
+        await entry.EnterAsync();
+        await Expect(entry.Shown("Código inválido ou vencido.")).ToBeVisibleAsync();
+        sent.Should().ContainSingle(body => body != null).Which.Should().Be($"comanda=12&codigo={second}");
+
+        // E quem já está dentro lê de novo e cai na fila, sem o passe
+        await entry.FillAsync("12", bar.Code);
+        await entry.EnterAsync();
+        await Expect(page).ToHaveURLAsync($"{bar.Address}/buscar");
+        await entry.ReadQrCodeAsync(new Uri($"{bar.Address}#k={first}"));
+        await Expect(new QueueScreen(page).Shown("0 de 3 esperando")).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync($"{bar.Address}/fila");
     }
 
     /// <summary>O axe não acha nada, e a tela cabe também no celular mais estreito.</summary>

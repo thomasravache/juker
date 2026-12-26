@@ -60,6 +60,27 @@ internal sealed partial class GuestPage
             .Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value)),
     ];
 
+    /// <summary>O que o formulário envia neste campo, sem JavaScript: só os ligados contam.</summary>
+    public IReadOnlyList<string> SentIn(string field) =>
+    [
+        .. Input().Matches(Html)
+            .Select(input => input.Value)
+            .Where(input => string.Equals(AttributeOf(input, "name"), field, StringComparison.Ordinal))
+            .Where(input => !input.Contains(" disabled", StringComparison.Ordinal))
+            .Select(input => AttributeOf(input, "value") ?? ""),
+    ];
+
+    /// <summary>O endereço que o botão com este texto abre, sem JavaScript, pelo formulário GET que ele envia.</summary>
+    public string AddressOpenedBy(string text)
+    {
+        var button = Button().Matches(Html).Single(button => string.Equals(TextOf(button.Value), text, StringComparison.Ordinal)).Value;
+        AttributeOf(button, "type").Should().Be("submit");
+        var id = AttributeOf(button, "form").Should().NotBeNull("o botão diz qual formulário envia").And.Subject;
+        var form = Form().Matches(Html).Should().ContainSingle(form => AttributeOf(form.Value, "id") == id).Which.Value;
+        AttributeOf(form, "method").Should().BeNull("sem method, o formulário é GET");
+        return AttributeOf(form, "action").Should().NotBeNull().And.Subject;
+    }
+
     /// <summary>Para onde vai o link com este texto, ou nulo.</summary>
     public string? LinkTo(string text) => Link().Matches(Html)
         .Where(link => string.Equals(TextOf(link.Value), text, StringComparison.Ordinal))
@@ -104,6 +125,11 @@ internal sealed partial class GuestPage
     private static string TextOf(string html) =>
         Spaces().Replace(WebUtility.HtmlDecode(Tag().Replace(Dialog().Replace(html, " "), " ")), " ").Trim();
 
+    private static string? AttributeOf(string tag, string name) => Attribute().Matches(tag)
+        .Where(attribute => string.Equals(attribute.Groups["name"].Value, name, StringComparison.Ordinal))
+        .Select(attribute => WebUtility.HtmlDecode(attribute.Groups["value"].Value))
+        .FirstOrDefault();
+
     private static List<string> SongsIn(string html) =>
         [.. Row().Matches(Dialog().Replace(html, "")).Where(row => row.Value.Contains("song-title", StringComparison.Ordinal)).Select(row => TextOf(row.Value))];
 
@@ -141,6 +167,15 @@ internal sealed partial class GuestPage
 
     [GeneratedRegex("<input\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Input();
+
+    [GeneratedRegex("<form\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Form();
+
+    [GeneratedRegex(
+        "\\s(?<name>[\\w-]+)=\"(?<value>[^\"]*)\"",
+        RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Attribute();
 
     [GeneratedRegex("\\bvalue=\"(?<value>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Value();
