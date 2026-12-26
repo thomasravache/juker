@@ -10,7 +10,8 @@
 # aparecer em alguma resposta.
 #
 # Dependências: bash, curl e jq. Nenhum teste executa este script: os testes só leem as gravações.
-# As chamadas usadas pelo Catalog chegam com a SPEC-0014. Acrescente-as em RECORDINGS e revise o diff antes do commit.
+# As chamadas de playlist e canal são as da SPEC-0016; as da busca chegam com a SPEC-0014. Acrescente em RECORDINGS as que
+# faltarem e revise o diff antes do commit.
 set -euo pipefail
 
 API_BASE="https://www.googleapis.com"
@@ -18,9 +19,11 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${REPO_ROOT}/tests/Juker.TestKit/Recordings"
 
 # nome|caminho|parâmetros separados por ";" (valores sem codificação, sem a chave).
-# Parâmetros fixos para que as gravações sejam reproduzíveis.
+# Parâmetros fixos para que as gravações sejam reproduzíveis. A playlist é a dos vídeos enviados por @GoogleDevelopers.
 RECORDINGS=(
   "search-karaoke|/youtube/v3/search|part=snippet;type=video;videoEmbeddable=true;maxResults=10;regionCode=BR;relevanceLanguage=pt;q=karaoke evidências"
+  "channels|/youtube/v3/channels|part=contentDetails;forHandle=@GoogleDevelopers"
+  "playlistItems|/youtube/v3/playlistItems|part=contentDetails;playlistId=UU_x5XG1OV2P6uZZ5FSM9Ttw;maxResults=50"
   "videos-details|/youtube/v3/videos|part=snippet,contentDetails,status;id=ePjtnSPFWK8"
 )
 
