@@ -64,7 +64,7 @@ public sealed class ScriptLockTests
         {
             await package.ArrivedAsync(stop, Cancellation);
             refused = await package.RunAsync("copia.sh", [], Cancellation);
-            await package.SignalAsync("KILL", script, Cancellation);
+            await ChildProcess.SignalGroupAsync("KILL", script, Cancellation);
         });
         refused!.Error.Should().Contain(Busy, "a primeira ainda estava rodando");
 
@@ -76,6 +76,52 @@ public sealed class ScriptLockTests
         // Quando outro comando começa, então ele roda
         var next = await package.RunAsync("copia.sh", [], Cancellation);
         next.ExitCode.Should().Be(0, "o processo que ficou não é um comando do Juker. Tela:\n{0}", next.Screen);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:IT-12")]
+    public async Task Pergunta_da_restauracao_nao_prende_a_pasta_e_a_trava_volta_depois_da_resposta()
+    {
+        // Dado uma restauração parada na pergunta
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+        var restoring = package.RunAsync("restaurar.sh", Arguments(package, "restaurar.sh"), Cancellation, answerWaits: true);
+        try
+        {
+            await package.CheckedAsync(Cancellation);
+
+            // Então o copia.sh roda. A pergunta vem logo depois da conferência: até lá, ele ainda pode ser recusado
+            ScriptResult? allowed = null;
+            await SimulatedPackage.WaitUntilAsync(
+                async () => (allowed = await package.RunAsync("copia.sh", [], Cancellation)).ExitCode == 0, Cancellation);
+            allowed!.ExitCode.Should().Be(0, "enquanto a pessoa não responde, o copia.sh roda. Tela:\n{0}", allowed.Screen);
+
+            // Quando ela responde com outro comando no meio
+            var copying = package.StopAt("*pg_dump*");
+            var before = "";
+            var after = "";
+            var copy = await package.RunAsync("copia.sh", [], Cancellation, async _ =>
+            {
+                await package.ArrivedAsync(copying, Cancellation);
+                before = State(package);
+                package.Answer();
+                await restoring;
+                after = State(package);
+                SimulatedPackage.Release(copying);
+            });
+
+            // Então a restauração é recusada sem mudar nada, e o outro termina
+            var refused = await restoring;
+            refused.Error.TrimEnd().Should().EndWith(Busy, "o copia.sh está no meio, e é só isso que a pessoa precisa saber");
+            refused.ExitCode.Should().Be(1);
+            after.Should().Be(before, "a restauração recusada não muda nada");
+            copy.ExitCode.Should().Be(0, "a cópia continua. Tela:\n{0}", copy.Screen);
+        }
+        finally
+        {
+            package.Answer();
+            await restoring;
+        }
     }
 
     private static string[] Arguments(SimulatedPackage package, string script)

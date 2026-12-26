@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using AwesomeAssertions;
 
 namespace Juker.IntegrationTests.Package;
 
@@ -8,6 +10,12 @@ namespace Juker.IntegrationTests.Package;
 /// </summary>
 internal static class ChildProcess
 {
+    /// <summary>
+    /// Começo de um <c>bash -c</c> que vira o comando recebido, dono de um grupo de processos. E com os sinais no padrão: quem
+    /// roda os testes em segundo plano os deixa com o INT ignorado, e o Bash não consegue tratar um sinal assim.
+    /// </summary>
+    public const string OwnGroup = """exec env --default-signal=INT,TERM,HUP setsid "$@" """;
+
     private const int TimedOut = -1;
 
     // Só contra impasse. A primeira subida monta a imagem do Juker e pode baixar as três imagens públicas.
@@ -55,6 +63,16 @@ internal static class ChildProcess
                 await process.WaitForExitAsync(CancellationToken.None);
             }
         }
+    }
+
+    /// <summary>
+    /// Manda o sinal a um script iniciado com <see cref="OwnGroup"/> e a tudo o que ele pôs para rodar, como o Ctrl+C do terminal.
+    /// </summary>
+    public static async Task SignalGroupAsync(string signal, int script, CancellationToken cancellationToken)
+    {
+        var group = string.Create(CultureInfo.InvariantCulture, $"-{script}");
+        var result = await RunAsync("kill", [$"-{signal}", "--", group], Path.GetTempPath(), cancellationToken);
+        result.ExitCode.Should().Be(0, "o sinal {0} precisa chegar. Tela:\n{1}", signal, result.Screen);
     }
 
     private static ProcessStartInfo StartInfo(

@@ -413,8 +413,7 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
                 {
                     halfway = await BarPackage.WaitUntilAsync(
                         () => IsRestoringAsync(package), TimeSpan.FromSeconds(60), Cancellation);
-                    await ChildProcess.RunAsync(
-                        "kill", ["-TERM", script.ToString(CultureInfo.InvariantCulture)], package.Folder.Elsewhere, Cancellation);
+                    await ChildProcess.SignalGroupAsync("TERM", script, Cancellation);
                 });
 
             // Então ele desfaz o que começou, e os dados de agora continuam no ar

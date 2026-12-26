@@ -51,7 +51,7 @@ internal sealed class PackageFolder : IDisposable
         Func<int, Task>? whileRunning = null) =>
         ChildProcess.RunAsync(
             "bash",
-            ["-c", "exec \"$0\" \"$@\"", Path.Combine(Deploy, script), .. arguments],
+            ["-c", ChildProcess.OwnGroup, "bash", Path.Combine(Deploy, script), .. arguments],
             from ?? Elsewhere,
             cancellationToken,
             Encoding.UTF8.GetBytes(answers),

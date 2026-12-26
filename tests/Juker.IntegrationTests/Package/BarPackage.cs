@@ -147,11 +147,12 @@ internal sealed partial class BarPackage : IAsyncDisposable
     }
 
     /// <summary>Espera a condição ou o prazo. Devolve se ela aconteceu.</summary>
-    public static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<bool> WaitUntilAsync(
+        Func<Task<bool>> condition, TimeSpan timeout, CancellationToken cancellationToken, TimeSpan? every = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);
-        using var timer = new PeriodicTimer(PollingInterval);
+        using var timer = new PeriodicTimer(every ?? PollingInterval);
         try
         {
             do

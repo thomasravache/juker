@@ -13,6 +13,10 @@ public sealed class InterruptedScriptsTests
 {
     private const string BackToGood = "A atualização foi interrompida. O Juker voltou para juker:boa.";
 
+    private const string RestoreFailed = "A restauração falhou. Os dados de antes continuam valendo.";
+
+    private const string JukerStopped = "O Juker ficou parado. Rode: docker compose up -d";
+
     private static readonly Dictionary<string, string> ShortWait = new(StringComparer.Ordinal) { ["JUKER_WAIT_SECONDS"] = "1" };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -27,12 +31,13 @@ public sealed class InterruptedScriptsTests
         // Dado uma versão boa no ar
         using var package = new SimulatedPackage();
         await package.PutOnAirAsync("juker:boa", Cancellation);
+        var asking = package.StopAt("juker:ruim|*wget*");
 
-        // Quando o script é interrompido esperando por uma que não fica pronta
+        // Quando o script é interrompido no meio da pergunta a uma que não fica pronta, com a tela desviada
         var result = await package.RunAsync("atualizar.sh", ["juker:ruim"], Cancellation, async script =>
         {
-            await package.WaitingAsync(Cancellation);
-            await package.SignalAsync(signal, script, Cancellation);
+            await package.ArrivedAsync(asking, Cancellation);
+            await ChildProcess.SignalGroupAsync(signal, script, Cancellation);
         });
 
         // Então a boa volta ao .env e ao ar, e a tela diz isso
@@ -57,7 +62,7 @@ public sealed class InterruptedScriptsTests
             {
                 await package.WaitingAsync(Cancellation);
                 await package.CloseScreenAsync(Cancellation);
-                await package.SignalAsync("HUP", script, Cancellation);
+                await ChildProcess.SignalGroupAsync("HUP", script, Cancellation);
             },
             screenCloses: true);
 
@@ -79,15 +84,63 @@ public sealed class InterruptedScriptsTests
         var result = await package.RunAsync("atualizar.sh", ["juker:ruim"], Cancellation, async script =>
         {
             await package.ArrivedAsync(goingUp, Cancellation);
-            await package.SignalAsync("INT", script, Cancellation);
+            await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
             await package.ArrivedAsync(goingBack, Cancellation);
-            await package.SignalAsync("INT", script, Cancellation);
+            await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
             SimulatedPackage.Release(goingBack);
         });
 
         ShouldBeBackToGood(package);
         result.Screen.Should().Contain(BackToGood);
         result.ExitCode.Should().NotBe(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:IT-11")]
+    public async Task Atualizacao_interrompida_diz_quando_a_anterior_tambem_nao_fica_pronta()
+    {
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+        package.FailWhen("*|*wget*");
+        var asking = package.StopAt("juker:ruim|*wget*");
+
+        var result = await package.RunAsync(
+            "atualizar.sh",
+            ["juker:ruim"],
+            Cancellation,
+            async script =>
+            {
+                await package.ArrivedAsync(asking, Cancellation);
+                await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
+            },
+            ShortWait);
+
+        result.Error.Should().Contain(
+            "A atualização foi interrompida, e juker:boa não ficou pronta em 1 s. Veja: docker compose logs juker");
+        ShouldBeBackToGood(package);
+        result.ExitCode.Should().Be(1);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:IT-11")]
+    public async Task Imagem_trocada_a_mao_no_env_e_para_onde_a_volta_vai()
+    {
+        // Dado uma atualização que deu certo sobre outra versão
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:antiga", Cancellation);
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+
+        // Quando a pessoa troca a imagem no .env e a atualização seguinte falha, então vale a que ela pôs lá. A segunda troca
+        // vem depois de uma volta, que também não pode deixar para trás a versão antiga
+        foreach (var chosen in (string[])["juker:a-mao-1", "juker:a-mao-2"])
+        {
+            package.Folder.SetVariable("JUKER_IMAGE", chosen);
+            var result = await package.RunAsync("atualizar.sh", ["juker:ruim"], Cancellation, environment: ShortWait);
+            result.Error.Should().Contain($"O Juker voltou para {chosen}.");
+            package.Image.Should().Be(chosen);
+            package.Completed.Last(call => call.EndsWith("|compose up -d", StringComparison.Ordinal))
+                .Should().Be($"{chosen}|compose up -d");
+        }
     }
 
     [Fact]
@@ -99,7 +152,7 @@ public sealed class InterruptedScriptsTests
         var result = await package.RunAsync("atualizar.sh", ["juker:ruim"], Cancellation, async script =>
         {
             await package.WaitingAsync(Cancellation);
-            await package.SignalAsync("INT", script, Cancellation);
+            await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
         });
 
         package.Image.Should().Be("juker:ruim");
@@ -117,7 +170,7 @@ public sealed class InterruptedScriptsTests
         await package.RunAsync("atualizar.sh", ["juker:ruim-1"], Cancellation, async script =>
         {
             await package.WaitingAsync(Cancellation);
-            await package.SignalAsync("KILL", script, Cancellation);
+            await ChildProcess.SignalGroupAsync("KILL", script, Cancellation);
         });
 
         // Quando a atualização seguinte também recebe uma imagem ruim
@@ -151,7 +204,7 @@ public sealed class InterruptedScriptsTests
             {
                 await package.ArrivedAsync(publishing, Cancellation);
                 halfway = Directory.GetFileSystemEntries(environment["TMPDIR"]);
-                await package.SignalAsync(signal, script, Cancellation);
+                await ChildProcess.SignalGroupAsync(signal, script, Cancellation);
             },
             environment);
 
@@ -187,23 +240,98 @@ public sealed class InterruptedScriptsTests
     [Trait("Spec", "SPEC-0035:IT-09")]
     public async Task Restauracao_que_falha_e_nao_consegue_religar_o_Juker_diz_que_ele_ficou_parado()
     {
-        const string Failed = "A restauração falhou. Os dados de antes continuam valendo.";
-        const string Stopped = "O Juker ficou parado. Rode: docker compose up -d";
         using var package = new SimulatedPackage();
-        var backup = Path.Combine(package.Folder.Elsewhere, "copia.dump");
-        await File.WriteAllTextAsync(backup, "dados", Cancellation);
+        var backup = await BackupAsync(package);
 
         // Dado uma cópia que não entra no banco novo: com o Juker religado, só o aviso da falha
         package.FailWhen("*|*pg_restore --exit-on-error*");
         var restarted = await package.RunAsync("restaurar.sh", [backup], Cancellation);
         restarted.ExitCode.Should().Be(1);
-        restarted.Error.Should().Contain(Failed).And.NotContain(Stopped);
+        restarted.Error.Should().Contain(RestoreFailed).And.NotContain(JukerStopped);
 
         // Quando nem o Juker volta a ligar, então sai mais uma linha, com o que fazer
         package.FailWhen("*|*pg_restore --exit-on-error*", "*|compose up -d");
         var stopped = await package.RunAsync("restaurar.sh", [backup], Cancellation);
         stopped.ExitCode.Should().Be(1);
-        stopped.Error.Split('\n').Should().ContainInOrder(Failed, Stopped);
+        stopped.Error.Split('\n').Should().ContainInOrder(RestoreFailed, JukerStopped);
+    }
+
+    [Theory]
+    [InlineData("*|compose stop juker", true, 1)]
+    [InlineData("*|compose stop juker", true, 2)]
+    [InlineData("*create database juker_nova*", true, 1)]
+    [InlineData("*create database juker_nova*", true, 2)]
+    [InlineData("*pg_restore --exit-on-error*", false, 1)]
+    [InlineData("*pg_restore --exit-on-error*", false, 2)]
+    [Trait("Spec", "SPEC-0035:IT-09")]
+    public async Task Restauracao_interrompida_religa_o_Juker_com_os_dados_de_antes(string stopAt, bool finishes, int signals)
+    {
+        // Dado uma restauração que para num passo e, de novo, ao religar o Juker
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+        var step = package.StopAt(stopAt);
+        var goingBack = package.StopAt("*|compose up -d");
+
+        // Quando chega um Ctrl+C no passo e, no caso de dois, outro enquanto ele desfaz
+        var result = await package.RunAsync("restaurar.sh", [await BackupAsync(package)], Cancellation, async script =>
+        {
+            await package.ArrivedAsync(step, Cancellation);
+            await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
+            SimulatedPackage.Release(step);
+            await package.ArrivedAsync(goingBack, Cancellation);
+            if (signals == 2)
+            {
+                await ChildProcess.SignalGroupAsync("INT", script, Cancellation);
+            }
+
+            SimulatedPackage.Release(goingBack);
+        });
+
+        // Então o Juker está no ar, com os dados de antes e sem o banco novo
+        ShouldBeAsBefore(package);
+        result.Error.Should().Contain(RestoreFailed).And.NotContain(JukerStopped);
+        result.ExitCode.Should().Be(1);
+
+        // E só a restauração em si é cortada: um "create database" cortado do lado de cá continuaria no Postgres
+        var name = stopAt.Trim('*');
+        package.Completed.Any(call => call.Contains(name, StringComparison.Ordinal)).Should().Be(finishes, "o passo é {0}", name);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:IT-09")]
+    public async Task Terminal_fechado_no_meio_da_restauracao_nao_impede_o_Juker_de_voltar()
+    {
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+        var restoring = package.StopAt("*pg_restore --exit-on-error*");
+
+        var result = await package.RunAsync(
+            "restaurar.sh",
+            [await BackupAsync(package)],
+            Cancellation,
+            async script =>
+            {
+                await package.ArrivedAsync(restoring, Cancellation);
+                await package.CloseScreenAsync(Cancellation);
+                await ChildProcess.SignalGroupAsync("HUP", script, Cancellation);
+            },
+            screenCloses: true);
+
+        ShouldBeAsBefore(package);
+        result.ExitCode.Should().NotBe(0);
+    }
+
+    private static async Task<string> BackupAsync(SimulatedPackage package)
+    {
+        var backup = Path.Combine(package.Folder.Elsewhere, "copia.dump");
+        await File.WriteAllTextAsync(backup, "dados", Cancellation);
+        return backup;
+    }
+
+    private static void ShouldBeAsBefore(SimulatedPackage package)
+    {
+        package.Calls.Should().Contain(call => call.EndsWith("|compose stop juker", StringComparison.Ordinal), "o Juker chegou a parar");
+        package.State.Should().Equal(["no-ar"], "o Juker volta, sem juker_nova e sem trocar os dados");
     }
 
     private static void ShouldBeBackToGood(SimulatedPackage package)
