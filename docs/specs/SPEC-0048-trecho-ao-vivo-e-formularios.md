@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007]
@@ -211,19 +211,35 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 306ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 12 aviso(s)) — abacb45 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:41.97); suítes afetadas 5/14: web exit 0 (duration: 11s 361ms); it_produto exit 0 (duration: 5s 340ms); e2e exit 0 (duration: 36s 865ms); arquitetura exit 0 (duration: 3s 618ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — fc432df | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 402ms) — fc432df | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em fc432df (ACH-01, 02, 05 e 06 fechados; ACH-03 e 04 aceitos; 1 minor novo, ACH-07) — fc432df | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:47.99); test exit 0 (duration: 5m 05s 495ms); test_integration exit 0 (duration: 4m 56s 711ms); test_e2e exit 0 (duration: 36s 572ms); arch_test exit 0 (duration: 3s 083ms); security_scan exit 0 ([90m5:04AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 9cccf7a | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) — aab1848
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T07:25:14Z | review | major | navegador-antigo | page.js:62: iPhone sem requestSubmit (antes do iOS 16) ou sem showModal (antes do 15.4): Tirar não envia, e o toque seguinte envia sem perguntar | teste:tests/Juker.E2ETests/Web/LiveFormTests.cs | vermelho em dd1f578 (o envio não saía da página), verde em 8371060; revisor repetiu (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T07:25:14Z | review | major | confirmacao-sem-querer | page.js:60 e Dialog.razor:6: toque duplo no mesmo ponto, ou Enter duas vezes, abre a pergunta e já a confirma | teste:tests/Juker.E2ETests/Web/LiveFormTests.cs | vermelho em dd1f578 (saía o POST), verde em 8371060; revisor repetiu R2b, R3 e R21 (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T07:25:14Z | review | minor | trecho-parado | live.js:90: botão data-once que o servidor já desenhe desligado dentro do trecho impede toda troca |  |  |  |
+| ACH-04 | 2026-12-26T07:25:15Z | review | minor | trecho-parado | live.js:74: se a abertura depois do 303 ou 401 não troca a página, o trecho só pergunta de novo quando a aba volta |  |  |  |
+| ACH-05 | 2026-12-26T07:25:15Z | review | minor | toque-perdido | live.js:95: se a troca cai entre apertar e soltar o botão, o toque some | teste:tests/Juker.E2ETests/Web/LiveRegionTests.cs | vermelho em dd1f578, verde em 8371060, com mouse; com o dedo só num aparelho de verdade (manual) | 2027-06-24 |
+| ACH-06 | 2026-12-26T07:25:15Z | review | minor | leitor-de-tela | LiveRegion.razor:3: o role=status nasce escondido junto com o texto, e o leitor de tela pode não anunciar a queda | teste:tests/Juker.Web.UnitTests/Shared/LiveRegionTests.cs | vermelho em dd1f578, verde em 8371060; falta ouvir no VoiceOver (manual) | 2027-06-24 |
+| ACH-07 | 2026-12-26T07:51:59Z | review | minor | spec-desatualizada | seções 6 e 15: a espera de 500 ms, o foco inicial em Cancelar, o iOS 16 como mínimo e a espera com botão apertado estão no código e nos testes, mas não no contrato; propor emenda à pessoa no relatório final |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
