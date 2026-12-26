@@ -262,16 +262,29 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_playback exit 0 (verde: duration: 2s 409ms); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 42s 842ms); e2e exit 0 (verde: duration: 31s 884ms); arquitetura exit 0 (verde: duration: 2s 900ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — a604904 | 2026-12-25 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) — d194141
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T01:31:42Z | review | major | teste-trava-suite | tests/Juker.TestKit/FakeHttpServer.cs:23: cada servidor falso cria o WireMockConsoleLogger, que troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts; a suíte de integração para |  |  |  |
+| ACH-02 | 2026-12-26T01:31:42Z | review | minor | teste-instavel | SheetUnstableTests.cs:73, 86 e 104 dependem de cerca de 1,5 s de folga no relógio real |  |  |  |
+| ACH-03 | 2026-12-26T01:31:42Z | review | minor | teste-limite-frouxo | SheetFromChannelTests.cs:92: o teto de páginas só é provado com playlist; MaxPages = 20 ainda passaria |  |  |  |
+| ACH-04 | 2026-12-26T01:31:42Z | review | minor | teste-nao-prova | SheetUnstableTests.cs:39: o SocketsHttpHandler pode repetir sozinho a chamada cuja conexão caiu, e o teste passaria sem a nossa nova tentativa |  |  |  |
+| ACH-05 | 2026-12-26T01:31:43Z | review | minor | spec-lacuna | YouTubeVideoLists.cs:73: se o teto de 10 páginas chega antes do --limit, a planilha sai mais curta sem avisar. A spec pede o limite de itens e no máximo 21 chamadas, sem texto para o caso. Conferir na SPEC-0044, com o YouTube de verdade |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
