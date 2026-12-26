@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
