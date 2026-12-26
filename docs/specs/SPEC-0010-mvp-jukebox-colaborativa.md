@@ -3,7 +3,7 @@ id: SPEC-0010
 title: Primeira noite: o Juker num bar de verdade
 tier: epic
 type: feature
-status: approved
+status: implemented
 created: 2026-09-30
 depends_on: []
 adrs: [ADR-0001, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026]
@@ -105,11 +105,11 @@ Descontinuadas, com o motivo em cada uma: SPEC-0012 (tempo real por bar) e SPEC-
 - Agente sozinho escolher errado — contratos, textos e testes fechados antes; dúvida sem resposta vira impedimento, não invenção.
 
 ## 7. Critérios de Aceite do Épico
-- [ ] O cliente entra só com a comanda e o código da TV, busca uma música e a vê na fila com a posição — SPEC-0024:E2E-01
-- [ ] A TV conecta com o usuário e a senha do painel, toca a fila em sequência e segue sozinha quando um vídeo é recusado — SPEC-0021:E2E-01
-- [ ] O gerente pula, pausa, remove, bloqueia uma comanda e recomeça a fila pelo tablet — SPEC-0023:E2E-01
-- [ ] Uma sexta-feira simulada com várias comandas toca em ordem justa, sem duas seguidas da mesma comanda enquanto outra espera — SPEC-0036:E2E-01
-- [ ] Com o servidor caindo e voltando no meio da noite, a TV continua tocando e a fila não se perde — SPEC-0036:E2E-02
+- [x] O cliente entra só com a comanda e o código da TV, busca uma música e a vê na fila com a posição — SPEC-0024:E2E-01
+- [x] A TV conecta com o usuário e a senha do painel, toca a fila em sequência e segue sozinha quando um vídeo é recusado — SPEC-0021:E2E-01
+- [x] O gerente pula, pausa, remove, bloqueia uma comanda e recomeça a fila pelo tablet — SPEC-0023:E2E-01
+- [x] Uma sexta-feira simulada com várias comandas toca em ordem justa, sem duas seguidas da mesma comanda enquanto outra espera — SPEC-0036:E2E-01
+- [x] Com o servidor caindo e voltando no meio da noite, a TV continua tocando e a fila não se perde — SPEC-0036:E2E-02
 
 ## 8. Questões em Aberto
 Respostas do fundador que continuam valendo:
@@ -149,7 +149,35 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 |---|---|---|---|---|---|---|---|---|
 
 ## 11. Relatório de Entrega
-<!-- Preenchido ao fechar o épico: o que foi entregue, como (ondas e deploys com versão/data), resultado dos critérios de aceite com os testes que os provam, métricas pós-release, pendências como novas specs. `spec_graph.py report SPEC-0010` ajuda a montar. -->
+**O que foi entregue.** O menor Juker que roda numa sexta-feira de bar, inteiro nesta máquina:
+
+- **Cliente:** lê o QR Code da TV ou digita o código, informa a comanda, busca no catálogo do bar, pede, acompanha a fila e tira o próprio pedido.
+- **TV:** conecta com o usuário e a senha do painel, toca a fila, pula sozinha o vídeo recusado e segue tocando quando o servidor cai.
+- **Gerente:** pula, pausa, remove, bloqueia comanda e recomeça a fila, no celular ou no tablet.
+- **Fila justa:** uma música de cada comanda por rodada.
+- **Quem mantém:** comandos `juker admin`, catálogo por planilha e o pacote de `deploy/`, com cópia e restauração do banco.
+
+**Como.** 19 specs filhas, uma de cada vez, nesta ordem: 0031, 0032, 0033, 0009, 0034, 0007, 0011, 0013, 0015, 0018, 0020, 0016, 0035, 0045, 0048, 0021, 0023, 0024 e 0036. Cada uma teve testes escritos antes do código, revisão independente, suíte completa e CI verde antes do merge (PRs 24 a 42). Nada foi publicado: não há ambiente no ar até a SPEC-0006, e as imagens não vão para registro nenhum.
+
+**Critérios de aceite.** Os cinco da seção 7 passaram na suíte completa do G5 e na CI da SPEC-0036, que roda todas as jornadas juntas.
+
+| Critério | Teste | Resultado |
+|---|---|---|
+| Entrar, buscar e ver a posição na fila | SPEC-0024:E2E-01 | PASS |
+| TV conecta, toca em sequência e segue depois de um vídeo recusado | SPEC-0021:E2E-01 | PASS |
+| Gerente pula, pausa, remove, bloqueia e recomeça | SPEC-0023:E2E-01 | PASS |
+| Sexta-feira em ordem justa | SPEC-0036:E2E-01 | PASS |
+| Servidor cai e volta sem perder pedido | SPEC-0036:E2E-02 | PASS |
+
+**Métricas.** No pacote: página de entrada com 86.373 bytes (limite de 133.120), JavaScript do cliente com 5.039 bytes (limite de 35.840) e mediana de 0,51 s até responder ao toque com rede e processador lentos (meta de 3 s). As métricas do bar só existem depois da primeira noite.
+
+**Pendências.**
+
+- Nunca rodou com vídeo de verdade nem na TV do bar: SPEC-0043. Falta também conferir num iPhone e no Firefox.
+- Chave do YouTube: SPEC-0044. Servidor, domínio e segredos: SPEC-0006.
+- Melhorias já escritas: épico SPEC-0037, que pede uma nova autorização para ser construído.
+- `Admin/NowForm.cs` responde 500 a formulário malformado, só para a equipe: pede uma spec `lite`.
+- Propostas de emenda das SPEC-0023, SPEC-0024 e SPEC-0048 esperam a decisão da pessoa; estão no Relatório de Entrega de cada uma.
 
 ## 12. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
