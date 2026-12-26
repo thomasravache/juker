@@ -226,7 +226,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 112ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)) — 9ac2722 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.61); suítes afetadas 5/14: web exit 0 (duration: 13s 526ms); it_produto exit 0 (duration: 4s 479ms); e2e exit 0 (duration: 29s 792ms); arquitetura exit 0 (duration: 3s 170ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)); lint exit 0 () — d2c67f4 | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 231ms) — d2c67f4 | 2026-12-26 |
-| G4 Review | FAIL | falta teste que separe a mesma música do mesmo vídeo: a troca do requestId pelo externalId passa nos 80 testes (ACH-01) | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em d2c67f4 (ACH-01, 02, 03 e 06 fechados; ACH-04 vai para a SPEC-0021 e ACH-05 para a SPEC-0043) — d2c67f4 | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -234,6 +234,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — falta teste que separe a mesma música do mesmo vídeo: a troca do requestId pelo externalId passa nos 80 testes (ACH-01) — 498a671
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
