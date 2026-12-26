@@ -262,7 +262,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_playback exit 0 (verde: duration: 2s 409ms); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 42s 842ms); e2e exit 0 (verde: duration: 31s 884ms); arquitetura exit 0 (verde: duration: 2s 900ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — a604904 | 2026-12-25 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.77); suíte completa (tools/recordings/refresh-youtube.sh sem suíte): test exit 0 (duration: 1m 44s 191ms); lint exit 0 () — e4f0fef | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 902ms) — e4f0fef | 2026-12-25 |
-| G4 Review | FAIL | a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em e4f0fef (0 blocker, 0 major; minors anotados) — e4f0fef | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -270,6 +270,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) — d194141
+- G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
