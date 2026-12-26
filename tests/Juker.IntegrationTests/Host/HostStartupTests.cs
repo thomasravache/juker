@@ -1,6 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Host;
@@ -26,5 +27,23 @@ public sealed class HostStartupTests
 
         // Então atende
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    [InlineData("Production")]
+    [Trait("Spec", "SPEC-0036:IT-02")]
+    public async Task Host_com_registro_faltando_nao_sobe_e_o_erro_cita_o_servico_e_o_que_faltou(string environment)
+    {
+        // Dado um serviço que pede no construtor uma interface que ninguém registrou
+        await using var factory = new HostEnvironmentFactory(
+            HostSettings.UnusedConnectionString, environment, services => services.AddScoped<ServiceWithMissingDependency>());
+
+        // Quando o host sobe, então falha antes de atender
+        var start = () => factory.CreateClient();
+
+        start.Should().Throw<Exception>().Which.ToString()
+            .Should().ContainAll(nameof(ServiceWithMissingDependency), nameof(IUnregisteredDependency));
     }
 }
