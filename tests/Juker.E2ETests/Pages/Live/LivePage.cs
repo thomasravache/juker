@@ -1,0 +1,340 @@
+using System.Collections.Concurrent;
+using System.Net;
+using AwesomeAssertions;
+using Juker.TestKit.E2E;
+using Microsoft.Playwright;
+
+namespace Juker.E2ETests.Pages.Live;
+
+/// <summary>A página de exemplo do trecho ao vivo, em <c>/_test/live</c> (SPEC-0048).</summary>
+internal sealed class LivePage : PageObject
+{
+    private const string Path = "/_test/live";
+    private const string FragmentPath = Path + "/trecho";
+    private const int EveryMilliseconds = 4_000;
+
+    // Anota cada pergunta do trecho e a resposta que chegou, sem mudar nada para a página. É assim que o teste sabe que uma
+    // resposta que não entrou foi mesmo recebida, e quando a pergunta saiu, com o relógio parado.
+    private const string RecordAnswers =
+        """
+        (() => {
+          const asks = window.__perguntas = [];
+          const real = window.fetch;
+          window.fetch = (input, init) => {
+            const answer = real.call(window, input, init);
+            if (String(input?.url ?? input).includes('/_test/live/trecho')) {
+              const ask = { status: null, text: null, done: false };
+              asks.push(ask);
+              answer
+                .then(async response => { ask.status = response.status; ask.text = await response.clone().text(); })
+                .catch(() => {})
+                .finally(() => { ask.done = true; });
+            }
+            return answer;
+          };
+        })();
+        """;
+
+    // Um evento de verdade, que o relógio parado não segura: dá a vez para a página terminar o que a resposta começou.
+    private const string LetThePageWork =
+        """
+        async () => {
+          for (let turn = 0; turn < 5; turn++) {
+            await new Promise(next => {
+              const channel = new MessageChannel();
+              channel.port1.onmessage = next;
+              channel.port2.postMessage(null);
+            });
+          }
+        }
+        """;
+
+    private readonly Uri _address;
+    private readonly ConcurrentQueue<string> _posts = new();
+
+    public LivePage(IPage page, Uri hostUrl)
+        : base(page)
+    {
+        _address = new Uri(hostUrl, Path);
+        page.Request += (_, request) =>
+        {
+            if (string.Equals(request.Method, "POST", StringComparison.Ordinal))
+            {
+                _posts.Enqueue(request.PostData ?? string.Empty);
+            }
+        };
+    }
+
+    /// <summary>O corpo de cada POST que saiu da página, na ordem.</summary>
+    public IReadOnlyList<string> Posts => [.. _posts];
+
+    public ILocator Title => Page.GetByRole(AriaRole.Heading, new() { Name = "Exemplo", Exact = true });
+
+    public ILocator OfflineNotice => Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Sem conexão. Tentando de novo…" });
+
+    /// <summary>
+    /// O trecho: o elemento que leva o endereço dele num atributo, qualquer que seja o nome do atributo. Fora os formulários,
+    /// porque o Razor dá o endereço de quem os desenhou ao que não tem <c>action</c>.
+    /// </summary>
+    public ILocator Region => Page.Locator($"xpath=//*[@*='{FragmentPath}' and not(self::form)]");
+
+    /// <summary>O campo de dentro do trecho.</summary>
+    public ILocator RegionField => Region.GetByRole(AriaRole.Textbox);
+
+    /// <summary>O botão de dentro do trecho que não é o do formulário.</summary>
+    public ILocator RegionButton => Region.GetByRole(AriaRole.Button).Filter(new() { HasNotText = "Tirar" });
+
+    /// <summary>O botão do formulário de dentro do trecho. Com a pergunta aberta, use <see cref="Confirm"/>.</summary>
+    public ILocator Remove => Region.GetByRole(AriaRole.Button, new() { Name = "Tirar", Exact = true });
+
+    public ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
+
+    public ILocator Confirm => Dialog.GetByRole(AriaRole.Button, new() { Name = "Tirar", Exact = true });
+
+    public ILocator Cancel => Dialog.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true });
+
+    public ILocator Name => Form.GetByLabel("Nome", new() { Exact = true });
+
+    public ILocator Send => Form.GetByRole(AriaRole.Button, new() { Name = "Enviar", Exact = true });
+
+    public ILocator NameRequired => Form.GetByText("Preencha o nome.", new() { Exact = true });
+
+    private ILocator Form => Page.Locator("form").Filter(new() { Has = Page.GetByRole(AriaRole.Button, new() { Name = "Enviar", Exact = true }) });
+
+    /// <summary>O texto dentro do trecho, à vista.</summary>
+    public ILocator Shown(string text) => Region.GetByText(text).Filter(new() { Visible = true }).First;
+
+    /// <summary>Grava o que o trecho responde dali em diante (<c>POST /_test/live/estado</c>).</summary>
+    public async Task SetStateAsync(string text, int status = 200)
+    {
+        var response = await Page.APIRequest.PostAsync($"{_address}/estado", new() { DataObject = new { text, status } });
+        await using (response)
+        {
+            response.Ok.Should().BeTrue("POST {0}/estado grava o estado, e respondeu {1}", Path, response.Status);
+        }
+    }
+
+    /// <summary>Abre a página com o relógio do navegador parado: dali em diante ele só anda quando o teste manda.</summary>
+    public async Task OpenAsync()
+    {
+        await Page.Clock.InstallAsync(new() { TimeDate = new DateTime(2030, 1, 1, 20, 0, 0, DateTimeKind.Utc) });
+        await Page.Clock.PauseAtAsync(new DateTime(2030, 1, 1, 20, 0, 1, DateTimeKind.Utc));
+        await Page.AddInitScriptAsync(RecordAnswers);
+        await OpenWithRunningClockAsync();
+        await StayHereAsync();
+    }
+
+    /// <summary>Abre a página com o relógio andando, para quem precisa dele (o axe) ou não tem JavaScript.</summary>
+    public async Task OpenWithRunningClockAsync()
+    {
+        var response = await Page.GotoAsync(_address.ToString());
+        response!.Status.Should().Be(200, "{0} existe no ambiente E2E", Path);
+        await Assertions.Expect(Title).ToBeVisibleAsync();
+    }
+
+    /// <summary>Anda o relógio do navegador.</summary>
+    public async Task PassAsync(int milliseconds)
+    {
+        await Page.Clock.RunForAsync(milliseconds);
+        await Page.EvaluateAsync(LetThePageWork);
+    }
+
+    /// <summary>Quantas perguntas o trecho já fez.</summary>
+    public Task<int> AskedAsync() => Page.EvaluateAsync<int>("() => window.__perguntas.length");
+
+    /// <summary>
+    /// Espera a resposta da última pergunta chegar, em tempo real, e a página terminar de tratá-la. O relógio não anda no meio:
+    /// a pergunta desiste em 10 s dele.
+    /// </summary>
+    public async Task<LiveAnswer> AnswerAsync()
+    {
+        await Page.WaitForFunctionAsync("() => window.__perguntas.length > 0 && window.__perguntas.every(ask => ask.done)");
+        await Page.EvaluateAsync(LetThePageWork);
+        var answer = await Page.EvaluateAsync<LiveAnswer>("() => { const { status, text } = window.__perguntas.at(-1); return { status, text }; }");
+        answer.Text = WebUtility.HtmlDecode(answer.Text);
+        return answer;
+    }
+
+    /// <summary>Anda o relógio até sair a próxima pergunta, sem esperar a resposta.</summary>
+    public async Task AskAsync()
+    {
+        var before = await AskedAsync();
+        if (before > 0)
+        {
+            await AnswerAsync();
+        }
+
+        // Uma vez basta; a segunda é para a página que ainda não tinha marcado a próxima pergunta quando o relógio andou.
+        for (var turn = 0; turn < 3 && await AskedAsync() == before; turn++)
+        {
+            await PassAsync(EveryMilliseconds);
+        }
+
+        (await AskedAsync()).Should().Be(before + 1, "o trecho pergunta a cada 4 s, uma vez");
+    }
+
+    /// <summary>Anda o relógio até a próxima pergunta e devolve o que o navegador recebeu.</summary>
+    public async Task<LiveAnswer> AskAndWaitAsync()
+    {
+        await AskAsync();
+        return await AnswerAsync();
+    }
+
+    /// <summary>Duas falhas seguidas, sem rede: o aviso aparece.</summary>
+    public async Task LoseConnectionAsync()
+    {
+        await CutConnectionAsync();
+        for (var failure = 0; failure < 2; failure++)
+        {
+            (await AskAndWaitAsync()).Status.Should().BeNull("não há rede");
+        }
+
+        await Assertions.Expect(OfflineNotice).ToBeVisibleAsync();
+    }
+
+    public Task CutConnectionAsync() => Page.Context.SetOfflineAsync(true);
+
+    public Task RecoverConnectionAsync() => Page.Context.SetOfflineAsync(false);
+
+    /// <summary>Daqui em diante as perguntas ficam sem resposta, até <see cref="AnswerAgainAsync"/>.</summary>
+    public Task HoldAnswersAsync() => Page.RouteAsync(IsFragment, _ => Task.CompletedTask);
+
+    public Task AnswerAgainAsync() => Page.UnrouteAsync(IsFragment);
+
+    /// <summary>Responde todo envio com 204, para a página não sair do lugar.</summary>
+    public Task AnswerPostsWithNothingAsync() => Page.RouteAsync(
+        url => string.Equals(new Uri(url).AbsolutePath, Path, StringComparison.Ordinal),
+        route => string.Equals(route.Request.Method, "POST", StringComparison.Ordinal)
+            ? route.FulfillAsync(new() { Status = 204 })
+            : route.ContinueAsync());
+
+    /// <summary>Faz o que manda o formulário e espera o POST sair; devolve o pedido.</summary>
+    public Task<IRequest> PostAsync(Func<Task> action) =>
+        Page.RunAndWaitForRequestAsync(action, request => string.Equals(request.Method, "POST", StringComparison.Ordinal));
+
+    /// <summary>Anda o relógio até a pergunta que faz a página abrir de novo e devolve o pedido da navegação.</summary>
+    public async Task<IRequest> AskAndNavigateAsync()
+    {
+        // Só o relógio: qualquer script a mais cairia no meio da troca de página
+        await Page.WaitForLoadStateAsync();
+        return await Page.RunAndWaitForRequestAsync(
+            () => Page.Clock.RunForAsync(EveryMilliseconds), request => request.IsNavigationRequest);
+    }
+
+    /// <summary>Toca em "Tirar" e confirma, se a pergunta abrir.</summary>
+    public async Task RemoveAndConfirmAsync()
+    {
+        await Remove.ClickAsync();
+        if (await Dialog.IsVisibleAsync())
+        {
+            await Confirm.ClickAsync();
+        }
+    }
+
+    /// <summary>Finge que a pessoa trocou de aba ou voltou.</summary>
+    public Task SetHiddenAsync(bool hidden) => Page.EvaluateAsync(
+        """
+        hidden => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+        """,
+        hidden);
+
+    /// <summary>O navegador voltou a esta página pelo histórico, com ela como estava.</summary>
+    public Task ComeBackByHistoryAsync() => Page.EvaluateAsync(
+        "() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+
+    /// <summary>Marca a página que está aberta, para <see cref="IsStillHereAsync"/>.</summary>
+    public Task StayHereAsync() => Page.EvaluateAsync("() => { window.__mesmaPagina = true; }");
+
+    /// <summary>Se a página é a mesma: não recarregou nem virou a de erro do navegador.</summary>
+    public Task<bool> IsStillHereAsync() => Page.EvaluateAsync<bool>("() => window.__mesmaPagina === true");
+
+    /// <summary>Espera outra página tomar o lugar da marcada.</summary>
+    public Task WaitUntilReplacedAsync() => Page.WaitForFunctionAsync("() => window.__mesmaPagina !== true");
+
+    /// <summary>Marca o botão de dentro do trecho, para <see cref="WasSwappedAsync"/>.</summary>
+    public Task MarkRegionAsync() => RegionButton.EvaluateAsync("button => { button.antigo = true; }");
+
+    /// <summary>Se o que estava no trecho na hora da marca já foi trocado, mesmo por um HTML igual.</summary>
+    public Task<bool> WasSwappedAsync() => RegionButton.EvaluateAsync<bool>("button => button.antigo !== true");
+
+    /// <summary>Focaliza o botão do trecho e rola a página até o fim: ele sai da tela.</summary>
+    public async Task FocusRegionButtonOffScreenAsync()
+    {
+        var isOffScreen = await RegionButton.EvaluateAsync<bool>(
+            """
+            element => {
+              element.focus({ preventScroll: true });
+              window.scrollTo(0, document.documentElement.scrollHeight);
+              return window.scrollY > 0 && element.getBoundingClientRect().bottom < 0;
+            }
+            """);
+        isOffScreen.Should().BeTrue("a página de exemplo é mais alta que a tela, e o trecho fica no começo dela");
+    }
+
+    public Task<double> ScrollAsync() => Page.EvaluateAsync<double>("() => window.scrollY");
+
+    public Task ScrollToTopAsync() => Page.EvaluateAsync("() => window.scrollTo(0, 0)");
+
+    public Task ScrollToEndAsync() => Page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
+
+    /// <summary>O que, à vista, dá para tocar e mede menos de 44×44 px, e quantos foram medidos.</summary>
+    public Task<string[]> SmallTargetsAsync() => Page.EvaluateAsync<string[]>(
+        """
+        () => [...document.querySelectorAll('a[href], button, select, textarea, input:not([type=hidden])')]
+          .filter(element => element.checkVisibility())
+          .map(element => ({ element, box: element.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 44 || box.height < 44)
+          .map(({ element, box }) => `${element.localName} "${element.textContent.trim() || element.name}": ${box.width}×${box.height}`)
+        """);
+
+    /// <summary>Cada texto à vista com letra menor que 14 px.</summary>
+    public Task<string[]> SmallTextsAsync() => Page.EvaluateAsync<string[]>(
+        """
+        () => {
+          const small = [];
+          const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) {
+            const element = texts.currentNode.parentElement;
+            const size = parseFloat(getComputedStyle(element).fontSize);
+            if (texts.currentNode.data.trim() && element.checkVisibility() && size < 14) {
+              small.push(`"${texts.currentNode.data.trim()}": ${size}px`);
+            }
+          }
+          return small;
+        }
+        """);
+
+    /// <summary>O tamanho de cada imagem e ícone no lugar da miniatura do <c>SongRow</c>, com o nome da marca.</summary>
+    public Task<string[]> ThumbnailsAsync() => Page.EvaluateAsync<string[]>(
+        """
+        () => [...document.querySelectorAll('.song > img, .song > .icon')]
+          .map(element => ({ name: element.localName, box: element.getBoundingClientRect() }))
+          .map(({ name, box }) => `${name} ${box.width}×${box.height}`)
+        """);
+
+    /// <summary>Quais destes seletores não acham nada à vista.</summary>
+    public Task<string[]> MissingAsync(string[] selectors) => Page.EvaluateAsync<string[]>(
+        "selectors => selectors.filter(selector => ![...document.querySelectorAll(selector)].some(element => element.checkVisibility()))",
+        selectors);
+
+    /// <summary>Cada classe da página que, num elemento com o atributo <c>hidden</c>, ainda o deixa aparecer.</summary>
+    public Task<string[]> ClassesThatIgnoreHiddenAsync() => Page.EvaluateAsync<string[]>(
+        """
+        () => {
+          const visible = [...document.querySelectorAll('[class]')].filter(element => element.checkVisibility());
+          const wrong = visible.filter(element => {
+            element.setAttribute('hidden', '');
+            const shows = getComputedStyle(element).display !== 'none';
+            element.removeAttribute('hidden');
+            return shows;
+          });
+          return [...new Set(wrong.map(element => element.getAttribute('class')))];
+        }
+        """);
+
+    private static bool IsFragment(string url) => string.Equals(new Uri(url).AbsolutePath, FragmentPath, StringComparison.Ordinal);
+}
