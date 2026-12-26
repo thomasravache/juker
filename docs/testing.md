@@ -404,6 +404,41 @@ await app.Control.AdvanceClockAsync(TimeSpan.FromSeconds(5));
 await tv.SyncAsync(new TvBeat(request, "ended"), cancellationToken);   // acaba, e a resposta traz a próxima
 ```
 
+### Player falso (`FakePlayer`)
+
+A tela da TV toca pelo player do YouTube, e nenhum teste sai para a internet: o `FakePlayer` entra no lugar do `iframe_api`
+de uma página só e barra todo outro endereço de fora (SPEC-0021). Instale antes de abrir `/tv`:
+
+```csharp
+var page = await browsers.NewTvPageAsync();
+var player = await FakePlayer.InstallAsync(page, FakePlayerMode.SoundBlocked);   // sem o modo, é Ready
+```
+
+| Modo | O que o player faz |
+|---|---|
+| `Ready` | abre e toca |
+| `SoundBlocked` | só toca depois do primeiro clique ou tecla na tela conectada; dali em diante toca sempre, também depois de recarregar |
+| `NeverOpens` | nunca abre: a tela avisa em 15 s |
+
+O que cada vídeo faz vai escrito no código dele, que o teste põe no catálogo. `FakePlayer.VideoId(FakeVideo.Stalls, seconds: 40)`
+devolve algo como `trv040-kfqz`; as 4 letras são sorteadas, porque o catálogo é um só para todos os testes. Código fora desse
+formato é um vídeo normal, de 180 s.
+
+| `FakeVideo` | Código | O que acontece |
+|---|---|---|
+| `Normal` | `nor` | toca até o fim |
+| `Refused` | `blq` | dá o erro 150 |
+| `Stalls` | `trv` | para na metade; carregado de novo, vai até o fim |
+| `RepeatsEnd` | `rep` | diz "acabou" por 1 s, já com o próprio endereço, e então toca |
+
+- `GetLoadsAsync()` devolve os vídeos que a página mandou carregar, na ordem, contando os de antes de uma recarga dela.
+- `EndVideoAsync()` faz o vídeo que toca acabar agora.
+- O tempo é o real. Use vídeo de 8 s ou mais: o servidor ignora fim antes de 5 s de música. Não adiante o relógio do
+  navegador com `page.Clock`: toda chamada da TV passaria do limite de 5 s.
+- `tests/Juker.E2ETests/Tv` tem o resto: `TvBar` cria o bar, a equipe e as músicas, e `TvTab` é a aba da TV, com o player e a
+  conversa com o Juker anotada.
+- O que o player falso supõe sobre o de verdade está escrito no `FakePlayerScript` e se confere na TV do bar (SPEC-0043).
+
 O relógio do **servidor** avança por `app.Control.AdvanceClockAsync(...)`; o do **navegador** (debounce, timers do
 cliente), pela API `page.Clock` do Playwright.
 
