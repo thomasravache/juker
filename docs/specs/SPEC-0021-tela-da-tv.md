@@ -228,7 +228,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 35s 392ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 373ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)) — ebaed46 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:18.46); suítes afetadas 6/14: web exit 0 (duration: 12s 269ms); it_produto exit 0 (duration: 4s 571ms); harness exit 0 (duration: 1m 37s 322ms); e2e exit 0 (duration: 4m 29s 206ms); arquitetura exit 0 (duration: 3s 289ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — db023ba | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 765ms) — db023ba | 2026-12-26 |
-| G4 Review | FAIL | 2 major: o load que chega antes do youtube.js se perde (até 60 s de silêncio) e a página morre se um import falhar; 1 minor | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db023ba (ACH-01, 02 e 03 resolvidos; 4 minors novos) — db023ba | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -239,6 +239,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - G2 FAIL 2026-12-26 — build exit 0 (Time Elapsed 00:00:04.53); suítes afetadas 6/14: web exit 0 (duration: 10s 480ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (duration: 1m 35s 533ms); e2e exit 0 (duration: 4m 31s 980ms); arquitetura exit 0 (duration: 3s 182ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — 59f6c38
 - G2 FAIL 2026-12-26 — build exit 0 (Time Elapsed 00:00:43.26); suítes afetadas 6/14: web exit 0 (duration: 13s 759ms); it_produto exit 0 (duration: 4s 506ms); harness exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 4m 33s 199ms); arquitetura exit 0 (duration: 3s 438ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — db023ba
 - G2 PASS 2026-12-26 — depois de 2 reprovação(ões)
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
