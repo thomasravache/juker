@@ -90,4 +90,29 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         return TemplateDatabase.ForDatabase(_container.GetConnectionString(), name);
     }
+
+    /// <summary>
+    /// Apaga um banco que ninguém mais usa. Sem isso, os clones da execução inteira iriam para o disco (SPEC-0020). Se não
+    /// der, o banco fica até o fim do container: é limpeza, e não resultado de teste.
+    /// </summary>
+    internal static async Task DropDatabaseAsync(string connectionString)
+    {
+        try
+        {
+            // O pool que o teste abriu com esta mesma connection string; o do host já acabou com ele.
+            await using (var pooled = new NpgsqlConnection(connectionString))
+            {
+                NpgsqlConnection.ClearPool(pooled);
+            }
+
+            await using var connection = new NpgsqlConnection(TemplateDatabase.Maintenance(connectionString));
+            await connection.OpenAsync().ConfigureAwait(false);
+            await using var command = TemplateDatabase.DropCommand(connection, new NpgsqlConnectionStringBuilder(connectionString).Database!);
+            await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
+        catch (NpgsqlException exception)
+        {
+            TestContext.Current.SendDiagnosticMessage("PostgresFixture: um banco de teste não foi apagado: {0}", exception.Message);
+        }
+    }
 }

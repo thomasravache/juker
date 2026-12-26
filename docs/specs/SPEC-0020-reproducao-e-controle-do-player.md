@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: false
 security: [acesso, integracao]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0009, SPEC-0034]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Modules.Playback.UnitTests/**", "tests/Juker.IntegrationTests/Playback/**", "src/Juker.Host/Testing/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md"]
+touches: ["src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.Fakes/**", "tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs", "tests/Juker.Modules.Playback.UnitTests/**", "tests/Juker.IntegrationTests/Playback/**", "src/Juker.Host/Testing/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.E2ETests/Harness/**", "docs/testing.md", "tests/Juker.TestKit/**", "tests/Juker.IntegrationTests/Harness/JukerApiFactoryTests.cs"]
 adrs: [ADR-0007, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M
@@ -293,19 +293,36 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 56s 938ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 2s 646ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — b4fe35c | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:41.17); suítes afetadas 6/14: unit_playback exit 0 (duration: 2s 810ms); it_produto exit 0 (duration: 16s 087ms); harness exit 0 (duration: 2m 15s 241ms); e2e exit 0 (duration: 50s 737ms); arquitetura exit 0 (duration: 2s 886ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)); lint exit 0 () — e83da6f | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 737ms) — e83da6f | 2026-12-25 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 69e5f6b e, na mudança do TestKit, em 3b43ded (0 blocker, 0 major; minors anotados) — e83da6f | 2026-12-25 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.50); test exit 0 (duration: 1m 57s 179ms); test_integration exit 0 (duration: 1m 52s 952ms); test_e2e exit 0 (duration: 28s 085ms); arch_test exit 0 (duration: 3s 042ms); security_scan exit 0 ([90m9:49PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 43e50df | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-25 — CHANGES_REQUESTED em 207ffb2: 1 major (a trava da vez sem teste que a prove) e 3 minor — 642ba8a
+- G4 PASS 2026-12-25 — depois de 1 reprovação(ões)
+- G5 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:43.08); test exit 0 (duration: 3m 45s 146ms); test_integration exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_e2e exit 0 (duration: 33s 228ms); arch_test exit 0 (duration: 2s 845ms); security_scan exit 0 ([90m8:23PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a2345ba
+- G5 FAIL 2026-12-25 — build exit 0 (Time Elapsed 00:00:38.05); test exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_integration exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_e2e exit 0 (duration: 33s 963ms); arch_test exit 0 (duration: 2s 779ms); security_scan exit 0 ([90m8:45PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 92b349b
+- G5 PASS 2026-12-25 — depois de 2 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-25T22:50:03Z | review | major | regra-sem-teste | nenhum teste reprova sem o FOR UPDATE da vez do bar (PlaybackDbContext): sem ele, a terceira falha repetida fura o freio. O código está certo; falta o teste | teste:tests/Juker.IntegrationTests/Playback/TurnTests.cs | sem o FOR UPDATE, Terceira_falha_repetida_enquanto_a_primeira_grava_nao_fura_o_freio reprova em rodadas seguidas (Test-writer e Reviewer); passa em 69e5f6b (manual) | 2027-06-23 |
+| ACH-02 | 2026-12-25T22:50:03Z | review | minor | cancelamento-no-meio | PlayerTurn usa o token da requisição depois que a fila já gravou: a TV que desiste no meio perde a falha contada, e um pular cancelado deixa a pausa ligada | teste:tests/Juker.IntegrationTests/Playback/TurnTests.cs | 3 testes de desistência no meio falham em a433058 e passam em 69e5f6b (manual) | 2027-06-23 |
+| ACH-03 | 2026-12-25T22:50:03Z | review | minor | duble-diverge-do-modulo | FakePlayback.SkipAsync: com VideosFailing não prefere a música da casa, e NotAdvancing continua depois de pular | teste:tests/Juker.IntegrationTests/Contracts/FakePlaybackTests.cs | os dois casos de pular falhavam antes da correção do dublê e passam em c012de7 (manual) | 2027-06-23 |
+| ACH-04 | 2026-12-25T22:50:03Z | review | minor | conexoes-esgotadas | quem espera a vez segura uma conexão e quem tem a vez precisa de outra: com pool de 10, 12 batidas juntas dão 500. No pool padrão (100) seriam precisas umas 100; não reduzir o pool na SPEC-0006 |  |  |  |
+| ACH-05 | 2026-12-26T00:36:15Z | review | minor | doc-desatualizada | docs/testing.md:192 não diz que o banco some no DisposeAsync da factory, nem que quem recebe ConnectionStrings:juker não cria nem apaga banco. Entra na SPEC-0016, que mexe no mesmo guia |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

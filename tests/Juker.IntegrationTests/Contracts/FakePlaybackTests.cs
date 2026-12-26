@@ -185,23 +185,67 @@ public sealed class FakePlaybackTests(PostgresFixture db)
         snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(third.RequestId);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(PlayerProblem.SoundBlocked)]
+    [InlineData(PlayerProblem.PlayerNotReady)]
     [Trait("Spec", "SPEC-0032:IT-01")]
-    public async Task Pular_com_problema_na_TV_encerra_e_nao_comeca_outra()
+    public async Task Pular_com_problema_na_TV_encerra_e_nao_comeca_outra(PlayerProblem problem)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        // Dado uma música tocando, outra esperando e a TV no ar com o som bloqueado
+        // Dado uma música tocando, outra esperando e a TV no ar, sem conseguir tocar
         await using var host = new FakesHost(db);
         var playing = await StartSongAsync(host, "Um", cancellationToken);
         var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
-        host.Playback.Report(host.Venue, Position, PlayerProblem.SoundBlocked);
+        host.Playback.Report(host.Venue, Position, problem);
 
         // Quando o gerente pula, então a que tocava acaba e a outra continua esperando
         await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
         var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
         snapshot.Now.Should().BeNull();
         snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_musica_parada_comeca_a_proxima_e_o_problema_some()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música parada, um pedido esperando, uma playlist da casa e a TV no ar
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        host.Catalog.SetHousePlaylist(host.Venue, [host.AddSong("Da casa").ExternalId]);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.NotAdvancing);
+
+        // Quando o gerente pula, então o pedido já toca, e a conta da posição parada recomeça com ele
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        (await host.Queue.GetAsync(host.Venue, cancellationToken)).Now!.RequestId.Should().Be(waiting.RequestId);
+        var status = await host.Playback.GetStatusAsync(host.Venue, cancellationToken);
+        (status.Online, status.Problem).Should().Be((true, null));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0032:IT-01")]
+    public async Task Pular_com_os_videos_falhando_prefere_a_musica_da_casa_e_o_problema_continua()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado uma música tocando com o freio ligado, um pedido esperando, uma playlist da casa e a TV no ar
+        await using var host = new FakesHost(db);
+        var playing = await StartSongAsync(host, "Um", cancellationToken);
+        var waiting = await host.RequestAsync(host.Guest(12), host.AddSong("Dois"), cancellationToken);
+        var house = host.AddSong("Da casa");
+        host.Catalog.SetHousePlaylist(host.Venue, [house.ExternalId]);
+        host.Playback.Report(host.Venue, Position, PlayerProblem.VideosFailing);
+
+        // Quando o gerente pula, então a da casa já toca e o pedido espera; o freio só solta quando uma música tocar
+        await host.Playback.SkipAsync(host.Venue, playing.RequestId, cancellationToken);
+        var snapshot = await host.Queue.GetAsync(host.Venue, cancellationToken);
+        snapshot.Now!.Media.MediaId.Should().Be(house.MediaId);
+        snapshot.Next.Should().ContainSingle().Which.RequestId.Should().Be(waiting.RequestId);
+        (await host.Playback.GetStatusAsync(host.Venue, cancellationToken)).Problem.Should().Be(PlayerProblem.VideosFailing);
     }
 
     [Fact]

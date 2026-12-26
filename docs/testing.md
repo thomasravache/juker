@@ -360,12 +360,24 @@ mas o que cobre os dois navegadores tem um caso para cada um (`[Theory]`), para 
 |---|---|
 | `AspireAppFixture` | `IClassFixture`: `HostUrl` e `Control`. O AppHost sobe no primeiro uso, serve todas as classes e é desligado uma vez, no fim da execução, pela fixture de assembly `AppHostShutdown`; execução só com testes `Unit` não o sobe. O host roda com `ASPNETCORE_ENVIRONMENT=E2E` |
 | `PlaywrightFixture` | `IClassFixture`: `NewGuestPageAsync(BrowserKind.Chromium \| BrowserKind.WebKit)` (390×844, pt-BR, America/Sao_Paulo), `NewTvPageAsync()` (Chromium, 1920×1080), `NewAdminPageAsync(mobile)` (Chromium, 1280×800 ou 390×844), `AssertNoA11yViolationsAsync(page)`. Cada navegador abre no primeiro uso |
-| `TestControlClient` | `AdvanceClockAsync(TimeSpan)` e `RunAdminAsync(args, input)`, que roda um comando de administração dentro do servidor, com o relógio de teste |
+| `TestControlClient` | `AdvanceClockAsync(TimeSpan)`; `RunAdminAsync(args, input)`, que roda um comando de administração dentro do servidor, com o relógio de teste; `ConnectTvAsync(slug, ct)`, que devolve uma `TestTv`; e `AddRequestAsync(slug, comanda, title, ct)`, que pede a música com esse título inteiro e devolve o pedido |
+| `TestTv` | A TV do bar sem página nem player: `SyncAsync(new TvBeat(…), ct)` manda uma batida e devolve a `TvAnswer`, com os campos da resposta. Status diferente de 200 vira `HttpRequestException` com ele |
 
 O relógio do **servidor** começa às 20:00 de São Paulo: logo depois de `/health/ready` responder, a fixture o adianta
 até as próximas 20:00, e dali em diante ele anda junto com o real. Só o "agora" anda; os temporizadores do servidor
 seguem o tempo real, então adiantar o relógio não dispara tarefa diária. Com `JUKER_E2E_BASE_URL`, nenhum relógio é
 adiantado.
+
+Com a `TestTv`, o teste faz a música começar e acabar sem abrir a tela da TV. Cada bar tem uma TV só: conectar outra derruba
+a anterior, que passa a receber 401. O servidor ignora fim avisado antes de 5 s de música, então adiante o relógio antes:
+
+```csharp
+var tv = await app.Control.ConnectTvAsync(slug, cancellationToken);
+var request = await app.Control.AddRequestAsync(slug, 12, "Evidências", cancellationToken);
+await tv.SyncAsync(new TvBeat(), cancellationToken);                   // começa "Evidências"
+await app.Control.AdvanceClockAsync(TimeSpan.FromSeconds(5));
+await tv.SyncAsync(new TvBeat(request, "ended"), cancellationToken);   // acaba, e a resposta traz a próxima
+```
 
 O relógio do **servidor** avança por `app.Control.AdvanceClockAsync(...)`; o do **navegador** (debounce, timers do
 cliente), pela API `page.Clock` do Playwright.
@@ -413,6 +425,8 @@ Só existe no ambiente `E2E`: o `Program.cs` chama `AddE2ETestingSupport()` (tro
 |---|---|
 | `POST /_test/clock/advance` `{ "seconds": 900 }` | 204; o relógio do host avança (nunca volta). `seconds` vai de 1 a 31.536.000 (um ano); fora disso, 400 `BAD_REQUEST` |
 | `POST /_test/cli` `{ "args": ["venue", "--slug", "rock"], "input": "" }` | 200 `{ "exitCode": 0, "output": "…", "error": "" }`, também quando a saída é 1. `input` é opcional; sem `args`, 400 `BAD_REQUEST` |
+| `POST /_test/tv` `{ "slug": "rock" }` | 200 `{ "token": "…" }`, o código do cookie de uma TV nova, que toma o lugar da anterior. Bar que não existe, 404 |
+| `POST /_test/requests` `{ "slug": "rock", "comanda": 12, "title": "Evidências" }` | 200 `{ "requestId": "…" }`: pedido de um aparelho novo da comanda, da música com esse título inteiro. Bar que não existe, 404; título que não existe, 404 `MEDIA_NOT_FOUND`; mais de uma música com ele, 409 `AMBIGUOUS_TITLE`; pedido recusado, o status e o código da fila. Usa a busca do catálogo, que devolve até 20 músicas: prefira títulos que não apareçam dentro de muitos outros |
 | `GET /_test/ping` | 200, HTML mínimo (página de teste do harness) |
 
 As rotas não pedem senha, então só a própria máquina chega nelas (SPEC-0033): pedido de outro endereço ou com

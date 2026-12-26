@@ -5,6 +5,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Juker.Infrastructure\Juker.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Catalog\Juker.Modules.Catalog.Contracts\Juker.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Queue\Juker.Modules.Queue.Contracts\Juker.Modules.Queue.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sessions\Juker.Modules.Sessions.Contracts\Juker.Modules.Sessions.Contracts.csproj" />
+    <ProjectReference Include="..\..\Venues\Juker.Modules.Venues.Contracts\Juker.Modules.Venues.Contracts.csproj" />
     <ProjectReference Include="..\Juker.Modules.Playback.Contracts\Juker.Modules.Playback.Contracts.csproj" />
   </ItemGroup>
 
