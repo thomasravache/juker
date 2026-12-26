@@ -30,6 +30,11 @@ public sealed class TestControlClient
         await EnsureStatusAsync(response, HttpStatusCode.NoContent);
     }
 
+    /// <summary>Avança o relógio do servidor até a próxima vez em que forem essas horas em São Paulo.</summary>
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0036): lança NotImplementedException até a implementação
+    public Task AdvanceClockToAsync(TimeOnly time) => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     /// <summary>Roda um comando de administração dentro do servidor (<c>POST /_test/cli</c>); os argumentos vêm sem o <c>admin</c>.</summary>
     public async Task<AdminResult> RunAdminAsync(string[] args, string input = "")
     {

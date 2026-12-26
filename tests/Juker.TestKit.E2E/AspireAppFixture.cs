@@ -62,6 +62,22 @@ public sealed class AspireAppFixture : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    /// Para o <c>juker-host</c>, como uma queda, e volta quando ele não responde mais; o Postgres continua no ar. As outras classes usam o
+    /// mesmo host: quem o para tem de subi-lo de novo.
+    /// </summary>
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0036): lança NotImplementedException até a implementação
+    public Task StopHostAsync() => throw new NotImplementedException();
+#pragma warning restore MA0025
+
+    /// <summary>
+    /// Sobe o host no mesmo endereço, espera <c>/health/ready</c> e põe o relógio dele de volta na hora de teste. Até esta chamada acabar,
+    /// deixe as páginas sem rede: uma batida chegaria com a hora errada.
+    /// </summary>
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0036): lança NotImplementedException até a implementação
+    public Task StartHostAsync() => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     private static InvalidOperationException NotInitialized() =>
         new($"{nameof(AspireAppFixture)} ainda não foi inicializado (InitializeAsync).");
 }
