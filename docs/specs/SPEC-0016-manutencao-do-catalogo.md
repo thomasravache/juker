@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: [integracao, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0015]
@@ -239,20 +239,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regras puras**
-- [ ] Red: UT-01 a UT-05 com a tag `SPEC-0016:<ID>`, falhando porque o leitor de `--source`, a regra do que fica de fora, a conta e o escritor do CSV não existem
-- [ ] Green: as quatro regras e as opções de configuração
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-05 com a tag `SPEC-0016:<ID>`, falhando porque o leitor de `--source`, a regra do que fica de fora, a conta e o escritor do CSV não existem
+- [x] Green: as quatro regras e as opções de configuração
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: cliente e comando**
-- [ ] Red: IT-01 a IT-05 e as gravações, falhando porque `youtube-csv` não existe
-- [ ] Green: cliente da API, comando `youtube-csv`, `README.md` das gravações e `refresh-youtube.sh`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-05 e as gravações, falhando porque `youtube-csv` não existe
+- [x] Green: cliente da API, comando `youtube-csv`, `README.md` das gravações e `refresh-youtube.sh`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -264,9 +264,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 902ms) — e4f0fef | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em e4f0fef (0 blocker, 0 major; minors anotados) — e4f0fef | 2026-12-25 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.35); test exit 0 (duration: 1m 47s 210ms); test_integration exit 0 (duration: 1m 48s 079ms); test_e2e exit 0 (duration: 27s 448ms); arch_test exit 0 (duration: 2s 919ms); security_scan exit 0 ([90m11:00PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 84f422f | 2026-12-25 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-25 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-25 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 4e37b17 (árvore suja) | 2026-12-25 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-25 — a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) — d194141
@@ -292,38 +292,55 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Dá para montar o catálogo do bar a partir de uma playlist ou de um canal do YouTube. O comando `juker admin youtube-csv` lê os vídeos e escreve uma planilha com título, artista, tipo, link e duração, pronta para a pessoa corrigir e importar. Ficam de fora, com a conta de cada motivo, os vídeos que não funcionariam na TV: privados, sem permissão de tocar fora do YouTube, com restrição de idade, bloqueados no Brasil, feitos para crianças, ao vivo ou com mais de 10 minutos.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `e0ba38d` (esqueleto), `130e9f0`, `01541ec`, `5b4ff03`, `1262451`, `dc5bcae` e `5c75f2f`; código em `a7d79dc`, `39dd367`, `7f6e10b` e `6ec541c`.
+
+- Só `Infrastructure` conhece o YouTube; o que fica de fora e a conta são funções puras.
+- A planilha só sai quando tudo deu certo: com erro no meio, o stdout fica vazio.
+- Resposta sem título, canal, código ou duração reconhecível vale como resposta inválida, e a planilha inteira é recusada.
+- O `touches` ganhou `docs/testing.md`, para o guia citar as gravações novas. O contrato não mudou.
+- Tudo foi testado contra um servidor falso, sem chave e sem internet.
+- A primeira verificação travou: cada servidor falso trocava a saída de texto do processo e entrava em impasse com o log dos hosts. Corrigido em `dc5bcae`, só nos testes, e reproduzido pela revisão sem a correção. Por isso o `touches` ganhou a prova em `Harness`.
+- Sonda da revisão: a chave não vazou em 12 casos raros, inclusive redirecionamento e traces.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Os três primeiros grupos dão a playlist `PLjukerTESTE01`, o canal `UCjukerTESTE02` e o nome `@jukerteste`, e o último grupo não dá nada | PASS | `VideoListLinkTests.cs`; CI 51880992583 do PR 35 |
+| UT-02 | Cada um cai no motivo da tabela, o último só em "sem permissão de tocar fora do YouTube", e passam o não listado, o de `allowed` com BR e o de `PT10M`, que sai… | PASS | `LeftOutTests.cs`; CI 51880992583 do PR 35 |
+| UT-03 | Sai "Escritas 187 músicas. Ficaram de fora 13: 8 sem permissão de tocar fora do YouTube, 3 acima de 10 min, 2 privadas.", "Escritas 45 músicas. Ficaram de fora 7: 3… | PASS | `SheetSummaryTests.cs`; CI 51880992583 do PR 35 |
+| UT-04 | INV-01 vale e o número de linhas é o de vídeos mais o cabeçalho | PASS | `SheetWriterTests.cs`; CI 51880992583 do PR 35 |
+| UT-05 | O endereço é `https://www.googleapis.com/youtube/v3/` e não há chave | PASS | `YouTubeOptionsTests.cs`; CI 51880992583 do PR 35 |
+| IT-01 | Saem o BOM, o cabeçalho e 45 linhas na ordem da playlist, com `karaoke` e `casa` vazia, o título da fórmula com `'` na frente, e o stderr do segundo caso do UT-03;… | PASS | `SheetFromPlaylistTests.cs`; CI 51880992583 do PR 35 |
+| IT-02 | As três saídas são iguais: A e B, com `karaoke` e `sim`, e "Escritas 2 músicas." | PASS | `SheetFromChannelTests.cs`; CI 51880992583 do PR 35 |
+| IT-03 | Cada uma dá o texto da tabela, saída 1 e stdout vazio, e o 404 não é repetido. Com `YouTube:BaseUrl` numa porta fechada (`http://127.0.0.1:1/`), cada `--source`… | PASS | `SheetRefusedTests.cs`; CI 51880992583 do PR 35 |
+| IT-04 | A primeira funciona, a segunda dá "O YouTube não respondeu. Tente de novo.", e a terceira também, assim que o relógio falso passa de 5 s | PASS | `SheetUnstableTests.cs`, `FakeHttpServerTests.cs`; CI 51880992583 do PR 35 |
+| IT-05 | Os dois primeiros dizem "Falta a chave do YouTube (YouTube:ApiKey)."; no terceiro sai o CSV, "A cota de hoje do YouTube acabou. Tente amanhã." e "O YouTube recusou a… | PASS | `SheetKeyTests.cs`; CI 51880992583 do PR 35 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — cada chamada termina em até 5 s (IT-04); a chave não aparece na saída, no erro nem no log (IT-05); 52 vídeos pedem 4 chamadas, e nenhum comando passa de 21 (IT-02 e IT-05)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. O uso com chave de verdade é a SPEC-0044, que depende da chave do YouTube. Conferir lá também: se o teto de 10 páginas chega antes do `--limit`, a planilha sai mais curta sem avisar.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 35, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. O uso com chave de verdade é a SPEC-0044, que depende da chave do YouTube. Conferir lá também: se o teto de 10 páginas chega antes do `--limit`, a planilha sai mais curta sem avisar.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

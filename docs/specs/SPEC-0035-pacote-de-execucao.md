@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0034]
@@ -293,19 +293,36 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 541ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 124ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 11 aviso(s)) — b9edbbf | 2026-12-25 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:38.54); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 509ms); pacote exit 0 (duration: 3m 14s 438ms); e2e exit 0 (duration: 26s 260ms); arquitetura exit 0 (duration: 3s 052ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 12 aviso(s)); lint exit 0 () — 9818b81 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 795ms) — 9818b81 | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9818b81 (ACH-01 a ACH-06 fechados; 2 minor novos, ACH-07 e ACH-08) — 9818b81 | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:40.36); test exit 0 (duration: 5m 04s 353ms); test_integration exit 0 (duration: 4m 45s 402ms); test_e2e exit 0 (duration: 28s 715ms); arch_test exit 0 (duration: 3s 148ms); security_scan exit 0 ([90m1:53AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 2f48f21 | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — atualizar.sh interrompido perde a última imagem boa (ACH-01) e o log do Caddy guarda o endereço do cliente dentro do campo error (ACH-02) — 8c74bd5
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T03:37:27Z | review | major | interrupcao-sem-volta | deploy/atualizar.sh:76: interrompido na espera, deixa a imagem ruim no .env sem avisar, e a atualização seguinte a trata como a anterior: a última imagem boa se perde | teste:tests/Juker.IntegrationTests/Package/InterruptedScriptsTests.cs | vermelho em 915dad1 (.env ficava com juker:ruim), verde em 9818b81; interromper.py do revisor confirma (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T03:37:27Z | review | major | dado-pessoal-no-log | deploy/Caddyfile:5: o endereço do cliente que some no meio da resposta (HTTP/1.1) sai dentro do texto do campo error | teste:tests/Juker.IntegrationTests/Package/EdgeTests.cs | vermelho em 915dad1 em IPv4 e IPv6, verde em 9818b81; o revisor repetiu com dois Caddys de verdade (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T03:37:27Z | review | minor | corrida-entre-scripts | deploy/copia.sh:27: dois scripts ao mesmo tempo: duas cópias no mesmo minuto ficam com o mesmo nome e uma apaga a outra | teste:tests/Juker.IntegrationTests/Package/ScriptLockTests.cs | vermelho em 915dad1 nos quatro pares, verde em 9818b81 (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T03:37:28Z | review | minor | sobra-de-interrupcao | deploy/copia.sh:19 e deploy/atualizar.sh:17: queda de energia deixa .incompleta-* com dados do banco, e Ctrl+C deixa a pasta da montagem | teste:tests/Juker.IntegrationTests/Package/InterruptedScriptsTests.cs | vermelho em 915dad1 (sobravam .incompleta-* e juker-imagem-*), verde em 9818b81 (manual) | 2027-06-24 |
+| ACH-05 | 2026-12-26T03:37:28Z | review | minor | texto-incompleto | deploy/restaurar.sh:35: se religar o Juker falhar, o texto não diz que ele ficou parado | teste:tests/Juker.IntegrationTests/Package/InterruptedScriptsTests.cs | vermelho em 915dad1 (faltava a linha), verde em 9818b81 (manual) | 2027-06-24 |
+| ACH-06 | 2026-12-26T03:37:28Z | review | minor | queda-de-energia | deploy/restaurar.sh:68: faltou luz durante a restauração e o Juker não volta sozinho; o guia não diz o que fazer | teste:tests/Juker.IntegrationTests/Package/PackageFilesTests.cs | vermelho em 915dad1 (o guia não falava disso), verde em 9818b81 (manual) | 2027-06-24 |
+| ACH-07 | 2026-12-26T04:41:14Z | review | minor | registro-velho | deploy/atualizar.sh:81: o .versao-anterior vale mais que o .env mesmo quando a imagem dele já não está na máquina; só em sequência rara de queda de energia, imagem apagada e atualização que falha |  |  |  |
+| ACH-08 | 2026-12-26T04:41:14Z | review | minor | texto-falso | deploy/atualizar.sh:52: se gravar o .env falhar na volta (disco cheio), o texto diz que a versão anterior também não ficou pronta, mas ela nem foi tentada |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
