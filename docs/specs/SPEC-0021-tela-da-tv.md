@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045]
@@ -225,19 +225,38 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 35s 392ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 373ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)) — ebaed46 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:18.46); suítes afetadas 6/14: web exit 0 (duration: 12s 269ms); it_produto exit 0 (duration: 4s 571ms); harness exit 0 (duration: 1m 37s 322ms); e2e exit 0 (duration: 4m 29s 206ms); arquitetura exit 0 (duration: 3s 289ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — db023ba | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 765ms) — db023ba | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db023ba (ACH-01, 02 e 03 resolvidos; 4 minors novos) — db023ba | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:42.13); test exit 0 (duration: 5m 06s 123ms); test_integration exit 0 (duration: 5m 10s 500ms); test_e2e exit 0 (duration: 4m 27s 760ms); arch_test exit 0 (duration: 3s 293ms); security_scan exit 0 ([90m8:12AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e27ae27 | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — 2 major: o load que chega antes do youtube.js se perde (até 60 s de silêncio) e a página morre se um import falhar; 1 minor — ccc4c7a
+- G2 FAIL 2026-12-26 — build exit 0 (Time Elapsed 00:00:04.53); suítes afetadas 6/14: web exit 0 (duration: 10s 480ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (duration: 1m 35s 533ms); e2e exit 0 (duration: 4m 31s 980ms); arquitetura exit 0 (duration: 3s 182ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — 59f6c38
+- G2 FAIL 2026-12-26 — build exit 0 (Time Elapsed 00:00:43.26); suítes afetadas 6/14: web exit 0 (duration: 13s 759ms); it_produto exit 0 (duration: 4s 506ms); harness exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 4m 33s 199ms); arquitetura exit 0 (duration: 3s 438ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 13 aviso(s)); lint exit 0 () — db023ba
+- G2 PASS 2026-12-26 — depois de 2 reprovação(ões)
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T09:39:44Z | review | major | comando-perdido | main.js: load que chega antes de o youtube.js terminar de importar some; a música só vem pelo vigia de 60 s, sem som e sem aviso; seção 6 manda guardar o último load | teste:tests/Juker.E2ETests/Tv/LateFileTests.cs | vermelho em 6b38377 (a música ficava em loading), verde em 59f6c38; revisor: 0 de 120 aberturas perdem o load (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T09:39:44Z | review | major | pagina-morta | main.js importa api.js, core.js e screen.js de forma estática: se um não chega, não há batida, aviso nem nova tentativa até alguém recarregar | teste:tests/Juker.E2ETests/Tv/LateFileTests.cs | vermelho em 6b38377 (o arquivo não era pedido de novo), verde em 59f6c38; revisor repetiu s2 e s8 (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T09:39:45Z | review | minor | sessao-aberta | TvEndpoints.cs: a leitura da sessão antiga do painel usa RequestAborted e vem depois de conectar; pedido cancelado ali deixa a sessão valendo (AB-02) | teste:tests/Juker.IntegrationTests/Web/Tv/ConnectTvTests.cs | vermelho em 6b38377 e a412926 (a sessão do painel seguia valendo), verde em b37c9dd (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T10:55:41Z | review | minor | ordem-de-encerrar | TvEndpoints.cs:89-93: a sessão recém-aberta é encerrada antes da do painel; se o banco cair entre as duas, sobra a que está no cookie do navegador |  |  |  |
+| ACH-05 | 2026-12-26T10:55:42Z | review | minor | comportamento-sem-teste | main.js:220: o prazo de 15 s dos três arquivos da página não tem teste permanente; vai no PR de fechamento |  |  |  |
+| ACH-06 | 2026-12-26T10:55:43Z | review | minor | comportamento-sem-teste | LateFileTests.cs:95-160: nenhum teste confere o aviso Sem conexão com o Juker quando um arquivo da página não chega; vai no PR de fechamento |  |  |  |
+| ACH-07 | 2026-12-26T10:55:43Z | review | minor | doc-contradiz-teste | docs/testing.md, Player falso: manda não adiantar o relógio da página, e ProblemTests adianta; dizer quando pode; vai no PR de fechamento |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
