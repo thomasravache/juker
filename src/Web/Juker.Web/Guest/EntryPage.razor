@@ -23,7 +23,7 @@
              inputmode="numeric" maxlength="4" required="true" autocomplete="off" autofocus="@IsAboutCode" disabled="@(Pass is not null)" />
     </div>
     <div id="codigo-lido" class="pass-read" hidden="@(Pass is null)">
-      <input id="passe" type="hidden" name="codigo" value="@Pass" disabled="@(Pass is null)" />
+      <input id="passe" type="hidden" name="codigo" value="@Pass" autocomplete="off" disabled="@(Pass is null)" />
       <p><Icon Name="check" /> Código lido do QR Code</p>
       <Button Kind="ButtonKind.Plain" id="digitar-codigo" form="digitar">Digitar o código</Button>
     </div>

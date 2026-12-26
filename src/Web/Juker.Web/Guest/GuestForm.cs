@@ -11,10 +11,22 @@ internal sealed record GuestForm(string? Comanda, string? Code, string? MediaId,
     {
         ArgumentNullException.ThrowIfNull(http);
 
-        var form = http.Request.HasFormContentType
-            ? await http.Request.ReadFormAsync(http.RequestAborted).ConfigureAwait(false)
-            : FormCollection.Empty;
+        var form = http.Request.HasFormContentType ? await ReadAsync(http).ConfigureAwait(false) : FormCollection.Empty;
         return new GuestForm(form["comanda"], form["codigo"], form["mediaId"], form["q"]);
+    }
+
+    /// <summary>Formulário que não dá para ler é erro de quem mandou: 400, como o ASP.NET já responde, e não defeito nosso.</summary>
+    private static async Task<IFormCollection> ReadAsync(HttpContext http)
+    {
+        try
+        {
+            return await http.Request.ReadFormAsync(http.RequestAborted).ConfigureAwait(false);
+        }
+        // A recusa do próprio ASP.NET também é IOException e já traz o status certo, como o 413 do corpo grande demais.
+        catch (Exception unreadable) when (unreadable is InvalidDataException or (IOException and not BadHttpRequestException))
+        {
+            throw new BadHttpRequestException("O formulário não dá para ler.", unreadable);
+        }
     }
 
     /// <summary>Só o nome: o código pode ser o passe, que não pode ir para o log.</summary>
