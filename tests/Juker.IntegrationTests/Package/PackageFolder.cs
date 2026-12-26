@@ -13,8 +13,6 @@ internal sealed class PackageFolder : IDisposable
     /// <summary>O contato dos testes, com tudo o que atrapalha num <c>.env</c>: espaço, <c>#</c>, <c>&amp;</c> e <c>$</c>.</summary>
     public const string Contact = "bar@exemplo.com / #2 & $HOME";
 
-    private static readonly string[] NotCopied = [".env", "copias"];
-
     private readonly string _root = Directory.CreateTempSubdirectory("juker-pacote-").FullName;
 
     public PackageFolder()
@@ -85,10 +83,15 @@ internal sealed class PackageFolder : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    // O .env e o que mais os scripts guardarem com um ponto na frente são de quem usa o pacote aqui.
+    private static bool IsLocal(string name) =>
+        string.Equals(name, "copias", StringComparison.Ordinal)
+        || (name.StartsWith('.') && !string.Equals(name, ".env.exemplo", StringComparison.Ordinal));
+
     private static void Copy(DirectoryInfo source, string target)
     {
         Directory.CreateDirectory(target);
-        foreach (var entry in source.EnumerateFileSystemInfos().Where(entry => !NotCopied.Contains(entry.Name, StringComparer.Ordinal)))
+        foreach (var entry in source.EnumerateFileSystemInfos().Where(entry => !IsLocal(entry.Name)))
         {
             var copy = Path.Combine(target, entry.Name);
             if (entry is DirectoryInfo directory)

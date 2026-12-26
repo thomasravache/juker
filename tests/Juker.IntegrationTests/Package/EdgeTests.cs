@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Harness;
@@ -34,9 +35,14 @@ public sealed partial class EdgeTests : IAsyncLifetime
           @cortada path /cortada
           header @cortada Content-Length 1000
           respond @cortada "só o começo"
+          @grande path /grande/*
+          respond @grande "GRANDE"
           respond "eco|{http.request.header.X-Forwarded-For}|{http.request.header.X-Forwarded-Proto}|{http.request.uri}|"
         }
         """;
+
+    // Não cabe no que o sistema guarda para um cliente que parou de ler.
+    private static readonly string LargeAnswer = new('x', 500_000);
 
     private readonly BarPackage _package = new("localhost");
 
@@ -105,9 +111,49 @@ public sealed partial class EdgeTests : IAsyncLifetime
             cancellationToken);
         logged.Should().BeTrue("o erro 502 e o da resposta cortada precisam estar no log do Caddy:\n{0}", log);
         log.Should().NotContain(ForgedAddress).And.NotContain(_clientMark).And.NotContain("handled request", "não há log de acesso");
-        Regex.IsMatch(log, $@"(?<![\d.]){Regex.Escape(arrived)}(?!\d)", RegexOptions.None, TimeSpan.FromSeconds(1))
-            .Should().BeFalse("o endereço {0} é o do cliente:\n{1}", arrived, log);
+        Mentions(log, arrived).Should().BeFalse("o endereço {0} é o do cliente:\n{1}", arrived, log);
     }
+
+    [Fact(Timeout = 600_000)]
+    [Trait("Spec", "SPEC-0035:IT-04")]
+    public async Task Endereco_de_quem_some_no_meio_da_resposta_nao_fica_no_log_nem_dentro_do_texto_do_erro()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado o eco com uma resposta grande, e o contêiner do Caddy chamado direto, sem o intermediário da porta publicada
+        await StartWithEchoAsync(cancellationToken);
+        var addresses = await _package.InspectAsync(
+            "caddy", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{.GlobalIPv6Address}}{{end}}", cancellationToken);
+        var servers = addresses.Split(' ').Select(IPAddress.Parse).ToList();
+        servers.Select(server => server.AddressFamily).Should().Equal(AddressFamily.InterNetwork, AddressFamily.InterNetworkV6);
+
+        // Quando um cliente em IPv4 e um em IPv6 somem no meio dela
+        var clients = new List<IPAddress>();
+        var log = "";
+        foreach (var server in servers)
+        {
+            var path = $"/grande/{server.AddressFamily}";
+            var logged = await BarPackage.WaitUntilAsync(
+                async () =>
+                {
+                    clients.Add(await VanishingClient.AskAndVanishAsync(server, _package.Domain, path, cancellationToken));
+                    log = await _package.ComposeAsync(cancellationToken, "logs", "--no-log-prefix", "caddy");
+                    return log.Split('\n').Any(line => line.Contains($"\"{path}\"", StringComparison.Ordinal) && ConnectionLost().IsMatch(line));
+                },
+                TimeSpan.FromSeconds(20),
+                cancellationToken);
+
+            // Então o erro está no log, com o motivo
+            logged.Should().BeTrue("o log precisa dizer por que a resposta de {0} parou:\n{1}", path, log);
+        }
+
+        // E nenhum campo tem o endereço deles
+        var leaked = clients.Distinct().Where(client => Mentions(log, client.ToString())).ToList();
+        leaked.Should().BeEmpty("nada no log diz quem era o cliente:\n{0}", string.Join('\n', log.Split('\n').Where(line => line.Contains("/grande/", StringComparison.Ordinal))));
+    }
+
+    private static bool Mentions(string log, string address) =>
+        Regex.IsMatch(log, $@"(?<![\d.]){Regex.Escape(address)}(?!\d)", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private async Task StartWithEchoAsync(CancellationToken cancellationToken)
     {
@@ -125,7 +171,7 @@ public sealed partial class EdgeTests : IAsyncLifetime
 
         folder.SetVariable("JUKER_IMAGE", await _package.TagAsync(await _package.CaddyImageAsync(cancellationToken), cancellationToken));
         await File.WriteAllTextAsync(Path.Combine(folder.Deploy, "compose.override.yaml"), Override, cancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(folder.Deploy, "eco.caddyfile"), Echo, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder.Deploy, "eco.caddyfile"), Echo.Replace("GRANDE", LargeAnswer, StringComparison.Ordinal), cancellationToken);
 
         var up = await folder.ComposeAsync(["up", "--detach"], cancellationToken);
         up.ExitCode.Should().Be(0, "o pacote precisa subir. Tela:\n{0}", up.Screen);
@@ -158,6 +204,9 @@ public sealed partial class EdgeTests : IAsyncLifetime
         response.Headers.CacheControl?.ToString().Should().Be("no-store");
         (await response.Content.ReadAsStringAsync(cancellationToken)).Should().Contain(text);
     }
+
+    [GeneratedRegex(@"""error"":\s*""[^""]*(connection reset by peer|broken pipe)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ConnectionLost();
 
     [GeneratedRegex(@"""status"":\s*502", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex BadGateway();

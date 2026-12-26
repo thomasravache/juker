@@ -102,6 +102,23 @@ public sealed partial class PackageFilesTests
         string.Join('\n', lines).Should().Contain("caiu tudo: toque no celular do bar a playlist que já está baixada");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0035:UT-05")]
+    public void Guia_do_bar_diz_o_que_fazer_se_faltou_luz_durante_a_restauracao()
+    {
+        var lines = File.ReadAllLines(Repository("docs", "piloto.md"));
+
+        // Duas specs acrescentam uma linha cada, e o limite é 90
+        lines.Should().HaveCountLessThanOrEqualTo(85, "o guia nasce com espaço para as próximas specs");
+
+        // A orientação cabe em até três linhas seguidas: a falta de luz, a restauração e o comando
+        Enumerable.Range(0, lines.Length).Select(start => string.Join('\n', lines.Skip(start).Take(3)))
+            .Any(passage => PowerCut().IsMatch(passage)
+                && passage.Contains("restaura", StringComparison.OrdinalIgnoreCase)
+                && passage.Contains("`docker compose up -d`", StringComparison.Ordinal))
+            .Should().BeTrue("com a luz de volta, o Juker parado pela restauração não liga sozinho: o guia manda rodar o comando");
+    }
+
     private static string Repository(params string[] parts) => RepositoryPaths.Combine(parts);
 
     private static string ReadDeploy(string file) => File.ReadAllText(Repository("deploy", file));
@@ -117,6 +134,9 @@ public sealed partial class PackageFilesTests
     // ${NOME} e ${NOME:?texto} no compose.yaml; {$NOME} no Caddyfile. $${NOME} no compose.yaml é texto, não variável.
     [GeneratedRegex(@"(?<!\$)(\$\{|\{\$)(?<name>[A-Z][A-Z0-9_]*)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex UsedVariables();
+
+    [GeneratedRegex(@"\bluz\b|\benergia\b", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PowerCut();
 
     [GeneratedRegex("^(?<name>[A-Z][A-Z0-9_]*)=(?<value>.*)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Assignment();
