@@ -4,19 +4,18 @@
 # O restaurar.sh põe em JUKER_PRESERVAR o arquivo que vai restaurar: ele não entra na conta das 14 nem é apagado.
 set -euo pipefail
 
-falhar() {
-  echo "$1" >&2
-  exit 1
-}
-
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-[[ -f .env ]] || falhar "Falta o .env. Rode ./preparar.sh primeiro."
+# shellcheck source=comum.bash
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.bash"
+entrar_na_pasta
 
 # A cópia nasce com outro nome e só ganha o final depois de conferida: o que se chama juker-*.dump está inteiro.
 nova=""
 trap '[[ -z "$nova" ]] || rm -f -- "$nova"' EXIT
 copiar() {
-  mkdir -p copias && chmod 700 copias && nova="$(mktemp copias/.incompleta-XXXXXX)" || return 1
+  mkdir -p copias && chmod 700 copias || return 1
+  # As que uma queda de energia deixou. Nenhuma é de outra cópia em andamento: só uma roda por vez.
+  rm -f -- copias/.incompleta-*
+  nova="$(mktemp copias/.incompleta-XXXXXX)" || return 1
   docker compose exec -T postgres pg_dump -U juker -Fc juker < /dev/null > "$nova" || return 1
   # O pg_restore --list lê só o começo e aceitaria um arquivo cortado.
   docker compose exec -T postgres pg_restore -f /dev/null < "$nova" || return 1

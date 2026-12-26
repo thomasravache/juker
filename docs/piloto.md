@@ -74,3 +74,5 @@ Rode tudo na pasta `deploy`. Atualize só com o bar fechado.
 - `./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump`: troca os dados de agora pelos dessa cópia.
 - `docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana`: senha nova para `ana`.
 - `docker compose up -d`: rode depois de mudar o `.env`. Não exporte essas variáveis no terminal: elas valeriam mais que o arquivo. `docker compose logs juker`: mostra o que o Juker registrou.
+- Faltou luz durante uma restauração? O Juker não liga sozinho: rode `docker compose up -d`. Os dados são os de antes ou os da cópia, nunca pela metade. Confira quais e, se precisar, restaure de novo.
+- Faltou luz durante uma atualização? Rode `./atualizar.sh` de novo.
