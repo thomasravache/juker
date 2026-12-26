@@ -409,7 +409,8 @@ cliente), pela API `page.Clock` do Playwright.
 
 Com o relógio do navegador parado (`page.Clock.InstallAsync` e `PauseAtAsync`, antes de abrir a página):
 
-- Nenhum temporizador dispara, nem `setTimeout(0)`. `RunForAsync(4_000)` anda o relógio e dispara os que venceram.
+- Só `RunForAsync(4_000)` anda o relógio e dispara os temporizadores que venceram. Exceção: um `setTimeout(0)` às vezes dispara
+  sozinho entre dois comandos do Playwright. Dois toques seguidos, que não podem ter nada no meio, saem num script só.
 - A rede continua em tempo real. Espere o pedido ou a resposta chegar e só então ande o relógio: andar antes pode fazer a
   pergunta desistir por demora.
 - `AbortSignal.timeout` não obedece a esse relógio. Por isso o código das telas usa `setTimeout` com `AbortController`.
