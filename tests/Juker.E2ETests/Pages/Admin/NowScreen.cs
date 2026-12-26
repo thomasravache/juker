@@ -1,0 +1,93 @@
+using AwesomeAssertions;
+using Juker.TestKit.E2E;
+using Microsoft.Playwright;
+
+namespace Juker.E2ETests.Pages.Admin;
+
+/// <summary>A tela "Agora" do painel (SPEC-0023).</summary>
+internal sealed class NowScreen(IPage page) : PageObject(page)
+{
+    private const int EveryMilliseconds = 3_000;
+    private const int TimeToRead = 500;
+
+    public ILocator NowPlaying => Section("Tocando agora");
+
+    public ILocator Queue => Section("Fila");
+
+    public ILocator Waiting => Queue.GetByRole(AriaRole.Listitem);
+
+    public ILocator Blocked => Section("Comandas bloqueadas");
+
+    public ILocator Question => Page.GetByRole(AriaRole.Dialog);
+
+    public ILocator BlockField => Page.GetByLabel("Bloquear comanda nº", new() { Exact = true });
+
+    /// <summary>O pedido desta música, na fila.</summary>
+    public ILocator RowOf(string title) => Waiting.Filter(new() { HasText = title });
+
+    /// <summary>Este texto, à vista.</summary>
+    public ILocator Shown(string text) => Page.GetByText(text).Filter(new() { Visible = true });
+
+    /// <summary>O botão com este nome, na página inteira ou só nesta parte dela.</summary>
+    public ILocator Button(string name, ILocator? part = null)
+    {
+        var options = new LocatorGetByRoleOptions { Name = name, Exact = true };
+        return (part ?? Page.Locator("body")).GetByRole(AriaRole.Button, options);
+    }
+
+    /// <summary>Marca a página aberta e adianta o relógio do navegador até o trecho perguntar de novo.</summary>
+    public async Task WaitForNewsAsync()
+    {
+        await Page.EvaluateAsync("() => { window.__mesmaPagina = true; }");
+        await Page.Clock.RunForAsync(EveryMilliseconds);
+    }
+
+    /// <summary>A página é a que <see cref="WaitForNewsAsync"/> marcou: nada recarregou.</summary>
+    public async Task ShouldNotHaveReloadedAsync() =>
+        (await Page.EvaluateAsync<bool>("() => window.__mesmaPagina === true")).Should().BeTrue("a página muda sem recarregar");
+
+    /// <summary>Toca num botão que vale no primeiro toque e espera a página nova.</summary>
+    public Task PressAsync(ILocator button) => ReplacePageAsync(() => button.ClickAsync());
+
+    /// <summary>Toca num botão que pergunta e confere a pergunta, que fica aberta e já aceita resposta.</summary>
+    public async Task AskAsync(ILocator button, string question)
+    {
+        await button.ClickAsync();
+        await Assertions.Expect(Question).ToContainTextAsync(question);
+        await Page.Clock.RunForAsync(TimeToRead);
+    }
+
+    /// <summary>Confirma a pergunta aberta, no botão com o nome da ação, e espera a página nova.</summary>
+    public Task ConfirmAsync(string name) => ReplacePageAsync(() => Button(name, Question).ClickAsync());
+
+    /// <summary>Quantos pixels a página passa da largura da tela.</summary>
+    public Task<int> OverflowAsync() =>
+        Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
+
+    /// <summary>Cada botão ou link à vista com menos de 44×44 px e cada texto com letra menor que 14 px.</summary>
+    public Task<string[]> TooSmallAsync() => Page.EvaluateAsync<string[]>(
+        """
+        () => {
+          const targets = [...document.querySelectorAll('button, a[href]')]
+            .filter(element => element.checkVisibility())
+            .map(element => ({ element, box: element.getBoundingClientRect() }))
+            .filter(({ box }) => box.width < 44 || box.height < 44)
+            .map(({ element, box }) => `${element.textContent.trim()}: ${box.width}×${box.height}`);
+          const texts = [...document.body.querySelectorAll('*')]
+            .filter(element => element.checkVisibility() && [...element.childNodes].some(node => node.nodeType === 3 && node.data.trim()))
+            .filter(element => parseFloat(getComputedStyle(element).fontSize) < 14)
+            .map(element => `${element.textContent.trim()}: ${getComputedStyle(element).fontSize}`);
+          return [...targets, ...texts];
+        }
+        """);
+
+    private async Task ReplacePageAsync(Func<Task> action)
+    {
+        await Page.EvaluateAsync("() => { window.__antiga = true; }");
+        await action();
+        await Page.WaitForFunctionAsync("() => window.__antiga !== true && document.readyState === 'complete'");
+    }
+
+    private ILocator Section(string name) =>
+        Page.Locator("section").Filter(new() { Has = Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true }) });
+}

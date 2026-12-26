@@ -1,0 +1,107 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using AwesomeAssertions;
+using Xunit;
+
+namespace Juker.IntegrationTests.Web.Admin;
+
+/// <summary>Uma resposta do painel, lida como a pessoa a vê.</summary>
+internal sealed partial class PanelPage
+{
+    private PanelPage(HttpStatusCode status, string? location, string html)
+    {
+        Status = status;
+        Location = location;
+        Html = html;
+    }
+
+    public HttpStatusCode Status { get; }
+
+    public string? Location { get; }
+
+    /// <summary>O HTML como chegou.</summary>
+    public string Html { get; }
+
+    /// <summary>O que se lê, sem as perguntas, que nascem fechadas.</summary>
+    public string Text => TextOf(Html);
+
+    /// <summary>O texto de cada pedido da fila, na ordem.</summary>
+    public IReadOnlyList<string> Rows => [.. Row().Matches(SectionHtml("Fila") ?? "").Select(row => TextOf(row.Value))];
+
+    public static async Task<PanelPage> ReadAsync(HttpResponseMessage response) => new(
+        response.StatusCode,
+        response.Headers.Location?.OriginalString,
+        await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+    /// <summary>O texto da parte com este nome, ou nulo se ela não aparece.</summary>
+    public string? Section(string name) => SectionHtml(name) is { } html ? TextOf(html) : null;
+
+    /// <summary>Deu certo: 303 para este endereço.</summary>
+    public void ShouldGoTo(string address)
+    {
+        Status.Should().Be(HttpStatusCode.SeeOther, "a ação dá certo. A página diz: {0}", Text);
+        Location.Should().Be(address);
+    }
+
+    /// <summary>A regra recusou: 422 com a tela "Agora" inteira e o texto no alto.</summary>
+    public PanelPage ShouldRefuse(string message)
+    {
+        Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        Alerts().Should().Equal(message);
+        Text.IndexOf(message, StringComparison.Ordinal).Should().BeLessThan(Text.IndexOf("Código da TV", StringComparison.Ordinal));
+        Html.Should().Contain("</html>").And.Contain("data-live=\"/admin/trecho\"");
+        return this;
+    }
+
+    public PanelPage ShouldBeOk()
+    {
+        Status.Should().Be(HttpStatusCode.OK);
+        return this;
+    }
+
+    /// <summary>O texto de cada erro anunciado.</summary>
+    public IReadOnlyList<string> Alerts() => [.. Alert().Matches(Dialog().Replace(Html, "")).Select(alert => TextOf(alert.Value))];
+
+    /// <summary>O <c>value</c> do campo com este nome: vazio se ele não traz nada, nulo se o campo não existe.</summary>
+    public string? ValueOf(string field) => Input().Matches(Html)
+        .Select(input => input.Value)
+        .Where(input => input.Contains($"name=\"{field}\"", StringComparison.Ordinal))
+        .Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value))
+        .FirstOrDefault();
+
+    private string? SectionHtml(string name) => Section().Matches(Dialog().Replace(Html, ""))
+        .Select(section => section.Value)
+        .SingleOrDefault(section => string.Equals(TextOf(Heading().Match(section).Value), name, StringComparison.Ordinal));
+
+    // As marcas saem antes de as entidades virarem texto: o <script> de um título fica, porque é texto.
+    private static string TextOf(string html) =>
+        Spaces().Replace(WebUtility.HtmlDecode(Tag().Replace(Dialog().Replace(html, " "), " ")), " ").Trim();
+
+    [GeneratedRegex("<dialog\\b.*?</dialog>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Dialog();
+
+    [GeneratedRegex("<section\\b.*?</section>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Section();
+
+    [GeneratedRegex("<h2\\b.*?</h2>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Heading();
+
+    [GeneratedRegex("<li\\b.*?</li>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Row();
+
+    // O Notice é um div com o ícone e outro div dentro, e o texto está nele.
+    [GeneratedRegex("<(?<tag>\\w+)[^>]*\\brole=\"alert\".*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Alert();
+
+    [GeneratedRegex("<input\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Input();
+
+    [GeneratedRegex("\\bvalue=\"(?<value>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Value();
+
+    [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Tag();
+
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Spaces();
+}

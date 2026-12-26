@@ -1,0 +1,81 @@
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using AwesomeAssertions;
+using Juker.TestKit.E2E;
+using Xunit;
+
+namespace Juker.E2ETests.Admin;
+
+/// <summary>Um bar novo, com três músicas na playlist da casa, quatro para pedir e a Ana na equipe.</summary>
+internal sealed partial class AdminBar
+{
+    private const string Letters = "abcdefghijklmnopqrstuvwxyz";
+
+    private readonly TestControlClient _control;
+    private readonly string _slug;
+    private TestTv? _tv;
+
+    private AdminBar(TestControlClient control, string slug, string password)
+    {
+        _control = control;
+        _slug = slug;
+        Password = password;
+    }
+
+    /// <summary>O usuário é um só para todos os bares: por isso leva o nome do bar.</summary>
+    public string UserName => $"ana-{_slug}";
+
+    /// <summary>A senha que o comando mostrou.</summary>
+    public string Password { get; }
+
+    public string Name => $"Bar {_slug}";
+
+    /// <summary>As da casa, na ordem da playlist.</summary>
+    public IReadOnlyList<string> House => [.. Enumerable.Range(1, 3).Select(number => $"Casa {number} {_slug}")];
+
+    /// <summary>O título da música para pedir com este número, de 1 a 4.</summary>
+    public string P(int number) => $"Pedido {number} {_slug}";
+
+    public static async Task<AdminBar> CreateAsync(AspireAppFixture app)
+    {
+        var slug = RandomNumberGenerator.GetString(Letters, 10);
+        await RunAsync(app.Control, ["venue", "--slug", slug, "--name", $"Bar {slug}", "--comandas", "1-300"]);
+        var staff = await RunAsync(app.Control, ["staff", "--venue", slug, "--user", $"ana-{slug}", "--name", "Ana"]);
+        var password = PasswordLine().Match(staff).Groups["password"].Value;
+        password.Should().NotBeEmpty("o comando staff mostra a senha gerada");
+        var bar = new AdminBar(app.Control, slug, password);
+        string[] sheet =
+        [
+            "titulo;artista;tipo;youtube;duracao;casa",
+            .. bar.House.Select(title => Line(title, "sim")),
+            .. Enumerable.Range(1, 4).Select(number => Line(bar.P(number), "")),
+        ];
+        await RunAsync(app.Control, ["import-catalog", "--file", "-", "--venue", slug], string.Join('\n', sheet));
+        return bar;
+    }
+
+    /// <summary>A TV de mentira fala, com este problema ou nenhum. Na primeira vez, conecta antes.</summary>
+    public async Task SpeakAsync(string? problem = null)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _tv ??= await _control.ConnectTvAsync(_slug, ct);
+        await _tv.SyncAsync(new TvBeat(Problem: problem), ct);
+    }
+
+    /// <summary>Um aparelho novo da comanda pede a música deste número.</summary>
+    public Task RequestAsync(int comanda, int number) =>
+        _control.AddRequestAsync(_slug, comanda, P(number), TestContext.Current.CancellationToken);
+
+    private static string Line(string title, string house) =>
+        $"{title};Banda Juker;clipe;{RandomNumberGenerator.GetString(Letters, 11)};3:00;{house}";
+
+    private static async Task<string> RunAsync(TestControlClient control, string[] args, string input = "")
+    {
+        var result = await control.RunAdminAsync(args, input);
+        result.ExitCode.Should().Be(0, "\"{0}\" tem de dar certo. Erros:\n{1}", args[0], result.Error);
+        return result.Output;
+    }
+
+    [GeneratedRegex(@"^Senha: (?<password>\S+)", RegexOptions.Multiline | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex PasswordLine();
+}
