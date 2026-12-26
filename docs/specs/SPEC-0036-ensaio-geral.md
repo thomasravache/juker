@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "docs/testing.md"]
+touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.IntegrationTests/Tooling/DotnetCli.cs", "docs/testing.md"]
 adrs: [ADR-0013, ADR-0025]
 external: []
 size: M
