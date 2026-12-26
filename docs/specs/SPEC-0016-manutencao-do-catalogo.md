@@ -263,7 +263,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.77); suíte completa (tools/recordings/refresh-youtube.sh sem suíte): test exit 0 (duration: 1m 44s 191ms); lint exit 0 () — e4f0fef | 2026-12-25 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 902ms) — e4f0fef | 2026-12-25 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em e4f0fef (0 blocker, 0 major; minors anotados) — e4f0fef | 2026-12-25 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:39.35); test exit 0 (duration: 1m 47s 210ms); test_integration exit 0 (duration: 1m 48s 079ms); test_e2e exit 0 (duration: 27s 448ms); arch_test exit 0 (duration: 2s 919ms); security_scan exit 0 ([90m11:00PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 84f422f | 2026-12-25 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
