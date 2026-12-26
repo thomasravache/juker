@@ -1,0 +1,40 @@
+@layout GuestLayout
+<PageTitle>Exemplo · Juker</PageTitle>
+<h1>Exemplo</h1>
+<LiveRegion Url="/_test/live/trecho" EverySeconds="4"><LiveSampleFragment Text="@Text" /></LiveRegion>
+<form method="post">
+  <Field Name="nome" Label="Nome" Error="@Error" />
+  <Button Once="true">Enviar</Button>
+</form>
+
+<h2>Botões</h2>
+@foreach (var kind in Enum.GetValues<ButtonKind>())
+{
+  <p><Button Kind="@kind" type="button">@kind</Button></p>
+}
+<p><Button Href="/_test/live" Icon="rotate-ccw">Link</Button></p>
+
+<h2>Etiquetas</h2>
+@foreach (var kind in Enum.GetValues<BadgeKind>())
+{
+  <p><Badge Kind="@kind">@kind</Badge></p>
+}
+
+<h2>Avisos</h2>
+@foreach (var kind in Enum.GetValues<NoticeKind>())
+{
+  <Notice Kind="@kind">@kind</Notice>
+}
+
+<h2>Músicas</h2>
+<SongRow Title="Com miniatura" Artist="Artista" Duration="@Duration" Thumbnail="@Thumbnail" Position="1" Highlight="true" />
+<SongRow Title="Sem miniatura" Artist="Artista" Duration="@Duration" />
+
+@code {
+  private static readonly TimeSpan Duration = new(0, 3, 45);
+  private static readonly Uri Thumbnail = new("/favicon.svg", UriKind.Relative);
+
+  [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+  [Parameter] public string? Error { get; set; }
+}
