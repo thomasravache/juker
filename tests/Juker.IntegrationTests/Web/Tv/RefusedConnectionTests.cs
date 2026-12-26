@@ -64,15 +64,19 @@ public sealed class RefusedConnectionTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0021:IT-03")]
-    public async Task Formulario_vazio_e_como_senha_errada()
+    public async Task Corpo_vazio_e_recusado_com_400_sem_conferir_senha_gravar_cookie_ou_trocar_a_TV()
     {
         await using var site = await TvSite.OpenAsync(db);
+        var tv = await site.ConnectAsync();
         using var browser = site.Browser();
         using var form = new FormUrlEncodedContent([]);
 
         using var refused = await browser.PostAsync(new Uri("/tv/entrar", UriKind.Relative), form, TestContext.Current.CancellationToken);
 
-        await refused.ShouldRefuseAsync(HttpStatusCode.UnprocessableEntity, Invalid, userName: "");
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        refused.SetCookies().Select(cookie => cookie.Name.ToString()).Should().BeEmpty();
+        site.Attempts.Should().BeEmpty();
+        (await site.BeatAsync(tv.Token)).Should().NotBeNull();
     }
 
     [Fact]
