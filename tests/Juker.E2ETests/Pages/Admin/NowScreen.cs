@@ -60,9 +60,23 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
     /// <summary>Confirma a pergunta aberta, no botão com o nome da ação, e espera a página nova.</summary>
     public Task ConfirmAsync(string name) => ReplacePageAsync(() => Button(name, Question).ClickAsync());
 
-    /// <summary>Quantos pixels a página passa da largura da tela.</summary>
-    public Task<int> OverflowAsync() =>
-        Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
+    /// <summary>Volta para a tela sem responder à pergunta aberta.</summary>
+    public async Task CancelAsync()
+    {
+        await Button("Cancelar", Question).ClickAsync();
+        await Assertions.Expect(Question).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Põe o número no campo como o navegador faz ao recarregar: sem avisar o script.</summary>
+    public Task RestoreBlockFieldAsync(string comanda) =>
+        BlockField.EvaluateAsync("(field, comanda) => { field.value = comanda; }", comanda);
+
+    /// <summary>Quantos pixels a página, ou a pergunta aberta, passa da largura dela.</summary>
+    public Task<int> OverflowAsync() => Page.EvaluateAsync<int>(
+        """
+        () => Math.max(...[document.documentElement, ...document.querySelectorAll('dialog[open]')]
+          .map(element => element.scrollWidth - element.clientWidth))
+        """);
 
     /// <summary>Cada botão ou link à vista com menos de 44×44 px e cada texto com letra menor que 14 px.</summary>
     public Task<string[]> TooSmallAsync() => Page.EvaluateAsync<string[]>(

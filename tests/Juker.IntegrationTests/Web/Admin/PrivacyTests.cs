@@ -5,9 +5,6 @@ using Juker.IntegrationTests.Venues;
 using Juker.SharedKernel;
 using Juker.TestKit;
 using Juker.TestKit.Access;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Juker.IntegrationTests.Web.Admin;
@@ -22,7 +19,7 @@ public sealed class PrivacyTests(PostgresFixture db)
     {
         // Dado um bar com pedidos de dois aparelhos e o log inteiro guardado
         using var logs = new RecordingLoggerProvider();
-        await using var site = await AdminSite.OpenAsync(db, factory => factory.ConfigureServices(services => RecordEverything(services, logs)));
+        await using var site = await AdminSite.OpenAsync(db, factory => factory.ConfigureServices(services => services.RecordEverything(logs)));
         await site.AddSongsAsync(["Evidências", "Boate Azul", "Tempo Perdido"], house: ["Anna Júlia"]);
         var (one, other) = (Guid.NewGuid(), Guid.NewGuid());
         await site.RequestAsync(12, "Evidências", device: one);
@@ -77,15 +74,4 @@ public sealed class PrivacyTests(PostgresFixture db)
 
     private static bool HasNumber(string text, string code) =>
         Regex.IsMatch(text, $@"(?<![\w.,:-]){code}(?![\w.,-])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
-    private static void RecordEverything(IServiceCollection services, RecordingLoggerProvider logs)
-    {
-        services.RemoveAll<ILoggerProvider>();
-        services.AddSingleton<ILoggerProvider>(logs);
-        services.PostConfigure<LoggerFilterOptions>(options =>
-        {
-            options.Rules.Clear();
-            options.MinLevel = LogLevel.Trace;
-        });
-    }
 }

@@ -70,4 +70,21 @@ public sealed class BlockTests(PostgresFixture db)
         (await ana.SendAsync("/admin/desbloquear")).ShouldRefuse(Invalid);
         (await site.ReadStateAsync(site.Rock)).Should().Equal(before);
     }
+
+    [Theory]
+    [InlineData("301")]
+    [InlineData("12a")]
+    [InlineData("\"><b id=x>12</b>")]
+    [Trait("Spec", "SPEC-0023:IT-07")]
+    public async Task O_que_foi_digitado_continua_no_campo_depois_da_recusa_e_HTML_volta_como_texto(string typed)
+    {
+        await using var site = await AdminSite.OpenAsync(db);
+        using var ana = await site.EnterAsync();
+
+        var page = (await ana.SendAsync("/admin/bloquear", ("comanda", typed))).ShouldRefuse(Invalid);
+
+        page.ValueOf("comanda").Should().Be(typed);
+        page.Html.Should().NotContain("<b id=x>");
+        (await ana.OpenAsync()).ValueOf("comanda").Should().BeEmpty();
+    }
 }

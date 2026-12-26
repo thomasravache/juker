@@ -45,6 +45,18 @@ public sealed class QueueTests : AdminTestContext
         Panel.TextOf(DrawFragment(model).Waiting()[0]).Should().Contain(hour);
     }
 
+    [Theory]
+    [InlineData("12:05", "9h05")]
+    [InlineData("03:00", "0h00")]
+    [InlineData("13:09", "10h09")]
+    [Trait("Spec", "SPEC-0023:UT-03")]
+    public void Antes_das_10h_a_hora_nao_ganha_zero_na_frente(string utc, string hour)
+    {
+        var row = DrawFragment(Bar.Quiet.Waiting(Bar.Request(12, "Evidências", utc))).Waiting()[0];
+
+        Panel.TextOf(row).Should().MatchRegex($@"(?<!\d){hour}(?!\d)");
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0023:UT-03")]
     public void Sem_pedidos_a_fila_diz_que_esta_vazia()

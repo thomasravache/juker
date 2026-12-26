@@ -75,15 +75,22 @@ public sealed class AdminNightTests(AspireAppFixture app, PlaywrightFixture play
         await signIn.EnterAsync();
         await Expect(now.Shown(bar.Name)).ToBeVisibleAsync();
 
-        // O som bloqueado aparece sozinho, com um pedido na fila
-        await bar.RequestAsync(7, 1);
+        // O som bloqueado aparece sozinho, com um título comprido na fila
+        await bar.RequestAsync(7, bar.LongTitle);
         await bar.SpeakAsync("soundBlocked");
         await now.WaitForNewsAsync();
         await Expect(now.Shown("A TV está sem som.")).ToBeVisibleAsync();
-        await Expect(now.RowOf(bar.P(1))).ToBeVisibleAsync();
+        await Expect(now.RowOf(bar.LongTitle)).ToBeVisibleAsync();
         (await now.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "nada passa da largura da tela");
         (await now.TooSmallAsync()).Should().BeEmpty();
         await playwright.AssertNoA11yViolationsAsync(page);
+
+        // O título também cabe na pergunta e no aviso
+        await now.AskAsync(now.Button("Não tocar mais aqui"), bar.LongTitle);
+        (await now.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "a pergunta cabe na tela");
+        await now.ConfirmAsync("Não tocar mais aqui");
+        await Expect(now.Shown($"“{bar.LongTitle}” não toca mais aqui.")).ToBeVisibleAsync();
+        (await now.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "o aviso cabe na tela");
 
         // Dois minutos sem a TV falar, e o aviso dá lugar à falta de sinal
         await app.Control.AdvanceClockAsync(TimeSpan.FromMinutes(2));
@@ -149,8 +156,12 @@ public sealed class AdminNightTests(AspireAppFixture app, PlaywrightFixture play
         await now.BlockField.FillAsync("12");
         await now.AskAsync(now.Button("Bloquear"), "Bloquear a comanda 12 até o fim da noite?");
         await Expect(now.Question).Not.ToContainTextAsync("aparelho");
-        await now.Button("Cancelar", now.Question).ClickAsync();
-        await Expect(now.Question).ToHaveCountAsync(0);
+        await now.CancelAsync();
+
+        // E também o número que o navegador devolveu ao recarregar
+        await now.RestoreBlockFieldAsync("30");
+        await now.AskAsync(now.Button("Bloquear"), "Bloquear a comanda 30 até o fim da noite?");
+        await now.CancelAsync();
         await Expect(now.Blocked).ToHaveCountAsync(0);
 
         // Recomeçar tira o pedido e deixa a música da casa

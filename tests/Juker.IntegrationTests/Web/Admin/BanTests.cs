@@ -115,4 +115,27 @@ public sealed class BanTests(PostgresFixture db)
             page.Alerts().Should().BeEmpty();
         }
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0023:IT-06")]
+    public async Task Vetar_com_o_pedido_malformado_nao_muda_nada_nem_a_musica()
+    {
+        await using var site = await AdminSite.OpenAsync(db);
+        await site.AddSongsAsync(["Evidências", "Boate Azul"]);
+        var playing = await site.RequestAsync(12, "Evidências");
+        using var tv = await site.ConnectTvAsync();
+        await tv.IdleAsync();
+        var waiting = await site.RequestAsync(7, "Boate Azul");
+        using var ana = await site.EnterAsync();
+        var before = await site.ReadStateAsync(site.Rock);
+
+        foreach (var song in new[] { playing.Media.MediaId, waiting.Media.MediaId })
+        {
+            (await ana.SendAsync(Ban, ("mediaId", song), ("requestId", "abc"))).ShouldGoTo("/admin");
+            (await ana.SendAsync(Ban, ("mediaId", song), ("requestId", ""))).ShouldGoTo("/admin");
+            (await ana.SendAsync(Ban, ("mediaId", song))).ShouldGoTo("/admin");
+        }
+
+        (await site.ReadStateAsync(site.Rock)).Should().Equal(before);
+    }
 }

@@ -1,5 +1,7 @@
+using System.Net;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Queue;
+using Juker.IntegrationTests.Security;
 using Juker.IntegrationTests.Sessions;
 using Juker.TestKit;
 using Xunit;
@@ -35,6 +37,21 @@ public sealed class QueueControlTests(PostgresFixture db)
 
         (await ana.SendAsync($"/admin/fila/{Guid.NewGuid()}/remover")).ShouldRefuse("Esse pedido não existe.");
         await site.ShouldPlayAsync("Evidências", "Tempo Perdido");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0023:IT-05")]
+    public async Task Remover_com_o_endereco_malformado_e_pagina_que_nao_existe()
+    {
+        await using var site = await AdminSite.OpenAsync(db);
+        await site.AddSongsAsync(["Evidências"]);
+        await site.RequestAsync(12, "Evidências");
+        using var ana = await site.EnterAsync();
+
+        using var response = await ana.PostAsync("/admin/fila/abc/remover");
+
+        await response.ShouldBeBareAsync(HttpStatusCode.NotFound);
+        await site.ShouldPlayAsync(null, "Evidências");
     }
 
     [Fact]
