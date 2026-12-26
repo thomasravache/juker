@@ -41,6 +41,15 @@ public sealed class VideoListLinkTests
     public void Nome_do_canal_sozinho_ou_no_link_da_o_nome_com_arroba(string text) =>
         VideoListLink.Read(text).Should().Be(new VideoList(VideoListKind.ChannelByName, "@jukerteste"));
 
+    // No link copiado do navegador, a letra com acento vem codificada.
+    [Theory]
+    [InlineData("@joão")]
+    [InlineData("https://www.youtube.com/@joão")]
+    [InlineData("https://www.youtube.com/@jo%C3%A3o")]
+    [Trait("Spec", "SPEC-0016:UT-01")]
+    public void Nome_do_canal_com_acento_e_o_mesmo_no_link_codificado(string text) =>
+        VideoListLink.Read(text).Should().Be(new VideoList(VideoListKind.ChannelByName, "@joão"));
+
     [Theory]
     [InlineData("")]
     [InlineData("PLjukerTESTE01")]

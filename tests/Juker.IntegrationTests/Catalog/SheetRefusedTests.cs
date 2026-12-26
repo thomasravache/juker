@@ -62,6 +62,19 @@ public sealed class SheetRefusedTests(PostgresFixture db)
         youtube.Requests.Should().NotBeEmpty();
     }
 
+    // O charset do cabeçalho não muda o que a resposta diz: vale a tabela de erros, e a resposta boa continua boa.
+    [Fact]
+    [Trait("Spec", "SPEC-0016:IT-03")]
+    public async Task Charset_que_nao_existe_no_cabecalho_nao_quebra_o_comando()
+    {
+        using var youtube = new FakeHttpServer();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+
+        (await factory.RefuseSheetAsync(YouTubeShortcuts.Playlist("PLcharsetcota"))).Should().Be(YouTubeShortcuts.NoQuota);
+        (await factory.RefuseSheetAsync(YouTubeShortcuts.Playlist("PLcharsethtml"))).Should().Be(YouTubeShortcuts.NoAnswer);
+        (await factory.WriteSheetAsync(YouTubeShortcuts.Playlist("PLcharset"))).Summary.Should().Be("Escrita 1 música.");
+    }
+
     [Theory]
     [InlineData("@ninguem", YouTubeShortcuts.NotFound)]
     [InlineData("@vazio", YouTubeShortcuts.NotFound)]

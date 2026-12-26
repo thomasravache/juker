@@ -519,5 +519,62 @@
         ]
       }
     }
+  },
+  {
+    "Title": "YouTube inventado - cota do dia, com charset que não existe",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLcharsetcota"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=inventado"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "quotaExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - página HTML com charset que não existe",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLcharsethtml"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "text/html; charset=inventado"},
+      "Body": "<!DOCTYPE html><html><body>Manutenção</body></html>"
+    }
+  },
+  {
+    "Title": "YouTube inventado - resposta boa com charset que não existe",
+    "Priority": 2,
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/youtube/v3/playlistItems"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "contentDetails"}]},
+        {"Name": "playlistId", "Matchers": [{"Name": "ExactMatcher", "Pattern": "PLcharset"}]},
+        {"Name": "maxResults", "Matchers": [{"Name": "ExactMatcher", "Pattern": "50"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=inventado"},
+      "BodyAsJson": {"items": [{"contentDetails": {"videoId": "videoAAAA01"}}]}
+    }
   }
 ]

@@ -21,6 +21,17 @@ public sealed class YouTubeOptionsTests
         options.ApiKey.Should().BeNullOrEmpty();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [Trait("Spec", "SPEC-0016:UT-05")]
+    public void Endereco_em_branco_e_o_mesmo_que_sem_endereco(string baseUrl)
+    {
+        var options = Read(new Dictionary<string, string?>(StringComparer.Ordinal) { ["YouTube:BaseUrl"] = baseUrl });
+
+        options.BaseUrl.Should().Be(new Uri("https://www.googleapis.com/youtube/v3/"));
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0016:UT-05")]
     public void O_que_esta_configurado_vale()

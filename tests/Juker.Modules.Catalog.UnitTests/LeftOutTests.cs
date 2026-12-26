@@ -29,6 +29,8 @@ public sealed class LeftOutTests
     [InlineData("snippet.liveBroadcastContent", "\"upcoming\"", LeftOutReason.LiveNow)]
     [InlineData("contentDetails.duration", "\"P0D\"", LeftOutReason.LiveNow)]
     [InlineData("contentDetails.duration", null, LeftOutReason.LiveNow)]
+    [InlineData("contentDetails.duration", "\"PT0.5S\"", LeftOutReason.LiveNow)]
+    [InlineData("contentDetails.duration", "\"PT0.999S\"", LeftOutReason.LiveNow)]
     [InlineData("contentDetails.duration", "\"PT10M1S\"", LeftOutReason.TooLong)]
     [InlineData("contentDetails.duration", "\"PT1H2M3S\"", LeftOutReason.TooLong)]
     [InlineData("contentDetails.duration", "\"P1DT1S\"", LeftOutReason.TooLong)]
@@ -45,6 +47,7 @@ public sealed class LeftOutTests
     [InlineData("contentDetails.regionRestriction", """{ "blocked": ["US"] }""")]
     [InlineData("contentDetails.duration", "\"PT10M\"")]
     [InlineData("contentDetails.duration", "\"PT45S\"")]
+    [InlineData("contentDetails.duration", "\"PT1S\"")]
     [Trait("Spec", "SPEC-0016:UT-02")]
     public void Video_que_serve_entra(string field, string? value) =>
         LeftOutRule.Find(Read(VideoJson.Set(field, value))).Should().BeNull();
@@ -68,6 +71,7 @@ public sealed class LeftOutTests
     [InlineData("PT10M", "10:00")]
     [InlineData("PT45S", "0:45")]
     [InlineData("PT5S", "0:05")]
+    [InlineData("PT1S", "0:01")]
     [InlineData("PT4M38S", "4:38")]
     [Trait("Spec", "SPEC-0016:UT-02")]
     public void Duracao_sai_em_minutos_e_segundos(string duration, string expected)

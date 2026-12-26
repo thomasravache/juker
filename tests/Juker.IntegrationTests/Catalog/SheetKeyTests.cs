@@ -69,6 +69,23 @@ public sealed class SheetKeyTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0016:IT-05")]
+    public async Task Chamada_com_nova_tentativa_deixa_uma_linha_so()
+    {
+        using var youtube = new FakeHttpServer();
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = CreateFactory(youtube, logs, YouTubeShortcuts.Key);
+
+        // As duas chamadas falham na primeira vez e dão certo na segunda
+        await factory.WriteSheetAsync(YouTubeShortcuts.Playlist("PLinstavel"));
+
+        youtube.Operations().Should().Equal("playlistItems", "playlistItems", "videos", "videos");
+        CallLines(logs).Should().SatisfyRespectively(
+            line => line.Message.Should().Contain("playlistItems"),
+            line => line.Message.Should().Contain("videos"));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0016:IT-05")]
     public async Task Chave_nao_aparece_quando_o_YouTube_nao_responde()
     {
         using var logs = new RecordingLoggerProvider();

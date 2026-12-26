@@ -78,17 +78,21 @@ public sealed class SheetFromChannelTests(PostgresFixture db)
 
     // Com páginas que nunca acabam, nem chegar ao limite nem a falta de nextPageToken param o comando.
     [Theory]
-    [InlineData("PLvolta")]
-    [InlineData("PLoca")]
+    [InlineData("PLvolta", new[] { "videoAAAA01", "videoBBBB02" }, "Escritas 2 músicas.")]
+    [InlineData("PLoca", new string[0], "Escritas 0 músicas.")]
     [Trait("Spec", "SPEC-0016:IT-02")]
-    public async Task Playlist_que_da_voltas_nao_passa_de_21_chamadas(string playlist)
+    public async Task Playlist_que_da_voltas_nao_passa_de_21_chamadas(string playlist, string[] videos, string summary)
     {
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
 
-        await factory.RunAdminAsync(["youtube-csv", "--source", YouTubeShortcuts.Playlist(playlist), "--kind", "clipe", "--limit", "500"])
+        var sheet = await factory.WriteSheetAsync(YouTubeShortcuts.Playlist(playlist), "--limit", "500")
             .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         youtube.Requests.Should().HaveCountGreaterThan(1).And.HaveCountLessThanOrEqualTo(MostCalls);
+
+        // E sai o que foi lido, cada vídeo uma vez
+        YouTubeShortcuts.Lines(sheet.Csv).Skip(1).Select(line => line.Split("https://youtu.be/")[1][..11]).Should().Equal(videos);
+        sheet.Summary.Should().Be(summary);
     }
 }
