@@ -1,2 +1,74 @@
+# O pacote do bar: o Juker, o banco e o Caddy, que é o único que atende quem vem de fora.
+# O que muda de um lugar para outro fica no .env.
 name: juker
-services: {}
+
+x-comum: &comum
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  juker:
+    <<: *comum
+    image: "${JUKER_IMAGE:?rode ./atualizar.sh}"
+    # A imagem é feita aqui ou trazida pronta, nunca baixada.
+    pull_policy: never
+    environment:
+      ConnectionStrings__juker: "Host=postgres;Database=juker;Username=juker;Password=${JUKER_DB_PASSWORD:?rode ./preparar.sh}"
+      Juker__PublicUrl: "${JUKER_PUBLIC_URL:-https://${JUKER_DOMAIN}}"
+      Juker__Contact: "${JUKER_CONTACT:?rode ./preparar.sh}"
+      # O Juker só acredita no endereço do cliente que vem desta rede, a do Caddy.
+      Juker__TrustedProxies: "${JUKER_SUBNET_V4:-172.30.0.0/24},${JUKER_SUBNET_V6:-fd00:6a75::/64}"
+      YouTube__ApiKey: "${YOUTUBE_API_KEY:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    <<: *comum
+    image: postgres:18
+    environment:
+      POSTGRES_USER: juker
+      POSTGRES_DB: juker
+      POSTGRES_PASSWORD: "${JUKER_DB_PASSWORD:?rode ./preparar.sh}"
+    volumes:
+      # Na versão 18 os dados não ficam mais em /var/lib/postgresql/data: um volume ali não os guardaria.
+      - banco:/var/lib/postgresql
+    healthcheck:
+      # Sem o -h, ele responde durante a preparação da primeira subida, antes de o banco existir.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "juker"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  caddy:
+    <<: *comum
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      JUKER_DOMAIN: "${JUKER_DOMAIN:?rode ./preparar.sh}"
+    ports:
+      - "${JUKER_HTTP_PORT:-80}:80"
+      - "${JUKER_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-dados:/data
+      - caddy-config:/config
+
+volumes:
+  banco:
+  caddy-dados:
+  caddy-config:
+
+networks:
+  default:
+    # Sem IPv6 aqui, todos os celulares em IPv6 chegariam com o mesmo endereço e dividiriam o limite de tentativas.
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: "${JUKER_SUBNET_V4:-172.30.0.0/24}"
+        - subnet: "${JUKER_SUBNET_V6:-fd00:6a75::/64}"

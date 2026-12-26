@@ -56,7 +56,7 @@ Celular: ______________________ Playlist: ______________________
 - Ponha esse celular na internet pelo menos uma vez por mês. Sem isso, a playlist baixada some.
 
 ## Músicas novas
-Quem cuida do servidor roda os dois comandos na pasta `deploy`, uma vez para cada playlist nova. No lugar de `rock`, vai o nome do bar que aparece no link do cliente, depois de `/b/`. Entre um e outro, confira a planilha `casa.csv`.
+Quem cuida do servidor põe a chave do YouTube no `.env` e roda os dois comandos na pasta `deploy`, uma vez para cada playlist nova. No lugar de `rock`, vai o nome do bar que aparece no link do cliente, depois de `/b/`. Entre um e outro, confira a planilha `casa.csv`.
 ```text
 docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > casa.csv
 docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < casa.csv
