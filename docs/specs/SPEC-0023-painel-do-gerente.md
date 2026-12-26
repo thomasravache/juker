@@ -275,7 +275,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 179ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 14 aviso(s)) — da3ff35 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:48.73); suítes afetadas 5/14: web exit 0 (duration: 11s 190ms); it_produto exit 0 (duration: 4s 569ms); e2e exit 0 (duration: 4m 48s 157ms); arquitetura exit 0 (duration: 3s 495ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 14 aviso(s)); lint exit 0 () — 79ce85c | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 659ms) — 79ce85c | 2026-12-26 |
-| G4 Review | FAIL | 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 2058b7e (ACH-01 e ACH-07 resolvidos; minors registrados) — 2058b7e | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -283,6 +283,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — 1 major: toque duplo em Pular ou Remover atinge também a página nova e outra música; 5 minors — 1f16f67
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
