@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using AwesomeAssertions;
 using Juker.TestKit;
 using Juker.TestKit.Access;
@@ -41,6 +42,24 @@ public sealed class RefusedConnectionTests(PostgresFixture db)
         site.Factory.Time.Advance(TimeSpan.FromMinutes(16));
         using var accepted = await browser.EnterAsync(TvSite.UserName, site.Password);
         accepted.StatusCode.Should().Be(HttpStatusCode.SeeOther);
+    }
+
+    [Theory]
+    [InlineData("usuario=ana", "ana")]
+    [InlineData("senha=0000-0000-0000-0000", "")]
+    [InlineData("usuario=&senha=", "")]
+    [Trait("Spec", "SPEC-0021:IT-03")]
+    public async Task Formulario_sem_os_campos_e_como_senha_errada(string body, string userName)
+    {
+        await using var site = await TvSite.OpenAsync(db);
+        var tv = await site.ConnectAsync();
+        using var browser = site.Browser();
+        using var form = new StringContent(body, Encoding.UTF8, "application/x-www-form-urlencoded");
+
+        using var refused = await browser.PostAsync(new Uri("/tv/entrar", UriKind.Relative), form, TestContext.Current.CancellationToken);
+
+        await refused.ShouldRefuseAsync(HttpStatusCode.UnprocessableEntity, Invalid, userName);
+        (await site.BeatAsync(tv.Token)).Should().NotBeNull();
     }
 
     [Fact]

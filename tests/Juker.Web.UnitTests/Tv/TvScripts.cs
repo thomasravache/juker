@@ -13,6 +13,9 @@ internal static class TvScripts
     public static IEnumerable<string> WebFiles() => Directory.EnumerateFiles(WebRoot, "*", SearchOption.AllDirectories)
         .Select(file => Path.GetRelativePath(WebRoot, file).Replace('\\', '/'));
 
+    /// <summary>O texto deste script, que o teste importa num navegador dele.</summary>
+    public static string Read(string file) => File.ReadAllText(Path.Combine(Root, file));
+
     /// <summary>Um navegador de mentira com este script importado, e tudo o que ele exporta na variável <c>script</c>.</summary>
     public static Engine Import(string file)
     {

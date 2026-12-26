@@ -53,6 +53,40 @@ public sealed class WindowTests(AspireAppFixture app, PlaywrightFixture browsers
         (await newTv.SyncAsync(new TvBeat(), cancellationToken)).Now!.Title.Should().Be(song.Title);
     }
 
+    [Fact(Timeout = TimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0021:E2E-03")]
+    public async Task Janela_que_toca_fecha_com_o_Juker_fora_e_a_antiga_so_volta_quando_ele_responde()
+    {
+        // Dado duas janelas, com a segunda tocando
+        var song = new BarSong(TvBar.Titled("Sozinho"), FakePlayer.VideoId());
+        var bar = await TvBar.CreateAsync(app, song);
+        await bar.RequestAsync(12, song);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var first = await TvTab.OpenAsync(await browsers.NewTvPageAsync(), cancellationToken);
+        await bar.ConnectAsync(first.Page);
+        await first.UntilPlayingAsync(song);
+        var second = await TvTab.OpenAsync(await first.Page.Context.NewPageAsync(), cancellationToken);
+        await second.Page.GotoAsync(new Uri(app.HostUrl, "/tv").ToString());
+        await second.UntilPlayingAsync(song);
+        await ShouldBeOffAsync(first);
+
+        // Quando o Juker sai do ar e a segunda fecha, então a primeira tenta voltar, e o aviso não dá lugar a uma página de erro
+        var refused = 0;
+        first.Page.RequestFailed += (_, request) =>
+            _ = request.Url.EndsWith("/tv", StringComparison.Ordinal) ? Interlocked.Increment(ref refused) : 0;
+        await first.Page.Context.SetOfflineAsync(true);
+        await second.Page.CloseAsync();
+        await Waiting.UntilAsync("a primeira procura o Juker duas vezes", () => Task.FromResult(Volatile.Read(ref refused) >= 2), 15);
+        await ShouldBeOffAsync(first);
+        first.Traffic.Pages.Should().Be(2, "a conexão e a tela");
+
+        // Quando ele responde, então ela volta a tocar
+        await first.Page.Context.SetOfflineAsync(false);
+        await first.UntilPlayingAsync(song);
+        (await first.Screen.FixedTextsAsync()).Should().NotContain(TvScreen.OtherWindow);
+        first.Traffic.Pages.Should().Be(3);
+    }
+
     private async Task<TvTab> OpenClosedPlayerAsync(CancellationToken cancellationToken)
     {
         var song = new BarSong(TvBar.Titled("Fechado"), FakePlayer.VideoId());

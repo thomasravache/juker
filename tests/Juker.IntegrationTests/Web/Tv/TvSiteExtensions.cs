@@ -63,7 +63,7 @@ internal static partial class TvSiteExtensions
         Tag().Replace(alert.Groups["content"].Value, string.Empty).Trim().Should().Be(text);
         var inputs = Input().Matches(page).Select(match => match.Value).ToList();
         inputs.Should().ContainSingle(input => input.Contains("name=\"usuario\"", StringComparison.Ordinal))
-            .Which.Should().Contain($"value=\"{userName}\"");
+            .Which.Should().MatchRegex(userName.Length > 0 ? $"\\bvalue=\"{Regex.Escape(userName)}\"" : "^(?!.*\\bvalue=\"[^\"])");
         inputs.Should().ContainSingle(input => input.Contains("name=\"senha\"", StringComparison.Ordinal))
             .Which.Should().NotMatchRegex("\\bvalue=\"[^\"]");
     }

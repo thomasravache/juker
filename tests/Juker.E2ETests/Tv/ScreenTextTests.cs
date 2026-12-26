@@ -61,10 +61,7 @@ public sealed class ScreenTextTests(AspireAppFixture app, PlaywrightFixture brow
             tab, Song("other", comanda: 5), [TvScreen.Credit, TvScreen.NowPlaying, TvScreen.Invite], ["Título other", Code]);
 
         // Quando o Juker se cala por 15 min, então o código velho sai da tela e o endereço fica
-        await tab.Traffic.HoldAsync();
-        await Waiting.UntilAsync("uma batida fica presa", () => Task.FromResult(tab.Traffic.Held > 0));
-        await JumpAsync(tab, 15 * 60);
-        await Waiting.UntilAsync("o convite manda falar com a equipe", () => tab.Screen.ShowsAsync(TvScreen.AskStaff));
+        await GoSilentAsync(tab);
         await ShouldNotInviteAsync(tab.Screen, hasAddress: true);
         tab.Traffic.Problems.Should().BeEmpty();
     }
@@ -97,7 +94,51 @@ public sealed class ScreenTextTests(AspireAppFixture app, PlaywrightFixture brow
         // E a música que vem tira tudo isso
         await ShouldShowAsync(tab, Song("clip", comanda: 6), song, ["Pedido da comanda 6"]);
         (await RetriesAsync(tab.Screen)).Should().BeEmpty();
+
+        // Quando a fila fica vazia e o Juker se cala por 15 min, então ela manda falar com a equipe, sem apontar a câmera para nada
+        await ShouldShowAsync(tab, nothing, [TvScreen.Credit, TvScreen.Empty, TvScreen.EmptyInvite], [Code, Address]);
+        await GoSilentAsync(tab);
+        (await tab.Screen.FixedTextsAsync()).Should().Contain(TvScreen.Empty).And.NotContain([TvScreen.EmptyInvite, TvScreen.Invite]);
+        await ShouldNotInviteAsync(tab.Screen, hasAddress: true);
         tab.Traffic.Problems.Should().BeEmpty();
+    }
+
+    [Fact(Timeout = TimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0021:E2E-01")]
+    public async Task Titulos_e_artistas_longos_nao_escondem_a_comanda_nem_o_convite_e_o_QR_Code_que_falhou_volta()
+    {
+        // Dado um QR Code que falha na primeira vez, e três próximas com tudo comprido
+        var tab = await ConnectAsync(TestContext.Current.CancellationToken);
+        var requests = 0;
+        await tab.Page.RouteAsync(
+            "**/api/v1/tv/qr.svg*", route => Interlocked.Increment(ref requests) == 1 ? route.AbortAsync() : route.ContinueAsync());
+        var title = string.Concat(Enumerable.Repeat("Canção de Nome Comprido Demais ", 6)).TrimEnd();
+        var artist = string.Concat(Enumerable.Repeat("Orquestra e Coral dos Amigos do Bairro ", 4)).TrimEnd();
+        TvNextSong[] next = [new($"1 {title}", $"1 {artist}", 107), new($"2 {title}", new string('W', 90), 230), new($"3 {title}", $"3 {artist}", 300)];
+        await ShouldShowAsync(
+            tab,
+            Song("clip", comanda: 12) with { Next = next },
+            [TvScreen.Credit, TvScreen.NowPlaying, "Clipe", TvScreen.UpNext, TvScreen.Invite],
+            [.. next.Select(song => song.Title)]);
+
+        // Então cada comanda aparece inteira, e o convite também, nas duas medidas
+        foreach (var (width, height) in new[] { (1920, 1080), (1280, 720) })
+        {
+            await tab.Page.SetViewportSizeAsync(width, height);
+            ILocator[] whole =
+            [
+                .. next.Select(song => tab.Screen.Text($"Comanda {song.Comanda}")), tab.Screen.QrCode, tab.Screen.Text(Code), tab.Screen.Text(Address),
+            ];
+            foreach (var one in whole)
+            {
+                await Assertions.Expect(one).ToBeInViewportAsync(new() { Ratio = 1 });
+            }
+        }
+
+        // E o desenho que falhou é pedido de novo, sem ninguém mexer
+        await Waiting.UntilAsync(
+            "o QR Code aparece", () => tab.Screen.QrCode.EvaluateAsync<bool>("image => image.complete && image.naturalWidth > 0"));
+        requests.Should().Be(2, "o primeiro falhou");
     }
 
     // Conectada, com a primeira batida presa.
@@ -110,6 +151,15 @@ public sealed class ScreenTextTests(AspireAppFixture app, PlaywrightFixture brow
         await bar.ConnectAsync(tab.Page);
         await Waiting.UntilAsync("a primeira batida sai", () => Task.FromResult(tab.Traffic.Held > 0));
         return tab;
+    }
+
+    // O Juker para de responder, e passam 15 min.
+    private static async Task GoSilentAsync(TvTab tab)
+    {
+        await tab.Traffic.HoldAsync();
+        await Waiting.UntilAsync("uma batida fica presa", () => Task.FromResult(tab.Traffic.Held > 0));
+        await JumpAsync(tab, 15 * 60);
+        await Waiting.UntilAsync("o convite manda falar com a equipe", () => tab.Screen.ShowsAsync(TvScreen.AskStaff));
     }
 
     private static async Task JumpAsync(TvTab tab, int seconds) => await tab.Page.EvaluateAsync("seconds => { jump += seconds; }", seconds);

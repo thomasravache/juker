@@ -52,6 +52,42 @@ public sealed class ProblemTests(AspireAppFixture app, PlaywrightFixture browser
 
     [Fact(Timeout = TimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0021:E2E-03")]
+    public async Task Arquivo_do_player_que_fica_preso_avisa_em_15_s_e_60_s_depois_a_pagina_nova_toca()
+    {
+        // Dado o youtube.js preso na primeira vez, e um relógio que o teste adianta
+        var song = new BarSong(TvBar.Titled("Espera"), FakePlayer.VideoId());
+        var bar = await TvBar.CreateAsync(app, song);
+        var request = await bar.RequestAsync(12, song);
+        var tab = await TvTab.OpenAsync(await browsers.NewTvPageAsync(), TestContext.Current.CancellationToken);
+        await tab.Page.Clock.InstallAsync();
+        var asked = 0;
+        await tab.Page.RouteAsync("**/js/tv/youtube*.js", async route =>
+        {
+            if (Interlocked.Increment(ref asked) > 1)
+            {
+                await route.ContinueAsync();
+            }
+        });
+        await bar.ConnectAsync(tab.Page);
+        await tab.UntilBeatAsync("a música espera o player", beat => beat.Playing == request && beat.Problem == null);
+        (await tab.Screen.FixedTextsAsync()).Should().NotContain(TvScreen.NotReady);
+
+        // Quando passam 15 s, então a tela avisa
+        await tab.Page.Clock.FastForwardAsync(15_000);
+        await Assertions.Expect(tab.Screen.Text(TvScreen.NotReady)).ToBeVisibleAsync();
+        await tab.UntilBeatAsync("o Juker sabe", beat => beat.Problem is "playerNotReady");
+
+        // Quando passam mais 60 s, então a página abre de novo, o arquivo chega e a mesma música toca
+        await tab.Page.Clock.FastForwardAsync(60_000);
+        await tab.UntilPlayingAsync(song);
+        await Assertions.Expect(tab.Screen.Text(TvScreen.NotReady)).ToBeHiddenAsync();
+        await tab.UntilBeatAsync("ela é a mesma", beat => beat is { State: "playing", Problem: null } && beat.Playing == request);
+        (asked, tab.Traffic.Pages).Should().Be((2, 3), "a conexão, a tela e a tela de novo");
+        tab.Traffic.Beats.Should().OnlyContain(beat => beat.Failure == null);
+    }
+
+    [Fact(Timeout = TimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0021:E2E-03")]
     public async Task Erro_do_endereco_vira_problema_e_a_musica_nao_se_perde()
     {
         // Dado uma música que toca
