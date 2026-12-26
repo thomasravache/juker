@@ -260,8 +260,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_playback exit 0 (verde: duration: 2s 409ms); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 42s 842ms); e2e exit 0 (verde: duration: 31s 884ms); arquitetura exit 0 (verde: duration: 2s 900ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 10 aviso(s)) — a604904 | 2026-12-25 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.77); suíte completa (tools/recordings/refresh-youtube.sh sem suíte): test exit 0 (duration: 1m 44s 191ms); lint exit 0 () — e4f0fef | 2026-12-25 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 902ms) — e4f0fef | 2026-12-25 |
 | G4 Review | FAIL | a suíte de integração trava: cada FakeHttpServer troca o Console.OutputEncoding do processo e entra em impasse com o log dos hosts (ACH-01) | 2026-12-25 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
