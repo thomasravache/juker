@@ -282,9 +282,15 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         await package.SqlAsync("create database juker_nova", Cancellation);
         await package.SqlAsync("create database juker_antiga", Cancellation);
 
-        // Quando ela é restaurada por caminho relativo, de outra pasta
+        // Quando ela é restaurada por caminho relativo, de outra pasta, num terminal que tem outra imagem em JUKER_IMAGE
+        var exported = await package.TagAsync(package.Image!, Cancellation);
         var restore = await folder.RunAsync(
-            "restaurar.sh", [$"../deploy/copias/{backup}"], Cancellation, answers: "RESTAURAR\n", from: folder.Elsewhere);
+            "restaurar.sh",
+            [$"../deploy/copias/{backup}"],
+            Cancellation,
+            answers: "RESTAURAR\n",
+            from: folder.Elsewhere,
+            environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["JUKER_IMAGE"] = exported });
 
         // Então o script diz o que fez, como desfazer e que as senhas voltaram
         restore.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", restore.Screen);
@@ -299,6 +305,7 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         (await package.SqlAsync("select to_regclass('prova_08_nova') is null", Cancellation)).Should().Equal("t");
         (await DatabasesAsync(package)).Should().Equal("juker", "postgres");
         Names(folder.Backups).Should().BeEquivalentTo([.. before, undo], "a limpeza não conta nem apaga o arquivo pedido");
+        (await ImageOnAirAsync(package)).Should().Be(package.Image, "restaurar os dados não troca a imagem do .env pela do terminal");
         (await package.HomeStatusAsync(Cancellation)).Should().Be(HttpStatusCode.OK);
 
         // Quando a cópia de antes é restaurada, então tudo volta
