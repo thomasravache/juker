@@ -293,12 +293,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T12:22:45Z | review | major | toque-duplo-na-pagina-nova | now.js: data-once só segura a página antiga; o segundo toque cai no mesmo ponto da página nova e pula ou remove outra música, ou pausa o bar; contraria as seções 5 e 6 |  |  |  |
+| ACH-01 | 2026-12-26T12:22:45Z | review | major | toque-duplo-na-pagina-nova | now.js: data-once só segura a página antiga; o segundo toque cai no mesmo ponto da página nova e pula ou remove outra música, ou pausa o bar; contraria as seções 5 e 6 | teste:tests/Juker.E2ETests/Admin/DoubleTapTests.cs | vermelho em 422a27b (pulava duas músicas), verde em 647f8d6; revisor repetiu com relógio e toque de verdade (manual) | 2027-06-24 |
 | ACH-02 | 2026-12-26T12:22:45Z | review | minor | tela-muda-debaixo-do-dedo | NowFragment.razor:99-114: quando a música vira, a fila sobe um cartão e um toque logo depois da troca atinge o pedido seguinte |  |  |  |
 | ACH-03 | 2026-12-26T12:22:45Z | review | minor | recusa-deixa-endereco-morto | NowEndpoints.cs:163-177: depois do 422 o endereço fica o da ação; aberto por GET dá 405 com texto genérico, e recarregar pergunta se quer reenviar |  |  |  |
 | ACH-04 | 2026-12-26T12:22:45Z | review | minor | volta-ao-topo | depois do 303 a página abre no topo; tirar três músicas do fim da fila é rolar três vezes |  |  |  |
 | ACH-05 | 2026-12-26T12:22:46Z | review | minor | spec-desatualizada | TV sem sinal há {m} min não tem teto: ao abrir o bar mostra algo como há 960 min; propor emenda à pessoa |  |  |  |
 | ACH-06 | 2026-12-26T12:22:59Z | review | minor | repetido-com-a-tv | Redirects.cs, NowModel.cs:33 e SignInEndpoints.cs:44-48 repetem o 303, o endereço sem https e o 429 de TvEndpoints.cs; Tv/** está fora do touches |  |  |  |
+| ACH-07 | 2026-12-26T13:37:30Z | review | minor | trava-no-instante-em-que-aparece | first-second.js:19: o navegador registra a primeira pintura alguns ms depois dela; nesse intervalo a conta volta para a abertura e, com resposta de mais de 1 s, o envio passa |  |  |  |
+| ACH-08 | 2026-12-26T13:37:30Z | review | minor | script-que-chega-tarde | AdminLayout.razor:6: com first-second.js atrasado, o toque duplo volta a valer; risco só na primeira página depois de uma versão nova; aceito |  |  |  |
+| ACH-09 | 2026-12-26T13:37:30Z | review | minor | toque-ignorado-em-silencio | quem toca de propósito no primeiro segundo não recebe aviso; olhar na noite piloto; aceito |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
