@@ -1,0 +1,19 @@
+@using Juker.Modules.Venues.Contracts
+@using Juker.SharedKernel
+@layout GuestLayout
+
+@code {
+  [Parameter, EditorRequired] public VenueInfo Venue { get; set; } = default!;
+
+  /// <summary>Se o navegador guardava uma entrada que não vale mais.</summary>
+  [Parameter] public bool HasEnded { get; set; }
+
+  /// <summary>A comanda como foi digitada, ou nulo na primeira vez.</summary>
+  [Parameter] public string? Comanda { get; set; }
+
+  /// <summary>O código como chegou, digitado ou lido do QR Code. A página só devolve o passe, e só em erro de comanda.</summary>
+  [Parameter] public string? Code { get; set; }
+
+  /// <summary>Por que a entrada foi recusada, ou nulo. O <c>Code</c> dele diz onde o texto aparece; <c>COMANDA_BLOCKED</c> é no alto.</summary>
+  [Parameter] public Error? Refusal { get; set; }
+}

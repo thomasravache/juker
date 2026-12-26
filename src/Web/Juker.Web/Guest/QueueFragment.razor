@@ -1,0 +1,13 @@
+@using Juker.Modules.Queue.Contracts
+@* O trecho ao vivo, sem layout: a página e /b/{slug}/fila/trecho desenham este mesmo componente.
+   "Tocando agora", "Suas músicas", "Já passaram" e "Próximas" são cada uma uma section com o nome num h2. Cada pedido é um li. *@
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>Os pedidos da comanda que já acabaram, o mais novo primeiro. Só os 5 primeiros aparecem.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<FinishedItem> Finished { get; set; } = [];
+
+  /// <summary>O pedido do <c>?novo=</c>, ou nulo. Se não é desta comanda ou não espera, é ignorado.</summary>
+  [Parameter] public Guid? NewRequest { get; set; }
+}

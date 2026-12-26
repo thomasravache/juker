@@ -1,0 +1,17 @@
+@using Juker.Modules.Catalog.Contracts
+@layout GuestLayout
+@* O cabeçalho e a navegação são da página, e não de um layout. "Sugestões da casa" é uma section com o nome num h2.
+   Cada música é um li, com o SongRow e o que dá para fazer com ela. *@
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O que a busca achou ou, sem texto, as sugestões da casa que podem ser pedidas.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
+
+  /// <summary>O texto procurado, ou nulo quando <see cref="Songs"/> são as sugestões.</summary>
+  [Parameter] public string? Query { get; set; }
+
+  /// <summary>O texto do pedido recusado, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+}

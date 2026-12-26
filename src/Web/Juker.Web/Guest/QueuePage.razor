@@ -1,0 +1,16 @@
+@using Juker.Modules.Queue.Contracts
+@layout GuestLayout
+@* O cabeçalho e a navegação são da página, e não de um layout. O resto é o trecho ao vivo, com o QueueFragment dentro. *@
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O que vai para o <see cref="QueueFragment"/>.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<FinishedItem> Finished { get; set; } = [];
+
+  /// <summary>O pedido do <c>?novo=</c>, ou nulo. Vai também no endereço do trecho.</summary>
+  [Parameter] public Guid? NewRequest { get; set; }
+
+  /// <summary>O texto da ação recusada, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+}
