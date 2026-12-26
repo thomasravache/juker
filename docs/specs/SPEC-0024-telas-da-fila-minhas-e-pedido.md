@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/js/guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**"]
+touches: ["src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/js/guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "src/Web/Juker.Web/wwwroot/js/first-second.js", "src/Web/Juker.Web/wwwroot/js/admin/first-second.js", "src/Web/Juker.Web/Admin/AdminLayout.razor", "src/Web/Juker.Web/Shared/Redirects.cs", "src/Web/Juker.Web/Admin/Redirects.cs", "src/Web/Juker.Web/Admin/SignInEndpoints.cs", "src/Web/Juker.Web/Admin/NowEndpoints.cs"]
 adrs: [ADR-0020, ADR-0021, ADR-0022, ADR-0024]
 external: []
 size: M

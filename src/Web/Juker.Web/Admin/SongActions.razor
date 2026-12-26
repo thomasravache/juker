@@ -1,0 +1,24 @@
+@using Juker.Modules.Queue.Contracts
+@* O que dá para fazer com a música que toca e com a que espera. A pergunta de bloquear é uma por comanda, no NowFragment. *@
+<ActionForm Action="/admin/vetar" Id="@Ban" Text="@BanText" Question="@($"{Ban}-pergunta")">
+  <input type="hidden" name="mediaId" value="@Item.Media.MediaId" />
+  <input type="hidden" name="requestId" value="@Item.RequestId" />
+</ActionForm>
+<Dialog Id="@($"{Ban}-pergunta")" Title="@($"Tirar “{Item.Media.Title}” do Juker neste bar?")" Confirm="@BanText" />
+@if (Item.Comanda is { } comanda)
+{
+  <ActionForm Action="/admin/bloquear" Id="@($"bloquear-{Item.RequestId}")" Text="@($"Bloquear comanda {comanda}")" Kind="ButtonKind.Danger" Question="@BlockQuestionOf(comanda)">
+    <input type="hidden" name="comanda" value="@comanda" />
+  </ActionForm>
+}
+
+@code {
+  private const string BanText = "Não tocar mais aqui";
+
+  [Parameter, EditorRequired] public QueueItem Item { get; set; } = default!;
+
+  /// <summary>O <c>id</c> da pergunta de bloquear esta comanda, a mesma em todas as músicas dela.</summary>
+  public static string BlockQuestionOf(int comanda) => $"bloquear-comanda-{comanda}-pergunta";
+
+  private string Ban => $"vetar-{Item.RequestId}";
+}
