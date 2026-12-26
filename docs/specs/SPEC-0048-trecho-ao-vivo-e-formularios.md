@@ -211,19 +211,33 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 306ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 12 aviso(s)) — abacb45 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:42.30); suítes afetadas 5/14: web exit 0 (duration: 11s 321ms); it_produto exit 0 (duration: 4s 519ms); e2e exit 0 (duration: 36s 555ms); arquitetura exit 0 (duration: 3s 056ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 12 aviso(s)); lint exit 0 () — f675d95 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 271ms) — f675d95 | 2026-12-26 |
+| G4 Review | FAIL | o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — o mesmo gesto que abre a pergunta também a confirma (ACH-02), e iPhone sem requestSubmit ou showModal não envia ou envia sem perguntar (ACH-01) — aab1848
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T07:25:14Z | review | major | navegador-antigo | page.js:62: iPhone sem requestSubmit (antes do iOS 16) ou sem showModal (antes do 15.4): Tirar não envia, e o toque seguinte envia sem perguntar |  |  |  |
+| ACH-02 | 2026-12-26T07:25:14Z | review | major | confirmacao-sem-querer | page.js:60 e Dialog.razor:6: toque duplo no mesmo ponto, ou Enter duas vezes, abre a pergunta e já a confirma |  |  |  |
+| ACH-03 | 2026-12-26T07:25:14Z | review | minor | trecho-parado | live.js:90: botão data-once que o servidor já desenhe desligado dentro do trecho impede toda troca |  |  |  |
+| ACH-04 | 2026-12-26T07:25:15Z | review | minor | trecho-parado | live.js:74: se a abertura depois do 303 ou 401 não troca a página, o trecho só pergunta de novo quando a aba volta |  |  |  |
+| ACH-05 | 2026-12-26T07:25:15Z | review | minor | toque-perdido | live.js:95: se a troca cai entre apertar e soltar o botão, o toque some |  |  |  |
+| ACH-06 | 2026-12-26T07:25:15Z | review | minor | leitor-de-tela | LiveRegion.razor:3: o role=status nasce escondido junto com o texto, e o leitor de tela pode não anunciar a queda |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
