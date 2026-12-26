@@ -8,21 +8,10 @@ internal static class GuestClock
     private const int UntilFormsWork = 1_000;
 
     /// <summary>
-    /// Põe na página o relógio que o teste adianta. O do Playwright conta o <c>performance.now()</c> desde a primeira página;
-    /// aqui ele recomeça em cada uma, como no navegador.
+    /// Põe na página o relógio que o teste adianta. O <c>performance.now()</c> dele não recomeça em cada página, e não faz falta: sem
+    /// saber quando a página apareceu, a trava conta de quando o arquivo dela rodou.
     /// </summary>
-    public static async Task InstallClockAsync(this IPage page)
-    {
-        await page.Clock.InstallAsync();
-        await page.AddInitScriptAsync(
-            """
-            document.addEventListener('readystatechange', () => {
-              const now = performance.now.bind(performance);
-              const opened = now();
-              performance.now = () => now() - opened;
-            }, { once: true });
-            """);
-    }
+    public static Task InstallClockAsync(this IPage page) => page.Clock.InstallAsync();
 
     /// <summary>Adianta a página até os formulários dela valerem.</summary>
     public static Task WaitForFormsAsync(this IPage page) => page.Clock.RunForAsync(UntilFormsWork);

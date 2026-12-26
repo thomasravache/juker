@@ -10,6 +10,8 @@ namespace Juker.IntegrationTests.Package;
 /// </summary>
 public sealed class SharedPackage : IAsyncLifetime
 {
+    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(30);
+
     private byte[] _caddyfile = [];
     private string? _image;
 
@@ -56,7 +58,13 @@ public sealed class SharedPackage : IAsyncLifetime
         // Volta para a imagem da primeira subida e liga o que um teste deixou parado. Com tudo no lugar, não muda nada.
         await Package.ComposeAsync(cancellationToken, "up", "--detach");
         (await Package.HomeStatusAsync(cancellationToken)).Should().Be(HttpStatusCode.OK, "o teste começa com o pacote no ar");
+
+        // A página inicial não usa o banco. Se o teste anterior o parou, a primeira consulta do Juker ainda pega uma conexão morta.
+        (await BarPackage.WaitUntilAsync(IsReadyAsync, ReadyTimeout, cancellationToken)).Should().BeTrue("o Juker volta a falar com o banco");
         return Package;
+
+        async Task<bool> IsReadyAsync() => (await Package.Folder.ComposeAsync(
+            ["exec", "-T", "caddy", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://juker:8080/health/ready"], cancellationToken)).ExitCode == 0;
     }
 
     /// <summary>Troca o arquivo como o <c>git pull</c> troca: por outro, e não escrevendo dentro do mesmo.</summary>

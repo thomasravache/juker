@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "docs/testing.md"]
+touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.IntegrationTests/Tooling/DotnetCli.cs", "tests/Juker.IntegrationTests/Harness/NestedTestRun.cs", "tests/Juker.E2ETests/Pages/Guest/GuestClock.cs", "tests/Juker.E2ETests/Pages/Admin/PanelClock.cs", "docs/testing.md"]
 adrs: [ADR-0013, ADR-0025]
 external: []
 size: M
@@ -254,19 +254,39 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 39s 758ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 805ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — d503081 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:48.68); suítes afetadas 6/14: it_produto exit 0 (duration: 4s 658ms); pacote exit 0 (duration: 4m 09s 354ms); harness exit 0 (duration: 1m 35s 650ms); e2e exit 0 (duration: 6m 40s 214ms); arquitetura exit 0 (duration: 3s 675ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)); lint exit 0 () — fe1a2b7 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 388ms) — fe1a2b7 | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9ca0809 (4ª leitura; ACH-01 a 05, 07 e 09 resolvidos, ACH-06 e 08 no fechamento) — fe1a2b7 | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:49.71); test exit 0 (duration: 7m 04s 067ms); test_integration exit 0 (duration: 6m 15s 622ms); test_e2e exit 0 (duration: 6m 38s 645ms); arch_test exit 0 (duration: 3s 627ms); security_scan exit 0 ([90m8:28PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 934c819 | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) — 31a539b
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
+- G5 FAIL 2026-12-26 — build exit 0 (Time Elapsed 00:00:49.52); test exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); test_integration exit 0 (duration: 6m 12s 261ms); test_e2e exit 0 (duration: 6m 38s 821ms); arch_test exit 0 (duration: 3s 390ms); security_scan exit 0 ([90m6:43PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 1e099df
+- G5 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T20:43:35Z | review | major | teste-instavel | FridayNightTests.ShouldBeOutAsync chama WaitForNewsAsync numa Fila que navega sozinha para Entrar: 'Execution context was destroyed' em 2 de 4 voltas com 1,5 núcleo | teste:tests/Juker.E2ETests/Rehearsal/FridayNightTests.cs | sem a chamada, a sexta passou 3 de 3 com 1,5 núcleo e 3 de 3 com 1 (db6d706); antes, 2 falhas em 4 com 1,5 (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T20:43:36Z | review | major | teste-instavel | GuestClock e PanelClock só zeram performance.now no readystatechange; em máquina lenta first-second.js lê antes, e nenhum envio daquela página sai: 3 de 4 voltas com 1 núcleo | teste:tests/Juker.E2ETests/Rehearsal/FridayNightTests.cs | relógio sem troca no meio da abertura (db6d706): 3 de 3 com 1 núcleo, antes 4 falhas em 5; com a trava do produto desligada, 7 de 7 testes de toque duplo falham (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-26T20:43:36Z | review | minor | teste-que-nao-falha | A asserção de justiça sobre _turns compara os argumentos do próprio teste e não tem como falhar | teste:tests/Juker.E2ETests/Rehearsal/FridayNightTests.cs | asserção apagada em db6d706; a comanda nas três telas e a lista exata de cargas do player reprovam ordem injusta (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T20:43:36Z | review | minor | segredo-na-mensagem | ShouldHaveSafeCookieAsync imprime o valor do cookie quando a asserção falha (bar descartável) | teste:tests/Juker.E2ETests/Rehearsal/ShortJourneyTests.cs | db6d706 compara só nome e Secure; a jornada passou no pacote (manual) | 2027-06-24 |
+| ACH-05 | 2026-12-26T20:43:36Z | review | minor | comentario-desatualizado | NestedTestRun.cs ainda diz que a causa da falha intermitente não foi confirmada; o fbb95ea a encontrou | teste:tests/Juker.IntegrationTests/Harness/NestedTestRun.cs | comentário corrigido em 944d4a0 (manual) | 2027-06-24 |
+| ACH-06 | 2026-12-26T20:43:36Z | review | minor | diagnostico-ausente | O job integration da CI não guarda o trace do Playwright quando a jornada contra o pacote falha |  |  |  |
+| ACH-07 | 2026-12-26T21:44:28Z | ci | major | teste-instavel | ShortJourneyTests lê o estado do player uma vez só, logo que a TV diz que a fila está vazia; o player falso obedece ao stopVideo 30 ms depois, e a suíte do G5 falhou 1 vez | teste:tests/Juker.E2ETests/Rehearsal/ShortJourneyTests.cs | b325775 espera o player parar: 5 de 5 com 1 núcleo e 3 de 3 com 1,5; com o core.js sem mandar stop, falha com 'o vídeo para' (manual) | 2027-06-24 |
+| ACH-08 | 2026-12-26T22:12:36Z | review | minor | leitura-antes-de-guardar | NetworkMeter tira o arquivo de _open antes de guardá-lo em _files; numa janela de microssegundos o peso sairia sem o último arquivo. Vai no PR de fechamento |  |  |  |
+| ACH-09 | 2026-12-26T22:49:47Z | ci | major | teste-depende-do-ambiente | No GitHub o dotnet test aninhado escreve o resumo em cores, e os 3 RehearsalTests não o reconhecem, com a jornada aprovada; numa sessão de agente as cores se desligam e escondem a falha | teste:tests/Juker.IntegrationTests/Package/RehearsalTests.cs | com GITHUB_ACTIONS=true e sem as variáveis de agente: 3 de 3 falham antes de 9ca0809 e 3 de 3 passam depois (manual) | 2027-06-24 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
