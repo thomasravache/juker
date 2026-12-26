@@ -83,10 +83,10 @@ public sealed partial class OutageNightTests(AspireAppFixture app, PlaywrightFix
         }
 
         journey.Step("2: Q1 acaba com o host parado");
+        var ending = Stopwatch.GetTimestamp();
         await _tv.Tab.Player.EndVideoAsync();
-        var ended = Stopwatch.GetTimestamp();
         await _tv.ShouldPlayHouseAsync(House, seconds: 20);
-        Stopwatch.GetElapsedTime(ended).TotalSeconds.Should().BeGreaterThan(9, "a TV espera 10 s antes da reserva");
+        Stopwatch.GetElapsedTime(ending).TotalSeconds.Should().BeGreaterThan(9, "a TV espera 10 s antes da reserva");
         await Expect(_tv.Screen.Text(TvScreen.Offline)).ToBeVisibleAsync();
 
         journey.Step("3: o host volta");

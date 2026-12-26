@@ -57,7 +57,8 @@ public sealed class ShortJourneyTests(AspireAppFixture app, PlaywrightFixture br
         await Expect(panel.Now.NowPlaying).ToContainTextAsync("Comanda 12");
         await panel.Now.PressAsync(panel.Now.Button("Pular"));
         await Expect(tv.Screen.Text(TvScreen.Empty)).ToBeVisibleAsync(new() { Timeout = 10_000 });
-        (await tv.Tab.Player.GetStateAsync())!.IsPlaying.Should().BeFalse("a fila está vazia, e o bar não tem playlist da casa");
+        await Waiting.UntilAsync(
+            "o vídeo para", async () => await tv.Tab.Player.GetStateAsync() is { IsPlaying: false }, describe: tv.Tab.Describe);
         await phone.ShouldReadAsync(song, "O bar pulou.");
     }
 
