@@ -1,0 +1,153 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using AwesomeAssertions;
+using Microsoft.Net.Http.Headers;
+using Xunit;
+
+namespace Juker.IntegrationTests.Web.Guest;
+
+/// <summary>Uma resposta das telas do cliente, lida como a pessoa a vê.</summary>
+internal sealed partial class GuestPage
+{
+    private GuestPage(HttpStatusCode status, string? location, IReadOnlyList<SetCookieHeaderValue> cookies, string html)
+    {
+        Status = status;
+        Location = location;
+        Cookies = cookies;
+        Html = html;
+    }
+
+    public HttpStatusCode Status { get; }
+
+    public string? Location { get; }
+
+    /// <summary>Os cookies que a resposta grava ou apaga.</summary>
+    public IReadOnlyList<SetCookieHeaderValue> Cookies { get; }
+
+    /// <summary>O HTML como chegou.</summary>
+    public string Html { get; }
+
+    /// <summary>O que se lê, sem as perguntas, que nascem fechadas.</summary>
+    public string Text => TextOf(Html);
+
+    /// <summary>O texto de cada música da tela, na ordem. Os itens da navegação não contam.</summary>
+    public IReadOnlyList<string> Songs => SongsIn(Html);
+
+    /// <summary>O texto de cada botão de enviar, sem os das perguntas.</summary>
+    public IReadOnlyList<string> Buttons => [.. Button().Matches(Dialog().Replace(Html, "")).Select(button => TextOf(button.Value))];
+
+    /// <summary>O texto de cada erro anunciado.</summary>
+    public IReadOnlyList<string> Alerts => [.. Alert().Matches(Dialog().Replace(Html, "")).Select(alert => TextOf(alert.Value))];
+
+    public static async Task<GuestPage> ReadAsync(HttpResponseMessage response) => new(
+        response.StatusCode,
+        response.Headers.Location?.OriginalString,
+        response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookies) ? [.. SetCookieHeaderValue.ParseList([.. cookies])] : [],
+        await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+    /// <summary>O texto da parte com este nome, ou nulo se ela não aparece.</summary>
+    public string? Section(string name) => SectionHtml(name) is { } html ? TextOf(html) : null;
+
+    /// <summary>O texto de cada música desta parte, na ordem.</summary>
+    public IReadOnlyList<string> Rows(string section) => SongsIn(SectionHtml(section) ?? "");
+
+    /// <summary>O <c>value</c> de cada campo com este nome, na ordem: vazio no que não traz nada.</summary>
+    public IReadOnlyList<string> ValuesOf(string field) =>
+    [
+        .. Input().Matches(Html)
+            .Select(input => input.Value)
+            .Where(input => input.Contains($"name=\"{field}\"", StringComparison.Ordinal))
+            .Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value)),
+    ];
+
+    /// <summary>Para onde vai o link com este texto, ou nulo.</summary>
+    public string? LinkTo(string text) => Link().Matches(Html)
+        .Where(link => string.Equals(TextOf(link.Value), text, StringComparison.Ordinal))
+        .Select(link => WebUtility.HtmlDecode(link.Groups["href"].Value))
+        .FirstOrDefault();
+
+    /// <summary>303 para este endereço, sem nada no corpo.</summary>
+    public GuestPage ShouldGoTo(string address)
+    {
+        Status.Should().Be(HttpStatusCode.SeeOther, "a resposta leva a {0}. A página diz: {1}", address, Text);
+        Location.Should().Be(address);
+        Html.Should().BeEmpty();
+        return this;
+    }
+
+    public GuestPage ShouldBeOk()
+    {
+        Status.Should().Be(HttpStatusCode.OK, "a página abre. Location: {0}", Location);
+        return this;
+    }
+
+    /// <summary>A regra recusou o que a pessoa fez dentro do bar: 422 com a página inteira e só este erro.</summary>
+    /// <remarks>Com a comanda bloqueada ou os pedidos pausados, a faixa diz o mesmo texto.</remarks>
+    public GuestPage ShouldRefuse(string message)
+    {
+        Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        Alerts.Distinct(StringComparer.Ordinal).Should().Equal(message);
+        Html.Should().Contain("</html>");
+        return this;
+    }
+
+    /// <summary>A entrada foi recusada: a tela Entrar com este texto, uma vez só.</summary>
+    public GuestPage ShouldRefuseEntry(HttpStatusCode status, string message)
+    {
+        Status.Should().Be(status, "a página diz: {0}", Text);
+        Text.Should().Contain("Você escolhe o som da noite");
+        Text.Split(message).Should().HaveCount(2, "a tela diz por que recusou, uma vez. Ela diz: {0}", Text);
+        return this;
+    }
+
+    // As marcas saem antes de as entidades virarem texto: o <script> de um título fica, porque é texto.
+    private static string TextOf(string html) =>
+        Spaces().Replace(WebUtility.HtmlDecode(Tag().Replace(Dialog().Replace(html, " "), " ")), " ").Trim();
+
+    private static List<string> SongsIn(string html) =>
+        [.. Row().Matches(Dialog().Replace(html, "")).Where(row => row.Value.Contains("song-title", StringComparison.Ordinal)).Select(row => TextOf(row.Value))];
+
+    private string? SectionHtml(string name) => Section().Matches(Dialog().Replace(Html, ""))
+        .Select(section => section.Value)
+        .SingleOrDefault(section => string.Equals(TextOf(Heading().Match(section).Value), name, StringComparison.Ordinal));
+
+    [GeneratedRegex("<dialog\\b.*?</dialog>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Dialog();
+
+    [GeneratedRegex("<section\\b.*?</section>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Section();
+
+    [GeneratedRegex("<h2\\b.*?</h2>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Heading();
+
+    [GeneratedRegex("<li\\b.*?</li>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Row();
+
+    [GeneratedRegex("<button\\b.*?</button>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Button();
+
+    [GeneratedRegex(
+        "<a\\b[^>]*\\bhref=\"(?<href>[^\"]*)\"[^>]*>.*?</a>",
+        RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Link();
+
+    // O Notice é um div com o ícone e outro div dentro, e o texto está nele.
+    [GeneratedRegex(
+        "<(?<tag>\\w+)[^>]*\\brole=\"alert\".*?</\\k<tag>>",
+        RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Alert();
+
+    [GeneratedRegex("<input\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Input();
+
+    [GeneratedRegex("\\bvalue=\"(?<value>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Value();
+
+    [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Tag();
+
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Spaces();
+}
