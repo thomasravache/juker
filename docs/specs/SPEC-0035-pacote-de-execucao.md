@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0034]
@@ -268,25 +268,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: arquivos e preparo**
-- [ ] Red: UT-02, UT-03 e UT-05 com a tag `SPEC-0035:<ID>`, falhando pelo motivo certo
-- [ ] Green: `.env.exemplo`, `.gitignore`, `preparar.sh` e `docs/piloto.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-02, UT-03 e UT-05 com a tag `SPEC-0035:<ID>`, falhando pelo motivo certo
+- [x] Green: `.env.exemplo`, `.gitignore`, `preparar.sh` e `docs/piloto.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: pacote no ar**
-- [ ] Red: UT-01 e IT-01 a IT-05
-- [ ] Green: `Juker.Host.csproj`, `compose.yaml`, `Caddyfile` e a primeira subida pelo `atualizar.sh`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 e IT-01 a IT-05
+- [x] Green: `Juker.Host.csproj`, `compose.yaml`, `Caddyfile` e a primeira subida pelo `atualizar.sh`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: cópia, restauração e atualização**
-- [ ] Red: UT-04 e IT-06 a IT-13
-- [ ] Green: `copia.sh`, `restaurar.sh` e, no `atualizar.sh`, a cópia antes e a volta à imagem anterior
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-04 e IT-06 a IT-13
+- [x] Green: `copia.sh`, `restaurar.sh` e, no `atualizar.sh`, a cópia antes e a volta à imagem anterior
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -298,9 +298,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 2s 795ms) — 9818b81 | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9818b81 (ACH-01 a ACH-06 fechados; 2 minor novos, ACH-07 e ACH-08) — 9818b81 | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:40.36); test exit 0 (duration: 5m 04s 353ms); test_integration exit 0 (duration: 4m 45s 402ms); test_e2e exit 0 (duration: 28s 715ms); arch_test exit 0 (duration: 3s 148ms); security_scan exit 0 ([90m1:53AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 2f48f21 | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — a023e03 (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — atualizar.sh interrompido perde a última imagem boa (ACH-01) e o log do Caddy guarda o endereço do cliente dentro do campo error (ACH-02) — 8c74bd5
@@ -328,38 +328,64 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O Juker pode ser instalado e cuidado com quatro comandos: `preparar.sh` cria a configuração com senha sorteada, `atualizar.sh` põe uma versão no ar, `copia.sh` guarda os dados e `restaurar.sh` volta a uma cópia. O pacote sobe o Juker, o Postgres e o Caddy, com HTTPS, e volta sozinho depois de uma queda. Se uma versão nova não fica pronta, a anterior volta sozinha. O `docs/piloto.md` explica tudo em menos de 90 linhas para quem cuida do bar.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `e91b2d2` (esqueleto), `ac82750`, `7160976`, `3238d7c`, `58e1307`, `6cd0371`, `915dad1`, `fd6b951` e `9818b81`; código em `e9fb085`, `d196103`, `b2e2ef6`, `88e0f63`, `1c980f0`, `4fdd10f` e `9a157f9`.
+
+- Atualizar e restaurar fazem uma cópia antes de mudar qualquer coisa, e nenhum script apaga volume.
+- A restauração monta tudo num banco à parte e troca os nomes numa transação só: interrompida no meio, os dados de antes ficam.
+- Interromper a atualização ou a restauração (Ctrl+C, terminal fechado, queda de energia) não perde a última versão boa nem deixa o Juker parado, e só um dos três scripts roda por vez na pasta.
+- A cópia só ganha o nome final depois de lida inteira.
+- Só o Caddy abre portas. O log dele não guarda endereço de rede nem cabeçalhos do cliente, nem dentro do texto dos erros.
+- Detalhes escolhidos na construção, sem mudar o contrato: o Caddy comprime a partir de 256 bytes, porque a página inicial tem 441; e o erro de Juker fora do ar sai num registro à parte.
+- O que os três scripts têm em comum ficou em `deploy/comum.bash`, e o `deploy/.shellcheckrc` faz o shellcheck lê-lo.
+- A primeira revisão reprovou o pacote (ACH-01 a ACH-06); tudo foi corrigido com teste antes, e a segunda aprovou.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Toda variável usada no `compose.yaml` e no `Caddyfile` está no `.env.exemplo`, `JUKER_DB_PASSWORD` e `YOUTUBE_API_KEY` estão vazias, e `git check-ignore --no-index`… | PASS | `PackageFilesTests.cs`; CI 51899429329 do PR 36 |
+| UT-02 | Sai com 0 e o `.env` tem permissão 600, `JUKER_DOMAIN=juker.meubar.com.br`, `JUKER_CONTACT='bar@exemplo.com / #2 & $HOME'` e uma senha de 64 caracteres hexadecimais,… | PASS | `PrepareScriptTests.cs`; CI 51899429329 do PR 36 |
+| UT-03 | Cada um sai com 1, com o texto do passo, e nenhum `.env` aparece; numa pasta que já tem `.env`, ele fica igual, byte por byte | PASS | `PrepareScriptTests.cs`; CI 51899429329 do PR 36 |
+| UT-04 | Cada um é executável, passa em `bash -n` e não contém `down -v`, `--volumes`, `volume rm` nem `prune` | PASS | `PackageFilesTests.cs`; CI 51899429329 do PR 36 |
+| UT-05 | Tem até 90 linhas, os nove títulos, as quatro linhas de comando e "caiu tudo: toque no celular do bar a playlist que já está baixada" | PASS | `PackageFilesTests.cs`; CI 51899429329 do PR 36 |
+| IT-01 | Falha com o nome dela e o script a rodar; sem o arquivo, falha com o nome de uma das quatro; com tudo, sai com 0 | PASS | `ComposeFileTests.cs`; CI 51899429329 do PR 36 |
+| IT-02 | Só o `caddy` tem portas (80 e 443); os três têm `unless-stopped` e log de 3 arquivos de 10 MB; `banco` está em `/var/lib/postgresql`; a imagem do Caddy tem número e… | PASS | `ComposeFileTests.cs`; CI 51899429329 do PR 36 |
+| IT-03 | Responde 200 com "Uma música de cada comanda por rodada. Ninguém paga para passar na frente.", comprimida, com `Strict-Transport-Security`, e a folha de estilo que… | PASS | `RunningPackageTests.cs`, `TerminalVariablesTests.cs`; CI 51899429329 do PR 36 |
+| IT-04 | Chegam um endereço só, que não é esse, e `X-Forwarded-Proto` `https`; `/_test`, `/_test/ping`, `/_diag/modules`, `/health/ready` e `/HEALTH/live` dão 404 sem corpo e… | PASS | `EdgeTests.cs`; CI 51899429329 do PR 36 |
+| IT-05 | O contêiner reinicia sozinho e o site volta ao ar em até 60 s; e, depois de `docker compose down` e `docker compose up -d`, a linha continua lá | PASS | `RunningPackageTests.cs`; CI 51899429329 do PR 36 |
+| IT-06 | Nasce um arquivo terminado em `-2.dump`, que `pg_restore --list` lê e traz a tabela do teste; some só o de 12 dias atrás; `lista.txt` e os dois do minuto ficam… | PASS | `InterruptedScriptsTests.cs`, `RunningPackageTests.cs`; CI 51899429329 do PR 36 |
+| IT-07 | Sai com 1 e o texto da falha, e `copias/` fica igual; com o Postgres de volta, sai com 0 | PASS | `RunningPackageTests.cs`; CI 51899429329 do PR 36 |
+| IT-08 | Sai com 0 e lembra das senhas da equipe, existe só "antes", a tabela nova sumiu, o arquivo continua lá e o site está no ar; restaurar a cópia que o script fez antes… | PASS | `RunningPackageTests.cs`, `TerminalVariablesTests.cs`; CI 51899429329 do PR 36 |
+| IT-09 | Sai com 1 e o texto de cada caso, sem reiniciar o Juker; e com a cópia de uma tabela que tem uma linha e `CHECK (current_database() = 'juker')`, que não entra em… | PASS | `InterruptedScriptsTests.cs`, `RunningPackageTests.cs`, `ScriptLockTests.cs`; CI 51899429329 do PR 36 |
+| IT-10 | Sai com 0, o contêiner e o `.env` têm a etiqueta nova, o `.env` segue com permissão 600, há uma cópia a mais, a linha do teste continua e a página inicial traz `X-Prova` | PASS | `RunningPackageTests.cs`; CI 51899429329 do PR 36 |
+| IT-11 | Sai com 1 e "O Juker voltou para" com a imagem anterior; o contêiner e o `.env` têm a anterior e o site está no ar | PASS | `InterruptedScriptsTests.cs`, `RunningPackageTests.cs`; CI 51899429329 do PR 36 |
+| IT-12 | Sai com 1 e o texto de cada caso, e o `.env`, o contêiner e o site ficam iguais; numa pasta sem `.env`, os três scripts pedem `./preparar.sh` | PASS | `RunningPackageTests.cs`, `ScriptLockTests.cs`; CI 51899429329 do PR 36 |
+| IT-13 | Sai com 1 e diz primeiro que não há versão anterior e depois que a anterior também não ficou pronta; e `restaurar.sh`, com uma cópia feita ali, diz que os dados foram… | PASS | `FirstInstallTests.cs`; CI 51899429329 do PR 36 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — o log de cada contêiner ocupa até 30 MB (IT-02); só o dono lê a configuração e as cópias (UT-02 e IT-06); o log do Caddy não traz endereço nem cabeçalhos (IT-04); a primeira subida leva cerca de 30 s nesta máquina, com a compilação da imagem
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Conferir na SPEC-0043 as linhas do guia sobre o Chrome e o Windows, que não dá para testar aqui. Cada atualização deixa a imagem anterior no disco (357 MB), e nada a apaga ainda. Dois achados menores ficam abertos, ACH-07 e ACH-08: casos raros da volta automática, sem perda de dados.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 36, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. Conferir na SPEC-0043 as linhas do guia sobre o Chrome e o Windows, que não dá para testar aqui. Cada atualização deixa a imagem anterior no disco (357 MB), e nada a apaga ainda. Dois achados menores ficam abertos, ACH-07 e ACH-08: casos raros da volta automática, sem perda de dados.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
