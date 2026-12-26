@@ -124,6 +124,46 @@ public sealed class ScriptLockTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Spec", "SPEC-0035:IT-09")]
+    public async Task Copia_que_some_ou_e_cortada_durante_a_pergunta_e_recusada_com_o_Juker_no_ar(bool disappears)
+    {
+        // Dado uma restauração parada na pergunta, com a cópia já conferida
+        using var package = new SimulatedPackage();
+        await package.PutOnAirAsync("juker:boa", Cancellation);
+        var arguments = Arguments(package, "restaurar.sh");
+        var result = await package.RunAsync(
+            "restaurar.sh",
+            arguments,
+            Cancellation,
+            async _ =>
+            {
+                await package.CheckedAsync(Cancellation);
+
+                // Quando o arquivo some ou é cortado antes da resposta: com a pasta livre, outro comando pode mexer nele
+                if (disappears)
+                {
+                    File.Delete(arguments[0]);
+                }
+                else
+                {
+                    await File.WriteAllTextAsync(arguments[0], "da", Cancellation);
+                }
+
+                package.Answer();
+            },
+            answerWaits: true);
+
+        // Então ela é recusada antes da cópia de agora e de parar o Juker
+        result.Error.TrimEnd().Should().EndWith("Esse arquivo não é uma cópia inteira do Juker.");
+        result.ExitCode.Should().Be(1);
+        package.Calls.Should().NotContain(call => call.Contains("pg_dump", StringComparison.Ordinal), "nada é copiado")
+            .And.NotContain(call => call.EndsWith("|compose stop juker", StringComparison.Ordinal), "o Juker não para");
+        package.State.Should().Equal("no-ar");
+    }
+
     private static string[] Arguments(SimulatedPackage package, string script)
     {
         var backup = Path.Combine(package.Folder.Elsewhere, "copia.dump");
