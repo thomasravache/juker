@@ -1,0 +1,88 @@
+@using Juker.Modules.Catalog.Contracts
+@layout GuestScreenLayout
+@* O cabeçalho e a navegação são da página, e não de um layout. "Sugestões da casa" é uma section com o nome num h2.
+   Cada música é um li, com o SongRow e o que dá para fazer com ela. *@
+<PageTitle>Buscar · Juker</PageTitle>
+<GuestFrame Model="@Model" IsQueue="false" Error="@Error">
+  <GuestBands Model="@Model" />
+  <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
+    <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
+    <Button id="buscar">Buscar</Button>
+  </form>
+  @if (Query is null)
+  {
+    @if (Songs.Count > 0)
+    {
+      <section>
+        <h2>Sugestões da casa</h2>
+        @List
+      </section>
+    }
+  }
+  else if (Songs.Count > 0)
+  {
+    @List
+  }
+  else
+  {
+    <p>Não achamos “@Query” no catálogo do bar. Tente só o nome da música ou do artista.</p>
+  }
+</GuestFrame>
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O que a busca achou ou, sem texto, as sugestões da casa que podem ser pedidas.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
+
+  /// <summary>O texto procurado, ou nulo quando <see cref="Songs"/> são as sugestões.</summary>
+  [Parameter] public string? Query { get; set; }
+
+  /// <summary>O texto do pedido recusado, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  private RenderFragment List =>
+    @<ul class="songs">
+      @foreach (var song in Songs)
+      {
+        <li>
+          <MediaRow Media="@song">
+            @if (KindOf(song.Kind) is { } kind)
+            {
+              <Badge>@kind</Badge>
+            }
+            @ActionFor(song)
+          </MediaRow>
+        </li>
+      }
+    </ul>;
+
+  private RenderFragment ActionFor(MediaItem song) =>
+    @<text>
+      @if (Model.Queue.Now?.Media.MediaId == song.MediaId)
+      {
+        <span class="song-state">Tocando agora</span>
+      }
+      else if (Model.Queue.Next.Any(item => item.Media.MediaId == song.MediaId))
+      {
+        <span class="song-state">Na fila</span>
+      }
+      else if (!Model.IsBlocked)
+      {
+        <form method="post" action="@($"/b/{Model.Venue.Slug}/pedidos")">
+          <input type="hidden" name="mediaId" value="@song.MediaId" />
+          <input type="hidden" name="q" value="@Query" />
+          <Button Once="true" id="@($"pedir-{song.MediaId}")">Pedir</Button>
+        </form>
+      }
+    </text>;
+
+  private static string? KindOf(MediaKind kind) => kind switch
+  {
+    MediaKind.Clip => "Clipe",
+    MediaKind.Karaoke => "Karaokê",
+    MediaKind.Lyric => "Letra",
+    MediaKind.Live => "Ao vivo",
+    _ => null,
+  };
+}

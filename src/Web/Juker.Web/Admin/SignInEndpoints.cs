@@ -1,5 +1,6 @@
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Juker.Web.Components;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

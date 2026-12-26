@@ -1,0 +1,51 @@
+using Bunit;
+using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Queue.Contracts;
+using Juker.SharedKernel;
+using Juker.Web.Guest;
+using Juker.Web.UnitTests.Tv;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Juker.Web.UnitTests.Guest;
+
+/// <summary>Desenha as telas do cliente, que são só função do modelo.</summary>
+public abstract class GuestTestContext : BunitContext
+{
+    protected GuestTestContext() => Services.AddSingleton(RepositoryAssets.Links());
+
+    private protected GuestScreen DrawEntry(
+        string? comanda = null, string? code = null, Error? refusal = null, bool hasEnded = false, string venueName = Night.VenueName) =>
+        GuestScreen.Of(Render<EntryPage>(parameters => parameters
+            .Add(page => page.Venue, Night.Rock with { Name = venueName })
+            .Add(page => page.HasEnded, hasEnded)
+            .Add(page => page.Comanda, comanda)
+            .Add(page => page.Code, code)
+            .Add(page => page.Refusal, refusal)));
+
+    /// <param name="model">O bar agora.</param>
+    /// <param name="query">O texto procurado, ou nulo para as sugestões.</param>
+    /// <param name="error">O texto do pedido recusado.</param>
+    /// <param name="songs">O que aparece na lista.</param>
+    private protected GuestScreen DrawSearch(GuestModel model, string? query, string? error, params MediaItem[] songs) =>
+        GuestScreen.Of(Render<SearchPage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Songs, songs)
+            .Add(page => page.Query, query)
+            .Add(page => page.Error, error)));
+
+    /// <summary>Só o trecho, como <c>/b/rock/fila/trecho</c> o devolve.</summary>
+    private protected GuestScreen DrawFragment(GuestModel model, IReadOnlyList<FinishedItem>? finished = null, Guid? newRequest = null) =>
+        GuestScreen.Of(Render<QueueFragment>(parameters => parameters
+            .Add(fragment => fragment.Model, model)
+            .Add(fragment => fragment.Finished, finished ?? [])
+            .Add(fragment => fragment.NewRequest, newRequest)));
+
+    /// <summary>A tela Fila inteira, com o trecho dentro.</summary>
+    private protected GuestScreen DrawQueue(
+        GuestModel model, IReadOnlyList<FinishedItem>? finished = null, Guid? newRequest = null, string? error = null) =>
+        GuestScreen.Of(Render<QueuePage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Finished, finished ?? [])
+            .Add(page => page.NewRequest, newRequest)
+            .Add(page => page.Error, error)));
+}

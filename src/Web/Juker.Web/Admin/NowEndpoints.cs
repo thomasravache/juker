@@ -4,6 +4,7 @@ using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Juker.Web.Components;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;

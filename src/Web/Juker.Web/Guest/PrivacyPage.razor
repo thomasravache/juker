@@ -1,0 +1,31 @@
+@layout GuestScreenLayout
+<PageTitle>Aviso de privacidade · Juker</PageTitle>
+@* Cada uma das cinco partes é uma section com o nome num h2. *@
+<div class="privacy">
+  <h1>Aviso de privacidade</h1>
+  <section>
+    <h2>O que guardamos</h2>
+    <p>O número da sua comanda, um código aleatório deste aparelho e as músicas pedidas. Não pedimos nome, telefone nem e-mail. Por causa do Marco Civil da Internet (art. 15), guardamos também a data, a hora, o endereço de internet e a porta de cada acesso, separados do resto.</p>
+  </section>
+  <section>
+    <h2>Por quanto tempo</h2>
+    <p>Por até 30 dias, e até mais 30 dias nas cópias de segurança. Os registros de acesso ficam 6 meses. Depois tudo é apagado sozinho.</p>
+  </section>
+  <section>
+    <h2>Quem vê</h2>
+    <p>Na TV, no painel da equipe e no celular de quem entrou neste bar, cada música aparece com o número da comanda. A equipe vê também a hora do pedido e quantos aparelhos pediram pela comanda. O código do aparelho não aparece para ninguém. Os registros de acesso só são entregues com ordem da Justiça.</p>
+  </section>
+  <section>
+    <h2>Como pedir para apagar</h2>
+    <p>Diga o nome do bar, a data e o número da comanda. Respondemos em até 15 dias. Contato: @(string.IsNullOrWhiteSpace(Contact) ? "não configurado" : Contact).</p>
+  </section>
+  <section>
+    <h2>YouTube</h2>
+    <p>Os vídeos e as imagens são do YouTube, que recebe o endereço de internet do seu celular quando as imagens abrem. Valem os <a href="https://www.youtube.com/t/terms">Termos do YouTube</a> e a <a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>.</p>
+  </section>
+</div>
+
+@code {
+  /// <summary>O <c>Juker:Contact</c>, ou nulo sem a chave.</summary>
+  [Parameter] public string? Contact { get; set; }
+}

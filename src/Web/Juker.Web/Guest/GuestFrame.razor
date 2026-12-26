@@ -1,0 +1,37 @@
+@* O que Buscar e Fila têm em volta do conteúdo: o cabeçalho, o erro da última ação, o crédito e a navegação fixa. *@
+<header class="guest-head">
+  <div class="guest-names">
+    <h1>@Model.Venue.Name</h1>
+    <p>Comanda @Model.Guest.Comanda</p>
+  </div>
+  @if (!Model.IsBlocked)
+  {
+    <form method="post" action="@($"{Address}/sair")"><Button Kind="ButtonKind.Plain" Icon="log-out" Once="true" id="sair">Sair</Button></form>
+  }
+</header>
+<div class="guest-content">
+  @if (Error is not null)
+  {
+    <Notice Kind="NoticeKind.Error">@Error</Notice>
+  }
+  @ChildContent
+</div>
+<p class="credit">Vídeos do YouTube</p>
+<nav class="tabs" aria-label="Telas">
+  <a href="@($"{Address}/buscar")" aria-current="@(IsQueue ? null : "page")"><Icon Name="search" />Buscar</a>
+  <a href="@($"{Address}/fila")" aria-current="@(IsQueue ? "page" : null)"><Icon Name="list-music" />Fila</a>
+</nav>
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>Se a tela aberta é a Fila. A outra é Buscar.</summary>
+  [Parameter, EditorRequired] public bool IsQueue { get; set; }
+
+  /// <summary>O texto da ação recusada, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private string Address => $"/b/{Model.Venue.Slug}";
+}
