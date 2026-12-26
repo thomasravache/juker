@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0048, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020]
@@ -258,30 +258,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: entrada e privacidade**
-- [ ] Red: UT-05, UT-06, IT-01, IT-02 e IT-03 com a tag `SPEC-0024:<ID>`, falhando porque as rotas não existem
-- [ ] Green: tela Entrar, leitura do passe, cookie do aparelho, `/privacidade` e checagem de `Juker:Contact`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-05, UT-06, IT-01, IT-02 e IT-03 com a tag `SPEC-0024:<ID>`, falhando porque as rotas não existem
+- [x] Green: tela Entrar, leitura do passe, cookie do aparelho, `/privacidade` e checagem de `Juker:Contact`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: buscar e pedir**
-- [ ] Red: UT-04, IT-04, IT-05 e IT-06 falhando pelo motivo certo
-- [ ] Green: tela Buscar e o POST de pedido
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-04, IT-04, IT-05 e IT-06 falhando pelo motivo certo
+- [x] Green: tela Buscar e o POST de pedido
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: fila, bloqueio e saída**
-- [ ] Red: UT-01, UT-02, UT-03, IT-07, IT-08, IT-09 e IT-10 falhando pelo motivo certo
-- [ ] Green: tela Fila com o trecho ao vivo, remover, sair, o modo bloqueado, a troca de número e o aviso de entrada que acabou
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02, UT-03, IT-07, IT-08, IT-09 e IT-10 falhando pelo motivo certo
+- [x] Green: tela Fila com o trecho ao vivo, remover, sair, o modo bloqueado, a troca de número e o aviso de entrada que acabou
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: jornada**
-- [ ] Red: E2E-01 e E2E-02 com os page objects de Entrar, Buscar e Fila, falhando no primeiro passo que falta
-- [ ] Green: ajustes de script, foco e contraste até as duas passarem em Chromium e WebKit
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 e E2E-02 com os page objects de Entrar, Buscar e Fila, falhando no primeiro passo que falta
+- [x] Green: ajustes de script, foco e contraste até as duas passarem em Chromium e WebKit
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -289,13 +289,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 588ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 4466818 | 2026-12-26 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:24.18); suítes afetadas 5/14: web exit 0 (duration: 11s 759ms); it_produto exit 0 (duration: 4s 624ms); e2e exit 0 (duration: 4m 57s 763ms); arquitetura exit 0 (duration: 3s 451ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)); lint exit 0 () — 9a940ee | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 447ms) — 9a940ee | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9a940ee (ACH-01, ACH-03 e ACH-04 resolvidos; demais minors registrados) — 9a940ee | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:53.36); test exit 0 (duration: 5m 35s 441ms); test_integration exit 0 (duration: 5m 17s 466ms); test_e2e exit 0 (duration: 4m 59s 048ms); arch_test exit 0 (duration: 3s 884ms); security_scan exit 0 ([90m1:36PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 1f201bc | 2026-12-26 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — b8f6e27 (árvore suja) | 2026-12-26 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -306,49 +306,72 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T15:59:51Z | review | minor | formulario-malformado-500 | Guest/GuestForm.cs:10-18: corpo de formulário malformado responde 500 e suja o log, também na rota anônima; o certo é 400. Admin/NowForm.cs tem o mesmo código, só para a equipe |  |  |  |
+| ACH-01 | 2026-12-26T15:59:51Z | review | minor | formulario-malformado-500 | Guest/GuestForm.cs:10-18: corpo de formulário malformado responde 500 e suja o log, também na rota anônima; o certo é 400. Admin/NowForm.cs tem o mesmo código, só para a equipe | teste:tests/Juker.IntegrationTests/Web/Guest/MalformedFormTests.cs | 5 casos vermelhos em bd522b7 (500), verdes em 9a940ee (400) (manual) | 2027-06-24 |
 | ACH-02 | 2026-12-26T15:59:52Z | review | minor | corrida-troca-de-numero | EntryEndpoints.cs:86-92 com InsideEndpoints.cs:46: um Pedir da comanda antiga que grava depois da troca de número fica na fila sem dono; exige dois envios simultâneos de propósito e rende no máximo 3 músicas; aceito |  |  |  |
-| ACH-03 | 2026-12-26T15:59:52Z | review | minor | entrada-interrompida-sem-teste | EntryEndpoints.cs:83-92: o código não para no meio quando a conexão cai, mas nenhum teste provava |  |  |  |
-| ACH-04 | 2026-12-26T15:59:52Z | review | minor | passe-restaurado-no-firefox | Guest/EntryPage.razor:26: campo escondido do passe sem autocomplete=off; ao recarregar, o Firefox pode devolver o valor antigo e o envio levar dois códigos |  |  |  |
+| ACH-03 | 2026-12-26T15:59:52Z | review | minor | entrada-interrompida-sem-teste | EntryEndpoints.cs:83-92: o código não para no meio quando a conexão cai, mas nenhum teste provava | teste:tests/Juker.IntegrationTests/Web/Guest/InterruptedActionTests.cs | em e4c848d; falha com o token da requisição plantado na retirada dos pedidos (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T15:59:52Z | review | minor | passe-restaurado-no-firefox | Guest/EntryPage.razor:26: campo escondido do passe sem autocomplete=off; ao recarregar, o Firefox pode devolver o valor antigo e o envio levar dois códigos | teste:tests/Juker.Web.UnitTests/Guest/EntryPageTests.cs | vermelho em bd522b7, verde em 9a940ee (manual) | 2027-06-24 |
 | ACH-05 | 2026-12-26T15:59:52Z | review | minor | endereco-do-422-sem-get | InsideEndpoints.cs:29,32,33: depois de uma recusa, abrir de novo o endereço responde 405 sem caminho de volta; segue a tabela da spec; propor emenda (GET responde 303) |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O cliente lê o QR Code da TV ou digita o código, informa a comanda e entra, sem cadastro. Ele busca no catálogo do bar, pede, vê a posição e a previsão de cada música, acompanha a fila ao vivo, tira o próprio pedido e sai. A comanda bloqueada só assiste. O aviso de privacidade diz o que é guardado e como pedir para apagar.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `4cbd276` (esqueleto), `740e031`, `e4c848d` e `bd522b7`; código em `1898260`, `98164ce`, `6937b4b`, `a7c3708`, `e68588e`, `15c5c21` e `9a940ee`.
+
+- `EntryEndpoints` cuida da entrada, do passe e do aviso; `InsideEndpoints`, de buscar, pedir, fila, remover e sair. Bar, comanda e aparelho vêm sempre da sessão ou da rota.
+- `pass.js` tira o passe do QR do endereço antes de qualquer outra coisa.
+- A trava do toque duplo e o redirecionamento do painel passaram a servir às duas áreas; por isso o `touches` foi ampliado, sem mudar o contrato. A trava segura só envios, nunca a busca, e fica em `GuestScreenLayout`.
+- A revisão aprovou na primeira leitura. Dois achados foram corrigidos: formulário malformado respondia 500 e agora responde 400 (ACH-01); o campo do passe não é mais guardado pelo navegador (ACH-04).
+- Decisões tomadas aqui: `novo` malformado é ignorado; campo que falta responde 422; id malformado em remover responde 404; hora sem zero à esquerda.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Dado o tempo até a música, quando a previsão é escrita, então: 0 s e 1 min dão "1 min"; 1 min 1 s, "2 min"; 7 min 30 s, "8 min"; 59 min, "59 min"; 59 min 1 s, "1 h";… | PASS | `ForecastTests.cs`; CI 51976339191 do PR 41 |
+| UT-02 | Aparecem só as faixas, seções e textos que a seção 6 dá para aquela situação, com no máximo 30 em "Próximas" e nenhuma previsão com pausa ou TV fora | PASS | `FragmentRulesTests.cs`, `QueueSituationsTests.cs`; CI 51976339191 do PR 41 |
+| UT-03 | Mostra "Tocou às 22h14.", "O bar pulou.", "O bar tirou." e "O vídeo não tocou. Pode pedir outra." | PASS | `FinishedTests.cs`; CI 51976339191 do PR 41 |
+| UT-04 | O selo é o do tipo (nenhum em `Other`) e a ação é "Pedir", "Na fila", "Tocando agora" e nenhuma | PASS | `SearchPageTests.cs`; CI 51976339191 do PR 41 |
+| UT-05 | O texto está ligado por `aria-describedby` ao campo da tabela (o de bloqueio, em `role="alert"`), a comanda digitada continua, o código volta vazio e o passe só é… | PASS | `EntryPageTests.cs`; CI 51976339191 do PR 41 |
+| UT-06 | Devolve o passe no primeiro caso e nulo nos outros | PASS | `PassTests.cs`; CI 51976339191 do PR 41 |
+| IT-01 | Os dois recebem 303 `/b/rock/buscar`, a sessão e `__Host-juker-aparelho` com HttpOnly, Secure, SameSite=Lax, Path=/ e 30 dias; GET `/b/rock` responde 303… | PASS | `EntryTests.cs`, `PrivacyTests.cs`; CI 51976339191 do PR 41 |
+| IT-02 | O status e o texto são os da seção 6, comanda inválida não conta como tentativa e, depois do 429, o passe ainda entra | PASS | `EntryTests.cs`, `MalformedFormTests.cs`; CI 51976339191 do PR 41 |
+| IT-03 | Responde 200 com as cinco seções, cada uma começando pelo texto da seção 6, o contato e os dois links; e o host em `Production` com `Juker:PublicUrl` e sem… | PASS | `PrivacyPageTests.cs`; CI 51976339191 do PR 41 |
+| IT-04 | Mostra 20 sugestões sem a de 11 min, as mesmas 20, os dois resultados com o selo certo e o crédito "Vídeos do YouTube", o texto de nada achado e o texto com o… | PASS | `SearchTests.cs`; CI 51976339191 do PR 41 |
+| IT-05 | Recebe dois 303 para `/b/rock/fila?novo={id}` com o mesmo id, a página mostra "Pedido feito! É a 1ª da fila." e a fila tem um pedido, da comanda 12 e do aparelho da… | PASS | `RequestTests.cs`; CI 51976339191 do PR 41 |
+| IT-06 | A resposta é 422 com a mesma busca, o campo com "evidencias", o texto do módulo em `role="alert"` e a fila igual | PASS | `RequestTests.cs`; CI 51976339191 do PR 41 |
+| IT-07 | Vê "2 de 3 esperando", "Deve tocar em cerca de 8 min." na primeira, "Toca depois que as outras comandas tiverem a vez." na segunda, "Remover" só no próprio pedido, o… | PASS | `FragmentCostTests.cs`, `QueueTests.cs`; CI 51976339191 do PR 41 |
+| IT-08 | Recebem 422 "Esse pedido não existe." e o pedido fica; A remove com 303 e ele não aparece em "Já passaram"; e remover o que já toca dá 422 "Essa música não está mais… | PASS | `InterruptedActionTests.cs`, `QueueTests.cs`; CI 51976339191 do PR 41 |
+| IT-09 | As telas trazem o texto de bloqueio sem "Pedir" e sem "Sair", os dois POST dão 422 e a sessão segue na 12; outro aparelho entra com a 12 e vê o mesmo texto; depois de… | PASS | `EntryTests.cs`, `QueueTests.cs`; CI 51976339191 do PR 41 |
+| IT-10 | Todas respondem 303 para `/b/{slug}` daquele endereço; com a sessão válida em `/b/rock/**`, as de GET respondem 200. GET `/b/rock` com um cookie de antes de… | PASS | `AccessTests.cs`, `EntryTests.cs`, `InterruptedActionTests.cs`; CI 51976339191 do PR 41 |
+| E2E-01 | Vê "Pedido feito! É a 1ª da fila.", "1 de 3 esperando" e, depois de a TV falar, "Deve tocar em cerca de"; quando a TV avisa o fim da música da casa, "Evidências"… | PASS | `DoubleTapTests.cs`, `GuestNightTests.cs`; CI 51976339191 do PR 41 |
+| E2E-02 | Vê "Código lido do QR Code" e o endereço sem `#`; toca em "Digitar o código", entra com a comanda 12 e o código da TV, pede uma música, abre "Remover", cancela, abre… | PASS | `GuestNightTests.cs`; CI 51976339191 do PR 41 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — entrada com 86,5 KB, para um limite de 130 KB; JavaScript das três telas com 5,3 KB, para 35 KB; trecho da fila com 1,2 KB comprimido e 21 consultas com 30 músicas esperando, o mesmo número da fila vazia (IT-07); sem violação de acessibilidade no axe e sem rolagem lateral em 320 px (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Propostas de emenda para a pessoa decidir: com os pedidos pausados, quem tenta pedir vê a mesma frase duas vezes; abrir de novo o endereço de uma recusa responde 405, e poderia voltar para Buscar ou Fila (ACH-05). Risco aceito: um pedido enviado de propósito junto com a troca de número pode ficar na fila com a comanda antiga (ACH-02). Conserto à parte: `Admin/NowForm.cs` ainda responde 500 a formulário malformado, só para a equipe. Para depois: o trecho da fila faz 21 consultas, em número constante. Falta conferir num iPhone de verdade e no Firefox.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 41, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Propostas de emenda para a pessoa decidir: com os pedidos pausados, quem tenta pedir vê a mesma frase duas vezes; abrir de novo o endereço de uma recusa responde 405, e poderia voltar para Buscar ou Fila (ACH-05). Risco aceito: um pedido enviado de propósito junto com a troca de número pode ficar na fila com a comanda antiga (ACH-02). Conserto à parte: `Admin/NowForm.cs` ainda responde 500 a formulário malformado, só para a equipe. Para depois: o trecho da fila faz 21 consultas, em número constante. Falta conferir num iPhone de verdade e no Firefox.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
