@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0010
 depends_on: [SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045]
@@ -205,20 +205,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: página e conexão**
-- [ ] Red: UT-01 e IT-01 a IT-03 com a tag `SPEC-0021:<ID>`, falhando porque `/tv` responde 404
-- [ ] Green: as três páginas, `POST /tv/entrar` e `css/tv.css`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 e IT-01 a IT-03 com a tag `SPEC-0021:<ID>`, falhando porque `/tv` responde 404
+- [x] Green: as três páginas, `POST /tv/entrar` e `css/tv.css`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: no navegador**
-- [ ] Red: player falso e E2E-01 a E2E-03 com a tag `SPEC-0021:<ID>`, falhando porque a tela conectada não toca nada
-- [ ] Green: `main.js`, `api.js`, `screen.js`, o resto do `youtube.js` e `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: player falso e E2E-01 a E2E-03 com a tag `SPEC-0021:<ID>`, falhando porque a tela conectada não toca nada
+- [x] Green: `main.js`, `api.js`, `screen.js`, o resto do `youtube.js` e `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -230,9 +230,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 765ms) — db023ba | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em db023ba (ACH-01, 02 e 03 resolvidos; 4 minors novos) — db023ba | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:42.13); test exit 0 (duration: 5m 06s 123ms); test_integration exit 0 (duration: 5m 10s 500ms); test_e2e exit 0 (duration: 4m 27s 760ms); arch_test exit 0 (duration: 3s 293ms); security_scan exit 0 ([90m8:12AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e27ae27 | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — f61b438 (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — 2 major: o load que chega antes do youtube.js se perde (até 60 s de silêncio) e a página morre se um import falhar; 1 minor — ccc4c7a
@@ -262,39 +262,50 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A TV do bar funciona: a equipe abre `/tv` no computador da TV, entra com o usuário e a senha do painel e a tela passa a tocar sozinha o que o servidor decide. Ela mostra a música atual, as três seguintes, o QR Code e o código, e tudo se lê de longe. Vídeo que trava volta sozinho, vídeo recusado é trocado, e sem o Juker a TV toca a reserva até ele voltar. Só uma janela toca por vez, e nenhuma sessão da equipe fica aberta naquele computador.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `1b52659`, `bcbf153` (esqueleto), `3036b6a`, `bd08197`, `c5e52c0`, `6b38377`, `4057b05`, `30c5dd3` e `a412926`; código em `679e728`, `102506d`, `b37c9dd`, `59f6c38` e `db023ba`; documentação em `9295a1e`.
+
+- `TvEndpoints` cuida da conexão; `main.js` executa o que o `core.js` da SPEC-0045 decide, `youtube.js` é o único que conhece o player e `screen.js` desenha a tela.
+- O player falso dos testes imita vídeo recusado, travado, som bloqueado e player que não abre, e tem prova própria.
+- A primeira revisão achou a música perdida quando o player chega tarde, a página que não voltava se um arquivo faltasse e a sessão do painel que podia ficar aberta; os três foram corrigidos com testes que falhavam antes. O G2 reprovou duas vezes: uma porque a rota de conexão não marcava os serviços (corrigido) e outra por uma falha intermitente do teste que lista os testes do projeto, sem causa provada; 16 repetições da listagem vieram certas. A segunda revisão aprovou.
+- Decisões tomadas aqui: com a senha certa, o painel aberto naquele computador é encerrado mesmo se a conexão falhar; corpo vazio em `POST /tv/entrar` responde 400; `askStaff` com a fila vazia não mostra QR Code nem código.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Todo texto fixo da seção 6 está nele, letra por letra; na tela conectada os avisos nascem escondidos, e a página do número de IP não tem formulário nem script | PASS | `TvPagesTests.cs`; CI 51939511660 do PR 39 |
+| IT-01 | Vêm "Conectar esta TV", "Conectar esta TV" e a tela conectada. Com os hosts `192.168.0.10`, `127.0.0.1` e `[::1]`, vem só o texto do número de IP, mesmo com o cookie… | PASS | `OpenTvTests.cs`, `TvLayoutTests.cs`; CI 51939511660 do PR 39 |
+| IT-02 | Responde 303 `/tv` e grava só o cookie da TV, que abre a batida do bar dela; a TV anterior recebe 401; e a sessão que `SignInAsync` abriu, guardada por um registrador… | PASS | `ConnectTvTests.cs`; CI 51939511660 do PR 39 |
+| IT-03 | Responde 422 com o texto, o usuário no campo, a senha vazia e nenhum cookie; a 6ª tentativa seguida, com a senha certa, responde 429 com o texto da TV, sem falar em… | PASS | `RefusedConnectionTests.cs`; CI 51939511660 do PR 39 |
+| E2E-01 | A tela mostra A com "Pedido da comanda 12", passa sozinha para C, com o título escrito letra por letra, e o player recebeu A, B e C, nessa ordem. Em 1920×1080 e em… | PASS | `FakePlayerTests.cs`, `LateFileTests.cs`, `NormalNightTests.cs`, `ScreenTextTests.cs`; CI 51939511660 do PR 39 |
+| E2E-02 | Ela volta do mesmo ponto sem ninguém mexer. Quando as chamadas a `/api/v1/tv/sync` ficam presas, sem resposta nem erro, então aparece "Sem conexão com o Juker.… | PASS | `FakePlayerTests.cs`, `LateFileTests.cs`, `OutageTests.cs`; CI 51939511660 do PR 39 |
+| E2E-03 | O botão "Aperte Enter para ligar o som" tem o foco e Enter faz a música tocar. Quando outra aba, no modo `Ready`, abre `/tv`, então ela toca e a primeira mostra "O… | PASS | `FakePlayerTests.cs`, `LateFileTests.cs`, `ProblemTests.cs`, `WindowTests.cs`, `PlayerRecoveryTests.cs`; CI 51939511660 do PR 39 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — cada chamada da TV tem limite de 5 s (E2E-02); o computador da TV fica só com o cookie da TV (IT-02); sem violação de acessibilidade no axe na conexão e na tela, e o botão do som funciona pelo teclado (E2E-01, E2E-03)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. O YouTube de verdade, a noite inteira ligada e o som depois de recarregar são conferidos na TV do bar, na SPEC-0043. Se o próprio `main.js` não chegar, é preciso recarregar a página. Ficam para o PR de fechamento: teste do prazo de 15 s dos arquivos da página, teste do aviso nesse caso e o texto do relógio em `docs/testing.md`.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 39, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova. O YouTube de verdade, a noite inteira ligada e o som depois de recarregar são conferidos na TV do bar, na SPEC-0043. Se o próprio `main.js` não chegar, é preciso recarregar a página. Ficam para o PR de fechamento: teste do prazo de 15 s dos arquivos da página, teste do aviso nesse caso e o texto do relógio em `docs/testing.md`.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
