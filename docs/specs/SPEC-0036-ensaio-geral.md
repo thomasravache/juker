@@ -11,7 +11,7 @@ parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.IntegrationTests/Tooling/DotnetCli.cs", "docs/testing.md"]
+touches: ["src/Juker.Host/Program.cs", "tests/Juker.E2ETests/Rehearsal/**", "tests/Juker.IntegrationTests/Host/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.IntegrationTests/Tooling/DotnetCli.cs", "tests/Juker.IntegrationTests/Harness/NestedTestRun.cs", "tests/Juker.E2ETests/Pages/Guest/GuestClock.cs", "tests/Juker.E2ETests/Pages/Admin/PanelClock.cs", "docs/testing.md"]
 adrs: [ADR-0013, ADR-0025]
 external: []
 size: M
@@ -257,16 +257,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 39s 758ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 805ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — d503081 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:04.63); suítes afetadas 6/14: it_produto exit 0 (duration: 4s 643ms); pacote exit 0 (duration: 4m 14s 964ms); harness exit 0 (duration: 1m 37s 462ms); e2e exit 0 (duration: 6m 38s 742ms); arquitetura exit 0 (duration: 3s 774ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)); lint exit 0 () — 398abc7 | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 806ms) — 398abc7 | 2026-12-26 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2026-12-26 — ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) — 31a539b
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-26T20:43:35Z | review | major | teste-instavel | FridayNightTests.ShouldBeOutAsync chama WaitForNewsAsync numa Fila que navega sozinha para Entrar: 'Execution context was destroyed' em 2 de 4 voltas com 1,5 núcleo |  |  |  |
+| ACH-02 | 2026-12-26T20:43:36Z | review | major | teste-instavel | GuestClock e PanelClock só zeram performance.now no readystatechange; em máquina lenta first-second.js lê antes, e nenhum envio daquela página sai: 3 de 4 voltas com 1 núcleo |  |  |  |
+| ACH-03 | 2026-12-26T20:43:36Z | review | minor | teste-que-nao-falha | A asserção de justiça sobre _turns compara os argumentos do próprio teste e não tem como falhar |  |  |  |
+| ACH-04 | 2026-12-26T20:43:36Z | review | minor | segredo-na-mensagem | ShouldHaveSafeCookieAsync imprime o valor do cookie quando a asserção falha (bar descartável) |  |  |  |
+| ACH-05 | 2026-12-26T20:43:36Z | review | minor | comentario-desatualizado | NestedTestRun.cs ainda diz que a causa da falha intermitente não foi confirmada; o fbb95ea a encontrou |  |  |  |
+| ACH-06 | 2026-12-26T20:43:36Z | review | minor | diagnostico-ausente | O job integration da CI não guarda o trace do Playwright quando a jornada contra o pacote falha |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
