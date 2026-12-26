@@ -298,6 +298,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-03 | 2026-12-26T12:22:45Z | review | minor | recusa-deixa-endereco-morto | NowEndpoints.cs:163-177: depois do 422 o endereço fica o da ação; aberto por GET dá 405 com texto genérico, e recarregar pergunta se quer reenviar |  |  |  |
 | ACH-04 | 2026-12-26T12:22:45Z | review | minor | volta-ao-topo | depois do 303 a página abre no topo; tirar três músicas do fim da fila é rolar três vezes |  |  |  |
 | ACH-05 | 2026-12-26T12:22:46Z | review | minor | spec-desatualizada | TV sem sinal há {m} min não tem teto: ao abrir o bar mostra algo como há 960 min; propor emenda à pessoa |  |  |  |
+| ACH-06 | 2026-12-26T12:22:59Z | review | minor | repetido-com-a-tv | Redirects.cs, NowModel.cs:33 e SignInEndpoints.cs:44-48 repetem o 303, o endereço sem https e o 429 de TvEndpoints.cs; Tv/** está fora do touches |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
