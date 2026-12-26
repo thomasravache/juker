@@ -1,7 +1,11 @@
 @* Quem mantém o trecho em dia é o js/live.js, que troca só o que está dentro de live-content. *@
 <div data-live="@Url" data-every="@EverySeconds">
-  <div class="live-offline" hidden>
-    <Notice Kind="NoticeKind.Warning">Sem conexão. Tentando de novo…</Notice>
+  @* Não é um Notice: o status fica sempre à vista do leitor de tela, vazio, para ele anunciar o texto que aparece dentro. *@
+  <div role="status">
+    <div class="live-offline notice notice-warning" hidden>
+      <Icon Name="triangle-alert" />
+      <div class="notice-text">Sem conexão. Tentando de novo…</div>
+    </div>
   </div>
   <div class="live-content">@ChildContent</div>
 </div>
@@ -13,6 +17,7 @@
   [Parameter, EditorRequired] public int EverySeconds { get; set; }
 
   /// <summary>O mesmo componente que a rota do trecho devolve. Todo botão ou link dentro dele tem <c>id</c> fixo.</summary>
+  /// <remarks>Botão <c>data-once</c> dentro dele nunca vem desligado do servidor: a troca pararia.</remarks>
   [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
 
   // Sem o /trecho no fim, o live.js não saberia qual página abrir quando o acesso acaba.

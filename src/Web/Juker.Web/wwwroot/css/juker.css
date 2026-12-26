@@ -342,6 +342,11 @@ body:has(.live-offline:not([hidden])) {
   color: var(--color-text);
 }
 
+/* Navegador sem <dialog> mostraria a pergunta solta na página. */
+.dialog:not([open]) {
+  display: none;
+}
+
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.7);
 }

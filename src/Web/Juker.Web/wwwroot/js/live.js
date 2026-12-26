@@ -51,6 +51,8 @@ class LiveRegion {
     this.#every = Number(root.dataset.every) * 1000;
     this.#content = /** @type {HTMLElement} */ (root.querySelector('.live-content'));
     this.#offline = /** @type {HTMLElement} */ (root.querySelector('.live-offline'));
+    // O Safari do iPhone só aplica :active com ouvinte de toque (Safari Web Content Guide, da Apple).
+    this.#content.addEventListener('touchstart', () => {}, { passive: true });
     document.addEventListener('visibilitychange', () => this.#ask());
     this.#askLater();
   }
@@ -87,7 +89,7 @@ class LiveRegion {
   }
 
   #isBusy() {
-    const inUse = 'input:focus, select:focus, textarea:focus, button[data-once]:disabled';
+    const inUse = 'input:focus, select:focus, textarea:focus, button:active, a:active, button[data-once]:disabled';
     return document.querySelector('dialog[open]') !== null || this.#content.querySelector(inUse) !== null;
   }
 
@@ -95,9 +97,7 @@ class LiveRegion {
   #swap(text) {
     const focused = this.#content.querySelector(':focus');
     this.#content.innerHTML = text;
-    if (focused?.id) {
-      document.getElementById(focused.id)?.focus({ preventScroll: true });
-    }
+    document.getElementById(focused?.id ?? '')?.focus({ preventScroll: true });
   }
 }
 

@@ -5,9 +5,11 @@
  * antes. Escuta no `document` porque o trecho ao vivo troca os botões. Sem este arquivo, o formulário envia direto.
  */
 
-const RELEASE_AFTER = 10_000; // milissegundos
+// Em milissegundos.
+const RELEASE_AFTER = 10_000;
+const TIME_TO_READ = 500;
 
-/** @typedef {{ form: HTMLFormElement, button: HTMLButtonElement | null }} Sending */
+/** @typedef {{ form: HTMLFormElement, button: HTMLButtonElement | null, askedAt: number }} Sending */
 
 /**
  * O que fazer com um envio. `stop`: não sai; `ask`: abrir a pergunta; `send`: sai.
@@ -45,21 +47,22 @@ let confirmed = null;
 /** @param {SubmitEvent} event */
 function onSubmit(event) {
   const form = /** @type {HTMLFormElement} */ (event.target);
-  const button = /** @type {HTMLButtonElement | null} */ (event.submitter);
   if (form.method === 'dialog') {
-    onAnswer(button);
+    onAnswer(event);
     return;
   }
 
+  // O iPhone de antes do iOS 15.4 não diz qual botão enviou.
+  const button = /** @type {HTMLButtonElement | null} */ (event.submitter ?? form.querySelector('button[data-once]'));
   const question = form.dataset.confirm;
-  const step = nextStep(isOffline(), held.has(form), question !== undefined && form !== confirmed);
+  const step = nextStep(isOffline(), held.has(form), question !== undefined && form !== confirmed && canAsk());
   if (step !== 'send') {
     event.preventDefault();
   }
 
   if (step === 'ask') {
-    asked = { form, button };
     /** @type {HTMLDialogElement} */ (document.getElementById(question ?? '')).showModal();
+    asked = { form, button, askedAt: performance.now() };
   } else if (step === 'send' && button?.hasAttribute('data-once')) {
     hold(form, button);
   }
@@ -67,16 +70,33 @@ function onSubmit(event) {
 
 /**
  * A pessoa tocou num botão da pergunta, que ainda está aberta: o trecho não troca o formulário no meio.
- * @param {HTMLButtonElement | null} button
+ * @param {SubmitEvent} event
  */
-function onAnswer(button) {
-  if (asked !== null && button?.value === 'confirmar') {
-    confirmed = asked.form;
-    asked.form.requestSubmit(asked.button); // Passa de novo pelo onSubmit, antes da linha de baixo.
-    confirmed = null;
+function onAnswer(event) {
+  if (asked === null) {
+    return;
+  }
+
+  const { form, button, askedAt } = asked;
+  if (performance.now() - askedAt < TIME_TO_READ) {
+    event.preventDefault(); // É o resto do toque duplo que abriu a pergunta: ela continua aberta.
+    return;
   }
 
   asked = null;
+  if (/** @type {HTMLButtonElement | null} */ (event.submitter)?.value === 'confirmar') {
+    confirmed = form;
+    try {
+      form.requestSubmit(button); // Passa de novo pelo onSubmit, antes da linha de baixo.
+    } finally {
+      confirmed = null;
+    }
+  }
+}
+
+/** Se o navegador sabe perguntar e enviar depois da resposta. O iPhone sabe desde o iOS 16; antes, envia sem perguntar. */
+function canAsk() {
+  return 'requestSubmit' in HTMLFormElement.prototype && 'showModal' in document.createElement('dialog');
 }
 
 /**
