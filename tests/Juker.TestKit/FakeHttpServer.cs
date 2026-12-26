@@ -20,6 +20,7 @@ public sealed class FakeHttpServer : IDisposable
 
     public FakeHttpServer()
     {
+        KeepConsole();
         _server = WireMockServer.Start(new WireMockServerSettings { PreWireMockMiddlewareInit = RecordRequests });
 
         var recordings = Path.Combine(AppContext.BaseDirectory, RecordingsDirectory);
@@ -36,6 +37,18 @@ public sealed class FakeHttpServer : IDisposable
     public IReadOnlyList<Uri> Requests => [.. _requests];
 
     public void Dispose() => _server.Dispose();
+
+    // O WireMockServer sempre cria um WireMockConsoleLogger, mesmo com outro Logger na configuração, e ele atribui o
+    // Console.OutputEncoding. No Unix, isso descarrega e joga fora o Console.Out e o Console.Error com a trava do Console
+    // na mão, e pode parar para sempre junto com um host que escreve no log. Escritor definido por SetOut e SetError fica
+    // de fora disso: aqui, cada um é definido como ele mesmo.
+    private static void KeepConsole()
+    {
+#pragma warning disable RS0030 // Só o próprio Console impede a troca; nada é escrito nele
+        Console.SetOut(Console.Out);
+        Console.SetError(Console.Error);
+#pragma warning restore RS0030
+    }
 
     // O registro do próprio WireMock só ganha a chamada depois da resposta: não serve para a que demora.
     private void RecordRequests(object app) => ((IApplicationBuilder)app).Use((context, next) =>
