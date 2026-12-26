@@ -592,8 +592,9 @@ function hasStarted(video) {
  * @param {number} position
  */
 function move(video, position) {
-  // Fora da faixa, a rota recusaria a batida inteira, e a TV acharia que o Juker caiu.
-  if (!(position >= 0 && position <= LAST_POSITION)) {
+  // Fora da faixa, a rota recusaria a batida inteira, e a TV acharia que o Juker caiu. O isFinite vem antes porque a
+  // comparação sozinha converte: null viraria 0, e o texto '1.5' passaria por número.
+  if (!Number.isFinite(position) || position < 0 || position > LAST_POSITION) {
     return;
   }
 
