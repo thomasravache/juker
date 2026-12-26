@@ -306,10 +306,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T15:59:51Z | review | minor | formulario-malformado-500 | Guest/GuestForm.cs:10-18: corpo de formulário malformado responde 500 e suja o log, também na rota anônima; o certo é 400. Admin/NowForm.cs tem o mesmo código, só para a equipe |  |  |  |
+| ACH-01 | 2026-12-26T15:59:51Z | review | minor | formulario-malformado-500 | Guest/GuestForm.cs:10-18: corpo de formulário malformado responde 500 e suja o log, também na rota anônima; o certo é 400. Admin/NowForm.cs tem o mesmo código, só para a equipe | teste:tests/Juker.IntegrationTests/Web/Guest/MalformedFormTests.cs | 5 casos vermelhos em bd522b7 (500), verdes em 9a940ee (400) (manual) | 2027-06-24 |
 | ACH-02 | 2026-12-26T15:59:52Z | review | minor | corrida-troca-de-numero | EntryEndpoints.cs:86-92 com InsideEndpoints.cs:46: um Pedir da comanda antiga que grava depois da troca de número fica na fila sem dono; exige dois envios simultâneos de propósito e rende no máximo 3 músicas; aceito |  |  |  |
-| ACH-03 | 2026-12-26T15:59:52Z | review | minor | entrada-interrompida-sem-teste | EntryEndpoints.cs:83-92: o código não para no meio quando a conexão cai, mas nenhum teste provava |  |  |  |
-| ACH-04 | 2026-12-26T15:59:52Z | review | minor | passe-restaurado-no-firefox | Guest/EntryPage.razor:26: campo escondido do passe sem autocomplete=off; ao recarregar, o Firefox pode devolver o valor antigo e o envio levar dois códigos |  |  |  |
+| ACH-03 | 2026-12-26T15:59:52Z | review | minor | entrada-interrompida-sem-teste | EntryEndpoints.cs:83-92: o código não para no meio quando a conexão cai, mas nenhum teste provava | teste:tests/Juker.IntegrationTests/Web/Guest/InterruptedActionTests.cs | em e4c848d; falha com o token da requisição plantado na retirada dos pedidos (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-26T15:59:52Z | review | minor | passe-restaurado-no-firefox | Guest/EntryPage.razor:26: campo escondido do passe sem autocomplete=off; ao recarregar, o Firefox pode devolver o valor antigo e o envio levar dois códigos | teste:tests/Juker.Web.UnitTests/Guest/EntryPageTests.cs | vermelho em bd522b7, verde em 9a940ee (manual) | 2027-06-24 |
 | ACH-05 | 2026-12-26T15:59:52Z | review | minor | endereco-do-422-sem-get | InsideEndpoints.cs:29,32,33: depois de uma recusa, abrir de novo o endereço responde 405 sem caminho de volta; segue a tabela da spec; propor emenda (GET responde 303) |  |  |  |
 
 ## 14. Relatório de Entrega
