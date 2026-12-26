@@ -1,0 +1,13 @@
+@using Juker.Modules.Catalog.Contracts
+<SongRow Title="@Media.Title" Artist="@Media.Artist" Duration="@Media.Duration" Thumbnail="@Media.Thumbnail" Position="@Position" Highlight="@Highlight">@ChildContent</SongRow>
+
+@code {
+  [Parameter, EditorRequired] public MediaItem Media { get; set; } = default!;
+
+  [Parameter] public int? Position { get; set; }
+
+  /// <summary>Se o pedido é da comanda.</summary>
+  [Parameter] public bool Highlight { get; set; }
+
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}
