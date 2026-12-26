@@ -1,0 +1,15 @@
+@using Juker.Modules.Catalog.Contracts
+@layout AdminLayout
+
+@code {
+  [Parameter, EditorRequired] public string VenueName { get; set; } = "";
+
+  /// <summary>O que vai para o <see cref="NowFragment"/>.</summary>
+  [Parameter, EditorRequired] public NowModel Model { get; set; } = default!;
+
+  /// <summary>O texto da última ação recusada, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>A música do aviso com "Desfazer", ou nulo. Quem a passa já conferiu que ela está fora deste bar.</summary>
+  [Parameter] public MediaItem? Banned { get; set; }
+}

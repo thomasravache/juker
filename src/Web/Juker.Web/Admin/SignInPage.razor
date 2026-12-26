@@ -1,0 +1,12 @@
+@layout AdminLayout
+
+@code {
+  /// <summary>O usuário digitado antes do erro.</summary>
+  [Parameter] public string? UserName { get; set; }
+
+  /// <summary>O texto do erro, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>O <c>Juker:Contact</c>, ou nulo sem a chave.</summary>
+  [Parameter] public string? Contact { get; set; }
+}
