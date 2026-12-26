@@ -257,7 +257,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 39s 758ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 805ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — d503081 | 2026-12-26 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:48.54); suítes afetadas 6/14: it_produto exit 0 (duration: 4s 562ms); pacote exit 0 (duration: 4m 19s 006ms); harness exit 0 (duration: 1m 35s 756ms); e2e exit 0 (duration: 6m 38s 905ms); arquitetura exit 0 (duration: 3s 489ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); lint exit 0 () — 367af0c | 2026-12-26 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 797ms) — 367af0c | 2026-12-26 |
-| G4 Review | FAIL | ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 367af0c (2ª leitura; ACH-01 a 05 resolvidos, ACH-06 no fechamento) — 367af0c | 2026-12-26 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -265,6 +265,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) — 31a539b
+- G4 PASS 2026-12-26 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
