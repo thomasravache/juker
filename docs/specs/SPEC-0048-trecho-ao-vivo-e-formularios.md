@@ -232,12 +232,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-26T07:25:14Z | review | major | navegador-antigo | page.js:62: iPhone sem requestSubmit (antes do iOS 16) ou sem showModal (antes do 15.4): Tirar não envia, e o toque seguinte envia sem perguntar |  |  |  |
-| ACH-02 | 2026-12-26T07:25:14Z | review | major | confirmacao-sem-querer | page.js:60 e Dialog.razor:6: toque duplo no mesmo ponto, ou Enter duas vezes, abre a pergunta e já a confirma |  |  |  |
+| ACH-01 | 2026-12-26T07:25:14Z | review | major | navegador-antigo | page.js:62: iPhone sem requestSubmit (antes do iOS 16) ou sem showModal (antes do 15.4): Tirar não envia, e o toque seguinte envia sem perguntar | teste:tests/Juker.E2ETests/Web/LiveFormTests.cs | vermelho em dd1f578 (o envio não saía da página), verde em 8371060; revisor repetiu (manual) | 2027-06-24 |
+| ACH-02 | 2026-12-26T07:25:14Z | review | major | confirmacao-sem-querer | page.js:60 e Dialog.razor:6: toque duplo no mesmo ponto, ou Enter duas vezes, abre a pergunta e já a confirma | teste:tests/Juker.E2ETests/Web/LiveFormTests.cs | vermelho em dd1f578 (saía o POST), verde em 8371060; revisor repetiu R2b, R3 e R21 (manual) | 2027-06-24 |
 | ACH-03 | 2026-12-26T07:25:14Z | review | minor | trecho-parado | live.js:90: botão data-once que o servidor já desenhe desligado dentro do trecho impede toda troca |  |  |  |
 | ACH-04 | 2026-12-26T07:25:15Z | review | minor | trecho-parado | live.js:74: se a abertura depois do 303 ou 401 não troca a página, o trecho só pergunta de novo quando a aba volta |  |  |  |
-| ACH-05 | 2026-12-26T07:25:15Z | review | minor | toque-perdido | live.js:95: se a troca cai entre apertar e soltar o botão, o toque some |  |  |  |
-| ACH-06 | 2026-12-26T07:25:15Z | review | minor | leitor-de-tela | LiveRegion.razor:3: o role=status nasce escondido junto com o texto, e o leitor de tela pode não anunciar a queda |  |  |  |
+| ACH-05 | 2026-12-26T07:25:15Z | review | minor | toque-perdido | live.js:95: se a troca cai entre apertar e soltar o botão, o toque some | teste:tests/Juker.E2ETests/Web/LiveRegionTests.cs | vermelho em dd1f578, verde em 8371060, com mouse; com o dedo só num aparelho de verdade (manual) | 2027-06-24 |
+| ACH-06 | 2026-12-26T07:25:15Z | review | minor | leitor-de-tela | LiveRegion.razor:3: o role=status nasce escondido junto com o texto, e o leitor de tela pode não anunciar a queda | teste:tests/Juker.Web.UnitTests/Shared/LiveRegionTests.cs | vermelho em dd1f578, verde em 8371060; falta ouvir no VoiceOver (manual) | 2027-06-24 |
+| ACH-07 | 2026-12-26T07:51:59Z | review | minor | spec-desatualizada | seções 6 e 15: a espera de 500 ms, o foco inicial em Cancelar, o iOS 16 como mínimo e a espera com botão apertado estão no código e nos testes, mas não no contrato; propor emenda à pessoa no relatório final |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
