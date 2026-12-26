@@ -1,10 +1,26 @@
+@* Quem mantém o trecho em dia é o js/live.js, que troca só o que está dentro de live-content. *@
+<div data-live="@Url" data-every="@EverySeconds">
+  <div class="live-offline" hidden>
+    <Notice Kind="NoticeKind.Warning">Sem conexão. Tentando de novo…</Notice>
+  </div>
+  <div class="live-content">@ChildContent</div>
+</div>
+
 @code {
   /// <summary>O endereço da página mais <c>/trecho</c>, com a mesma parte depois do <c>?</c>.</summary>
   [Parameter, EditorRequired] public string Url { get; set; } = "";
 
   [Parameter, EditorRequired] public int EverySeconds { get; set; }
 
+  /// <summary>O mesmo componente que a rota do trecho devolve. Todo botão ou link dentro dele tem <c>id</c> fixo.</summary>
   [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
 
-  protected override void OnParametersSet() => throw new NotImplementedException();
+  // Sem o /trecho no fim, o live.js não saberia qual página abrir quando o acesso acaba.
+  protected override void OnParametersSet()
+  {
+    if (!Url.Split('?', 2)[0].EndsWith("/trecho", StringComparison.Ordinal))
+    {
+      throw new InvalidOperationException($"O caminho de {Url} não termina em /trecho (SPEC-0048).");
+    }
+  }
 }

@@ -44,6 +44,11 @@
   box-sizing: border-box;
 }
 
+/* Sem isto, a classe que tem display vence o atributo, e o escondido aparece. */
+[hidden] {
+  display: none !important;
+}
+
 html {
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
@@ -223,6 +228,21 @@ form {
 .notice-error {
   background: var(--color-error-bg);
   color: var(--color-error);
+}
+
+/* LiveRegion: o aviso de conexão, preso no alto da tela. */
+
+.live-offline {
+  position: fixed;
+  z-index: 1;
+  inset: 0.5rem 1rem auto;
+  max-width: 38rem;
+  margin: 0 auto;
+}
+
+/* Abre o lugar do aviso, mesmo em duas linhas, para ele não cobrir o título. */
+body:has(.live-offline:not([hidden])) {
+  padding-top: 3.5rem;
 }
 
 /* Badge */
