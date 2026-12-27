@@ -193,8 +193,10 @@ main {
   gap: 0.5rem;
 }
 
+/* Pouco respiro dos lados: em 320 px, "Não curtir" cabe numa linha. */
 .votes .button {
   flex: 1 1 0;
+  padding-inline: 0.25rem;
   border: 2px solid var(--color-text-soft);
   background: none;
 }
