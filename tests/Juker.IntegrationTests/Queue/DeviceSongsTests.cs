@@ -77,6 +77,43 @@ public sealed class DeviceSongsTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0041:IT-01")]
+    public async Task O_limite_conta_musicas_e_nao_pedidos()
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        await site.AddSongsAsync(["Evidências", "Boate Azul", "Fio de Cabelo"]);
+        foreach (var title in new[] { "Fio de Cabelo", "Boate Azul", "Evidências", "Evidências", "Evidências" })
+        {
+            await RequestAndRemoveAsync(site, title);
+        }
+
+        Titles(await ListAsync(site, limit: 2)).Should().Equal("Evidências", "Boate Azul");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0041:IT-02")]
+    public async Task O_pedido_mais_novo_de_outro_aparelho_ou_de_outro_bar_nao_tira_a_musica_da_lista()
+    {
+        // Dado a mesma música pedida por mim e, depois, pelo amigo, na minha comanda e em outra
+        await using var site = await GuestSite.OpenAsync(db);
+        var samba = await site.Factory.CreateVenueAsync("samba", "Bar do Samba");
+        await ImportPairAsync(site, "Evidências", "Boate Azul");
+        var mine = await RequestAndRemoveAsync(site, "Evidências");
+        await RequestAndRemoveAsync(site, "Evidências", Friend);
+        await RequestAndRemoveAsync(site, "Evidências", Friend, comanda: 30);
+
+        // E por mim no samba, que importou a mesma planilha com outro título: o catálogo é um só, e o pedido guarda o da hora
+        await ImportPairAsync(site, "Evidências (Samba)", "Boate Azul", samba);
+        var away = await RequestAndRemoveAsync(site, "Evidências (Samba)", venue: samba);
+        away.Media.MediaId.Should().Be(mine.Media.MediaId, "é o mesmo vídeo nos dois bares");
+
+        // Então cada lista tem a música uma vez, com o título do pedido dela
+        Titles(await ListAsync(site)).Should().Equal("Evidências");
+        Titles(await ListAsync(site, device: Friend)).Should().Equal("Evidências");
+        Titles(await ListAsync(site, venue: samba)).Should().Equal("Evidências (Samba)");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0041:IT-02")]
     public async Task Vem_so_o_que_este_aparelho_pediu_neste_bar_ha_no_maximo_30_dias()
     {
@@ -121,8 +158,8 @@ public sealed class DeviceSongsTests(PostgresFixture db)
     }
 
     // O mesmo par de vídeos, com estes títulos: importar de novo muda a música que já existe.
-    private static Task<string> ImportPairAsync(GuestSite site, string first, string second) => site.Factory.ImportAsync(
-        CatalogShortcuts.Sheet($"{first};Banda Juker;clipe;abcDEF123_-;4:38;", $"{second};Banda Juker;clipe;kar4OKEvid0;4:41;"), site.Rock.Slug);
+    private static Task<string> ImportPairAsync(GuestSite site, string first, string second, VenueInfo? venue = null) => site.Factory.ImportAsync(
+        CatalogShortcuts.Sheet($"{first};Banda Juker;clipe;abcDEF123_-;4:38;", $"{second};Banda Juker;clipe;kar4OKEvid0;4:41;"), (venue ?? site.Rock).Slug);
 
     private static async Task<IReadOnlyList<MediaItem>> ListAsync(GuestSite site, int limit = 50, Guid? device = null, VenueInfo? venue = null)
     {
@@ -132,17 +169,18 @@ public sealed class DeviceSongsTests(PostgresFixture db)
 
     private static IEnumerable<string> Titles(IEnumerable<MediaItem> songs) => songs.Select(song => song.Title);
 
-    /// <summary>Um pedido da comanda 12 por este aparelho, um minuto depois do anterior.</summary>
-    private static Task<QueueItem> RequestAsync(GuestSite site, string title)
+    /// <summary>Um pedido, da comanda 12 por este aparelho se o teste não diz outros, um minuto depois do anterior.</summary>
+    private static Task<QueueItem> RequestAsync(GuestSite site, string title, Guid? device = null, int comanda = 12, VenueInfo? venue = null)
     {
         site.Factory.Time.Advance(TimeSpan.FromMinutes(1));
-        return site.RequestAsync(12, title, Mine);
+        return site.RequestAsync(comanda, title, device ?? Mine, venue);
     }
 
-    private static async Task<QueueItem> RequestAndRemoveAsync(GuestSite site, string title)
+    private static async Task<QueueItem> RequestAndRemoveAsync(
+        GuestSite site, string title, Guid? device = null, int comanda = 12, VenueInfo? venue = null)
     {
-        var request = await RequestAsync(site, title);
-        await site.RemoveOwnAsync(request);
+        var request = await RequestAsync(site, title, device, comanda, venue);
+        await site.RemoveOwnAsync(request, venue);
         return request;
     }
 
