@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0019]
@@ -221,25 +221,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: limites e contrato**
-- [ ] Red: UT-01 e IT-01 com a tag `SPEC-0040:<ID>`, falhando pelo motivo certo (o esqueleto ainda não confere nada)
-- [ ] Green: `VenueSettings`, `UpdateAsync` e o comando `venue` com a mesma conferência
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 e IT-01 com a tag `SPEC-0040:<ID>`, falhando pelo motivo certo (o esqueleto ainda não confere nada)
+- [x] Green: `VenueSettings`, `UpdateAsync` e o comando `venue` com a mesma conferência
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: página de ajustes**
-- [ ] Red: UT-02, IT-02, IT-03 e IT-04 falhando pelo motivo certo
-- [ ] Green: página, erros por campo e lista de vetos
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-02, IT-02, IT-03 e IT-04 falhando pelo motivo certo
+- [x] Green: página, erros por campo e lista de vetos
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: senha, TV, abuso e jornadas**
-- [ ] Red: IT-05, IT-06 e IT-07 e, depois, E2E-01 e E2E-02, com page objects em `tests/Juker.E2ETests/Pages/Admin`
-- [ ] Green: `ChangePasswordAsync`, `DisconnectTvAsync` e as rotas delas; as duas jornadas passando, sem violação do axe
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-05, IT-06 e IT-07 e, depois, E2E-01 e E2E-02, com page objects em `tests/Juker.E2ETests/Pages/Admin`
+- [x] Green: `ChangePasswordAsync`, `DisconnectTvAsync` e as rotas delas; as duas jornadas passando, sem violação do axe
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -251,9 +251,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 009ms) — 210c933 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em bc81d7f e 52829cc (ACH-05 corrigido em d8e2db5; os outros, minor, registrados) — 210c933 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:55.13); test exit 0 (duration: 7m 42s 465ms); test_integration exit 0 (duration: 7m 49s 057ms); test_e2e exit 0 (duration: 7m 12s 578ms); arch_test exit 0 (duration: 4s 052ms); security_scan exit 0 ([90m3:40PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a3607f9 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 8152906 (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -276,39 +276,55 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O painel ganhou a página "Ajustes". Nela a equipe muda o nome do bar, a faixa de comandas e os limites de músicas, duração, repetição, votos e buscas, e a mudança já vale na requisição seguinte. A página também devolve uma música vetada, desconecta a TV e gera uma senha nova, que aparece uma vez só e tira do painel os outros aparelhos da pessoa.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `a1fde1c`, `0013b70`, `3fac2e7`, `38d02f0` e `8d855bc`; esqueleto em `f1345f3`; código em `5f2008f`, `2f482de`, `50da2ee`, `918d1e9`, `bc81d7f` e `d8e2db5`.
+
+- Os limites ficam só em `VenueSettings.FindErrors()`; a página e o comando `venue` usam a mesma conferência, e as mensagens do comando não mudaram.
+- A troca de senha confere o limite de tentativas antes da senha e grava a senha nova e o fim das outras sessões na mesma transação. A resposta sai com `no-store`.
+- A senha nova aparece numa página só com o aviso e o link, para um toque não trocar a página antes de a pessoa anotar.
+- Um formulário malformado nas ações do painel "Agora" deixou de dar erro 500.
+- Sem migration.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | `FindErrors` devolve vazio dentro e só a chave e o texto daquele campo fora | PASS | `VenueSettingsTests.cs`; CI 52154011181 do PR 51 |
+| UT-02 | Cada campo tem rótulo, o erro está ligado ao campo por `aria-describedby`, o digitado aparece, "Senha atual" está vazia e os textos são os da seção 6 | PASS | `SettingsPageTests.cs`; CI 52154011181 do PR 51 |
+| IT-01 | Os dois aceitam ou recusam juntos, a recusa de `UpdateAsync` é `SETTINGS_INVALID` com o campo em `Details`, e o aceito aparece igual em `FindAsync` e `GetRulesAsync`,… | PASS | `FakeSettingsTests.cs`, `VenueSettingsTests.cs`; CI 52154011181 do PR 51 |
+| IT-02 | Recebe 303 para `/admin/ajustes?feito=ajustes`; o terceiro pedido da 12 responde 422 com um texto que começa por "Sua comanda já tem 2 músicas esperando."; os 2… | PASS | `SettingsLogTests.cs`, `SettingsTests.cs`; CI 52154011181 do PR 51 |
+| IT-03 | As duas respostas são 422 com o texto de cada campo e o digitado, e `GetRulesAsync` não mudou; com `porComanda=10`, grava | PASS | `NullCharacterTests.cs`, `SettingsTests.cs`; CI 52154011181 do PR 51 |
+| IT-04 | A lista tinha só as duas primeiras, em ordem de título, as duas respostas são 303, "Zombie" volta à busca do Rock e "Anna Júlia" segue vetada | PASS | `FakeSettingsTests.cs`, `SettingsBanTests.cs`; CI 52154011181 do PR 51 |
+| IT-05 | Recebe 422 e 200 com `Cache-Control: no-store`; a página traz uma senha no formato da SPEC-0011, diferente da antiga; a segunda sessão dela é mandada para… | PASS | `FakeSettingsTests.cs`, `PasswordChangeTests.cs`, `SettingsLogTests.cs`, `SettingsPasswordTests.cs`, `SecretsInTextTests.cs`, `SettingsPageTests.cs`; CI 52154011181 do PR 51 |
+| IT-06 | As duas respostas são 303, a batida da TV do Rock recebe 401, `GetStatusAsync` diz `Connected = false`, a música atual não muda e a TV do Samba continua | PASS | `FakeSettingsTests.cs`, `SettingsLogTests.cs`, `SettingsTvTests.cs`; CI 52154011181 do PR 51 |
+| IT-07 | Recebe 303 `/admin/entrar` e nada muda; com a sessão da Ana, as cinco respondem 200 ou 303 e fazem o que dizem; quando Ana salva mandando também `venueId` e `slug` do… | PASS | `SettingsAccessTests.cs`; CI 52154011181 do PR 51 |
+| E2E-01 | Vê "Ajustes salvos. Já estão valendo.", o pedido seguinte da comanda 12 é recusado no celular do cliente, e a página de ajustes passa no axe | PASS | `SettingsTests.cs`; CI 52154011181 do PR 51 |
+| E2E-02 | O celular cai na tela de entrada sozinho, a senha que o tablet mostrou abre o painel nele e a TV volta para "Conectar esta TV" | PASS | `SettingsTests.cs`; CI 52154011181 do PR 51 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 10 rodadas com dois salvamentos e o comando `venue` juntos terminam sempre com um dos formulários inteiro (sonda da revisão); 5 senhas erradas em 15 minutos bloqueiam só a pessoa (IT-05); sem rolagem lateral em 320, 390 e 1280 px (conferência do Implementer) e axe sem violação (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Decidir, numa emenda, se salvar os ajustes avisa quando outra pessoa mudou uma regra com a página aberta (ACH-01). Formulário malformado de dois tipos raros responde como vazio, e não 400 (ACH-02); com caractere nulo no nome, os campos voltam em branco (ACH-03); repetir "Desconectar a TV" gera outra linha no log (ACH-04). A jornada em iPhone (WebKit) não roda nesta máquina.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 51, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Decidir, numa emenda, se salvar os ajustes avisa quando outra pessoa mudou uma regra com a página aberta (ACH-01). Formulário malformado de dois tipos raros responde como vazio, e não 400 (ACH-02); com caractere nulo no nome, os campos voltam em branco (ACH-03); repetir "Desconectar a TV" gera outra linha no log (ACH-04). A jornada em iPhone (WebKit) não roda nesta máquina.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

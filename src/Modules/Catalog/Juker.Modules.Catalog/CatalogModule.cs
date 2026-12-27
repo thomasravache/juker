@@ -28,7 +28,9 @@ public static class CatalogModule
         s.AddScoped<IExternalCatalog, ExternalCatalog>();
         s.AddScoped<ExternalSwitch>();
         s.AddScoped<ExternalResultsReader>();
+        s.AddScoped<ExternalVideos>();
         s.AddScoped<SearchLedger>();
+        s.AddScoped<LinkLedger>();
         s.AddVideoLists(c);
         s.AddAdminCommand<ImportCatalogCommand>();
         s.AddAdminCommand<WriteSheetCommand>();

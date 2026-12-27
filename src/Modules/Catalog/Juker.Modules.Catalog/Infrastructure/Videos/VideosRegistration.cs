@@ -29,6 +29,7 @@ public static class VideosRegistration
         services.AddTransient<IVideoLists, YouTubeVideoLists>();
         services.AddTransient<IVideoSearch, YouTubeVideoSearch>();
         services.AddTransient<IVideoCheck, YouTubeVideoCheck>();
+        services.AddTransient<IVideoLookup, YouTubeVideoLookup>();
         return services;
     }
 }

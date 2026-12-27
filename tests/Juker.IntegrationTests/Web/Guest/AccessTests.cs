@@ -189,7 +189,14 @@ public sealed partial class AccessTests(PostgresFixture db)
         var path = Parameter().Replace(route.Path.Replace("{slug}", slug, StringComparison.Ordinal), $"{request}");
         return route.Method is "GET"
             ? phone.GetAsync(path)
-            : phone.SendAsync(path, ("mediaId", song), ("q", "evidencias"), ("comanda", 12), ("ligado", 1), ("deviceId", phone.Cookie(GuestPhone.DeviceCookie) ?? ""));
+            : phone.SendAsync(
+                path,
+                ("mediaId", song),
+                ("q", "evidencias"),
+                ("comanda", 12),
+                ("ligado", 1),
+                ("link", "https://youtu.be/abcDEF123_-"),
+                ("deviceId", phone.Cookie(GuestPhone.DeviceCookie) ?? ""));
     }
 
     private sealed record GuestRoute(string Method, string Path, bool IsForGuestsOnly)

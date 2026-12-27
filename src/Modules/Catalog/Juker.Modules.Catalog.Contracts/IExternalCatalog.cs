@@ -32,4 +32,11 @@ public interface IExternalCatalog
     /// tipo Outro, trazida por uma busca de karaokê desta comanda, neste bar e nesta noite; nos outros casos, nada muda.
     /// </summary>
     Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A música do link que a comanda colou, pronta para ser pedida. O endereço é só lido, nunca aberto. Cada comanda tem 10 links
+    /// por noite, e o de um vídeo que o Juker já conhece não gasta nenhum.
+    /// </summary>
+    /// <param name="link">O link como foi colado.</param>
+    Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken);
 }

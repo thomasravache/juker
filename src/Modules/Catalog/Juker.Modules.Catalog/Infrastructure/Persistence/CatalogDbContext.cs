@@ -16,7 +16,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     // Número qualquer, sempre o mesmo: é por ele que se espera quem cria, apaga ou veta músicas.
     private const long ImportLockKey = 150_015;
 
-    // Outro número, também sempre o mesmo: a vez de contar a cota das buscas, que é do servidor inteiro.
+    // Outro número, também sempre o mesmo: a vez de contar a cota das buscas, que é do servidor inteiro, e os links.
     private const long SearchLockKey = 140_014;
 
     // Mais um, da conta das buscas sem resultado. Com o do bar, forma uma trava de dois números, que no Postgres nunca é a mesma
@@ -34,6 +34,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<ExternalSearch> ExternalSearches => Set<ExternalSearch>();
 
+    public DbSet<PastedLink> PastedLinks => Set<PastedLink>();
+
     public DbSet<SavedResult> SavedResults => Set<SavedResult>();
 
     public DbSet<SentSearch> SentSearches => Set<SentSearch>();
@@ -44,6 +46,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     /// <summary>As buscas das comandas de todos os bares, só para a limpeza diária (ADR-0022).</summary>
     public IQueryable<ExternalSearch> ExternalSearchesOfAllVenues => ExternalSearches.IgnoreQueryFilters(TenantFilter);
+
+    /// <summary>Os links das comandas de todos os bares, só para a limpeza diária (ADR-0022).</summary>
+    public IQueryable<PastedLink> PastedLinksOfAllVenues => PastedLinks.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>Os resultados guardados, que valem para todos os bares (ADR-0022).</summary>
     public IQueryable<SavedResult> SavedResultsOfAllVenues => SavedResults.IgnoreQueryFilters(TenantFilter);
@@ -67,7 +72,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     public IQueryable<MediaItem> CatalogItems => ToItems(Media.Where(media => !media.IsExternal));
 
     /// <summary>
-    /// Espera a vez até o fim da transação: importação, resposta de busca, conferência, veto e limpeza não disputam as mesmas músicas.
+    /// Espera a vez até o fim da transação: importação, resposta de busca ou de link, conferência, veto e limpeza não disputam as mesmas músicas.
     /// </summary>
     public Task WaitForOtherImportsAsync(CancellationToken ct) =>
         Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({ImportLockKey})", ct);
@@ -154,7 +159,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         ConfigureExternalSearches(modelBuilder);
     }
 
-    // O que vem de fora do catálogo do bar (SPEC-0014).
+    // O que vem de fora do catálogo do bar (SPEC-0014, SPEC-0046).
     private static void ConfigureExternalSearches(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ExternalSearch>(search =>
@@ -163,6 +168,14 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             search.Property(entity => entity.Id).ValueGeneratedNever();
             search.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
             search.HasIndex(entity => new { entity.VenueId, entity.Night, entity.Comanda });
+        });
+
+        modelBuilder.Entity<PastedLink>(link =>
+        {
+            link.HasKey(entity => entity.Id);
+            link.Property(entity => entity.Id).ValueGeneratedNever();
+            link.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
+            link.HasIndex(entity => new { entity.VenueId, entity.Night, entity.Comanda });
         });
 
         modelBuilder.Entity<SavedResult>(result =>

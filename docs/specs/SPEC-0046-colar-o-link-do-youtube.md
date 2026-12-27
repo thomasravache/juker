@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeExternalCatalog.cs"]
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeExternalCatalog.cs", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Web/Admin/**"]
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
@@ -218,11 +218,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 44s 708ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 174ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 19 aviso(s)) — 609b4a8 | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:50.24); suítes afetadas 7/14: unit_catalog exit 0 (duration: 2s 375ms); web exit 0 (duration: 11s 262ms); it_produto exit 0 (duration: 5s 009ms); harness exit 0 (duration: 1m 45s 599ms); e2e exit 0 (duration: 7m 19s 430ms); arquitetura exit 0 (duration: 4s 151ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 19 aviso(s)); lint exit 0 () — 379de71 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 718ms) — 379de71 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 6e626a4 e cb159e3 (ACH-01 a ACH-03, minor, sem mudança no código) — 379de71 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:04.12); test exit 0 (duration: 7m 57s 102ms); test_integration exit 0 (duration: 7m 22s 037ms); test_e2e exit 0 (duration: 7m 13s 816ms); arch_test exit 0 (duration: 4s 180ms); security_scan exit 0 ([90m6:31PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 8dfd444 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -231,6 +231,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T19:53:35Z | review | minor | caso-de-borda-da-spec | Link com v repetido: vale o último código válido. A spec não diz qual vale; sem risco, sai sempre um código só de 11 caracteres |  |  |  |
+| ACH-02 | 2026-12-27T19:53:36Z | review | minor | rollback-incompleto | Voltar à versão anterior deixa as linhas de pasted_links daquela noite (comanda e hora) até a versão nova voltar. O plano de rollback precisa mandar esvaziar a tabela |  |  |  |
+| ACH-03 | 2026-12-27T21:06:41Z | review | minor | regra-fora-da-spec | Dois testes fixam regras que a seção 6 não diz: a vaga sem resposta volta em 1 minuto (a mesma das buscas) e resposta com dados estragados não gasta o link. Estão no Relatório de Entrega; escrever numa emenda |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

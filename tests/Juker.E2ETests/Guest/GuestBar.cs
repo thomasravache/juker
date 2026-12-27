@@ -39,7 +39,8 @@ internal sealed class GuestBar
 
     public Uri Address => new(_app.HostUrl, $"/b/{Slug}");
 
-    public static async Task<GuestBar> CreateAsync(AspireAppFixture app)
+    /// <param name="moreSuggestions">Quantas sugestões da casa além da <see cref="Suggestion"/>, para a lista ficar comprida.</param>
+    public static async Task<GuestBar> CreateAsync(AspireAppFixture app, int moreSuggestions = 0)
     {
         var ct = TestContext.Current.CancellationToken;
         var slug = RandomNumberGenerator.GetString(Letters, 10);
@@ -49,6 +50,7 @@ internal sealed class GuestBar
             "titulo;artista;tipo;youtube;duracao;casa",
             Line(HouseTitleOf(slug), slug, house: true),
             Line(SuggestionOf(slug), slug, house: true),
+            .. Enumerable.Range(1, moreSuggestions).Select(number => Line($"Outra {number}", slug, house: true)),
             Line("Evidências", slug, house: false),
         ];
         await RunAsync(app, ["import-catalog", "--file", "-", "--venue", slug], string.Join('\n', sheet));

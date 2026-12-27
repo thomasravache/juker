@@ -1,7 +1,8 @@
 @using Juker.Modules.Catalog.Contracts
 @layout GuestScreenLayout
 @* O cabeçalho e a navegação são da página, e não de um layout. "Sugestões da casa" é uma section com o nome num h2.
-   O botão do YouTube fica no fim, depois do que o catálogo achou: ele gasta uma busca da comanda. *@
+   O botão do YouTube fica no fim, depois do que o catálogo achou: ele gasta uma busca da comanda.
+   O campo do link vem depois dele, e o bar que não aceita músicas de fora não tem nenhum dos dois. *@
 <PageTitle>Buscar · Juker</PageTitle>
 <GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
@@ -42,12 +43,20 @@
   {
     <p>Não achamos “@Query” no catálogo do bar. Tente só o nome da música ou do artista.</p>
   }
-  @if (Query is not null && SearchesLeft is { } left && !Model.IsBlocked)
+  @if (SearchesLeft is { } left && !Model.IsBlocked)
   {
-    <form method="post" action="@($"/b/{Model.Venue.Slug}/youtube")">
-      <input type="hidden" name="q" value="@Query" />
-      <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">@(Karaoke ? "Procurar karaokê no YouTube" : "Não achou? Procurar no YouTube")</Button>
-      <SearchesLeftText Left="@left" Limit="@Model.Rules.ExternalSearchesPerComanda" />
+    if (Query is not null)
+    {
+      <form method="post" action="@($"/b/{Model.Venue.Slug}/youtube")">
+        <input type="hidden" name="q" value="@Query" />
+        <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">@(Karaoke ? "Procurar karaokê no YouTube" : "Não achou? Procurar no YouTube")</Button>
+        <SearchesLeftText Left="@left" Limit="@Model.Rules.ExternalSearchesPerComanda" />
+      </form>
+    }
+    <form method="post" action="@($"/b/{Model.Venue.Slug}/link")">
+      <Field Name="link" Label="Colar link do YouTube" Value="@Link" Error="@LinkError"
+             inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus="@(LinkError is not null)" />
+      <Button Kind="ButtonKind.Plain" Once="true" id="pedir-link">Pedir pelo link</Button>
     </form>
   }
 </GuestFrame>
@@ -66,6 +75,12 @@
 
   /// <summary>Quantas buscas fora do catálogo a comanda ainda tem nesta noite, ou nulo quando o bar não as aceita.</summary>
   [Parameter] public int? SearchesLeft { get; set; }
+
+  /// <summary>O link recusado, para voltar no campo, ou nulo.</summary>
+  [Parameter] public string? Link { get; set; }
+
+  /// <summary>O texto do link que não vale, ou nulo.</summary>
+  [Parameter] public string? LinkError { get; set; }
 
   /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
   [Parameter] public bool Karaoke { get; set; }

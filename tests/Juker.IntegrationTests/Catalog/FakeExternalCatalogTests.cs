@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Juker.Fakes;
+using Juker.IntegrationTests.Queue;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
@@ -176,6 +177,82 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
 
         (await catalog.FindAsync(Rock.Id, Song.MediaId, Ct))!.Kind.Should().Be(MediaKind.Karaoke);
         (await catalog.FindAsync(Rock.Id, late.MediaId, Ct))!.Kind.Should().Be(MediaKind.Other);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0046:IT-02")]
+    public async Task O_duble_da_10_links_por_comanda_e_nao_gasta_com_o_que_ja_conhece()
+    {
+        // Dado, no catálogo do dublê, uma música importada, e fora dele, mais 11
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        var catalog = (FakeCatalog)factory.Services.GetRequiredService<ICatalogModule>();
+        catalog.Add(Song);
+        external.SetLink("importada", Song);
+        var outside = Enumerable.Range(1, 11).Select(number => Song with { MediaId = Guid.NewGuid(), Title = $"Fora {number}" }).ToList();
+        foreach (var song in outside)
+        {
+            external.SetLink(song.Title, song);
+        }
+
+        var twelve = Guest(Rock, 12);
+
+        // Inválido, importada e fornecedor fora do ar não gastam
+        (await external.AddByLinkAsync(twelve, "https://vimeo.com/1", Ct)).Error.Should().Be(LinkShortcuts.Invalid);
+        (await external.AddByLinkAsync(twelve, " importada ", Ct)).Value.Should().Be(Song);
+        external.IsAvailable = false;
+        (await external.AddByLinkAsync(twelve, "Fora 1", Ct)).Error.Should().Be(LinkShortcuts.Unavailable);
+        (await external.AddByLinkAsync(twelve, "importada", Ct)).Value.Should().Be(Song);
+        external.IsAvailable = true;
+
+        // Dez novos gastam os 10; o 11º é recusado, e os conhecidos continuam valendo
+        foreach (var song in outside[..10])
+        {
+            (await external.AddByLinkAsync(twelve, song.Title, Ct)).Value.Should().Be(song);
+        }
+
+        (await external.AddByLinkAsync(Guest(Rock, 12), "Fora 11", Ct)).Error.Should().Be(LinkShortcuts.LimitReached);
+        (await external.AddByLinkAsync(twelve, "Fora 1", Ct)).Value.Should().Be(outside[0]);
+        (await external.AddByLinkAsync(twelve, "importada", Ct)).Value.Should().Be(Song);
+
+        // A conta é da comanda, no bar e na noite, e não mexe na das buscas
+        (await external.CountSearchesLeftAsync(twelve, Ct)).Should().Be(2);
+        (await external.AddByLinkAsync(Guest(Samba, 12), "Fora 11", Ct)).Value.Should().Be(outside[10]);
+        external.SetLink("outra", Song with { MediaId = Guid.NewGuid() });
+        (await external.AddByLinkAsync(twelve, "outra", Ct)).Error.Should().Be(LinkShortcuts.LimitReached);
+        (await external.AddByLinkAsync(twelve with { Night = twelve.Night.AddDays(1) }, "outra", Ct)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0046:IT-01")]
+    public async Task O_duble_recusa_o_link_na_ordem_do_contrato()
+    {
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        var catalog = (FakeCatalog)factory.Services.GetRequiredService<ICatalogModule>();
+        catalog.Add(Song);
+        external.SetLink("importada", Song);
+        external.SetLink("comprida", Song with { MediaId = Guid.NewGuid(), Duration = TimeSpan.FromMinutes(12) });
+        external.SetLink("privada", null);
+        var seven = Guest(Rock, 7);
+
+        // O vídeo que não serve gasta o link; o vetado, só no bar que vetou, não
+        (await external.AddByLinkAsync(seven, "comprida", Ct)).Error.Should().Be(QueueErrors.MediaTooLong);
+        await catalog.SetBannedAsync(Rock.Id, Song.MediaId, banned: true, Ct);
+        (await external.AddByLinkAsync(seven, "importada", Ct)).Error.Should().Be(QueueErrors.MediaUnavailable);
+        (await external.AddByLinkAsync(Guest(Samba, 7), "importada", Ct)).Value.Should().Be(Song);
+        for (var spent = 1; spent < LinkShortcuts.Limit; spent++)
+        {
+            (await external.AddByLinkAsync(seven, "privada", Ct)).Error.Should().Be(QueueErrors.MediaUnavailable);
+        }
+
+        (await external.AddByLinkAsync(seven, "privada", Ct)).Error.Should().Be(LinkShortcuts.LimitReached);
+
+        // O bloqueio vem antes do link, e o bar desligado, antes do bloqueio
+        (await factory.Services.GetRequiredService<IComandaBlocks>().BlockAsync(Rock.Id, 7, Ct)).IsSuccess.Should().BeTrue();
+        (await external.AddByLinkAsync(seven, "https://vimeo.com/1", Ct)).Error.Should().Be(QueueErrors.ComandaBlocked);
+        await external.SetEnabledAsync(Rock.Id, enabled: false, Ct);
+        (await external.AddByLinkAsync(seven, "https://vimeo.com/1", Ct)).Error.Should().Be(ExternalShortcuts.Off);
     }
 
     private static MediaItem Song { get; } = new()

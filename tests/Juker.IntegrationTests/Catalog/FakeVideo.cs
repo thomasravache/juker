@@ -13,6 +13,8 @@ internal sealed record FakeVideo(string Id, string Title)
 
     public bool IsEmbeddable { get; init; } = true;
 
+    public bool IsPrivate { get; init; }
+
     /// <summary>O que falta no item do <c>videos.list</c>, como <c>status</c> ou <c>snippet.title</c>; nulo se não falta nada.</summary>
     public string? Missing { get; init; }
 
@@ -39,7 +41,7 @@ internal sealed record FakeVideo(string Id, string Title)
             ["id"] = Id,
             ["snippet"] = new JsonObject { ["title"] = Title, ["channelTitle"] = Channel, ["liveBroadcastContent"] = "none" },
             ["contentDetails"] = details,
-            ["status"] = new JsonObject { ["privacyStatus"] = "public", ["embeddable"] = IsEmbeddable, ["madeForKids"] = false },
+            ["status"] = new JsonObject { ["privacyStatus"] = IsPrivate ? "private" : "public", ["embeddable"] = IsEmbeddable, ["madeForKids"] = false },
         };
         if (Missing?.Split('.') is { } path)
         {
