@@ -65,6 +65,9 @@ internal sealed class ScriptedYouTube : IDisposable
     /// <summary>A próxima resposta de <c>search</c> é esta falha. Várias saem na ordem, e depois delas tudo dá certo.</summary>
     public ScriptedYouTube FailsSearch(HttpStatusCode status, string body = "") => Fails(SearchOperation, status, body);
 
+    /// <summary>A próxima resposta de <c>search</c> dá certo, com este corpo.</summary>
+    public ScriptedYouTube AnswersSearch(string body) => Fails(SearchOperation, HttpStatusCode.OK, body);
+
     /// <summary>A próxima resposta de <c>videos</c> é esta falha.</summary>
     public ScriptedYouTube FailsVideos(HttpStatusCode status, string body = "") => Fails(VideosOperation, status, body);
 

@@ -113,6 +113,37 @@ public sealed class ExternalQuotaTests(PostgresFixture db)
         await ShouldBeClosedAsync(factory, rock, youtube, sent: 25);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-05")]
+    public async Task Vaga_sem_resposta_ha_mais_de_1_minuto_volta_para_a_comanda_mas_nao_para_a_cota()
+    {
+        using var silent = new ScriptedYouTube();
+        await using var stuck = new JukerApiFactory(db).UseYouTube(silent);
+        var rock = await CreateRockAsync(stuck);
+        var start = stuck.Time.GetUtcNow();
+
+        // Dado um processo que parou com a busca da comanda 12 no ar, e o que entrou no lugar dele, sobre o mesmo banco
+        silent.Hold();
+        var lost = stuck.SearchOutsideAsync(rock, 12, "a que ficou no ar");
+        await silent.ArriveAsync(1, lost);
+        using var youtube = new ScriptedYouTube();
+        await using var current = new JukerApiFactory(db).UseYouTube(youtube);
+        current.UseSetting("ConnectionStrings:juker", stuck.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!);
+
+        // Então a vaga conta para a comanda até 1 minuto, e depois volta
+        current.Time.SetUtcNow(start.AddSeconds(59));
+        (await current.CountSearchesLeftAsync(rock, 12)).Should().Be(49);
+        current.Time.SetUtcNow(start.AddSeconds(61));
+        (await current.CountSearchesLeftAsync(rock, 12)).Should().Be(50);
+
+        // E a chamada saiu: só cabem mais 24 na hora
+        await SendAsync(current, rock, 24);
+        await ShouldBeClosedAsync(current, rock, youtube, sent: 24);
+
+        silent.Release();
+        await lost;
+    }
+
     [Theory]
     [InlineData("quotaExceeded")]
     [InlineData("dailyLimitExceeded")]

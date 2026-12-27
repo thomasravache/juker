@@ -124,6 +124,48 @@ public sealed class ExternalSearchTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0014:IT-01")]
+    public async Task Caractere_nulo_no_texto_conta_como_espaco()
+    {
+        using var youtube = new ScriptedYouTube().Finds("Boate Azul", Studio);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        // O Postgres não guarda esse caractere: sem a troca, a busca acabaria em exceção
+        var found = await factory.FindOutsideAsync(rock, 12, "\0Boate\0Azul");
+
+        found.Text.Should().Be("Boate Azul");
+        found.Items.Select(item => item.ExternalId).Should().Equal(Studio.Id);
+        youtube.Searches.Should().ContainSingle().Which["q"].Should().Be("Boate Azul");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-01")]
+    public async Task Item_da_busca_sem_codigo_de_video_e_ignorado_e_os_outros_valem()
+    {
+        // Dado um canal, um item sem código e um vazio no meio de dois vídeos
+        using var youtube = new ScriptedYouTube().Finds("Boate Azul", Studio, Lyrics).AnswersSearch(
+            $$"""
+            { "items": [
+              { "id": { "kind": "youtube#channel", "channelId": "UCcanaldefora" } },
+              { "id": { "kind": "youtube#video", "videoId": "{{Studio.Id}}" } },
+              { "id": { "kind": "youtube#video", "videoId": "" } },
+              { "snippet": { "title": "Sem código" } },
+              { "id": { "kind": "youtube#video", "videoId": "{{Lyrics.Id}}" } }
+            ] }
+            """);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        var found = await factory.FindOutsideAsync(rock, 12, "Boate Azul");
+
+        // Então só os dois vídeos são pedidos e voltam, na ordem
+        youtube.VideoLists.Should().ContainSingle().Which["id"].Split(',').Should().BeEquivalentTo(Studio.Id, Lyrics.Id);
+        found.Items.Select(item => item.ExternalId).Should().Equal(Studio.Id, Lyrics.Id);
+        found.SearchesLeft.Should().Be(4);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-01")]
     public async Task Busca_sem_nada_gasta_uma_e_nao_pede_os_videos()
     {
         using var youtube = new ScriptedYouTube().Finds("Nada Disso");

@@ -78,6 +78,26 @@ public sealed class ExternalSavedTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0014:IT-02")]
+    public async Task Quem_ainda_tem_a_identidade_da_noite_que_acabou_nao_acha_a_busca_dela()
+    {
+        using var youtube = new ScriptedYouTube();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var guest = await factory.GuestAsync(rock, 12);
+        var made = (await factory.SearchOutsideAsync(guest, "Boate Azul")).Value;
+
+        // Dado que, um instante antes da virada das 06:00, a busca ainda abre
+        var nightEnd = (await factory.GetRulesAsync(rock.Id)).NightEndsAt(factory.Time.GetUtcNow()).ToUniversalTime();
+        factory.Time.SetUtcNow(nightEnd.AddSeconds(-1));
+        (await factory.FindSearchAsync(guest, made.SearchId)).Should().NotBeNull();
+
+        // Quando a noite vira, então a mesma identidade não a acha, mesmo antes da limpeza
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        (await factory.FindSearchAsync(guest, made.SearchId)).Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-02")]
     public async Task Fechar_a_pagina_nao_cancela_a_chamada_e_o_resultado_fica_guardado()
     {
         using var youtube = new ScriptedYouTube();
