@@ -16,11 +16,6 @@ internal sealed class AddRequestHandler(QueueDbContext db, VenueNight venueNight
     private static readonly Error RequestsPaused =
         new("REQUESTS_PAUSED", "O bar pausou os pedidos por enquanto.", ErrorType.Forbidden);
 
-    private static readonly Error ComandaBlocked = new(
-        "COMANDA_BLOCKED",
-        "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.",
-        ErrorType.Forbidden);
-
     private static readonly Error MediaNotFound = new("MEDIA_NOT_FOUND", "Não achamos essa música.", ErrorType.NotFound);
 
     private static readonly Error MediaUnavailable =
@@ -79,17 +74,17 @@ internal sealed class AddRequestHandler(QueueDbContext db, VenueNight venueNight
             return Result<QueueItem>.Failure(mediaRefusal);
         }
 
-        var waiting = await db.Requests.AsNoTracking().Waiting(moment.Night).ToListAsync(ct).ConfigureAwait(false);
-        var own = waiting.Find(request => request.MediaId == media.MediaId && request.Comanda == guest.Comanda);
+        var waiting = await db.Requests.AsNoTracking().Waiting(moment.Night).WithScores(db).ToListAsync(ct).ConfigureAwait(false);
+        var own = waiting.Find(item => item.Request.MediaId == media.MediaId && item.Request.Comanda == guest.Comanda)?.Request;
         if (own is null)
         {
-            var otherWaits = waiting.Exists(request => request.MediaId == media.MediaId);
+            var otherWaits = waiting.Exists(item => item.Request.MediaId == media.MediaId);
             if (await RefuseRepeatAsync(media.MediaId, otherWaits, moment, ct).ConfigureAwait(false) is { } repeatRefusal)
             {
                 return Result<QueueItem>.Failure(repeatRefusal);
             }
 
-            var pending = waiting.Count(request => request.Comanda == guest.Comanda);
+            var pending = waiting.Count(item => item.Request.Comanda == guest.Comanda);
             if (pending >= moment.Rules.MaxPendingPerComanda)
             {
                 return Result<QueueItem>.Failure(ComandaLimit(pending));
@@ -97,7 +92,7 @@ internal sealed class AddRequestHandler(QueueDbContext db, VenueNight venueNight
 
             own = SongRequest.FromGuest(ids.NewId(), guest, media, moment);
             db.Requests.Add(own);
-            waiting.Add(own);
+            waiting.Add(new ScoredRequest(own, Score: 0));
         }
 
         var starts = await db.Requests.FairStarts(moment.Night).ToListAsync(ct).ConfigureAwait(false);
@@ -111,7 +106,7 @@ internal sealed class AddRequestHandler(QueueDbContext db, VenueNight venueNight
             return RequestsPaused;
         }
 
-        return await db.IsBlockedAsync(night, comanda, ct).ConfigureAwait(false) ? ComandaBlocked : null;
+        return await db.IsBlockedAsync(night, comanda, ct).ConfigureAwait(false) ? ComandaErrors.Blocked : null;
     }
 
     private async Task<Error?> RefuseRepeatAsync(Guid mediaId, bool otherWaits, NightMoment moment, CancellationToken ct)

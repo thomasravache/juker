@@ -22,12 +22,12 @@ internal sealed class RemoveOwnRequestHandler(QueueDbContext db, VenueNight venu
                     .ConfigureAwait(false);
                 if (own is null)
                 {
-                    return Result<Guid>.Failure(RemovalErrors.RequestNotFound);
+                    return Result<Guid>.Failure(RequestErrors.RequestNotFound);
                 }
 
                 if (!own.IsWaiting(moment.Night))
                 {
-                    return Result<Guid>.Failure(RemovalErrors.NotWaiting);
+                    return Result<Guid>.Failure(RequestErrors.NotWaiting);
                 }
 
                 own.RemoveByGuest(moment);

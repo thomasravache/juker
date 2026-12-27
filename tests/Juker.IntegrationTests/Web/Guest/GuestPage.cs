@@ -51,6 +51,20 @@ internal sealed partial class GuestPage
     /// <summary>O texto de cada música desta parte, na ordem.</summary>
     public IReadOnlyList<string> Rows(string section) => SongsIn(SectionHtml(section) ?? "");
 
+    /// <summary>Os botões de voto desta música em "Próximas": o nome que o leitor de tela diz e se está apertado.</summary>
+    public IReadOnlyList<(string Name, string? Pressed)> VotesOn(string title) =>
+    [
+        .. Button().Matches(NextHtml(title))
+            .Select(button => (AttributeOf(button.Value, "aria-label") ?? TextOf(button.Value), AttributeOf(button.Value, "aria-pressed"))),
+    ];
+
+    /// <summary>O <c>id</c> e o saldo desta música em "Próximas", como a tela os escreve: "+1", "0" ou "−1".</summary>
+    public (string? Id, string Score) ScoreOf(string title)
+    {
+        var row = NextHtml(title);
+        return (AttributeOf(row[..(row.IndexOf('>', StringComparison.Ordinal) + 1)], "id"), Score().Match(TextOf(row)).Groups["score"].Value);
+    }
+
     /// <summary>O <c>value</c> de cada campo com este nome, na ordem: vazio no que não traz nada.</summary>
     public IReadOnlyList<string> ValuesOf(string field) =>
     [
@@ -152,6 +166,9 @@ internal sealed partial class GuestPage
     private static List<string> SongsIn(string html) =>
         [.. Row().Matches(Dialog().Replace(html, "")).Where(row => row.Value.Contains("song-title", StringComparison.Ordinal)).Select(row => TextOf(row.Value))];
 
+    private string NextHtml(string title) => Row().Matches(SectionHtml("Próximas") ?? "").Select(row => row.Value)
+        .Should().ContainSingle(row => TextOf(row).Contains(title, StringComparison.Ordinal), "{0} espera na fila", title).Subject;
+
     private string? SectionHtml(string name) => Section().Matches(Dialog().Replace(Html, ""))
         .Select(section => section.Value)
         .SingleOrDefault(section => string.Equals(TextOf(Heading().Match(section).Value), name, StringComparison.Ordinal));
@@ -204,6 +221,9 @@ internal sealed partial class GuestPage
 
     [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Tag();
+
+    [GeneratedRegex("Votos: ?(?<score>[+−]?\\d+)", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Score();
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Spaces();

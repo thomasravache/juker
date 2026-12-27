@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Juker.Modules.Queue.Infrastructure.Persistence;
 
-/// <summary>Os pedidos, os bloqueios de comanda e a pausa dos pedidos de cada bar (schema <c>queue</c>).</summary>
+/// <summary>Os pedidos, os votos neles, os bloqueios de comanda e a pausa dos pedidos de cada bar (schema <c>queue</c>).</summary>
 internal sealed class QueueDbContext(DbContextOptions<QueueDbContext> options, ITenantContext tenant)
     : ModuleDbContext(options, tenant, SchemaName)
 {
@@ -19,6 +19,8 @@ internal sealed class QueueDbContext(DbContextOptions<QueueDbContext> options, I
     private static readonly string[] TenantFilter = ["Tenant"];
 
     public DbSet<SongRequest> Requests => Set<SongRequest>();
+
+    public DbSet<Vote> Votes => Set<Vote>();
 
     public DbSet<ComandaBlock> Blocks => Set<ComandaBlock>();
 
@@ -69,6 +71,14 @@ internal sealed class QueueDbContext(DbContextOptions<QueueDbContext> options, I
             request.HasIndex(entity => new { entity.VenueId, entity.MediaId, entity.FinishedAt }).HasFilter("start_order IS NOT NULL");
             request.HasIndex(entity => new { entity.VenueId, entity.Night, entity.Comanda, entity.FinishedAt })
                 .HasFilter("finished_at IS NOT NULL");
+        });
+
+        modelBuilder.Entity<Vote>(vote =>
+        {
+            // O pedido vem antes na chave: é por ele que se soma o saldo. Apagar o pedido apaga os votos.
+            vote.HasKey(entity => new { entity.RequestId, entity.Comanda });
+            vote.HasOne<SongRequest>().WithMany().HasForeignKey(entity => entity.RequestId).OnDelete(DeleteBehavior.Cascade);
+            vote.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
         });
 
         modelBuilder.Entity<ComandaBlock>(block =>

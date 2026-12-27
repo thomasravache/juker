@@ -16,6 +16,9 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
 
     public ILocator Waiting => Queue.GetByRole(AriaRole.Listitem);
 
+    /// <summary>As músicas que saíram pelos votos (SPEC-0019).</summary>
+    public ILocator VotedOut => Section("Saíram pelos votos");
+
     public ILocator Blocked => Section("Comandas bloqueadas");
 
     public ILocator Question => Page.GetByRole(AriaRole.Dialog);

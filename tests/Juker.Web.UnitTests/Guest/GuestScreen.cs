@@ -70,6 +70,12 @@ internal sealed partial class GuestScreen
     /// <summary>O nome que o leitor de tela diz do botão: o <c>aria-label</c>, se houver, ou o que se lê nele.</summary>
     public static string NameOf(IElement button) => button.GetAttribute("aria-label") ?? TextOf(button);
 
+    /// <summary>Se é um dos dois botões de voto (SPEC-0019).</summary>
+    public static bool IsVote(IElement button) => button.Closest("form")?.GetAttribute("action")?.EndsWith("/voto", StringComparison.Ordinal) is true;
+
+    /// <summary>O nome de cada botão à vista, sem os das perguntas nem os de voto, que há em toda música de outra comanda.</summary>
+    public IReadOnlyList<string> ButtonsBesidesVotes => [.. FindButtons(_document.Body!).Where(button => !IsVote(button)).Select(TextOf)];
+
     /// <summary>O campo com este rótulo, à vista.</summary>
     public IElement Field(string label)
     {

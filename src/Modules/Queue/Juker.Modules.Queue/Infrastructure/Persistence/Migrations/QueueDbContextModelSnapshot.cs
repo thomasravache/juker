@@ -183,6 +183,44 @@ namespace Juker.Modules.Queue.Infrastructure.Persistence.Migrations
 
                     b.ToTable("requests", "queue");
                 });
+
+            modelBuilder.Entity("Juker.Modules.Queue.Domain.Vote", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("Comanda")
+                        .HasColumnType("integer")
+                        .HasColumnName("comanda");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date")
+                        .HasColumnName("night");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("integer")
+                        .HasColumnName("value");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("RequestId", "Comanda")
+                        .HasName("pk_votes");
+
+                    b.ToTable("votes", "queue");
+                });
+
+            modelBuilder.Entity("Juker.Modules.Queue.Domain.Vote", b =>
+                {
+                    b.HasOne("Juker.Modules.Queue.Domain.SongRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_votes_requests_request_id");
+                });
 #pragma warning restore 612, 618
         }
     }

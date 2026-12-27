@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0021, SPEC-0039]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.Modules.Queue.Contracts/**", "tests/Juker.Modules.Queue.UnitTests/**", "tests/Juker.IntegrationTests/Queue/**", "src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.IntegrationTests/Playback/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/Tv/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/js/tv/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "src/Web/Juker.Web/wwwroot/css/tv.css", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.IntegrationTests/Web/Tv/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.E2ETests/Pages/Tv/**", "tests/Juker.Fakes/FakeQueue.cs", "tests/Juker.Fakes/FakeVenues.cs"]
+touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.Modules.Queue.Contracts/**", "tests/Juker.Modules.Queue.UnitTests/**", "tests/Juker.IntegrationTests/Queue/**", "src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.IntegrationTests/Playback/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/Tv/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/js/tv/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "src/Web/Juker.Web/wwwroot/css/tv.css", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.IntegrationTests/Web/Tv/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.E2ETests/Pages/Tv/**", "tests/Juker.Fakes/FakeQueue.cs", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Tv/**", "tests/Juker.TestKit.E2E/TvNextSong.cs", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**"]
 adrs: [ADR-0020, ADR-0023]
 external: []
 size: M
@@ -292,11 +292,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_queue exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 41s 679ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 968ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 18 aviso(s)) — 1e607b5 | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:53.58); suítes afetadas 9/14: unit_venues exit 0 (duration: 2s 586ms); unit_queue exit 0 (duration: 12s 237ms); unit_playback exit 0 (duration: 2s 461ms); web exit 0 (duration: 12s 237ms); it_produto exit 0 (duration: 4s 783ms); harness exit 0 (duration: 1m 56s 994ms); e2e exit 0 (duration: 7m 17s 125ms); arquitetura exit 0 (duration: 4s 090ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — 302dd18 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 045ms) — 302dd18 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em c716521 e efbf09d (ACH-01 corrigido em 528f2d3; ACH-02 é emenda do plano de rollback; ACH-03 minor) — 302dd18 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.87); test exit 0 (duration: 7m 30s 885ms); test_integration exit 0 (duration: 6m 48s 193ms); test_e2e exit 0 (duration: 7m 10s 041ms); arch_test exit 0 (duration: 3s 671ms); security_scan exit 0 ([90m1:30PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 144a91d | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -305,6 +305,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T15:37:59Z | review | minor | consulta-sem-indice | ListVotesAgainstHandler: a consulta dos 5 últimos que saíram não diz FinishedAt != null, e o índice parcial não serve: varre a tabela a cada 3 s por painel (1,5 ms com 9.150 pedidos; 0,08 ms com a condição) |  |  |  |
+| ACH-02 | 2026-12-27T15:37:59Z | review | minor | rollback-incompleto | Seção 8: voltar à versão anterior depois da virada não basta. Ela não conhece o motivo VotedOut, e a tela Minhas e o resumo daquela noite falhariam por até 30 dias. O plano precisa mandar trocar VotedOut por Removed no banco ao reverter |  |  |  |
+| ACH-03 | 2026-12-27T16:05:47Z | review | minor | teste-incompleto | VotedOutLogTests confere bar, pedido e a falta de quem votou, mas não o saldo que a seção 8 pede na linha. O código escreve o saldo certo |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

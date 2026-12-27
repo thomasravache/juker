@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Juker.Fakes;
 
-/// <summary>Fila em memória, por ordem de chegada (a ordem justa é da SPEC-0018).</summary>
+/// <summary>Fila em memória, por ordem de chegada (a ordem justa é da SPEC-0018, e o que os votos mudam nela, da SPEC-0019).</summary>
 /// <remarks>
 /// Recusa pedido com os pedidos pausados, de comanda bloqueada e de música que não existe ou não toca. As outras recusas
 /// (limite por comanda, duração, repetição, música que outra comanda já pediu) também são da SPEC-0018.
@@ -17,7 +17,18 @@ namespace Juker.Fakes;
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Nome do contrato (SPEC-0032, seção 6).")]
 public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : IQueueModule, IDisposable
 {
+    private const int MaxVotedOut = 5;
+
     private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+
+    private static readonly Error ComandaBlocked = new(
+        "COMANDA_BLOCKED",
+        "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.",
+        ErrorType.Forbidden);
+
+    private static readonly Error RequestNotFound = new("REQUEST_NOT_FOUND", "Esse pedido não existe.", ErrorType.NotFound);
+
+    private static readonly Error NotWaiting = new("NOT_WAITING", "Essa música não está mais esperando.", ErrorType.Conflict);
 
     // Uma operação por vez, também enquanto pergunta a outro módulo: dois StartAsync juntos começam uma música só.
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -49,10 +60,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
                 // Opcional: há teste que troca só a fila, sem bloqueio de comanda registrado.
                 if (modules.GetService<IComandaBlocks>() is { } blocks && await blocks.IsBlockedAsync(guest.Venue, guest.Comanda, cancellationToken))
                 {
-                    return Refuse(
-                        "COMANDA_BLOCKED",
-                        "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.",
-                        ErrorType.Forbidden);
+                    return Result<QueueItem>.Failure(ComandaBlocked);
                 }
 
                 var media = await modules.GetRequiredService<ICatalogModule>().FindAsync(guest.Venue, mediaId, cancellationToken);
@@ -129,6 +137,81 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             cancellationToken);
     }
 
+    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync(
+            guest.Venue,
+            async (queue, modules) =>
+            {
+                if (value is < -1 or > 1)
+                {
+                    return Result.Failure(new Error("VOTE_VALUE_INVALID", "Voto inválido.", ErrorType.Validation));
+                }
+
+                if (modules.GetService<IComandaBlocks>() is { } blocks && await blocks.IsBlockedAsync(guest.Venue, guest.Comanda, cancellationToken))
+                {
+                    return Result.Failure(ComandaBlocked);
+                }
+
+                var request = queue.Waiting.Find(item => item.RequestId == requestId);
+                if ((request ?? queue.FindPast(item => item.RequestId == requestId)) is not { } known)
+                {
+                    return Result.Failure(RequestNotFound);
+                }
+
+                if (known.Comanda == guest.Comanda)
+                {
+                    return Result.Failure(new Error("VOTE_OWN", "Não dá para votar na música da sua comanda.", ErrorType.Forbidden));
+                }
+
+                if (request is null)
+                {
+                    return Result.Failure(NotWaiting);
+                }
+
+                var before = queue.ScoreOf(request);
+                queue.Votes[(requestId, guest.Comanda)] = value;
+                var score = queue.ScoreOf(request);
+                var limit = (await modules.GetRequiredService<IVenuesModule>().GetRulesAsync(guest.Venue, cancellationToken)).VotesToRemove;
+                if (limit > 0 && score < before && score <= -limit)
+                {
+                    queue.Waiting.Remove(request);
+                    queue.Finished.Add(new Finished(request, FinishReason.VotedOut, time.GetUtcNow()));
+                }
+
+                return Result.Success();
+            },
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync<IReadOnlyDictionary<Guid, int>>(
+            guest.Venue,
+            queue => queue.Waiting
+                .Select(item => (item.RequestId, Value: queue.Votes.GetValueOrDefault((item.RequestId, guest.Comanda))))
+                .Where(vote => vote.Value != 0)
+                .ToDictionary(vote => vote.RequestId, vote => vote.Value),
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken) =>
+        WithQueueAsync<IReadOnlyList<VotesAgainst>>(
+            venue,
+            queue =>
+            [
+                .. queue.Waiting.Select(item => queue.AgainstOf(item, votedOut: false)).Where(item => item.Against.Count > 0),
+                .. queue.Finished
+                    .AsEnumerable()
+                    .Reverse()
+                    .Where(finished => finished.Reason == FinishReason.VotedOut)
+                    .Take(MaxVotedOut)
+                    .Select(finished => queue.AgainstOf(finished.Item, votedOut: true)),
+            ],
+            cancellationToken);
+
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         WithQueueAsync(
             venue,
@@ -178,16 +261,16 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
 
                 queue.Waiting.Remove(request);
                 queue.Started.Add(request.Media.MediaId);
-                queue.Now = request with { StartedAt = time.GetUtcNow() };
+                queue.Now = request with { StartedAt = time.GetUtcNow(), Score = queue.ScoreOf(request) };
                 return queue.Now;
             },
             cancellationToken);
 
     public Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken)
     {
-        if (reason == FinishReason.Removed)
+        if (reason is FinishReason.Removed or FinishReason.VotedOut)
         {
-            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Removed é só para o pedido que ainda espera.");
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Removed e VotedOut são só para o pedido que ainda espera.");
         }
 
         return WithQueueAsync(
@@ -230,13 +313,14 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         };
     }
 
-    /// <summary>Apaga os pedidos. O bloqueio é do <see cref="FakeComandaBlocks"/>, onde ele já não vale depois da noite.</summary>
+    /// <summary>Apaga os pedidos da comanda e os votos que ela deu; o número é só o dos pedidos. O bloqueio é do <see cref="FakeComandaBlocks"/>, onde ele já não vale depois da noite.</summary>
     public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
         WithQueueAsync(
             venue,
             async (queue, modules) =>
             {
                 var rules = await modules.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
+                queue.ForgetVotes(comanda, item => rules.NightOf(item.RequestedAt) == night);
                 return queue.Forget(item => item.Comanda == comanda && rules.NightOf(item.RequestedAt) == night);
             },
             cancellationToken);
@@ -248,12 +332,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         var request = queue.Waiting.Find(match);
         if (request is null)
         {
-            var known = (queue.Now is not null && match(queue.Now))
-                || queue.Finished.Exists(finished => match(finished.Item))
-                || queue.Hidden.Exists(match);
-            return Result.Failure(known
-                ? new Error("NOT_WAITING", "Essa música não está mais esperando.", ErrorType.Conflict)
-                : new Error("REQUEST_NOT_FOUND", "Esse pedido não existe.", ErrorType.NotFound));
+            return Result.Failure(queue.FindPast(match) is null ? RequestNotFound : NotWaiting);
         }
 
         queue.Waiting.Remove(request);
@@ -288,6 +367,16 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             await using var scope = scopes.CreateAsyncScope();
             var rules = await scope.ServiceProvider.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
             queue.HideOtherNights(rules, time.GetUtcNow());
+
+            // Bloquear apaga os votos da comanda no que espera. O FakeComandaBlocks sempre lê a fila depois de bloquear.
+            if (queue.Votes.Count > 0 && scope.ServiceProvider.GetService<IComandaBlocks>() is { } blocks)
+            {
+                foreach (var blocked in await blocks.ListAsync(venue, cancellationToken))
+                {
+                    queue.ForgetVotes(blocked, queue.Waiting.Contains);
+                }
+            }
+
             return await use(queue, scope.ServiceProvider);
         }
         finally
@@ -317,6 +406,9 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         // As músicas que já começaram, da casa ou de comanda, na ordem.
         public List<Guid> Started { get; } = [];
 
+        // O último voto de cada comanda em cada pedido; 0 é voto tirado.
+        public Dictionary<(Guid Request, int Comanda), int> Votes { get; } = [];
+
         public DateTimeOffset? PausedAt { get; set; }
 
         public List<QueueItem> Next()
@@ -325,11 +417,33 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             var next = new List<QueueItem>(Waiting.Count);
             foreach (var item in Waiting)
             {
-                next.Add(item with { Position = next.Count + 1, WaitAhead = ahead });
+                next.Add(item with { Position = next.Count + 1, WaitAhead = ahead, Score = ScoreOf(item) });
                 ahead += item.Media.Duration;
             }
 
             return next;
+        }
+
+        public int ScoreOf(QueueItem item) => Votes.Where(vote => vote.Key.Request == item.RequestId).Sum(vote => vote.Value);
+
+        public VotesAgainst AgainstOf(QueueItem item, bool votedOut) => new(
+            item.RequestId,
+            item.Media.Title,
+            item.Comanda!.Value,
+            votedOut,
+            [.. Votes.Where(vote => vote.Key.Request == item.RequestId && vote.Value < 0).Select(vote => vote.Key.Comanda).Order()]);
+
+        // O que já não espera: toca, acabou, foi tirado pelo dono ou é de outra noite.
+        public QueueItem? FindPast(Predicate<QueueItem> match) =>
+            Now is not null && match(Now) ? Now : Finished.Find(finished => match(finished.Item))?.Item ?? Hidden.Find(match);
+
+        // Apaga os votos que esta comanda deu nestes pedidos.
+        public void ForgetVotes(int comanda, Func<QueueItem, bool> match)
+        {
+            foreach (var request in Requested.Where(match))
+            {
+                Votes.Remove((request.RequestId, comanda));
+            }
         }
 
         // Tira os pedidos de onde estiverem e devolve quantos eram.

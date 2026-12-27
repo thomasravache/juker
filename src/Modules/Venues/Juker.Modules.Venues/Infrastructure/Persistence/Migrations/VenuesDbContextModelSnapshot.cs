@@ -189,6 +189,11 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("rules_time_zone_id");
 
+                            b1.Property<int>("VotesToRemove")
+                                .HasColumnType("integer")
+                                .HasDefaultValue(5)
+                                .HasColumnName("rules_votes_to_remove");
+
                             b1.HasKey("VenueId")
                                 .HasName("pk_venues");
 

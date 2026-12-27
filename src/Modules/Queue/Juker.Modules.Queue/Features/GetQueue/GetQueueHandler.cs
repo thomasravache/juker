@@ -22,13 +22,13 @@ internal sealed class GetQueueHandler(QueueDbContext db, VenueNight venueNight) 
         await using (transaction.ConfigureAwait(false))
         {
             var requests = db.Requests.AsNoTracking();
-            var playing = await requests.Playing().SingleOrDefaultAsync(ct).ConfigureAwait(false);
-            var waiting = await requests.Waiting(night).ToListAsync(ct).ConfigureAwait(false);
+            var playing = await requests.Playing().WithScores(db).SingleOrDefaultAsync(ct).ConfigureAwait(false);
+            var waiting = await requests.Waiting(night).WithScores(db).ToListAsync(ct).ConfigureAwait(false);
             var starts = await requests.FairStarts(night).ToListAsync(ct).ConfigureAwait(false);
             var paused = await db.IsPausedAsync(night, ct).ConfigureAwait(false);
 
             return Result<QueueSnapshot>.Success(new QueueSnapshot(
-                playing?.ToPlayingItem(), [.. WaitingLine.ToItems(starts, waiting).Take(MaxNext)], !paused));
+                playing?.Request.ToPlayingItem(playing.Score), [.. WaitingLine.ToItems(starts, waiting).Take(MaxNext)], !paused));
         }
     }
 }

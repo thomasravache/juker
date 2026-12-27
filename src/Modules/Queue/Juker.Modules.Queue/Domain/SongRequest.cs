@@ -125,7 +125,8 @@ internal sealed class SongRequest : ITenantScoped
 
     /// <param name="position">1 é a próxima; 0 é a que toca.</param>
     /// <param name="waitAhead">Quanto falta para a vez dela, sem contar a que toca.</param>
-    public QueueItem ToItem(int position, TimeSpan waitAhead) => new()
+    /// <param name="score">Os votos a favor menos os votos contra.</param>
+    public QueueItem ToItem(int position, TimeSpan waitAhead, int score) => new()
     {
         RequestId = Id,
         Media = ToMedia(),
@@ -135,7 +136,8 @@ internal sealed class SongRequest : ITenantScoped
         StartedAt = StartedAt,
         Position = position,
         WaitAhead = waitAhead,
+        Score = score,
     };
 
-    public QueueItem ToPlayingItem() => ToItem(position: 0, TimeSpan.Zero);
+    public QueueItem ToPlayingItem(int score) => ToItem(position: 0, TimeSpan.Zero, score);
 }

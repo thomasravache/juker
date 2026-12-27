@@ -16,12 +16,12 @@ internal sealed class RemoveRequestHandler(QueueDbContext db, VenueNight venueNi
             var request = await db.Requests.SingleOrDefaultAsync(saved => saved.Id == command.RequestId, ct).ConfigureAwait(false);
             if (request is null)
             {
-                return Result<Guid>.Failure(RemovalErrors.RequestNotFound);
+                return Result<Guid>.Failure(RequestErrors.RequestNotFound);
             }
 
             if (!request.IsWaiting(moment.Night))
             {
-                return Result<Guid>.Failure(RemovalErrors.NotWaiting);
+                return Result<Guid>.Failure(RequestErrors.NotWaiting);
             }
 
             request.Finish(FinishReason.Removed, moment);

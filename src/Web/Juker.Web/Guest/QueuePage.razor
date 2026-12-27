@@ -3,7 +3,7 @@
 @* O cabeçalho e a navegação são da página, e não de um layout. O resto é o trecho ao vivo, com o QueueFragment dentro. *@
 <PageTitle>Fila · Juker</PageTitle>
 <GuestFrame Model="@Model" Tab="GuestTab.Queue" Error="@Error">
-  <LiveRegion Url="@FragmentUrl" EverySeconds="4"><QueueFragment Model="@Model" Finished="@Finished" NewRequest="@NewRequest" /></LiveRegion>
+  <LiveRegion Url="@FragmentUrl" EverySeconds="4"><QueueFragment Model="@Model" Finished="@Finished" Votes="@Votes" NewRequest="@NewRequest" /></LiveRegion>
 </GuestFrame>
 
 @code {
@@ -11,6 +11,9 @@
 
   /// <summary>O que vai para o <see cref="QueueFragment"/>.</summary>
   [Parameter, EditorRequired] public IReadOnlyList<FinishedItem> Finished { get; set; } = [];
+
+  /// <summary>Os votos desta comanda, que também vão para o <see cref="QueueFragment"/>.</summary>
+  [Parameter] public IReadOnlyDictionary<Guid, int> Votes { get; set; } = new Dictionary<Guid, int>();
 
   /// <summary>O pedido do <c>?novo=</c>, ou nulo. Vai também no endereço do trecho.</summary>
   [Parameter] public Guid? NewRequest { get; set; }

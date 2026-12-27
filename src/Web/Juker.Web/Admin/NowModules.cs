@@ -29,6 +29,7 @@ internal sealed record NowModules(
         var pin = await Sessions.GetPinAsync(venue, ct).ConfigureAwait(false);
         var player = await Playback.GetStatusAsync(venue, ct).ConfigureAwait(false);
         var queue = await Queue.GetAsync(venue, ct).ConfigureAwait(false);
+        var votesAgainst = await Queue.ListVotesAgainstAsync(venue, ct).ConfigureAwait(false);
         var blocked = await Blocks.ListAsync(venue, ct).ConfigureAwait(false);
         var house = await Catalog.GetHousePlaylistAsync(venue, ct).ConfigureAwait(false);
         var hasExternals = Externals.IsConfigured && rules.ExternalSearchesPerComanda > 0;
@@ -41,6 +42,7 @@ internal sealed record NowModules(
             TvCode = pin.Code,
             Player = player,
             Queue = queue,
+            VotesAgainst = votesAgainst,
             BlockedComandas = blocked,
             HasHousePlaylist = house.Count > 0,
             AcceptsExternalSongs = acceptsExternals,

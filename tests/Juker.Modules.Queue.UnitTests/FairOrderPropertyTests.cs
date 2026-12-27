@@ -1,29 +1,39 @@
 using System.Globalization;
 using AwesomeAssertions;
-using CsCheck;
 using Xunit;
 
 namespace Juker.Modules.Queue.UnitTests;
 
 /// <summary>
-/// As três promessas da fila em 10.000 noites geradas. Nenhuma repete a regra da ordem: cada uma olha só o histórico do que
-/// começou e de quem esperava.
+/// As promessas da fila em 10.000 noites geradas. As que valem também com votos não repetem a regra da ordem: olham só o
+/// histórico do que começou e de quem esperava.
 /// </summary>
 [Trait("Category", "Unit")]
 public sealed class FairOrderPropertyTests
 {
-    // Uma amostra só, com muitos casos: no CsCheck a semente fixa apenas a primeira amostra.
-    private const string Seed = "0N0XIzNsQ0O2";
-    private const int Nights = 10_000;
-
     [Fact]
+    [Trait("Spec", "SPEC-0019:UT-02")]
+    public void Sem_votos_vem_primeiro_quem_esta_ha_mais_tempo_sem_comecar()
+    {
+        Nights.Play(votes: false, (run, _) =>
+        {
+            var expected = OldestFirst(run);
+            var order = run.Order();
+            return order.SequenceEqual(expected) ? null : $"a fila era {Text(order)} e não {Text(expected)}";
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [Trait("Spec", "SPEC-0018:UT-02")]
-    public void Uma_comanda_nunca_comeca_duas_seguidas_enquanto_outra_espera()
+    [Trait("Spec", "SPEC-0019:UT-03")]
+    public void Uma_comanda_nunca_comeca_duas_seguidas_enquanto_outra_espera(bool votes)
     {
         var alone = 0;
 
-        // Quando cada começo segue a ordem justa
-        PlayNights((run, step) =>
+        // Quando cada começo segue a ordem
+        Nights.Play(votes, (run, step) =>
         {
             if (step.Action != NightAction.Next || run.Starts is not [.., { End: null } start])
             {
@@ -44,19 +54,22 @@ public sealed class FairOrderPropertyTests
         alone.Should().BePositive("sem uma comanda sozinha na fila, a exceção da regra não é exercitada");
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [Trait("Spec", "SPEC-0018:UT-03")]
-    public void As_musicas_comecam_na_ordem_mostrada()
+    [Trait("Spec", "SPEC-0019:UT-04")]
+    public void As_musicas_comecam_na_ordem_mostrada(bool votes)
     {
         var longest = 0;
 
-        PlayNights((run, step) =>
+        Nights.Play(votes, (run, step) =>
         {
             // Dado a fila mostrada depois de um passo
             var shown = run.Order();
             longest = Math.Max(longest, shown.Count);
 
-            // Quando ela toca até o fim sem pedido novo, saída nem falha
+            // Quando ela toca até o fim sem pedido novo, voto, saída nem falha
             var copy = run.Copy();
             var next = new NightStep(NightAction.Next, Comanda: 0, NightEnd.Played, step.Minutes);
             while (copy.Waiting.Count > 0)
@@ -70,18 +83,18 @@ public sealed class FairOrderPropertyTests
         });
 
         longest.Should().BeGreaterThan(15, "a fila precisa encher para a ordem dela dizer alguma coisa");
-
-        static string Text(IEnumerable<NightRequest> requests) => string.Join(
-            ", ", requests.Select(request => string.Create(CultureInfo.InvariantCulture, $"{request.Comanda} (pedido {request.Number})")));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
     [Trait("Spec", "SPEC-0018:UT-04")]
-    public void Quem_espera_ve_cada_outra_comanda_comecar_no_maximo_uma_musica()
+    [Trait("Spec", "SPEC-0019:UT-03")]
+    public void Quem_espera_ve_cada_outra_comanda_comecar_no_maximo_uma_musica_ou_duas_com_votos(bool votes, int most)
     {
         var once = 0;
 
-        PlayNights((run, _) =>
+        Nights.Play(votes, (run, _) =>
         {
             foreach (var comanda in run.Waiting.Select(request => request.Comanda).Distinct())
             {
@@ -99,11 +112,11 @@ public sealed class FairOrderPropertyTests
                     counts[start.Comanda] = counts.GetValueOrDefault(start.Comanda) + 1;
                 }
 
-                // Então cada outra começou no máximo uma
+                // Então cada outra começou no máximo uma, ou duas com votos
                 foreach (var (other, count) in counts)
                 {
                     once += count;
-                    if (count > 1)
+                    if (count > most)
                     {
                         return $"a {comanda} esperava e a {other} começou {count} músicas";
                     }
@@ -116,35 +129,24 @@ public sealed class FairOrderPropertyTests
         once.Should().BePositive("sem outra comanda começando na frente de quem espera, a conta não prova nada");
     }
 
-    // Toca as noites passo a passo. A conferência roda depois de cada passo que mudou algo e devolve o que está errado, ou nulo.
-    private static void PlayNights(Func<NightRun, NightStep, string?> check)
+    // A fila justa do jeito mais simples: a próxima é sempre o primeiro pedido da comanda que está há mais tempo sem começar.
+    private static List<NightRequest> OldestFirst(NightRun run)
     {
-        var coverage = new NightCoverage();
-        Night.Any.Array[Nights].Sample(
-            nights =>
-            {
-                // As mais curtas primeiro: se a regra quebra, a noite que aparece na falha é pequena.
-                foreach (var night in nights.OrderBy(night => night.Steps.Length))
-                {
-                    var run = new NightRun();
-                    for (var index = 0; index < night.Steps.Length; index++)
-                    {
-                        if (run.Do(night.Steps[index]) && check(run, night.Steps[index]) is { } problem)
-                        {
-                            Assert.Fail($"No passo {index + 1}, {problem}. {night}");
-                        }
+        var comandas = run.Starts.Where(start => start.Counts).Select(start => start.Comanda).ToList();
+        var waiting = run.Waiting.ToList();
+        var order = new List<NightRequest>(waiting.Count);
+        while (waiting.Count > 0)
+        {
+            // Quem nunca começou tem -1, e no empate o MinBy fica com o pedido que chegou primeiro.
+            var next = waiting.MinBy(request => comandas.LastIndexOf(request.Comanda))!;
+            waiting.Remove(next);
+            comandas.Add(next.Comanda);
+            order.Add(next);
+        }
 
-                        coverage.See(night.Steps[index], run);
-                    }
-
-                    coverage.See(night);
-                }
-            },
-            seed: Seed,
-            iter: 1,
-            threads: 1,
-            print: nights => $"{nights.Length} noites");
-
-        coverage.ShouldHaveEveryCase();
+        return order;
     }
+
+    private static string Text(IEnumerable<NightRequest> requests) => string.Join(
+        ", ", requests.Select(request => string.Create(CultureInfo.InvariantCulture, $"{request.Comanda} (pedido {request.Number})")));
 }

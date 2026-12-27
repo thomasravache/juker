@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -193,25 +193,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: contrato e módulo Catalog**
-- [ ] Red: CH-01 passando antes de qualquer mudança; UT-02, IT-03 e IT-04 com a tag `SPEC-0017:<ID>`, falhando porque `SearchAsync` não conhece karaokê e `MarkKaraokeAsync` não existe
-- [ ] Green: contrato, migration, texto enviado, resultado por modo, marca do tipo, pedido a partir da busca e `FakeExternalCatalog`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: CH-01 passando antes de qualquer mudança; UT-02, IT-03 e IT-04 com a tag `SPEC-0017:<ID>`, falhando porque `SearchAsync` não conhece karaokê e `MarkKaraokeAsync` não existe
+- [x] Green: contrato, migration, texto enviado, resultado por modo, marca do tipo, pedido a partir da busca e `FakeExternalCatalog`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: tela Buscar**
-- [ ] Red: UT-01, UT-03, IT-01 e IT-02 falhando porque a rota e os botões não existem
-- [ ] Green: rota, cookie, "Modo karaokê", "Cantar esta" e textos
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-03, IT-01 e IT-02 falhando porque a rota e os botões não existem
+- [x] Green: rota, cookie, "Modo karaokê", "Cantar esta" e textos
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: jornada**
-- [ ] Red: E2E-01 com o page object de Buscar, falhando porque "Cantar esta" não existe
-- [ ] Green: ajustes de disposição e foco em 320 px
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 com o page object de Buscar, falhando porque "Cantar esta" não existe
+- [x] Green: ajustes de disposição e foco em 320 px
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -223,9 +223,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 872ms) — 34be6d0 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 89fc833 e d215016 (ACH-01 a ACH-03, minor, sem mudança no código) — 34be6d0 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.65); test exit 0 (duration: 7m 16s 313ms); test_integration exit 0 (duration: 6m 43s 671ms); test_e2e exit 0 (duration: 6m 50s 896ms); arch_test exit 0 (duration: 3s 929ms); security_scan exit 0 ([90m11:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0e5e083 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — cd8889b (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -244,39 +244,53 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Buscar ganhou o botão "Modo karaokê", lembrado no aparelho até o fim da noite do bar. Ligado, a busca, as sugestões da casa e a busca no YouTube trazem só versões para cantar. Com o modo desligado, cada clipe tem o botão "Cantar esta", que procura a versão karaokê da mesma música. O vídeo pedido de uma busca de karaokê no YouTube entra na fila com o tipo Karaokê. A fila, os limites e as 5 buscas por comanda continuam os mesmos, somando os dois modos.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `e300e1e`, `b496aae` e `d215016`; esqueleto em `9264b19`; código em `2f62409`, `606697f`, `ef47bf9` e `89fc833`.
+
+- O modo é um cookie do aparelho com a data da noite do bar, lido pelo servidor. Funciona sem JavaScript.
+- Uma coluna nova, por migration aditiva: `external_searches.karaoke`, com padrão falso. O que já estava guardado vale como busca normal, e a versão anterior continua funcionando com o banco novo.
+- O resultado guardado é separado por modo. A palavra "karaokê" entra na chave depois do corte em 80 letras.
+- A marca de Karaokê é um UPDATE com condição, na mesma vez das importações: só muda vídeo de fora, do tipo Outro, achado por uma busca de karaokê da própria comanda, no bar e na noite.
+- Ligado, o botão ganha um ✓, além da cor.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Vê as sugestões dos dois tipos, as duas versões com selo e "Pedir", e o `q` enviado é "Boate Azul" (guarda: passa antes da mudança) | PASS | `KaraokeOffTests.cs`; CI 52120635393 do PR 49 |
+| UT-01 | Dá o texto da segunda coluna, as 80 primeiras letras e um espaço só | PASS | `KaraokeTests.cs`; CI 52120635393 do PR 49 |
+| UT-02 | O primeiro e os dois últimos ganham " karaokê" no fim e os outros ficam iguais | PASS | `KaraokeTextTests.cs`; CI 52120635393 do PR 49 |
+| UT-03 | O botão tem `aria-checked="false"` e só o Clipe tem "Cantar esta"; quando está ligado, `aria-checked="true"` e nenhum tem. Com a comanda bloqueada, nenhum tem. Sem… | PASS | `KaraokeTests.cs`; CI 52120635393 do PR 49 |
+| IT-01 | Recebe 303 `/b/rock/buscar?q=evidencias` e o cookie com `2030-01-01`, HttpOnly, Secure, SameSite=Lax, Path `/b/rock` e sem validade; a busca mostra só a versão… | PASS | `KaraokeModeTests.cs`; CI 52120635393 do PR 49 |
+| IT-02 | Chega a Buscar com "Fio de Cabelo" no campo, o modo ligado, "Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê." e "Procurar… | PASS | `KaraokeSearchTests.cs`; CI 52120635393 do PR 49 |
+| IT-03 | O `q` enviado é "Evidências karaokê", `Text` é "Evidências" e `Karaoke` é verdadeiro, também em `FindSearchAsync`; "evidencias karaoke" no mesmo modo não gera chamada… | PASS | `ExternalKaraokeTests.cs`, `FakeExternalCatalogTests.cs`, `KaraokeSearchTests.cs`; CI 52120635393 do PR 49 |
+| IT-04 | O pedido está na fila com o tipo Karaokê e os outros dois vídeos continuam Outro; uma busca normal que traz o primeiro de novo o mantém Karaokê. Quando… | PASS | `ExternalKaraokeTests.cs`, `FakeExternalCatalogTests.cs`, `KaraokeSearchTests.cs`; CI 52120635393 do PR 49 |
+| E2E-01 | O campo tem "Serenata de Ensaio", "Modo karaokê" aparece ligado e a lista tem só a versão karaokê; quando toca em "Pedir" e a TV de mentira fala, então a TV recebe o… | PASS | `KaraokeTests.cs`; CI 52120635393 do PR 49 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 12 buscas simultâneas nos dois modos dão 5 chamadas ao YouTube falso (sonda da revisão); sem rolagem lateral em 320, 390 e 1280 px e axe sem violação nas telas de Buscar (E2E-01 e conferência do Implementer)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Decidir, numa emenda a aprovar, o que "Cantar esta" faz quando o título limpo fica com 1 letra, como "É (Ao Vivo)" (ACH-01): hoje abre as sugestões de karaokê, sem buscar. Um pedido recusado também deixa o vídeo marcado como Karaokê, porque a spec manda marcar antes de pedir. A jornada em iPhone (WebKit) não roda nesta máquina.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 49, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Decidir, numa emenda a aprovar, o que "Cantar esta" faz quando o título limpo fica com 1 letra, como "É (Ao Vivo)" (ACH-01): hoje abre as sugestões de karaokê, sem buscar. Um pedido recusado também deixa o vídeo marcado como Karaokê, porque a spec manda marcar antes de pedir. A jornada em iPhone (WebKit) não roda nesta máquina.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

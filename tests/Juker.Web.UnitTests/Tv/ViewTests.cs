@@ -32,7 +32,7 @@ public sealed class ViewTests
     {
         var core = TvCore.Load();
         core.Tick(0);
-        var answer = TvAnswer.Playing(A) with { Next = [new("B", "Artista de B", 7), new("C", "Artista de C", null)] };
+        var answer = TvAnswer.Playing(A) with { Next = [new("B", "Artista de B", 7, Score: 3), new("C", "Artista de C", 9, Score: -2)] };
         var view = core.Answer(0.5, answer)[^1].View!;
 
         view.Should().BeEquivalentTo(new TvView

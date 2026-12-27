@@ -80,7 +80,7 @@ public sealed class QueueSituationsTests : GuestTestContext
     {
         var screen = DrawQueue(OnlyOthers with { IsBlocked = isBlocked });
 
-        screen.Buttons.Should().Equal(expected);
+        screen.ButtonsBesidesVotes.Should().Equal(expected);
         screen.Text.Should().ContainAll("Bar do Rock", "Comanda 12");
     }
 
@@ -95,7 +95,7 @@ public sealed class QueueSituationsTests : GuestTestContext
         GuestScreen.TextOf(mine[0]).Should().ContainAll("2ª", "Evidências", "Artista de Evidências", Forecast).And.NotContain(GuestTexts.AfterOthers);
         GuestScreen.TextOf(mine[1]).Should().ContainAll("3ª", "Fio de Cabelo", "Artista de Fio de Cabelo", GuestTexts.AfterOthers).And.NotContain(Forecast);
         GuestScreen.ButtonsIn(mine[0]).Should().Equal("Remover");
-        screen.Buttons.Should().Equal("Remover");
+        screen.ButtonsBesidesVotes.Should().Equal("Remover");
 
         var request = Busy.Queue.Next[1].RequestId;
         var remove = screen.Button("Remover");

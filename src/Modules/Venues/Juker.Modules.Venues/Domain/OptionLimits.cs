@@ -63,6 +63,10 @@ public static class OptionLimits
         ? Result<int>.Success(searches)
         : Result<int>.Failure(Invalid("--external-searches vai de 0 a 50."));
 
+    public static Result<int> VotesToRemove(string text) => TryParseNumber(text, 0, 50, out var votes)
+        ? Result<int>.Success(votes)
+        : Result<int>.Failure(Invalid("--votes-to-remove vai de 0 a 50."));
+
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)
         : Result<string>.Failure(Invalid("Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen."));
