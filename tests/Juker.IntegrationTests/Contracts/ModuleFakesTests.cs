@@ -195,6 +195,66 @@ public sealed class ModuleFakesTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0041:IT-01")]
+    [Trait("Spec", "SPEC-0041:IT-02")]
+    public async Task FakeQueue_lista_as_musicas_do_aparelho_neste_bar_uma_vez_cada_por_30_dias()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado o host com os dublês, dois bares, quatro músicas e dois aparelhos da comanda 12
+        await using var factory = HostWithFakes();
+        var venues = Resolve<IVenuesModule, FakeVenues>(factory.Services);
+        var other = new VenueInfo(new VenueId(Guid.NewGuid()), "outro-bar", "Outro Bar");
+        venues.Add(Venue, Rules);
+        venues.Add(other, Rules);
+        var catalog = Resolve<ICatalogModule, FakeCatalog>(factory.Services);
+        var (old, repeated, single, shared) = (Song("video-1", "Um"), Song("video-2", "Dois"), Song("video-3", "Três"), Song("video-4", "Quatro"));
+        foreach (var song in new[] { old, repeated, single, shared })
+        {
+            catalog.Add(song);
+        }
+
+        var queue = Resolve<IQueueModule, FakeQueue>(factory.Services);
+        var (mine, friend) = (Guest(comanda: 12), Guest(comanda: 12));
+
+        // E uma música pedida um dia antes das outras, e uma tirada e pedida de novo com outra comanda
+        await RequestAsync(mine, old);
+        var requestedOld = factory.Time.GetUtcNow();
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        var removed = await RequestAsync(mine, repeated);
+        (await queue.RemoveOwnAsync(mine, removed, cancellationToken)).IsSuccess.Should().BeTrue();
+        await RequestAsync(mine, single);
+        await RequestAsync(mine with { Comanda = 30 }, repeated);
+        await RequestAsync(friend, shared);
+        await RequestAsync(mine with { Venue = other.Id }, shared);
+
+        // Quando a lista é lida, então vem cada música uma vez, a pedida por último primeiro, e o limite conta músicas
+        (await ListAsync(mine, limit: 50)).Should().Equal(repeated, single, old);
+        (await ListAsync(mine, limit: 3)).Should().Equal(repeated, single, old);
+        (await ListAsync(mine, limit: 1)).Should().Equal(repeated);
+
+        // E o outro aparelho e o outro bar têm só o que é deles
+        (await ListAsync(friend, limit: 50)).Should().Equal(shared);
+        (await ListAsync(mine with { Venue = other.Id }, limit: 50)).Should().Equal(shared);
+
+        // E o pedido some quando passa de 30 dias
+        factory.Time.SetUtcNow(requestedOld.AddDays(30));
+        (await ListAsync(mine, limit: 50)).Should().Equal(repeated, single, old);
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        (await ListAsync(mine, limit: 50)).Should().Equal(repeated, single);
+
+        Task<IReadOnlyList<MediaItem>> ListAsync(GuestIdentity guest, int limit) => queue.ListByDeviceAsync(guest, limit, cancellationToken);
+
+        async Task<Guid> RequestAsync(GuestIdentity guest, MediaItem song)
+        {
+            factory.Time.Advance(TimeSpan.FromMinutes(1));
+            var request = await queue.AddAsync(guest, song.MediaId, cancellationToken);
+            request.Error.Should().BeNull();
+            return request.Value.RequestId;
+        }
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0032:IT-01")]
     public async Task AddJukerFake_troca_um_contrato_so()
     {

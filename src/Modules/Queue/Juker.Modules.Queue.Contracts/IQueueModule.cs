@@ -1,3 +1,4 @@
+using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.SharedKernel;
 
@@ -16,6 +17,9 @@ public interface IQueueModule
 
     /// <summary>Os últimos pedidos da comanda que acabaram nesta noite, o mais novo primeiro (menos os que ela mesma tirou).</summary>
     Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken);
+
+    /// <summary>As músicas que este aparelho pediu neste bar nos últimos 30 dias, uma vez cada, a pedida por último primeiro.</summary>
+    Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken);
 
     /// <summary>O gerente tira qualquer pedido que ainda espera.</summary>
     Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken);

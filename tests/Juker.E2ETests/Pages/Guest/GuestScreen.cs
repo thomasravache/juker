@@ -41,6 +41,10 @@ internal abstract class GuestScreen(IPage page) : PageObject(page)
         await Page.WaitForFunctionAsync("() => window.__antiga !== true && document.readyState === 'complete'");
     }
 
+    /// <summary>Vai para a tela com este nome na navegação de baixo.</summary>
+    protected Task OpenTabAsync(string name) => ReplacePageAsync(
+        () => Page.GetByRole(AriaRole.Navigation).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync());
+
     /// <summary>Toca num botão de formulário, um segundo depois de a página aparecer, e espera a página nova.</summary>
     protected async Task SendAsync(ILocator button)
     {

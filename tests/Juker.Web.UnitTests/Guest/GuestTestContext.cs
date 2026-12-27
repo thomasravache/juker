@@ -42,6 +42,13 @@ public abstract class GuestTestContext : BunitContext
             .Add(page => page.Query, query)
             .Add(page => page.SearchesLeft, searchesLeft)));
 
+    /// <summary>A tela Minhas, com o que este aparelho já pediu.</summary>
+    private protected GuestScreen DrawMySongs(GuestModel model, string? error, params MediaItem[] songs) =>
+        GuestScreen.Of(Render<MySongsPage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Songs, songs)
+            .Add(page => page.Error, error)));
+
     /// <summary>Só o trecho, como <c>/b/rock/fila/trecho</c> o devolve.</summary>
     private protected GuestScreen DrawFragment(GuestModel model, IReadOnlyList<FinishedItem>? finished = null, Guid? newRequest = null) =>
         GuestScreen.Of(Render<QueueFragment>(parameters => parameters

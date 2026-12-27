@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0024, SPEC-0036]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.Modules.Queue.Contracts/**", "tests/Juker.Modules.Queue.UnitTests/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/FakeQueue.cs", "tests/Juker.IntegrationTests/Playback/ObservedQueue.cs"]
+touches: [src/Modules/Queue/Juker.Modules.Queue/**, src/Modules/Queue/Juker.Modules.Queue.Contracts/**, tests/Juker.Modules.Queue.UnitTests/**, tests/Juker.IntegrationTests/Queue/**, src/Web/Juker.Web/Guest/**, src/Web/Juker.Web/wwwroot/css/guest.css, tests/Juker.Web.UnitTests/Guest/**, tests/Juker.IntegrationTests/Web/Guest/**, tests/Juker.E2ETests/Guest/**, tests/Juker.E2ETests/Pages/Guest/**, tests/Juker.Fakes/FakeQueue.cs, tests/Juker.IntegrationTests/Playback/ObservedQueue.cs, tests/Juker.IntegrationTests/Contracts/ModuleFakesTests.cs]
 adrs: [ADR-0020, ADR-0022]
 external: []
 size: M
@@ -209,14 +209,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: unit_queue exit 0 (verde: duration: 4s 817ms); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 910ms) — e9a5e75 | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:53.00); suítes afetadas 6/14: unit_queue exit 0 (duration: 5s 068ms); web exit 0 (duration: 11s 233ms); it_produto exit 0 (duration: 4s 679ms); e2e exit 0 (duration: 6m 47s 100ms); arquitetura exit 0 (duration: 3s 794ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — b6b0f01 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 773ms) — b6b0f01 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em b6b0f01 (nenhum achado em aberto) — 79863f6 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:52.72); test exit 0 (duration: 7m 13s 654ms); test_integration exit 0 (duration: 6m 46s 460ms); test_e2e exit 0 (duration: 6m 46s 978ms); arch_test exit 0 (duration: 3s 710ms); security_scan exit 0 ([90m7:07AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0c9a590 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G1 FAIL 2026-12-27 — verify G1: PASS; suítes afetadas 6/14: unit_queue exit 0 (verde: duration: 4s 544ms); web exit 0 (verde: duration: 10s 827ms); it_produto exit 0 (verde: duration: 4s 739ms); e2e exit 0 (verde: duration: 6m 46s 115ms); arquitetura exit 0 (verde: duration: 4s 702ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); HEAD já verde: rode com --at 8884be3 (último commit red) — ec5b475
+- G1 PASS 2026-12-27 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -230,6 +234,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-27T05:51:07Z | review | major | teste-que-nao-prova | Nenhum teste segura o filtro de aparelho na subconsulta do pedido mais novo (ListByDeviceHandler.cs:23): sem ele, a música some de Minhas quando outro celular pede a mesma. O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_pedido_mais_novo_de_outro_aparelho_ou_de_outro_bar_nao_tira_a_musica_da_lista (8884be3): falha com a subconsulta sobre todos os pedidos (manual) | 2027-06-25 |
 | ACH-02 | 2026-12-27T05:51:08Z | review | minor | teste-que-nao-prova | Nenhum teste prova que o limite da lista vale depois de juntar os pedidos da mesma música (ListByDeviceHandler.cs:23-25). O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_limite_conta_musicas_e_nao_pedidos (8884be3): falha com o limite antes de juntar (manual) | 2027-06-25 |
+| ACH-03 | 2026-12-27T09:26:58Z | ci | major | teste-faltando | Cobertura das linhas novas em 60% (mínimo 80%): nenhum teste usa a lista do aparelho do FakeQueue (tests/Juker.Fakes/FakeQueue.cs, 107-120) | teste:tests/Juker.IntegrationTests/Contracts/ModuleFakesTests.cs | b6b0f01: FakeQueue_lista_as_musicas_do_aparelho_neste_bar_uma_vez_cada_por_30_dias passa e falha em cada uma de 7 quebras feitas no dublê (ordem, aparelho, bar, 30 dias, borda dos 30 dias, repetida, limite); releitura independente APPROVED (manual) | 2027-06-25 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

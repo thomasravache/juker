@@ -5,7 +5,7 @@ using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Web.Guest;
 
-/// <summary>O bar num instante, para um aparelho que entrou: o que Buscar e Fila têm em comum (SPEC-0024).</summary>
+/// <summary>O bar num instante, para um aparelho que entrou: o que as telas de dentro têm em comum (SPEC-0024).</summary>
 public sealed record GuestModel
 {
     /// <summary>O bar do endereço.</summary>
