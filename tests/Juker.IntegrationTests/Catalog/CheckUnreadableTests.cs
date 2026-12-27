@@ -148,6 +148,47 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Emoji_partido_deixa_so_aquela_musica_sem_conferir_e_sai_no_aviso()
+    {
+        // Dado o primeiro grupo com um emoji partido na primeira música e sem a segunda
+        const string Mark = "TITULO";
+        var body = Body([Video(Codes[0]) with { Title = Mark }, .. Codes[2..50].Select(Video)]);
+        using var youtube = new ScriptedYouTube()
+            .AnswersVideos(body.Replace(Mark, "Emoji partido \\ud83d", StringComparison.Ordinal))
+            .Knows(Video(Codes[50]));
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        factory.ConfigureServices(services => services.RecordEverything(logs));
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+        var imported = await factory.HouseByCodeAsync(rock);
+
+        (await factory.CheckCatalogAsync()).Should().Be("Conferidas 50: 1 saiu, 0 voltaram, 49 mudaram.");
+
+        (await factory.HouseByCodeAsync(rock))[Codes[0]].Should().Be(imported[Codes[0]]);
+        UnreadableWarnings(logs).Should().ContainSingle().Which.Should().MatchRegex(@"\b1\b").And.Contain(Codes[0]);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-04")]
+    public async Task So_um_intruso_legivel_e_falha_e_ninguem_sai_do_ar()
+    {
+        // Dado a primeira música ilegível, as outras ausentes e um vídeo bom que ninguém pediu, e o segundo grupo ilegível
+        using var youtube = new ScriptedYouTube()
+            .AnswersVideos(Body([Video(Codes[0]) with { Missing = "status" }, Video("intruso0001")]))
+            .Knows(Video(Codes[50]) with { Missing = "status" });
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+        var imported = await factory.GetPlaylistAsync(rock);
+
+        (await factory.RunRefusedAsync("check-catalog")).Should().Be(YouTubeShortcuts.NoAnswer);
+
+        (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
     public async Task Ilegivel_sozinha_no_segundo_grupo_nao_e_falha()
     {
         using var youtube = new ScriptedYouTube().Knows([.. Codes[..50].Select(Video), Video(Codes[50]) with { Missing = "snippet.title" }]);

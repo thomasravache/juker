@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Juker.Modules.Catalog.Domain;
+using Juker.Modules.Catalog.Infrastructure.YouTube;
 using Xunit;
 
 namespace Juker.Modules.Catalog.UnitTests;
@@ -49,4 +50,56 @@ public sealed class CheckAnswerTests
         ]);
         group.Count.Should().Be(new CheckCount(Checked: 2, Left: 1, Returned: 0, Changed: 1));
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Intruso_legivel_nao_faz_a_resposta_servir()
+    {
+        // Dado uma pedida ilegível, duas que não vieram e um vídeo bom que ninguém pediu
+        var answer = new CheckAnswer([CheckSongs.Video("intruso")], ["estragada"]);
+
+        // Então das pedidas não se conclui nada, nem das que não vieram
+        var group = SongCheck.Apply(Songs, answer, CheckSongs.Now);
+        group.Songs.Should().BeEmpty();
+        group.Count.Should().Be(CheckCount.Zero);
+    }
+
+    [Theory]
+    [InlineData("\"title\": \"Emoji partido \\ud83d\", \"channelTitle\": \"Canal\"", "true")]
+    [InlineData("\"title\": \"Música\", \"channelTitle\": \"Emoji partido \\ud83d\"", "true")]
+    [InlineData("\"title\": 1979, \"channelTitle\": \"Canal\"", "true")]
+    [InlineData("\"title\": \"Música\", \"channelTitle\": \"Canal\"", "\"true\"")]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Item_que_o_leitor_recusa_e_ilegivel_e_nao_derruba_os_outros(string snippet, string embeddable)
+    {
+        var answer = YouTubeVideos.ReadCheck(Response(Item("\"antes\""), Item("\"estragada\"", snippet, embeddable), Item("\"depois\"")));
+
+        answer.Should().NotBeNull();
+        answer!.Videos.Select(video => video.Id).Should().Equal("antes", "depois");
+        answer.Unreadable.Should().Equal("estragada");
+    }
+
+    [Theory]
+    [InlineData("""{ "snippet": { "title": "Música", "channelTitle": "Canal" } }""")]
+    [InlineData("""{ "id": 1979, "snippet": { "title": "Música", "channelTitle": "Canal" } }""")]
+    [InlineData("""{ "id": { "videoId": "estragada" } }""")]
+    [InlineData("\"estragada\"")]
+    [InlineData("null")]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Item_sem_id_de_texto_e_falha_da_resposta_inteira(string item) =>
+        YouTubeVideos.ReadCheck(Response(Item("\"antes\""), item)).Should().BeNull();
+
+    private static string Response(params string[] items) =>
+        $$"""{ "kind": "youtube#videoListResponse", "items": [{{string.Join(", ", items)}}] }""";
+
+    // Os pedaços entram como JSON cru: o escritor de JSON não aceita escrever emoji partido.
+    private static string Item(string id, string snippet = "\"title\": \"Música\", \"channelTitle\": \"Canal\"", string embeddable = "true") =>
+        $$"""
+        {
+          "id": {{id}},
+          "snippet": { {{snippet}}, "liveBroadcastContent": "none" },
+          "contentDetails": { "duration": "PT4M", "contentRating": {} },
+          "status": { "privacyStatus": "public", "embeddable": {{embeddable}}, "madeForKids": false }
+        }
+        """;
 }

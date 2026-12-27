@@ -186,6 +186,31 @@ public sealed class SongCheckTests
         group.Count.Should().Be(Changed);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Letra_com_acentos_demais_e_cortada_em_200_e_nao_some()
+    {
+        // Dado um texto de 251 posições que é um símbolo só
+        var text = "a" + new string('\u0301', 250);
+
+        var song = SongCheck.Apply([Playing], [Good with { Title = text, Channel = text }], Now).Songs.Should().ContainSingle().Subject;
+
+        (song.Title, song.Artist).Should().Be((text[..200], text[..200]));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Emoji_composto_comprido_e_cortado_sem_partir_nenhum_dos_que_o_formam()
+    {
+        // Dado um símbolo só, feito de emojis ligados, em que a posição 200 cai no meio de um deles
+        var text = "👩\u0301" + string.Concat(Enumerable.Repeat("\u200d👩", 100));
+        char.IsHighSurrogate(text[199]).Should().BeTrue();
+
+        var song = SongCheck.Apply([Playing], [Good with { Title = text }], Now).Songs.Should().ContainSingle().Subject;
+
+        song.Title.Should().BeOneOf(text[..199], text[..198]);
+    }
+
     private static void ShouldBecome(CheckedSong song, ListedVideo? video, CheckedSong expected, CheckCount count)
     {
         var group = SongCheck.Apply([song], video is null ? [] : [video], Now);
