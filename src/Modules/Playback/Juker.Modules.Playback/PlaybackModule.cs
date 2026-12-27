@@ -1,4 +1,5 @@
 using Juker.Infrastructure;
+using Juker.Infrastructure.Telemetry;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Playback.Infrastructure;
 using Juker.Modules.Playback.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ public static class PlaybackModule
         s.AddScoped<PlayerTurn>();
         s.AddScoped<SongChanges>();
         s.AddScoped<IPlaybackModule, PlaybackFacade>();
+        s.AddScoped<IConnectedVenues, ConnectedVenues>();
         return s;
     }
 

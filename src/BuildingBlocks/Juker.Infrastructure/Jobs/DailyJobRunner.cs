@@ -1,10 +1,12 @@
+using Juker.Infrastructure.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Juker.Infrastructure.Jobs;
 
 /// <summary>Uma rodada das tarefas diárias: uma de cada vez, na ordem do registro, cada uma num escopo próprio.</summary>
-public sealed class DailyJobRunner(IServiceProvider services, TimeProvider timeProvider, ILogger<DailyJobRunner> logger)
+public sealed class DailyJobRunner(
+    IServiceProvider services, TimeProvider timeProvider, DailyJobAlerts alerts, ILogger<DailyJobRunner> logger)
 {
     private static readonly Action<ILogger, string, double, Exception?> LogFinished =
         LoggerMessage.Define<string, double>(
@@ -36,6 +38,7 @@ public sealed class DailyJobRunner(IServiceProvider services, TimeProvider timeP
                 }
 
                 LogFinished(logger, name, timeProvider.GetElapsedTime(started).TotalMilliseconds, null);
+                alerts.Report(descriptor.JobType, name, failed: false);
             }
             catch (Exception exception) when (cancellationToken.IsCancellationRequested)
             {
@@ -45,6 +48,7 @@ public sealed class DailyJobRunner(IServiceProvider services, TimeProvider timeP
             catch (Exception exception)
             {
                 LogFailed(logger, name, exception);
+                alerts.Report(descriptor.JobType, name, failed: true);
                 failed.Add(name);
             }
         }

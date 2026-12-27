@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0024, SPEC-0036]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.Modules.Queue.Contracts/**", "tests/Juker.Modules.Queue.UnitTests/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/FakeQueue.cs"]
+touches: ["src/Modules/Queue/Juker.Modules.Queue/**", "src/Modules/Queue/Juker.Modules.Queue.Contracts/**", "tests/Juker.Modules.Queue.UnitTests/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/FakeQueue.cs", "tests/Juker.IntegrationTests/Playback/ObservedQueue.cs"]
 adrs: [ADR-0020, ADR-0022]
 external: []
 size: M

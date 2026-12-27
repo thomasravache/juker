@@ -242,7 +242,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 39s 425ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 798ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 34bf7c9 | 2026-12-27 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
@@ -255,6 +255,17 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T04:51:15Z | review | major | regra-sem-teste | Nenhum teste prova que importar de novo esquece o último título e o último canal (Domain/Media.cs:68-69); o código está certo. |  |  |  |
+| ACH-02 | 2026-12-27T04:51:15Z | review | minor | item-estranho-para-tudo | Um vídeo com título de mais de 200 letras, sem título ou com duração ilegível impede a conferência do grupo dele e dos seguintes, todo dia (YouTubeVideos.cs:30-33, CheckSongsHandler.cs:75). |  |  |  |
+| ACH-03 | 2026-12-27T04:51:16Z | review | minor | resposta-parcial | Resposta com o kind certo, mas sem status ou contentDetails nos itens, tira músicas boas do ar (YouTubeVideos.cs:22-23 e 56). |  |  |  |
+| ACH-04 | 2026-12-27T04:51:16Z | review | minor | trava-sem-teste | Nenhum teste falha sem a trava das importações na gravação da conferência (CheckSongsHandler.cs:61). |  |  |  |
+| ACH-05 | 2026-12-27T04:51:16Z | review | minor | volta-de-versao | Música gravada pela versão anterior nasce com checked_at no ano 1, e o painel mostraria um número absurdo de dias (migration DailyCheck, linha 20). |  |  |  |
+| ACH-06 | 2026-12-27T04:51:16Z | review | minor | regra-sem-teste | Nenhum teste falha sem o DistinctBy: um vídeo repetido na resposta derrubaria a conferência (SongCheck.cs:17). |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
