@@ -1,4 +1,5 @@
 using Juker.Host;
+using Juker.Host.Alerts;
 using Juker.Host.Cli;
 using Juker.Host.Diagnostics;
 using Juker.Host.Errors;
@@ -25,6 +26,7 @@ builder.Services.AddJukerErrors();
 builder.Services.AddJukerModules(builder.Configuration);
 builder.AddJukerSecurity();
 builder.Services.AddJukerWeb();
+builder.Services.AddJukerAlerts(builder.Configuration);
 
 // Suporte a E2E (relógio controlável e /_test/*): só no ambiente E2E, num único ponto (SPEC-0025, ADR-0013).
 var e2e = builder.Environment.IsE2E();
