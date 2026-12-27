@@ -1,4 +1,3 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): o membro novo do dublê chega com os testes dele
 using Juker.Modules.Catalog.Contracts;
 using Juker.SharedKernel;
 
@@ -153,8 +152,19 @@ public sealed class FakeCatalog : ICatalogModule
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlyList<MediaItem>>(
+            [
+                .. _media
+                    .Where(media => _banned.Contains((venue, media.MediaId)))
+                    .Select(media => InVenue(venue, media))
+                    .OrderBy(media => media.Title, StringComparer.OrdinalIgnoreCase),
+            ]);
+        }
+    }
 
     public Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken)
     {

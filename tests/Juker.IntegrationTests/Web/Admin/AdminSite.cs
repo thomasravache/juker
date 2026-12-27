@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Juker.IntegrationTests.Catalog;
 using Juker.IntegrationTests.Playback;
 using Juker.IntegrationTests.Venues;
+using Juker.IntegrationTests.Web.Guest;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Queue.Contracts;
@@ -58,13 +59,26 @@ internal sealed class AdminSite : IAsyncDisposable
     }));
 
     /// <summary>O painel da Ana, já com a sessão dela.</summary>
-    public async Task<PanelClient> EnterAsync()
+    public Task<PanelClient> EnterAsync() => EnterAsync(UserName, Password);
+
+    /// <summary>O painel de quem entra com este usuário e esta senha, numa sessão nova.</summary>
+    public async Task<PanelClient> EnterAsync(string userName, string password)
     {
-        var session = await Factory.OpenSessionAsync(UserName, Password);
+        var session = await Factory.OpenSessionAsync(userName, password);
         var panel = Browser();
         panel.Http.UseSession(AccessPolicies.Staff, session.Token);
         return panel;
     }
+
+    /// <summary>Um celular de cliente que nunca abriu o Juker. Os cookies dele só andam por https.</summary>
+    public GuestPhone Phone() => new(
+        Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        }),
+        Factory.Time);
 
     /// <summary>Põe músicas no catálogo; as da casa entram na playlist do bar, nesta ordem.</summary>
     public async Task AddSongsAsync(IEnumerable<string> toRequest, IEnumerable<string>? house = null, VenueInfo? venue = null)
@@ -124,6 +138,9 @@ internal sealed class AdminSite : IAsyncDisposable
         var tv = await CallAsync((IPlaybackModule playback, CancellationToken ct) => playback.ConnectTvAsync((venue ?? Rock).Id, ct));
         return new TvClient(Browser().Http.UseSession(AccessPolicies.Tv, tv.Token));
     }
+
+    public Task<PlayerStatus> PlayerAsync(VenueInfo? venue = null) =>
+        CallAsync((IPlaybackModule playback, CancellationToken ct) => playback.GetStatusAsync((venue ?? Rock).Id, ct));
 
     /// <summary>Tudo o que o painel muda neste bar, em texto, para comparar o antes com o depois.</summary>
     public async Task<IReadOnlyList<string>> ReadStateAsync(VenueInfo venue)
