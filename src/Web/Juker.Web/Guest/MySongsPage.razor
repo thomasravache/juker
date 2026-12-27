@@ -1,0 +1,13 @@
+@using Juker.Modules.Catalog.Contracts
+@layout GuestScreenLayout
+@* Esqueleto do contrato (SPEC-0041): a página ainda não desenha nada e nenhuma rota a usa. *@
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O que este aparelho pediu neste bar, a música pedida por último primeiro.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
+
+  /// <summary>O texto do pedido recusado, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+}

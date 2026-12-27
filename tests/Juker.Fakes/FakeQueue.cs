@@ -99,6 +99,11 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             cancellationToken);
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0041): lança NotImplementedException até o dublê ganhar a lista
+    public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
+
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         WithQueueAsync(
             venue,

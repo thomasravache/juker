@@ -1,4 +1,5 @@
 using Juker.Infrastructure;
+using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
 using Juker.Modules.Queue.Features.ClearQueue;
@@ -56,6 +57,11 @@ internal sealed class QueueFacade(
         tenant.Use(guest.Venue);
         return (await listFinished.Handle(new ListFinishedQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
     }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0041): lança NotImplementedException até a implementação
+    public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)
     {
