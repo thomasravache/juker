@@ -238,6 +238,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-27T19:53:35Z | review | minor | caso-de-borda-da-spec | Link com v repetido: vale o último código válido. A spec não diz qual vale; sem risco, sai sempre um código só de 11 caracteres |  |  |  |
 | ACH-02 | 2026-12-27T19:53:36Z | review | minor | rollback-incompleto | Voltar à versão anterior deixa as linhas de pasted_links daquela noite (comanda e hora) até a versão nova voltar. O plano de rollback precisa mandar esvaziar a tabela |  |  |  |
+| ACH-03 | 2026-12-27T21:06:41Z | review | minor | regra-fora-da-spec | Dois testes fixam regras que a seção 6 não diz: a vaga sem resposta volta em 1 minuto (a mesma das buscas) e resposta com dados estragados não gasta o link. Estão no Relatório de Entrega; escrever numa emenda |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

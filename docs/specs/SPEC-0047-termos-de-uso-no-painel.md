@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0040]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "tests/Juker.IntegrationTests/Sessions/**", "tests/Juker.IntegrationTests/Alerts/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.Fakes/FakeStaffAccounts.cs"]
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "tests/Juker.IntegrationTests/Sessions/**", "tests/Juker.IntegrationTests/Alerts/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.Fakes/FakeStaffAccounts.cs", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Security/**", "tests/Juker.E2ETests/Rehearsal/**"]
 adrs: [ADR-0020, ADR-0022, ADR-0024]
 external: []
 size: M
