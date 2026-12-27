@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0046): AddByLinkAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Features.CountSearchesLeft;
@@ -70,4 +71,7 @@ internal sealed class ExternalCatalog(
         tenant.Use(guest.Venue);
         return markKaraoke.Handle(new MarkKaraokeCommand(guest, mediaId), cancellationToken);
     }
+
+    public Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }

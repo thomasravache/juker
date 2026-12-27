@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0046): AddByLinkAsync ganha o comportamento junto com os testes
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
@@ -162,6 +163,9 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         await using var scope = scopes.CreateAsyncScope();
         (scope.ServiceProvider.GetRequiredService<ICatalogModule>() as FakeCatalog)?.MarkKaraoke(mediaId);
     }
+
+    public Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     private static string Trim(string text)
     {
