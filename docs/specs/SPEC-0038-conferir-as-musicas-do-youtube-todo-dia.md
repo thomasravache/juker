@@ -317,7 +317,7 @@ N/A — não é correção de defeito.
 - [x] Observabilidade e rollback prontos conforme o Plano de Rollout
 - [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
 - [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
-- [x] Pendências registradas como novas specs (ou nenhuma) — Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, à espera de aceite). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
+- [x] Pendências registradas como novas specs (ou nenhuma) — Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, aceito). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
 - [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 - [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
@@ -325,7 +325,7 @@ N/A — não é correção de defeito.
 N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 46, com merge commit.
 
 ### Pendências
-Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, à espera de aceite). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
+Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, aceito). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

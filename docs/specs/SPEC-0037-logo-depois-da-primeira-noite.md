@@ -109,7 +109,7 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 
 - **Cliente:** acha no YouTube a música que não está no catálogo, cola o link de um vídeo, vota nas músicas da fila, canta em modo karaokê e pede de novo o que já pediu.
 - **Dono:** vê o resumo da noite, muda as regras do bar e a senha em Ajustes e aceita os termos de uso antes de abrir o painel.
-- **Quem mantém:** recebe aviso quando a TV fica sem sinal, confere o catálogo todo dia e apaga os dados de uma comanda por comando.
+- **Quem mantém:** recebe aviso quando a TV fica sem sinal e apaga os dados de uma comanda por comando. O Juker confere o catálogo sozinho, todo dia.
 
 **Como.** 10 specs filhas, uma de cada vez, nesta ordem: 0014, 0008, 0038, 0041, 0039, 0017, 0019, 0040, 0046 e 0047. Cada uma teve testes escritos antes do código, revisão independente, suíte completa e CI verde antes do merge (PRs 44 a 53). Nada foi publicado: não há ambiente no ar até a SPEC-0006.
 
@@ -132,9 +132,11 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 
 **Pendências.**
 
-- Nunca rodou com o YouTube de verdade, nem na TV do bar, num iPhone ou no Firefox: SPEC-0043 e SPEC-0044. Servidor, domínio e segredos: SPEC-0006.
-- `ToString` com segredo em `TvSession`, `GuestSession`, `VenuePin` e `EntryAttempt` (SPEC-0040, ACH-06 e ACH-07): pede uma spec `lite`. Nenhuma linha de log escreve esses objetos hoje.
-- Propostas de emenda esperam a decisão da pessoa: SPEC-0008, SPEC-0014, SPEC-0017, SPEC-0019, SPEC-0038, SPEC-0039, SPEC-0040 e SPEC-0046. O motivo de cada uma está no Relatório de Entrega ou no Registro de Achados dela.
+- Nunca rodou com o YouTube de verdade nem na TV do bar: SPEC-0043 e SPEC-0044. Falta também conferir num iPhone e no Firefox; nenhuma spec cobre isso ainda. Servidor, domínio e segredos: SPEC-0006.
+- **Resolver antes da SPEC-0006:** voltar à versão anterior pede um passo manual nos dados em três partes (SPEC-0014, ACH-01; SPEC-0019, ACH-02; SPEC-0046, ACH-02). A seção 5 deste épico cita só o comando da SPEC-0035.
+- `ToString` com segredo em `TvSession`, `GuestSession`, `VenuePin` e `EntryAttempt` (SPEC-0040, ACH-07): pede uma spec `lite`. Nenhuma linha de log escreve esses objetos hoje. Falta também teste para o `ToString` de `StaffSession`, `SavedStaff`, `FindStaffSessionQuery` e `SignOutCommand`, que já esconde o segredo (ACH-06).
+- Propostas de emenda esperam a decisão da pessoa: SPEC-0008, SPEC-0014, SPEC-0017, SPEC-0019, SPEC-0039, SPEC-0040 e SPEC-0046. O motivo de cada uma está no Relatório de Entrega ou no Registro de Achados dela.
+- A decisão DEC-01 da SPEC-0038, já confirmada, ainda não está escrita na seção 6 dela.
 
 ## 12. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
