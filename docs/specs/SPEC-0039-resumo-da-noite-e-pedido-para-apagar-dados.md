@@ -290,8 +290,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_sessions exit 0 (verde: duration: 460ms); unit_catalog exit 0 (verde: duration: 2s 324ms); unit_queue exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 503ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)) — 469ef0f | 2026-12-27 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:01.80); suítes afetadas 9/14: unit_sessions exit 0 (duration: 477ms); unit_catalog exit 0 (duration: 2s 443ms); unit_queue exit 0 (duration: 5s 233ms); web exit 0 (duration: 11s 392ms); it_produto exit 0 (duration: 4s 723ms); pacote exit 0 (duration: 4m 16s 818ms); e2e exit 0 (duration: 6m 50s 221ms); arquitetura exit 0 (duration: 3s 907ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — c9b0705 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 636ms) — c9b0705 | 2026-12-27 |
 | G4 Review | FAIL | Reviewer independente: CHANGES_REQUESTED em e3f5567 (2 major, 2 minor) | 2026-12-27 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
