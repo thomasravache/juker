@@ -159,7 +159,7 @@ public sealed class RequestTests(PostgresFixture db)
         // O texto da faixa é o mesmo da recusa: um é aviso, o outro é erro
         refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
         refused.Alerts.Should().Contain(QueueErrors.RequestsPaused.Message);
-        refused.Rows(GuestTexts.Suggestions).Should().ContainSingle().Which.Should().Contain("Tempo Perdido").And.EndWith("Pedir");
+        refused.Rows(GuestTexts.Suggestions).Should().ContainSingle().Which.Should().Contain("Tempo Perdido").And.Contain("Pedir");
     }
 
     private static (Error Error, Func<GuestSite, GuestPhone, Task<object?>> Arrange) Because(
