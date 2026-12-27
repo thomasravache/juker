@@ -1,10 +1,14 @@
 using AwesomeAssertions;
 using Juker.Infrastructure.Security;
+using Juker.IntegrationTests.BuildingBlocks;
+using Juker.IntegrationTests.Cli;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Juker.TestKit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using Xunit;
 
 namespace Juker.IntegrationTests.Venues;
@@ -116,5 +120,119 @@ public sealed class PasswordChangeTests(PostgresFixture db)
         (await factory.ChangePasswordAsync(ana.Staff, second.Value, ana.Token)).Error.Should().Be(TooMany);
         factory.Time.Advance(TimeSpan.FromMinutes(1));
         (await factory.ChangePasswordAsync(ana.Staff, second.Value, ana.Token)).Error.Should().BeNull();
+    }
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-05")]
+    public async Task De_duas_trocas_juntas_com_a_mesma_senha_so_uma_vale()
+    {
+        // Dado a Ana, com a troca aberta em dois aparelhos
+        await using var factory = new JukerApiFactory(db);
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var password = await factory.CreateStaffAsync("rock", "ana", "Ana");
+
+        // Repete porque a ordem das duas é sorte; quatro erros ainda cabem no limite dela
+        for (var round = 1; round <= 4; round++)
+        {
+            var sessions = new[] { await factory.OpenSessionAsync("ana", password), await factory.OpenSessionAsync("ana", password) };
+            var old = password;
+
+            // Quando os dois mandam a mesma senha atual ao mesmo tempo
+            var together = new Rendezvous(sessions.Length);
+            var results = await Task.WhenAll(sessions.Select(session => Task.Run(
+                async () =>
+                {
+                    await together.ArriveAsync(TestContext.Current.CancellationToken);
+                    return await factory.ChangePasswordAsync(session.Staff, old, session.Token);
+                },
+                TestContext.Current.CancellationToken)));
+
+            // Então um troca e o outro lê que a senha não confere
+            results.Where(result => result.IsFailure).Select(result => result.Error)
+                .Should().Equal([Wrong], "na rodada {0}, só uma troca vale", round);
+            var winner = Array.FindIndex(results, result => result.IsSuccess);
+            password = results[winner].Value;
+
+            // E só a senha que apareceu entra, com só a sessão de quem trocou aberta
+            (await factory.SignInAsync("ana", old, "rede-b")).Error.Should().Be(StaffErrors.InvalidCredentials);
+            (await factory.FindSessionAsync(sessions[winner].Token)).Should().Be(sessions[winner].Staff);
+            (await factory.FindSessionAsync(sessions[1 - winner].Token)).Should().BeNull();
+            await factory.OpenSessionAsync("ana", password, "rede-b");
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-05")]
+    public async Task Sessao_ja_encerrada_no_keepToken_nao_volta_a_valer()
+    {
+        // Dado a sessão do celular, encerrada pela troca que a Ana fez no tablet
+        await using var factory = new JukerApiFactory(db);
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var password = await factory.CreateStaffAsync("rock", "ana", "Ana");
+        var tablet = await factory.OpenSessionAsync("ana", password);
+        var phone = await factory.OpenSessionAsync("ana", password);
+        var first = await factory.ChangePasswordAsync(tablet.Staff, password, tablet.Token);
+        first.Error.Should().BeNull();
+        (await factory.FindSessionAsync(phone.Token)).Should().BeNull();
+
+        // Quando um pedido do celular, que já tinha passado da porta, troca a senha de novo
+        var second = await factory.ChangePasswordAsync(phone.Staff, first.Value, phone.Token);
+
+        // Então a senha muda, e a sessão dele continua encerrada, como a do tablet agora
+        second.Error.Should().BeNull();
+        (await factory.FindSessionAsync(phone.Token)).Should().BeNull("sessão encerrada não volta");
+        (await factory.FindSessionAsync(tablet.Token)).Should().BeNull();
+        await factory.OpenSessionAsync("ana", second.Value);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-05")]
+    public async Task Pedido_cancelado_devolve_a_tentativa()
+    {
+        await using var factory = new JukerApiFactory(db);
+        var limiter = new ObservedAttemptLimiter(factory.Time);
+        factory.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IAttemptLimiter>(limiter)));
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var password = await factory.CreateStaffAsync("rock", "ana", "Ana");
+        var ana = await factory.OpenSessionAsync("ana", password);
+
+        // Quando a página fecha cinco vezes, com a tentativa já reservada
+        for (var time = 1; time <= 5; time++)
+        {
+            using var canceled = new CancellationTokenSource();
+            limiter.OnReserved = _ => canceled.Cancel();
+            await using var scope = factory.Services.CreateAsyncScope();
+            var accounts = scope.ServiceProvider.GetRequiredService<IStaffAccounts>();
+            var change = () => accounts.ChangePasswordAsync(ana.Staff, password, ana.Token, canceled.Token);
+            await change.Should().ThrowAsync<OperationCanceledException>("o pedido {0} foi cancelado", time);
+        }
+
+        // Então a senha é a mesma, e ela ainda troca
+        limiter.OnReserved = _ => { };
+        (await factory.ChangePasswordAsync(ana.Staff, password, ana.Token)).Error.Should().BeNull("pedido cancelado não é senha errada");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-05")]
+    public async Task Falha_do_banco_devolve_a_tentativa()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new JukerApiFactory(db);
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var password = await factory.CreateStaffAsync("rock", "ana", "Ana");
+        var ana = await factory.OpenSessionAsync("ana", password);
+        var connectionString = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!;
+
+        // Quando o banco recusa cinco trocas, porque as tabelas do módulo sumiram por um instante
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA venues RENAME TO venues_fora", ct);
+        for (var time = 1; time <= 5; time++)
+        {
+            var change = () => factory.ChangePasswordAsync(ana.Staff, password, ana.Token);
+            await change.Should().ThrowAsync<PostgresException>("o banco recusou a troca {0}", time);
+        }
+
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA venues_fora RENAME TO venues", ct);
+
+        // Então, com o banco de volta, ela troca
+        (await factory.ChangePasswordAsync(ana.Staff, password, ana.Token)).Error.Should().BeNull("falha do banco não é senha errada");
     }
 }
