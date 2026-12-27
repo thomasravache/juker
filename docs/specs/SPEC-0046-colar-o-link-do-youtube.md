@@ -232,6 +232,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T19:53:35Z | review | minor | caso-de-borda-da-spec | Link com v repetido: vale o último código válido. A spec não diz qual vale; sem risco, sai sempre um código só de 11 caracteres |  |  |  |
+| ACH-02 | 2026-12-27T19:53:36Z | review | minor | rollback-incompleto | Voltar à versão anterior deixa as linhas de pasted_links daquela noite (comanda e hora) até a versão nova voltar. O plano de rollback precisa mandar esvaziar a tabela |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
