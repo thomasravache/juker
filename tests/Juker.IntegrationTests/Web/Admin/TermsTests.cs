@@ -125,6 +125,49 @@ public sealed partial class TermsTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0047:IT-02")]
+    public async Task Envio_recusado_de_uma_aba_antiga_mostra_quem_ja_aceitou_e_nao_troca_o_aceite()
+    {
+        // Dado o Beto com os termos abertos desde antes de a Ana aceitar
+        await using var site = await AdminSite.OpenAsync(db, acceptTerms: false);
+        var betoPassword = await site.Factory.CreateStaffAsync("rock", "beto", "Beto");
+        using var ana = await site.EnterAsync();
+        using var beto = await site.EnterAsync("beto", betoPassword);
+        (await beto.GetAsync(Address)).ShouldBeOk().Html.Should().Contain("<form");
+        var accepted = NotAccepted with { AcceptedBy = "Ana", AcceptedAt = site.Factory.Time.GetUtcNow() };
+        (await ana.SendAsync(Address, ("versao", 1), ("aceito", 1))).ShouldGoTo("/admin");
+        site.Factory.Time.Advance(TimeSpan.FromMinutes(30));
+
+        // Quando ele manda com a versão velha, sem a caixa ou com os dois erros, então é recusado e vê o aceite da Ana
+        (string, object)[][] forms = [[("versao", 0), ("aceito", 1)], [("versao", 1)], [("versao", 0)]];
+        foreach (var fields in forms)
+        {
+            var page = await beto.SendAsync(Address, fields);
+            page.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+            page.Text.Should().Contain("Antes de começar").And.Contain("Aceito por Ana em 01/01/2030, às 19h00.");
+            page.Html.Should().NotContain("<form");
+            (await site.Factory.GetTermsAsync(site.Rock.Id)).Should().Be(accepted);
+        }
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("abc")]
+    [Trait("Spec", "SPEC-0047:IT-02")]
+    public async Task Sem_a_caixa_e_com_versao_velha_a_pagina_diz_um_dos_dois_motivos_e_nada_e_gravado(string version)
+    {
+        await using var site = await AdminSite.OpenAsync(db, acceptTerms: false);
+        using var ana = await site.EnterAsync();
+
+        var page = await ana.SendAsync(Address, ("versao", version));
+
+        // A seção 6 não diz qual dos dois motivos vem primeiro.
+        page.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        page.Text.Should().ContainAny(Unchecked, Outdated);
+        (await site.Factory.GetTermsAsync(site.Rock.Id)).Should().Be(NotAccepted);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0047:IT-02")]
     public async Task Ajustes_tem_no_pe_o_link_dos_termos()
     {
         await using var site = await AdminSite.OpenAsync(db);
