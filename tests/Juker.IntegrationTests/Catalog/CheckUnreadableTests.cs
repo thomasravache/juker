@@ -1,6 +1,11 @@
+using System.Net;
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Juker.IntegrationTests.Testing;
 using Juker.IntegrationTests.Venues;
+using Juker.IntegrationTests.Web.Admin;
 using Juker.TestKit;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Juker.IntegrationTests.Catalog;
@@ -19,12 +24,14 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
     [InlineData("snippet", "PT4M")]
     [InlineData("status", "PT4M")]
     [InlineData("contentDetails", "PT4M")]
+    [InlineData("snippet.channelTitle", "PT4M")]
+    [InlineData(null, "PT4M", "   ")]
     [Trait("Spec", "SPEC-0038:IT-03")]
-    public async Task Video_ilegivel_fica_sem_conferir_e_nao_para_os_outros(string? missing, string duration)
+    public async Task Video_ilegivel_fica_sem_conferir_e_nao_para_os_outros(string? missing, string duration, string title = "Música")
     {
         // Dado 51 músicas de 3 min, que o YouTube diz terem 4: a primeira vem ilegível, e a segunda não vem
         using var youtube = new ScriptedYouTube()
-            .Knows(Video(Codes[0]) with { Duration = duration, Missing = missing })
+            .Knows(Video(Codes[0]) with { Title = title, Duration = duration, Missing = missing })
             .Knows([.. Codes[2..].Select(Video)]);
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
@@ -65,6 +72,78 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
 
         (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
         (await factory.GetHealthAsync(rock)).Should().Be(health);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Tarefa_diaria_com_todos_ilegiveis_termina_sem_erro_e_avisa_no_log()
+    {
+        using var youtube = new ScriptedYouTube().Knows([.. Codes.Select(code => Video(code) with { Missing = "status" })]);
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        factory.ConfigureServices(services => services.RecordEverything(logs));
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+        var imported = await factory.GetPlaylistAsync(rock);
+        var health = await factory.GetHealthAsync(rock);
+
+        // Quando a tarefa roda no dia seguinte, então ela não é dada como falha, e os dois grupos são pedidos
+        await factory.RunJobsAfterAsync(TimeSpan.FromDays(1));
+        youtube.VideoLists.Should().HaveCount(2);
+
+        // E o log diz que o YouTube não respondeu, e quantas não deu para ler
+        logs.Records.Should().ContainSingle(
+            record => record.Level == LogLevel.Warning && record.Message.Contains(YouTubeShortcuts.NoAnswer, StringComparison.Ordinal));
+        UnreadableWarnings(logs).Should().ContainSingle().Which.Should().MatchRegex(@"\b51\b");
+        logs.Errors.Should().BeEmpty();
+        (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
+        (await factory.GetHealthAsync(rock)).Should().Be(health);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Log_tem_um_aviso_por_conferencia_com_o_total_e_ate_10_codigos_pedidos()
+    {
+        // Dado 12 ilegíveis no primeiro grupo e a do segundo também, e no começo da resposta uma que ninguém pediu
+        const string Intruder = "intruso0001";
+        using var youtube = new ScriptedYouTube()
+            .AnswersVideos(Body(
+            [
+                Video(Intruder) with { Missing = "status" },
+                .. Codes[..12].Select(code => Video(code) with { Missing = "status" }),
+                .. Codes[12..50].Select(Video),
+            ]))
+            .Knows(Video(Codes[50]) with { Missing = "status" });
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        factory.ConfigureServices(services => services.RecordEverything(logs));
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+
+        (await factory.CheckCatalogAsync()).Should().Be("Conferidas 38: 0 saíram, 0 voltaram, 38 mudaram.");
+
+        // Então o aviso é um só, conta as 13 e mostra as 10 primeiras
+        var warning = UnreadableWarnings(logs).Should().ContainSingle().Subject;
+        warning.Should().MatchRegex(@"\b13\b").And.NotContain(Intruder);
+        Codes.Where(code => warning.Contains(code, StringComparison.Ordinal)).Should().Equal(Codes[..10]);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Aviso_dos_ilegiveis_sai_tambem_quando_a_cota_acaba_depois()
+    {
+        using var youtube = new ScriptedYouTube()
+            .AnswersVideos(Body([Video(Codes[0]) with { Missing = "status" }, .. Codes[1..50].Select(Video)]))
+            .FailsVideos(HttpStatusCode.Forbidden, ScriptedYouTube.ErrorBody("quotaExceeded"));
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        factory.ConfigureServices(services => services.RecordEverything(logs));
+        await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+
+        (await factory.RunRefusedAsync("check-catalog")).Should().Be(YouTubeShortcuts.NoQuota);
+
+        UnreadableWarnings(logs).Should().ContainSingle().Which.Should().MatchRegex(@"\b1\b").And.Contain(Codes[0]);
     }
 
     [Fact]
@@ -155,6 +234,20 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
         await factory.CheckCatalogAsync();
         (await factory.GetPlaylistAsync(rock)).Should().Equal(song with { Title = "Título Novo", Artist = "Canal Novo" });
     }
+
+    // Os avisos com código de música: os da falha da conferência não têm nenhum.
+    private static IReadOnlyList<string> UnreadableWarnings(RecordingLoggerProvider logs) =>
+    [
+        .. logs.Records
+            .Where(record => record.Level == LogLevel.Warning && record.Message.Contains("confereL", StringComparison.Ordinal))
+            .Select(record => record.Message),
+    ];
+
+    private static string Body(IEnumerable<FakeVideo> videos) => new JsonObject
+    {
+        ["kind"] = "youtube#videoListResponse",
+        ["items"] = new JsonArray([.. videos.Select(video => video.ToListed())]),
+    }.ToJsonString();
 
     private static FakeVideo Video(string code) => new(code, $"Música {code}") { Channel = "Canal", Duration = "PT4M" };
 }
