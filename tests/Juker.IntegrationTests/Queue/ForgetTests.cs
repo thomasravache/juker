@@ -118,6 +118,26 @@ public sealed class ForgetTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task A_comanda_que_saiu_da_faixa_do_bar_depois_daquela_noite_ainda_e_apagada()
+    {
+        // Dado a 250, que entrou e pediu quando o bar tinha comandas de 1 a 300
+        await using var site = await GuestSite.OpenAsync(db);
+        var night = await ExampleNight.PlayAsync(site);
+        await night.FinishAsync();
+        await night.RequestAsync(await night.EnterAsync(250), "Telefone Mudo");
+
+        // Quando o bar passa a ter só até a 200, e a 250 daquela noite pede para apagar
+        night.MoveTo("09:00:00", day: 2);
+        await site.Factory.RunOkAsync("venue", "--slug", "rock", "--name", site.Rock.Name, "--comandas", "1-200");
+        (await site.Factory.GetRulesAsync(site.Rock.Id)).AcceptsComanda(250).Should().BeFalse();
+
+        // Então o comando responde como sempre, e não sobra nada dela
+        (await ForgetAsync(site, 250)).Should().Be("Apagado: 1 pedido e 1 entrada da comanda 250 em 01/01/2030.");
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 250)).Should().Be(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-07")]
     public async Task O_comando_que_cai_entre_os_dois_modulos_termina_quando_roda_de_novo()
     {
         // Dado a noite de exemplo e as tabelas das entradas fora do ar
