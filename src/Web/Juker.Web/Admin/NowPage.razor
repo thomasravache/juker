@@ -51,5 +51,8 @@
   /// <summary>A música do aviso com "Desfazer", ou nulo. Quem a passa já conferiu que ela está fora deste bar.</summary>
   [Parameter] public MediaItem? Banned { get; set; }
 
+  /// <summary>A conferência mais antiga entre as músicas importadas, ou nulo se não há nenhuma.</summary>
+  [Parameter] public DateTimeOffset? OldestCheck { get; set; }
+
   private static string QuestionOf(string comanda) => $"Bloquear a comanda {comanda} até o fim da noite?";
 }
