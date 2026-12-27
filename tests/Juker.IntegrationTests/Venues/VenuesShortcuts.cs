@@ -73,6 +73,31 @@ internal static partial class VenuesShortcuts
     public static Task<VenueRules> GetRulesAsync(this JukerApiFactory factory, VenueId venue) =>
         factory.CallAsync((IVenuesModule venues, CancellationToken ct) => venues.GetRulesAsync(venue, ct));
 
+    /// <summary>As regras do bar como a página Ajustes as mostra.</summary>
+    public static async Task<VenueSettings> ReadSettingsAsync(this JukerApiFactory factory, string slug)
+    {
+        var venue = (await factory.FindVenueAsync(slug))!;
+        var rules = await factory.GetRulesAsync(venue.Id);
+        return new VenueSettings
+        {
+            Name = venue.Name,
+            ComandaMin = rules.ComandaMin,
+            ComandaMax = rules.ComandaMax,
+            MaxPendingPerComanda = rules.MaxPendingPerComanda,
+            MaxVideoMinutes = (int)rules.MaxVideoDuration.TotalMinutes,
+            RepeatMinutes = (int)rules.RepeatWindow.TotalMinutes,
+            VotesToRemove = rules.VotesToRemove,
+            ExternalSearchesPerComanda = rules.ExternalSearchesPerComanda,
+        };
+    }
+
+    public static Task<Result> UpdateSettingsAsync(this JukerApiFactory factory, StaffIdentity staff, VenueSettings settings) =>
+        factory.CallAsync((IVenuesModule venues, CancellationToken ct) => venues.UpdateAsync(staff, settings, ct));
+
+    public static Task<Result<string>> ChangePasswordAsync(
+        this JukerApiFactory factory, StaffIdentity staff, string current, string keepToken) =>
+        factory.CallAsync((IStaffAccounts accounts, CancellationToken ct) => accounts.ChangePasswordAsync(staff, current, keepToken, ct));
+
     public static Task<Result<StaffSession>> SignInAsync(this JukerApiFactory factory, string userName, string password, string network) =>
         factory.CallAsync((IStaffAccounts accounts, CancellationToken ct) => accounts.SignInAsync(userName, password, network, ct));
 

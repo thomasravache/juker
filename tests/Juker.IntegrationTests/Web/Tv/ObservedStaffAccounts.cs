@@ -17,4 +17,8 @@ internal sealed class ObservedStaffAccounts(IStaffAccounts inner, ConcurrentQueu
     public Task<StaffIdentity?> FindSessionAsync(string token, CancellationToken cancellationToken) => inner.FindSessionAsync(token, cancellationToken);
 
     public Task SignOutAsync(string token, CancellationToken cancellationToken) => inner.SignOutAsync(token, cancellationToken);
+
+    public Task<Result<string>> ChangePasswordAsync(
+        StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken) =>
+        inner.ChangePasswordAsync(staff, current, keepToken, cancellationToken);
 }

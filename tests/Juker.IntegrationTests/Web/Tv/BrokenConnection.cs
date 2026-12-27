@@ -27,5 +27,7 @@ internal sealed class BrokenConnection(IPlaybackModule inner, Func<bool> isBroke
 
     public Task SkipAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) => inner.SkipAsync(venue, requestId, cancellationToken);
 
+    public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken) => inner.DisconnectTvAsync(venue, cancellationToken);
+
     public Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken) => inner.FindTvAsync(token, cancellationToken);
 }

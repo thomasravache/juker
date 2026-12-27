@@ -31,6 +31,9 @@ internal sealed class FlakyCatalog(FakeCatalog catalog) : ICatalogModule
     public Task SetBannedAsync(VenueId venue, Guid mediaId, bool banned, CancellationToken cancellationToken) =>
         catalog.SetBannedAsync(venue, mediaId, banned, cancellationToken);
 
+    public Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken) =>
+        catalog.ListBannedAsync(venue, cancellationToken);
+
     public Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken) => catalog.GetHealthAsync(venue, cancellationToken);
 
     public Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(

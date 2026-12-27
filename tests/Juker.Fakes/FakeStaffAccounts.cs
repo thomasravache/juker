@@ -36,4 +36,28 @@ public sealed class FakeStaffAccounts(TimeProvider time) : IStaffAccounts
         _sessions.TryRemove(token, out _);
         return Task.CompletedTask;
     }
+
+    public Task<Result<string>> ChangePasswordAsync(
+        StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        var (userName, account) = _accounts.FirstOrDefault(entry => entry.Value.Staff.StaffId == staff.StaffId);
+        if (userName is null || !string.Equals(account.Password, current, StringComparison.Ordinal))
+        {
+            return Task.FromResult(Result<string>.Failure(
+                new Error("PASSWORD_WRONG", "A senha atual não confere.", ErrorType.Unauthorized)));
+        }
+
+        var password = Guid.NewGuid().ToString("N");
+        _accounts[userName] = account with { Password = password };
+        foreach (var session in _sessions.Values.Where(session => session.Staff.StaffId == staff.StaffId))
+        {
+            if (!string.Equals(session.Token, keepToken, StringComparison.Ordinal))
+            {
+                _sessions.TryRemove(session.Token, out _);
+            }
+        }
+
+        return Task.FromResult(Result<string>.Success(password));
+    }
 }

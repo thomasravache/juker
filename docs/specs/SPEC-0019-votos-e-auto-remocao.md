@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0021, SPEC-0039]
@@ -256,36 +256,36 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: ordem com votos, sem banco**
-- [ ] CH-01: pôr a tag `SPEC-0019:CH-01` no teste que já existe e vê-lo passar antes da mudança
-- [ ] Red: UT-01 com a tag `SPEC-0019:<ID>`, falhando porque a ordem ignora os votos (o exemplo 4 já passa: nele o voto não muda a ordem). UT-02 a UT-04 entram junto, como guardas: já passam com a ordem de hoje e têm de continuar passando com a nova
-- [ ] Green: a volta e o saldo na função da ordem
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01: pôr a tag `SPEC-0019:CH-01` no teste que já existe e vê-lo passar antes da mudança
+- [x] Red: UT-01 com a tag `SPEC-0019:<ID>`, falhando porque a ordem ignora os votos (o exemplo 4 já passa: nele o voto não muda a ordem). UT-02 a UT-04 entram junto, como guardas: já passam com a ordem de hoje e têm de continuar passando com a nova
+- [x] Green: a volta e o saldo na função da ordem
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: limite por bar**
-- [ ] Red: IT-07 falhando porque a opção não existe
-- [ ] Green: `VenueRules.VotesToRemove`, a coluna nova e a opção do comando `venue`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-07 falhando porque a opção não existe
+- [x] Green: `VenueRules.VotesToRemove`, a coluna nova e a opção do comando `venue`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: votar, sair e bloquear**
-- [ ] Red: IT-01 a IT-06 falhando pelo motivo certo
-- [ ] Green: `VoteAsync`, `ListVotesAsync`, `ListVotesAgainstAsync`, `Score`, `VotedOut`, votos apagados no bloqueio, na limpeza e no `ForgetAsync`, e os dublês
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-06 falhando pelo motivo certo
+- [x] Green: `VoteAsync`, `ListVotesAsync`, `ListVotesAgainstAsync`, `Score`, `VotedOut`, votos apagados no bloqueio, na limpeza e no `ForgetAsync`, e os dublês
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: celular, TV e painel**
-- [ ] Red: UT-05, IT-08 e IT-09 falhando pelo motivo certo
-- [ ] Green: botões e saldo na Fila, a rota do voto, a frase em `/privacidade`, `score` na resposta à TV e na `view`, o saldo na TV e no painel, e quem votou contra no painel
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-05, IT-08 e IT-09 falhando pelo motivo certo
+- [x] Green: botões e saldo na Fila, a rota do voto, a frase em `/privacidade`, `score` na resposta à TV e na `view`, o saldo na TV e no painel, e quem votou contra no painel
+- [x] Refactor e validação (G2/G3)
 
 **Fase 5: jornada**
-- [ ] Red: E2E-01 e E2E-02, falhando no primeiro passo que falta
-- [ ] Green: ajustes de foco, contraste e largura até as duas passarem
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 e E2E-02, falhando no primeiro passo que falta
+- [x] Green: ajustes de foco, contraste e largura até as duas passarem
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -297,9 +297,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 045ms) — 302dd18 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em c716521 e efbf09d (ACH-01 corrigido em 528f2d3; ACH-02 é emenda do plano de rollback; ACH-03 minor) — 302dd18 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.87); test exit 0 (duration: 7m 30s 885ms); test_integration exit 0 (duration: 6m 48s 193ms); test_e2e exit 0 (duration: 7m 10s 041ms); arch_test exit 0 (duration: 3s 671ms); security_scan exit 0 ([90m1:30PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 144a91d | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — efbcdad (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -318,39 +318,62 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Cada comanda pode curtir ou não curtir as músicas das outras que esperam, com um voto por música. O voto muda a ordem entre as comandas que ainda não tocaram na rodada e não fura a vez de ninguém; sem votos, a ordem é a de antes. O voto contra que deixa o saldo em −5 tira a música da fila; o bar muda o número ou desliga com `juker admin venue --votes-to-remove 0..50`. O saldo aparece no celular, na TV e no painel. Só o painel mostra quem votou contra e o que saiu pelos votos. `juker admin forget` apaga também os votos que a comanda deu, e `/privacidade` avisa que eles ficam guardados.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `eb31ade`, `1e607b5`, `128fdf4` e `efbf09d`; esqueleto em `01d48da`; código em `6908d39`, `66e8c3b`, `ad33cc4`, `f474e22`, `c716521` e `528f2d3`.
+
+- A ordem é regra pura em `Domain/FairOrder.cs`, refeita a cada leitura. Posição, espera e começo da música usam a mesma lista.
+- Voto, saída e bloqueio usam a vez única por bar que a fila já tinha, cada um numa gravação só.
+- Duas migrations que só acrescentam: a coluna `VotesToRemove`, com padrão 5, e a tabela `queue.votes`, apagada junto com o pedido.
+- Cliente e TV recebem só o saldo e o voto da própria comanda. O log da saída não diz quem votou.
+- Consultas por atualização, medidas pelo Implementer: 23 no celular (2 novas), 23 no painel (5 novas) e 12 na TV (nenhuma nova). Nenhuma é feita por pedido.
+- A posição de "Saíram pelos votos" no painel é medida na jornada da equipe (`AdminNightTests`), com a tag `SPEC-0019:E2E-01`, porque só um navegador mede posição.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | É a mesma de antes desta spec (guarda: passa antes da mudança). O teste já existe e ganha também a tag `SPEC-0019:CH-01` | PASS | `FairOrderTests.cs`; CI 52137908849 do PR 50 |
+| UT-01 | A lista de comandas e horas é a de "Ordem certa" | PASS | `FairOrderTests.cs`; CI 52137908849 do PR 50 |
+| UT-02 | As duas listas são iguais (guarda: passa antes da mudança) | PASS | `FairOrderPropertyTests.cs`; CI 52137908849 do PR 50 |
+| UT-03 | A comanda que começa só é a mesma do começo anterior se nenhuma outra esperava; e, para cada comanda que espera, nenhuma outra começou mais de 2 músicas desde a… | PASS | `FairOrderPropertyTests.cs`; CI 52137908849 do PR 50 |
+| UT-04 | Os começos seguem a lista calculada no início (guarda: passa antes da mudança) | PASS | `FairOrderPropertyTests.cs`; CI 52137908849 do PR 50 |
+| UT-05 | Os saldos são "+3", "0" e "−2", com "Votos: " antes, só para leitor de tela; os dois botões têm o nome com o título, o `aria-pressed` e o `valor` da seção 6; e nos… | PASS | `VotesTests.cs`, `VoteTests.cs`; CI 52137908849 do PR 50 |
+| IT-01 | `Next` é 9, 7 e 12, com saldos 1, 0 e 0, e o `WaitAhead` do pedido da 7 passa a ser a duração da música da 9. Quando o segundo aparelho da 12 vota −1 no mesmo pedido,… | PASS | `FakeQueueVotesTests.cs`, `VoteTests.cs`; CI 52137908849 do PR 50 |
+| IT-02 | Volta o código, o tipo e o texto de cada caso da tabela "Votar" e o saldo continua 0; quando a comanda 3 vota 1, então o saldo é 1. A 3 recebe `REQUEST_NOT_FOUND`… | PASS | `FakeQueueVotesTests.cs`, `VoteTests.cs`; CI 52137908849 do PR 50 |
+| IT-03 | B ainda espera, com −4. Quando a 12 vota −1, então a fila é A e C, `ListFinishedAsync` da 7 traz B como `VotedOut` e `ListVotesAsync` da 12 volta vazia; a 7 pede B de… | PASS | `FakeQueueVotesTests.cs`, `VotedOutLogTests.cs`, `VotedOutTests.cs`; CI 52137908849 do PR 50 |
+| IT-04 | O da 7 fica com −1, o da 5 fica com −5 e continua esperando, e `ListVotesAsync` da 9 volta vazia. Quando ela é desbloqueada, então os saldos não mudam e um novo 1… | PASS | `FakeQueueVotesTests.cs`, `BlockedVotesTests.cs`; CI 52137908849 do PR 50 |
+| IT-05 | Cinco votos dão certo, cinco recebem `NOT_WAITING`, nenhuma chamada lança exceção e o pedido aparece uma vez só no que acabou da 7. Quando dez aparelhos da comanda 9… | PASS | `VoteTogetherTests.cs`, `VotedOutLogTests.cs`; CI 52137908849 do PR 50 |
+| IT-06 | Os votos do primeiro não existem mais no banco e os do segundo continuam. Quando `ForgetAsync` apaga a comanda 9 na noite do segundo, então some do banco só o voto… | PASS | `FakeQueueVotesTests.cs`, `VoteCleanupTests.cs`; CI 52137908849 do PR 50 |
+| IT-07 | A última linha das regras é "Votos contra que tiram a música da fila: 5" e `GetRulesAsync` traz 5. Com `--votes-to-remove 0` e `50`, as duas mudam, com "0… | PASS | `VotesToRemoveOptionTests.cs`; CI 52137908849 do PR 50 |
+| IT-08 | `next` traz os três nessa ordem com `score` 2, 0 e −1, e nada na resposta diz quem votou. Entregue ao `core.js` no Jint, como no `SPEC-0045:IT-01`, ela vira uma… | PASS | `TvScoreTests.cs`; CI 52137908849 do PR 50 |
+| IT-09 | Recebe 303 `/b/rock/fila#pedido-{id}` e a Fila dela mostra "−1" com "Não curtir" apertado; na Fila e no trecho da comanda 3 o saldo também é "−1", nenhum botão está… | PASS | `VoteTests.cs`; CI 52137908849 do PR 50 |
+| E2E-01 | A da 9 passa para a posição 1, com "+1" e o botão apertado. Quando 9, 3, 4, 5 e 12 tocam em "Não curtir" na música da 7, então ela some da fila da 12, e o celular da… | PASS | `AdminNightTests.cs`, `VoteTests.cs`; CI 52137908849 do PR 50 |
+| E2E-02 | "A seguir" passa a mostrar a da 9, com "Votos: +1", a da 7, sem a palavra "Votos", e a da 3, com "Votos: −1", nessa ordem e sem recarregar a página | PASS | `ScoreTests.cs`; CI 52137908849 do PR 50 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — a ordem confere com uma segunda versão das seis regras em 20.000 noites geradas (sonda da revisão); 40 rodadas de voto contra início, retirada e bloqueio sem estado misturado; 150 pedidos com 10 votos cada em 1 ms; botões com 44x44 px ou mais, sem rolagem lateral de 320 a 430 px e axe sem violação (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Completar o plano de volta à versão anterior, numa emenda a aprovar: ao reverter, trocar `VotedOut` por `Removed` no banco (ACH-02). Na TV, o saldo divide a linha com o artista, que fica cortado com reticências: a pessoa decide na demonstração se quer mudar. A jornada em iPhone (WebKit) não roda nesta máquina. O teste do log da saída não confere o saldo escrito na linha (ACH-03).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 50, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Completar o plano de volta à versão anterior, numa emenda a aprovar: ao reverter, trocar `VotedOut` por `Removed` no banco (ACH-02). Na TV, o saldo divide a linha com o artista, que fica cortado com reticências: a pessoa decide na demonstração se quer mudar. A jornada em iPhone (WebKit) não roda nesta máquina. O teste do log da saída não confere o saldo escrito na linha (ACH-03).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

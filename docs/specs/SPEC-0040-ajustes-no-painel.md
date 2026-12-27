@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0019]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Modules/Playback/Juker.Modules.Playback/**", "src/Modules/Playback/Juker.Modules.Playback.Contracts/**", "tests/Juker.IntegrationTests/Playback/**", "tests/Juker.IntegrationTests/Sessions/**", "tests/Juker.IntegrationTests/Alerts/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/js/admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.IntegrationTests/Web/Tv/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.Fakes/FakeStaffAccounts.cs", "tests/Juker.Fakes/FakeCatalog.cs", "tests/Juker.Fakes/FakePlayback.cs"]
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Modules/Playback/Juker.Modules.Playback/**", "src/Modules/Playback/Juker.Modules.Playback.Contracts/**", "tests/Juker.IntegrationTests/Playback/**", "tests/Juker.IntegrationTests/Sessions/**", "tests/Juker.IntegrationTests/Alerts/**", "tests/Juker.IntegrationTests/Queue/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/js/admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.IntegrationTests/Web/Tv/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.Fakes/FakeVenues.cs", "tests/Juker.Fakes/FakeStaffAccounts.cs", "tests/Juker.Fakes/FakeCatalog.cs", "tests/Juker.Fakes/FakePlayback.cs", "tests/Juker.IntegrationTests/Contracts/**"]
 adrs: [ADR-0020, ADR-0022]
 external: []
 size: M
@@ -246,11 +246,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 0 (verde: duration: 2s 287ms); unit_playback exit 0 (verde: duration: 2s 292ms); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 140ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 18 aviso(s)) — a1fde1c | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:58.22); suítes afetadas 8/14: unit_venues exit 0 (duration: 2s 391ms); unit_catalog exit 0 (duration: 2s 404ms); unit_playback exit 0 (duration: 2s 211ms); web exit 0 (duration: 11s 820ms); it_produto exit 0 (duration: 4s 705ms); e2e exit 0 (duration: 7m 11s 626ms); arquitetura exit 0 (duration: 3s 939ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — 210c933 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 009ms) — 210c933 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em bc81d7f e 52829cc (ACH-05 corrigido em d8e2db5; os outros, minor, registrados) — 210c933 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:55.13); test exit 0 (duration: 7m 42s 465ms); test_integration exit 0 (duration: 7m 49s 057ms); test_e2e exit 0 (duration: 7m 12s 578ms); arch_test exit 0 (duration: 4s 052ms); security_scan exit 0 ([90m3:40PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a3607f9 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -259,6 +259,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T17:42:12Z | review | minor | perda-de-atualizacao | Salvar ajustes manda os oito campos: quem abriu a página antes de outra pessoa mudar uma regra desfaz a mudança dela sem aviso. O código segue a seção 6; avisar ou recusar pede emenda |  |  |  |
+| ACH-02 | 2026-12-27T17:42:12Z | review | minor | formulario-malformado | FormReading trata multipart sem boundary e mais de 1.024 campos como formulário vazio (303 ou 422), e a regra do projeto é 400. Antes dava 500 |  |  |  |
+| ACH-03 | 2026-12-27T17:42:12Z | review | minor | digitado-perdido | Com caractere nulo no nome, os oito campos voltam em branco, e a seção 6 pede o que foi digitado. O ASP.NET não consegue ler esse formulário; quase impossível pelo teclado |  |  |  |
+| ACH-04 | 2026-12-27T17:42:12Z | review | minor | log-impreciso | Repetir Desconectar a TV, ou pedir num bar sem TV, grava no log que a TV foi desconectada sem ter desconectado nada |  |  |  |
+| ACH-05 | 2026-12-27T17:42:12Z | review | minor | segredo-em-tostring | ChangePasswordCommand e SettingsModel mostram senha e código de sessão no ToString padrão de record; SignInCommand, de antes, também. Hoje nada os escreve no log | teste:tests/Juker.Modules.Venues.UnitTests/SecretsInTextTests.cs | 8d855bc: 3 testes falham sem o ToString próprio e passam em d8e2db5; releitura APPROVED (manual) | 2027-06-25 |
+| ACH-06 | 2026-12-27T18:15:20Z | review | minor | sem-teste | StaffSession, SavedStaff, FindStaffSessionQuery e SignOutCommand ganharam o ToString sem segredo, mas sem teste que segure isso |  |  |  |
+| ACH-07 | 2026-12-27T18:15:20Z | review | minor | segredo-em-tostring | TvSession, GuestSession, VenuePin e EntryAttempt, de antes desta spec, mostram código de sessão, código da TV ou passe do QR no ToString padrão. Nenhuma linha de log os escreve hoje; cabe numa spec lite |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

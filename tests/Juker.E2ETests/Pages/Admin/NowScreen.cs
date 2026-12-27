@@ -83,6 +83,16 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
         return new NightScreen(Page);
     }
 
+    /// <summary>O link "Ajustes", do alto da tela (SPEC-0040).</summary>
+    public ILocator SettingsLink => Page.GetByRole(AriaRole.Link, new() { Name = "Ajustes", Exact = true });
+
+    public async Task<SettingsScreen> OpenSettingsAsync()
+    {
+        await Assertions.Expect(SettingsLink).ToBeVisibleAsync();
+        await ReplacePageAsync(() => SettingsLink.ClickAsync());
+        return new SettingsScreen(Page);
+    }
+
     /// <summary>Volta para a tela sem responder à pergunta aberta.</summary>
     public async Task CancelAsync()
     {

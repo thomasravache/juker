@@ -16,6 +16,9 @@ public interface IPlaybackModule
     /// <summary>Conecta uma TV nova; a anterior deste bar deixa de valer.</summary>
     Task<TvSession> ConnectTvAsync(VenueId venue, CancellationToken cancellationToken);
 
+    /// <summary>A TV conectada deixa de valer. Sem TV, não faz nada. A música atual fica guardada para a próxima TV.</summary>
+    Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken);
+
     /// <summary>De que bar é a TV, ou null se o código não vale mais.</summary>
     Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken);
 }

@@ -3,6 +3,7 @@ using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Features.FindSong;
 using Juker.Modules.Catalog.Features.GetHealth;
 using Juker.Modules.Catalog.Features.GetHousePlaylist;
+using Juker.Modules.Catalog.Features.ListBanned;
 using Juker.Modules.Catalog.Features.ListSearchMisses;
 using Juker.Modules.Catalog.Features.MarkUnplayable;
 using Juker.Modules.Catalog.Features.SearchSongs;
@@ -22,6 +23,7 @@ internal sealed class CatalogFacade(
     IQueryHandler<GetHousePlaylistQuery, IReadOnlyList<MediaItem>> getHousePlaylist,
     ICommandHandler<MarkUnplayableCommand, bool> markUnplayable,
     ICommandHandler<SetBannedCommand, bool> setBanned,
+    IQueryHandler<ListBannedQuery, IReadOnlyList<MediaItem>> listBanned,
     IQueryHandler<GetHealthQuery, CatalogHealth> getHealth,
     IQueryHandler<ListSearchMissesQuery, IReadOnlyList<SearchMiss>> listMisses) : ICatalogModule
 {
@@ -53,6 +55,12 @@ internal sealed class CatalogFacade(
     {
         tenant.Use(venue);
         return setBanned.Handle(new SetBannedCommand(venue, mediaId, banned), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await listBanned.Handle(new ListBannedQuery(), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public async Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken)
