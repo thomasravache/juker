@@ -246,7 +246,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:48.89); suítes afetadas 7/14: unit_catalog exit 0 (duration: 2s 435ms); web exit 0 (duration: 10s 994ms); it_produto exit 0 (duration: 4s 623ms); harness exit 0 (duration: 1m 37s 112ms); e2e exit 0 (duration: 6m 48s 571ms); arquitetura exit 0 (duration: 4s 062ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 18 aviso(s)); lint exit 0 () — 1082f62 | 2026-12-27 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 752ms) — 1082f62 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em f2cd8b3 (nenhum blocker ou major em aberto; ACH-02 a ACH-10 minor); depois só testes, em 1e31ba7 — 4212e50 | 2026-12-27 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:52.77); test exit 0 (duration: 7m 03s 959ms); test_integration exit 0 (duration: 6m 29s 376ms); test_e2e exit 0 (duration: 6m 44s 763ms); arch_test exit 0 (duration: 3s 808ms); security_scan exit 0 ([90m3:49AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 47ddfa4 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
