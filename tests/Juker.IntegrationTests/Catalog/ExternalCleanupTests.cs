@@ -29,7 +29,9 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
     public async Task Somem_a_comanda_em_1_dia_o_texto_em_8_e_os_dados_do_video_em_31()
     {
         // Dado uma busca com um vídeo vetado no bar e outro que falhou na TV, e uma música importada
-        using var youtube = new ScriptedYouTube().Finds(Text, Banned, Broken, Good);
+        using var youtube = new ScriptedYouTube()
+            .Finds(Text, Banned, Broken, Good)
+            .Knows(new FakeVideo("catalogo001", "Evidências") { Channel = "Banda", Duration = "PT4M38S" });
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
         await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Banda;clipe;catalogo001;4:38;sim"), "rock");

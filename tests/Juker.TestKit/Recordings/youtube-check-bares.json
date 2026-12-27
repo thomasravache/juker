@@ -1,0 +1,28 @@
+[
+  {
+    "Title": "YouTube inventado - uma mudou, uma sumiu e três não passam",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-bares/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereA001", "snippet": {"title": "Evidências (Clipe Oficial)", "channelTitle": "Chitãozinho & Xororó", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereB001", "snippet": {"title": "Nome Novo", "channelTitle": "Canal Novo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M2S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereD001", "snippet": {"title": "Pense em Mim", "channelTitle": "Leandro & Leonardo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "private", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereE001", "snippet": {"title": "Borbulhas de Amor", "channelTitle": "Fagner", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M12S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": true}},
+          {"kind": "youtube#video", "id": "confereF001", "snippet": {"title": "Garçom", "channelTitle": "Reginaldo Rossi", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {"ytRating": "ytAgeRestricted"}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]
