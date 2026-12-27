@@ -25,8 +25,11 @@ internal sealed class ListVotesAgainstHandler(QueueDbContext db, VenueNight venu
             var requests = db.Requests.AsNoTracking();
             var waiting = await requests.Waiting(night).WithScores(db).ToListAsync(ct).ConfigureAwait(false);
             var starts = await requests.FairStarts(night).ToListAsync(ct).ConfigureAwait(false);
+
+            // FinishedAt parece sobrar, mas é a condição do índice por noite: sem ela, o banco lê a tabela inteira a cada consulta.
             var votedOut = await requests
-                .Where(request => request.Night == night && request.FinishReason == FinishReason.VotedOut)
+                .Where(request => request.Night == night && request.FinishedAt != null)
+                .Where(request => request.FinishReason == FinishReason.VotedOut)
                 .OrderByDescending(request => request.FinishedAt)
                 .ThenByDescending(request => request.Sequence)
                 .Take(MaxVotedOut)
