@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.E2ETests.Pages.Admin;
+using Juker.E2ETests.Pages.Guest;
 using Juker.TestKit.E2E;
 using Microsoft.Playwright;
 using Xunit;
@@ -15,6 +16,7 @@ public sealed class AdminNightTests(AspireAppFixture app, PlaywrightFixture play
 {
     [Fact]
     [Trait("Spec", "SPEC-0023:E2E-01")]
+    [Trait("Spec", "SPEC-0019:E2E-01")]
     public async Task Ana_conduz_a_noite_pelo_computador()
     {
         var bar = await AdminBar.CreateAsync(app);
@@ -49,6 +51,7 @@ public sealed class AdminNightTests(AspireAppFixture app, PlaywrightFixture play
         await Expect(now.Waiting).ToContainTextAsync([bar.P(1), bar.P(2), bar.P(4), bar.P(3)]);
         await now.ShouldNotHaveReloadedAsync();
 
+        await VoteOutAsync(bar, now);
         await ControlSongsAsync(bar, now);
         await BlockAsync(bar, now);
         await StartOverAsync(bar, now);
@@ -101,6 +104,36 @@ public sealed class AdminNightTests(AspireAppFixture app, PlaywrightFixture play
 
         await now.PressAsync(now.Button("Sair"));
         await Expect(signIn.Title).ToBeVisibleAsync();
+    }
+
+    /// <summary>O salão tira P5, e ela lê o que houve embaixo da fila, na mesma coluna. P1 a P4 continuam esperando.</summary>
+    private async Task VoteOutAsync(AdminBar bar, NowScreen now)
+    {
+        // Basta um voto, de um celular que entra com o código que o painel mostra
+        await bar.SetVotesToRemoveAsync(1);
+        await bar.RequestAsync(9, 5);
+        var phone = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var entry = new EntryScreen(phone);
+        await entry.OpenAsync(new Uri(app.HostUrl, bar.Path));
+        await entry.FillAsync("45", await now.ReadTvCodeAsync());
+        await entry.EnterAsync();
+        var queue = new QueueScreen(phone);
+        await queue.OpenAsync();
+        await queue.DislikeAsync(bar.P(5));
+
+        await now.WaitForNewsAsync();
+        await Expect(now.VotedOut).ToContainTextAsync(bar.P(5));
+        await Expect(now.VotedOut).ToContainTextAsync("Contra: comanda 45");
+        await Expect(now.Waiting).ToContainTextAsync([bar.P(1), bar.P(2), bar.P(4), bar.P(3)]);
+
+        // Em 1280 px, a coluna da fila fica à direita da outra
+        var playing = (await now.NowPlaying.BoundingBoxAsync())!;
+        var line = (await now.Queue.BoundingBoxAsync())!;
+        var gone = (await now.VotedOut.BoundingBoxAsync())!;
+        line.X.Should().BeGreaterThanOrEqualTo(playing.X + playing.Width, "são duas colunas");
+        gone.X.Should().BeApproximately(line.X, 1, "é a mesma coluna");
+        gone.Width.Should().BeApproximately(line.Width, 1, "é a mesma coluna");
+        (gone.Y - (line.Y + line.Height)).Should().BeInRange(0, 48, "vem logo depois da fila");
     }
 
     /// <summary>P1 a P4 esperando: ela toca em quase todos os botões, e no fim toca P2, com P3 esperando.</summary>

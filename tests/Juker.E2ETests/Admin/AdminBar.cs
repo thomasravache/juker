@@ -68,6 +68,9 @@ internal sealed partial class AdminBar
         ["import-catalog", "--file", "-", "--venue", _slug],
         string.Join('\n', [Header, .. songs.Select(song => $"{song.Title};Banda Juker;clipe;{song.VideoId};3:00;")]));
 
+    /// <summary>Muda quantos votos contra tiram uma música da fila.</summary>
+    public Task SetVotesToRemoveAsync(int votes) => RunAsync(_control, ["venue", "--slug", _slug, "--votes-to-remove", $"{votes}"]);
+
     /// <summary>A TV de mentira fala, com este problema ou nenhum. Na primeira vez, conecta antes.</summary>
     public async Task SpeakAsync(string? problem = null)
     {

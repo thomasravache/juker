@@ -23,7 +23,8 @@ public sealed class VoteTests(AspireAppFixture app, PlaywrightFixture playwright
 
     private string OfSeven => $"Rejeitada {_slug}";
 
-    private string OfNine => $"Querida {_slug}";
+    // 80 letras sem espaço: o título mais difícil de caber em 320 px.
+    private string OfNine => $"Querida{string.Concat(Enumerable.Repeat(_slug, 8))}"[..80];
 
     [Fact]
     [Trait("Spec", "SPEC-0019:E2E-01")]
@@ -111,6 +112,8 @@ public sealed class VoteTests(AspireAppFixture app, PlaywrightFixture playwright
             await page.SetViewportSizeAsync(width, Height);
             (await screen.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "a tela cabe em {0} px", width);
             (await screen.TooSmallAsync()).Should().BeEmpty("em {0} px dá para tocar em tudo", width);
+            await screen.ShouldVoteInOneLineAsync(OfNine);
+            await screen.ShouldVoteInOneLineAsync(OfSeven);
         }
 
         await page.SetViewportSizeAsync(390, Height);
