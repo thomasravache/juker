@@ -13,6 +13,9 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
     private readonly Lock _lock = new();
     private readonly Dictionary<VenueId, List<VenuePin>> _pins = [];
     private readonly Dictionary<string, GuestIdentity> _sessions = new(StringComparer.Ordinal);
+
+    // Todas as entradas, também as de quem já saiu.
+    private readonly List<GuestIdentity> _entries = [];
     private int _lastCode;
 
     /// <summary>Abre uma sessão para este cliente e devolve o código dela. Vale enquanto for a noite do cliente.</summary>
@@ -22,6 +25,7 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         lock (_lock)
         {
             _sessions[token] = guest;
+            _entries.Add(guest);
         }
 
         return token;
@@ -118,10 +122,15 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         return Task.CompletedTask;
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
-    public Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(_entries.Where(entry => entry.Venue == venue && entry.Night == night).DistinctBy(entry => entry.Comanda).Count());
+        }
+    }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
     public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
 #pragma warning restore MA0025

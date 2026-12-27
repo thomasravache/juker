@@ -4,6 +4,7 @@ using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
 using Juker.Modules.Queue.Features.ClearQueue;
 using Juker.Modules.Queue.Features.FinishCurrent;
+using Juker.Modules.Queue.Features.GetNightSummary;
 using Juker.Modules.Queue.Features.GetQueue;
 using Juker.Modules.Queue.Features.ListByDevice;
 using Juker.Modules.Queue.Features.ListFinished;
@@ -28,7 +29,8 @@ internal sealed class QueueFacade(
     ICommandHandler<SetAcceptingRequestsCommand, bool> setAccepting,
     ICommandHandler<ClearQueueCommand, int> clear,
     ICommandHandler<StartNextCommand, QueueItem?> start,
-    ICommandHandler<FinishCurrentCommand, bool> finish) : IQueueModule
+    ICommandHandler<FinishCurrentCommand, bool> finish,
+    IQueryHandler<GetNightSummaryQuery, NightSummary> getSummary) : IQueueModule
 {
     public async Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -104,10 +106,13 @@ internal sealed class QueueFacade(
         return (await finish.Handle(new FinishCurrentCommand(venue, requestId, reason), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
-    public Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await getSummary.Handle(new GetNightSummaryQuery(venue, night), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
     public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
 #pragma warning restore MA0025

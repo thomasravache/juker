@@ -1,5 +1,6 @@
 using Juker.Infrastructure;
 using Juker.Modules.Sessions.Contracts;
+using Juker.Modules.Sessions.Features.CountComandas;
 using Juker.Modules.Sessions.Features.Enter;
 using Juker.Modules.Sessions.Features.FindGuestSession;
 using Juker.Modules.Sessions.Features.GetPin;
@@ -19,7 +20,8 @@ internal sealed class SessionsFacade(
     ICommandHandler<EnterCommand, GuestSession> enter,
     IQueryHandler<FindGuestSessionQuery, GuestIdentity?> findSession,
     ICommandHandler<LeaveCommand, bool> leave,
-    ICommandHandler<ResetVenueCommand, int> reset) : ISessionsModule
+    ICommandHandler<ResetVenueCommand, int> reset,
+    IQueryHandler<CountComandasQuery, int> countComandas) : ISessionsModule
 {
     public async Task<VenuePin> GetPinAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -47,10 +49,13 @@ internal sealed class SessionsFacade(
         return reset.Handle(new ResetVenueCommand(venue), cancellationToken);
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
-    public Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await countComandas.Handle(new CountComandasQuery(night), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
     public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
 #pragma warning restore MA0025
