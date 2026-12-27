@@ -260,6 +260,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T17:42:12Z | review | minor | perda-de-atualizacao | Salvar ajustes manda os oito campos: quem abriu a página antes de outra pessoa mudar uma regra desfaz a mudança dela sem aviso. O código segue a seção 6; avisar ou recusar pede emenda |  |  |  |
+| ACH-02 | 2026-12-27T17:42:12Z | review | minor | formulario-malformado | FormReading trata multipart sem boundary e mais de 1.024 campos como formulário vazio (303 ou 422), e a regra do projeto é 400. Antes dava 500 |  |  |  |
+| ACH-03 | 2026-12-27T17:42:12Z | review | minor | digitado-perdido | Com caractere nulo no nome, os oito campos voltam em branco, e a seção 6 pede o que foi digitado. O ASP.NET não consegue ler esse formulário; quase impossível pelo teclado |  |  |  |
+| ACH-04 | 2026-12-27T17:42:12Z | review | minor | log-impreciso | Repetir Desconectar a TV, ou pedir num bar sem TV, grava no log que a TV foi desconectada sem ter desconectado nada |  |  |  |
+| ACH-05 | 2026-12-27T17:42:12Z | review | minor | segredo-em-tostring | ChangePasswordCommand e SettingsModel mostram senha e código de sessão no ToString padrão de record; SignInCommand, de antes, também. Hoje nada os escreve no log |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
