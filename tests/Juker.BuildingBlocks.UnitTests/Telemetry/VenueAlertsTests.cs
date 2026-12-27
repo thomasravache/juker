@@ -215,6 +215,21 @@ public sealed class VenueAlertsTests
 
     [Fact]
     [Trait("Spec", "SPEC-0008:UT-01")]
+    public void Pausa_zera_a_conta_do_silencio()
+    {
+        // Quando há 1 min de silêncio, 10 min de pausa e silêncio de novo a partir das 22:11:30
+        var night = new BarNight()
+            .Read("21:59:30")
+            .Read("22:00:00", "22:01:00", BarNight.Silent)
+            .Read("22:01:30", "22:11:00", reading => BarNight.Silent(reading) with { Paused = true })
+            .Read("22:11:30", "22:14:00", BarNight.Silent);
+
+        // Então o aviso só sai com 2 min de silêncio depois da pausa
+        night.Sent.Should().Equal("22:13:30 Bar do Rock em silêncio há 2 min.");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0008:UT-01")]
     public void Depois_das_06h00_TV_calada_com_a_musica_da_noite_passada_nao_avisa()
     {
         var night = new BarNight()

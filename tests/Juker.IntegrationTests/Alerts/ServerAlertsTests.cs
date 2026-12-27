@@ -5,6 +5,7 @@ using Juker.Infrastructure.Telemetry;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.TestKit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Xunit;
@@ -59,6 +60,34 @@ public sealed class ServerAlertsTests(PostgresFixture db)
             "O Juker respondeu com erro 11 vezes em 5 min.", "O Juker voltou a responder sem erro (9 min).");
         await host.CheckAtAsync("09:15:00");
         inbox.Calls.Should().HaveCount(2);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0008:IT-06")]
+    public async Task Erro_conta_tambem_quando_a_propria_pagina_de_erro_quebra()
+    {
+        // Dado um Juker em que quebram a página do bar e a página de erro
+        await using var inbox = await AlertInbox.StartAsync();
+        var broken = new BrokenServices { Venues = true };
+        await using var host = new AlertsHost(db, inbox.Address.AbsoluteUri, configure: factory => factory.ConfigureServices(services =>
+        {
+            services.Wrap<IVenuesModule>((inner, _) => broken.Wrap(inner));
+            services.AddScoped<IComponentActivator, BrokenErrorPage>();
+        }));
+        using var browser = host.Client();
+
+        // Quando 11 pedidos quebram: com ninguém para responder, a exceção chega ao servidor, que daria o 500
+        for (var turn = 0; turn < 11; turn++)
+        {
+            var open = () => browser.GetAsync(new Uri("/b/rock", UriKind.Relative), TestContext.Current.CancellationToken);
+            (await open.Should().ThrowAsync<InvalidOperationException>()).WithMessage(BrokenServices.VenuesReason);
+        }
+
+        host.Log.ShouldSay(BrokenErrorPage.Reason);
+
+        // Então os 11 contam
+        await host.CheckAsync();
+        inbox.Texts.Should().Equal("O Juker respondeu com erro 11 vezes em 5 min.");
     }
 
     [Fact]
