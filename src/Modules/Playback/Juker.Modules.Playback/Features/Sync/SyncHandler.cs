@@ -31,7 +31,11 @@ internal sealed class SyncHandler(
         {
             Venue = page.Venue.Name,
             Now = snapshot.Now is { } playing ? ToCurrent(playing, PlayerView.StartAt(state, playing)) : null,
-            Next = [.. snapshot.Next.Take(MaxNext).Select(item => new SyncReply.NextSong(item.Media.Title, item.Media.Artist, item.Comanda))],
+            Next =
+            [
+                .. snapshot.Next.Take(MaxNext)
+                    .Select(item => new SyncReply.NextSong(item.Media.Title, item.Media.Artist, item.Comanda, item.Score)),
+            ],
             Paused = state.PausedAt is not null,
             Accepting = snapshot.AcceptingRequests,
             RetryIn = PlayerView.RetryIn(state, snapshot.Now, now),

@@ -30,7 +30,7 @@ internal sealed record SyncReply
     internal sealed record CurrentSong(
         Guid RequestId, string Provider, string ExternalId, string Title, string Artist, MediaKind Kind, int? Comanda, double StartAt);
 
-    internal sealed record NextSong(string Title, string Artist, int? Comanda);
+    internal sealed record NextSong(string Title, string Artist, int? Comanda, int Score);
 
     internal sealed record ReserveSong(string Provider, string ExternalId, string Title, string Artist);
 }

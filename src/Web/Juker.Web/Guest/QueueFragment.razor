@@ -73,6 +73,10 @@
     <section class="next">
       <h2>Próximas</h2>
       <p class="note">Uma música de cada comanda por rodada. Ninguém paga para passar na frente.</p>
+      @if (Shown.Exists(CanVote))
+      {
+        <p class="note">Voto muda a ordem dentro da rodada. Não fura a vez de ninguém.</p>
+      }
       @if (Model.Queue.Next.Count == 0)
       {
         <p>A fila está vazia. Peça a primeira!</p>
@@ -80,10 +84,24 @@
       else
       {
         <ol>
-          @foreach (var item in Model.Queue.Next.Take(MaxNext))
+          @foreach (var item in Shown)
           {
-            <li>
-              <MediaRow Media="@item.Media" Position="@item.Position" Highlight="@IsMine(item)"><Badge>Comanda @item.Comanda</Badge></MediaRow>
+            <li id="@($"pedido-{item.RequestId}")">
+              <MediaRow Media="@item.Media" Position="@item.Position" Highlight="@IsMine(item)">
+                <Badge>Comanda @item.Comanda</Badge>
+                @if (CanVote(item))
+                {
+                  <form class="votes" method="post" action="@($"/b/{Model.Venue.Slug}/pedidos/{item.RequestId}/voto")">
+                    @VoteButton(item, 1, "Curtir", "curtir")
+                    @ScoreOf(item)
+                    @VoteButton(item, -1, "Não curtir", "nao-curtir")
+                  </form>
+                }
+                else
+                {
+                  @ScoreOf(item)
+                }
+              </MediaRow>
             </li>
           }
         </ol>
@@ -112,9 +130,28 @@
   /// <summary>Os pedidos da comanda que esperam, de todos os aparelhos dela.</summary>
   private List<QueueItem> Mine { get; set; } = [];
 
-  protected override void OnParametersSet() => Mine = [.. Model.Queue.Next.Where(IsMine)];
+  /// <summary>As de "Próximas" que cabem na tela.</summary>
+  private List<QueueItem> Shown { get; set; } = [];
+
+  protected override void OnParametersSet()
+  {
+    Mine = [.. Model.Queue.Next.Where(IsMine)];
+    Shown = [.. Model.Queue.Next.Take(MaxNext)];
+  }
 
   private bool IsMine(QueueItem item) => item.Comanda == Model.Guest.Comanda;
+
+  private bool CanVote(QueueItem item) => !Model.IsBlocked && !IsMine(item);
+
+  private static RenderFragment ScoreOf(QueueItem item) =>
+    @<p class="score"><span class="only-read">Votos:</span> @QueueTexts.Score(item.Score)</p>;
+
+  /// <summary>O botão do voto em vigor fica apertado e tira o voto; o outro envia o valor dele.</summary>
+  private RenderFragment VoteButton(QueueItem item, int value, string text, string id)
+  {
+    var isPressed = Votes.GetValueOrDefault(item.RequestId) == value;
+    return @<Button Kind="ButtonKind.Plain" Once="true" id="@($"{id}-{item.RequestId}")" name="valor" value="@(isPressed ? 0 : value)" aria-pressed="@(isPressed ? "true" : "false")" aria-label="@($"{text} “{item.Media.Title}”")">@text</Button>;
+  }
 
   /// <summary>A primeira diz quando deve tocar, se a música anda; as outras, que dependem das outras comandas.</summary>
   private string? WaitOf(QueueItem item)

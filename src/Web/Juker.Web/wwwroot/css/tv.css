@@ -198,8 +198,13 @@ main:has(.tv) {
   font-size: 1.45rem;
 }
 
-.tv-next .tv-detail {
-  justify-content: space-between;
+/* A comanda e os votos ficam juntos, no fim da linha. */
+.tv-next .tv-artist {
+  flex: 1;
+}
+
+.tv-votes {
+  flex: none;
 }
 
 /* Embaixo, mesmo sem "A seguir": o QR Code não muda de lugar no meio da música. */

@@ -1,7 +1,8 @@
 @using Juker.Modules.Playback.Contracts
 @using Juker.Modules.Queue.Contracts
+@using Juker.Web.Guest
 @* O trecho ao vivo, sem layout: a página e /admin/trecho desenham este mesmo componente.
-   "Tocando agora", "Fila" e "Comandas bloqueadas" são cada uma uma section com o nome num h2. Cada pedido da fila é um li. *@
+   "Tocando agora", "Fila", "Saíram pelos votos" e "Comandas bloqueadas" são cada uma uma section com o nome num h2. Cada pedido da fila é um li. *@
 <div class="now">
   <div class="now-main">
     <div class="tv-line">
@@ -98,31 +99,53 @@
     </div>
   </div>
 
-  <section class="queue">
-    <h2>Fila</h2>
-    @if (Model.Queue.Next.Count == 0)
+  <div class="now-queue">
+    <section class="queue">
+      <h2>Fila</h2>
+      @if (Model.Queue.Next.Count == 0)
+      {
+        <p class="empty">A fila está vazia</p>
+      }
+      else
+      {
+        <ol>
+          @foreach (var item in Model.Queue.Next)
+          {
+            <li>
+              <SongRow Title="@item.Media.Title" Artist="@item.Media.Artist" Duration="@item.Media.Duration" Thumbnail="@item.Media.Thumbnail" Position="@item.Position">
+                <Badge>Comanda @item.Comanda</Badge> @VotesOf(item) <span class="requested-at">@HourOf(item.RequestedAt)</span>
+                @if (Model.VotesAgainst.FirstOrDefault(votes => votes.RequestId == item.RequestId) is { } against)
+                {
+                  <p class="against">@AgainstText(against)</p>
+                }
+                <div class="song-buttons">
+                  <ActionForm Action="@($"/admin/fila/{item.RequestId}/remover")" Id="@($"remover-{item.RequestId}")" Text="Remover" />
+                  <SongActions Item="@item" />
+                </div>
+              </SongRow>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    @if (VotedOut.Count > 0)
     {
-      <p class="empty">A fila está vazia</p>
+      <section class="voted-out">
+        <h2>Saíram pelos votos</h2>
+        <ul>
+          @foreach (var gone in VotedOut)
+          {
+            <li>
+              <p class="song-title">@gone.Title</p>
+              <Badge>Comanda @gone.Comanda</Badge>
+              <p class="against">@AgainstText(gone)</p>
+            </li>
+          }
+        </ul>
+      </section>
     }
-    else
-    {
-      <ol>
-        @foreach (var item in Model.Queue.Next)
-        {
-          <li>
-            <SongRow Title="@item.Media.Title" Artist="@item.Media.Artist" Duration="@item.Media.Duration" Thumbnail="@item.Media.Thumbnail" Position="@item.Position">
-              <Badge>Comanda @item.Comanda</Badge>
-              <span class="requested-at">@HourOf(item.RequestedAt)</span>
-              <div class="song-buttons">
-                <ActionForm Action="@($"/admin/fila/{item.RequestId}/remover")" Id="@($"remover-{item.RequestId}")" Text="Remover" />
-                <SongActions Item="@item" />
-              </div>
-            </SongRow>
-          </li>
-        }
-      </ol>
-    }
-  </section>
+  </div>
 
   @if (Model.BlockedComandas.Count > 0)
   {
@@ -173,6 +196,17 @@
            group item.DeviceId by item.Comanda!.Value into devices
            select (devices.Key, devices.Distinct().Count());
   }
+
+  /// <summary>Os últimos que saíram pelos votos, o mais novo primeiro.</summary>
+  private List<VotesAgainst> VotedOut => [.. Model.VotesAgainst.Where(votes => votes.VotedOut)];
+
+  private static RenderFragment? VotesOf(QueueItem item) =>
+    item.Score == 0 ? null : @<span>Votos: @QueueTexts.Score(item.Score)</span>;
+
+  // "Contra: comanda 20" ou "Contra: comandas 20, 21 e 22".
+  private static string AgainstText(VotesAgainst votes) => votes.Against is [var only]
+    ? $"Contra: comanda {only}"
+    : $"Contra: comandas {string.Join(", ", votes.Against.SkipLast(1))} e {votes.Against[^1]}";
 
   private static string HelpWith(PlayerProblem problem) => problem switch
   {
