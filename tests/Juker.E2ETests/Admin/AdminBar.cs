@@ -10,6 +10,7 @@ namespace Juker.E2ETests.Admin;
 internal sealed partial class AdminBar
 {
     private const string Letters = "abcdefghijklmnopqrstuvwxyz";
+    private const string Header = "titulo;artista;tipo;youtube;duracao;casa";
 
     private readonly TestControlClient _control;
     private readonly string _slug;
@@ -30,6 +31,9 @@ internal sealed partial class AdminBar
 
     public string Name => $"Bar {_slug}";
 
+    /// <summary>O caminho do bar no celular do cliente.</summary>
+    public string Path => $"/b/{_slug}";
+
     /// <summary>As da casa, na ordem da playlist.</summary>
     public IReadOnlyList<string> House => [.. Enumerable.Range(1, 3).Select(number => $"Casa {number} {_slug}")];
 
@@ -49,7 +53,7 @@ internal sealed partial class AdminBar
         var bar = new AdminBar(app.Control, slug, password);
         string[] sheet =
         [
-            "titulo;artista;tipo;youtube;duracao;casa",
+            Header,
             .. bar.House.Select(title => Line(title, "sim")),
             .. Enumerable.Range(1, 8).Select(number => Line(bar.P(number), "")),
             Line(bar.LongTitle, "", artist: $"Banda{bar.LongTitle}"),
@@ -57,6 +61,12 @@ internal sealed partial class AdminBar
         await RunAsync(app.Control, ["import-catalog", "--file", "-", "--venue", slug], string.Join('\n', sheet));
         return bar;
     }
+
+    /// <summary>Importa mais músicas para pedir, com os códigos que o teste escolheu.</summary>
+    public Task AddSongsAsync(params (string Title, string VideoId)[] songs) => RunAsync(
+        _control,
+        ["import-catalog", "--file", "-", "--venue", _slug],
+        string.Join('\n', [Header, .. songs.Select(song => $"{song.Title};Banda Juker;clipe;{song.VideoId};3:00;")]));
 
     /// <summary>A TV de mentira fala, com este problema ou nenhum. Na primeira vez, conecta antes.</summary>
     public async Task SpeakAsync(string? problem = null)
