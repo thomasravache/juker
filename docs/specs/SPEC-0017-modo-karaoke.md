@@ -238,6 +238,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-27T13:29:26Z | review | minor | caso-de-borda-da-spec | Clipe cujo título limpo fica com 1 letra ("É (Ao Vivo)") faz "Cantar esta" abrir Buscar sem busca, porque Buscar exige 2 caracteres: não aparece o texto de nada achado nem o botão do YouTube. O código segue a seção 6; a saída (valer o título inteiro com menos de 2 caracteres) pede emenda |  |  |  |
 | ACH-02 | 2026-12-27T13:29:26Z | review | minor | limite-de-entrada | `q` vai inteiro para o Location do 303 de /karaoke. Sem risco real medido: corpo acima de 64 KB dá 413, o endereço começa sempre por /b/{slug}/buscar e a quebra de linha sai codificada |  |  |  |
+| ACH-03 | 2026-12-27T13:46:57Z | review | minor | teste-acoplado | O teste do botão ligado (UT-03) exige o ícone check; a seção 6 pede só um sinal que não dependa da cor. Fica como está |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
