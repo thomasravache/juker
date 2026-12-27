@@ -209,7 +209,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | FAIL | verify G1: PASS; suítes afetadas 6/14: unit_queue exit 0 (verde: duration: 4s 544ms); web exit 0 (verde: duration: 10s 827ms); it_produto exit 0 (verde: duration: 4s 739ms); e2e exit 0 (verde: duration: 6m 46s 115ms); arquitetura exit 0 (verde: duration: 4s 702ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); HEAD já verde: rode com --at 8884be3 (último commit red) — ec5b475 | 2026-12-27 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
@@ -217,6 +217,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G1 FAIL 2026-12-27 — verify G1: PASS; suítes afetadas 6/14: unit_queue exit 0 (verde: duration: 4s 544ms); web exit 0 (verde: duration: 10s 827ms); it_produto exit 0 (verde: duration: 4s 739ms); e2e exit 0 (verde: duration: 6m 46s 115ms); arquitetura exit 0 (verde: duration: 4s 702ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); HEAD já verde: rode com --at 8884be3 (último commit red) — ec5b475
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
