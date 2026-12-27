@@ -66,10 +66,16 @@ public abstract class GuestTestContext : BunitContext
             .Add(page => page.Error, error)));
 
     /// <summary>Só o trecho, como <c>/b/rock/fila/trecho</c> o devolve.</summary>
-    private protected GuestScreen DrawFragment(GuestModel model, IReadOnlyList<FinishedItem>? finished = null, Guid? newRequest = null) =>
+    /// <param name="votes">Os votos da comanda: o pedido e 1 ou -1.</param>
+    private protected GuestScreen DrawFragment(
+        GuestModel model,
+        IReadOnlyList<FinishedItem>? finished = null,
+        Guid? newRequest = null,
+        IReadOnlyDictionary<Guid, int>? votes = null) =>
         GuestScreen.Of(Render<QueueFragment>(parameters => parameters
             .Add(fragment => fragment.Model, model)
             .Add(fragment => fragment.Finished, finished ?? [])
+            .Add(fragment => fragment.Votes, votes ?? new Dictionary<Guid, int>())
             .Add(fragment => fragment.NewRequest, newRequest)));
 
     /// <summary>A tela Fila inteira, com o trecho dentro.</summary>

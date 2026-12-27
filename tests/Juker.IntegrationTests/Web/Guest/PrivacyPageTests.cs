@@ -45,13 +45,13 @@ public sealed class PrivacyPageTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0039:IT-08")]
-    public async Task O_que_guardamos_acaba_com_as_buscas_que_nao_acharam_nada()
+    public async Task O_que_guardamos_conta_das_buscas_que_nao_acharam_nada()
     {
         await using var site = await GuestSite.OpenAsync(db);
         using var phone = site.Phone();
 
         (await phone.GetAsync("/privacidade")).ShouldBeOk().Section("O que guardamos").Should()
-            .EndWith("acesso, separados do resto. Guardamos também, sem saber de quem, as buscas que não acharam nada.");
+            .Contain("acesso, separados do resto. Guardamos também, sem saber de quem, as buscas que não acharam nada.");
     }
 
     [Fact]

@@ -2,7 +2,7 @@ using Juker.SharedKernel;
 
 namespace Juker.IntegrationTests.Queue;
 
-/// <summary>As recusas da fila e do bloqueio (SPEC-0018, seção 6).</summary>
+/// <summary>As recusas da fila e do bloqueio (SPEC-0018, seção 6) e as do voto (SPEC-0019, seção 6).</summary>
 internal static class QueueErrors
 {
     public static readonly Error RequestsPaused = new("REQUESTS_PAUSED", "O bar pausou os pedidos por enquanto.", ErrorType.Forbidden);
@@ -33,6 +33,10 @@ internal static class QueueErrors
     public static readonly Error NotWaiting = new("NOT_WAITING", "Essa música não está mais esperando.", ErrorType.Conflict);
 
     public static readonly Error ComandaOutOfRange = new("COMANDA_OUT_OF_RANGE", "Comanda inválida.", ErrorType.Validation);
+
+    public static readonly Error VoteValueInvalid = new("VOTE_VALUE_INVALID", "Voto inválido.", ErrorType.Validation);
+
+    public static readonly Error VoteOwn = new("VOTE_OWN", "Não dá para votar na música da sua comanda.", ErrorType.Forbidden);
 
     /// <param name="waiting">Quantas músicas da comanda esperam, como o texto as escreve: "3 músicas" ou "1 música".</param>
     public static Error ComandaLimit(string waiting) => new(

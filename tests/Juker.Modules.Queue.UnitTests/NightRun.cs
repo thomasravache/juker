@@ -41,7 +41,7 @@ internal sealed class NightRun
         [.. _starts.Where(start => start.Counts).Select(start => new ComandaMoment(start.Comanda, start.At))],
         _waiting,
         request => new ComandaMoment(request.Comanda, request.At),
-        _ => 0);
+        ScoreOf);
 
     /// <summary>Quantas músicas já tinham começado quando a comanda passou a esperar, sem parar desde então.</summary>
     public int WaitingSince(int comanda) => _waitingSince[comanda];

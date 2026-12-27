@@ -149,6 +149,29 @@ internal sealed class QueueHost : IAsyncDisposable
     public Task<Result> RemoveAsync(Guid requestId, VenueId? venue = null) =>
         CallAsync((queue, ct) => queue.RemoveAsync(venue ?? Rock, requestId, ct));
 
+    public Task<Result> VoteAsync(GuestIdentity guest, QueueItem request, int value) =>
+        CallAsync((queue, ct) => queue.VoteAsync(guest, request.RequestId, value, ct));
+
+    /// <summary>Cada comanda dá este voto, por um aparelho novo, e todas têm de conseguir.</summary>
+    public async Task VoteAsync(QueueItem request, int value, params int[] comandas)
+    {
+        foreach (var comanda in comandas)
+        {
+            (await VoteAsync(Guest(comanda), request, value)).Error.Should().BeNull("a comanda {0} tem de conseguir votar", comanda);
+        }
+    }
+
+    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest) => CallAsync((queue, ct) => queue.ListVotesAsync(guest, ct));
+
+    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId? venue = null) =>
+        CallAsync((queue, ct) => queue.ListVotesAgainstAsync(venue ?? Rock, ct));
+
+    /// <summary>Os títulos que esperam, na ordem da fila, com o saldo de cada um: "A 0, B -2".</summary>
+    public async Task<string> ScoresAsync(VenueId? venue = null) => string.Join(
+        ", ", (await GetAsync(venue)).Next.Select(item => string.Create(CultureInfo.InvariantCulture, $"{item.Media.Title} {item.Score}")));
+
+    public Task<int> ForgetAsync(DateOnly night, int comanda) => CallAsync((queue, ct) => queue.ForgetAsync(Rock, night, comanda, ct));
+
     public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit = 50) =>
         CallAsync((queue, ct) => queue.ListFinishedAsync(guest, limit, ct));
 

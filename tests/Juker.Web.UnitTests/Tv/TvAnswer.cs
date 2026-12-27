@@ -35,7 +35,7 @@ internal sealed record TvAnswer
             new(requestId, "youtube", song.VideoId, song.Title, song.Artist, "clip", song.Comanda, startAt);
     }
 
-    internal sealed record NextSong(string Title, string Artist, int? Comanda);
+    internal sealed record NextSong(string Title, string Artist, int? Comanda, int Score = 0);
 
     internal sealed record ReserveSong(string Provider, string ExternalId, string Title, string Artist);
 }

@@ -71,6 +71,11 @@ internal sealed partial class TvScreen(IPage page) : PageObject(page)
 
     public ILocator Video => Page.Locator("iframe");
 
+    /// <summary>As músicas de "A seguir" que estão à vista, na ordem.</summary>
+    public ILocator Next => Page.Locator("section")
+        .Filter(new() { Has = Page.GetByRole(AriaRole.Heading, new() { Name = UpNext, Exact = true }) })
+        .GetByRole(AriaRole.Listitem);
+
     public ILocator QrCode => Page.Locator("img[src*='/api/v1/tv/qr.svg']").Filter(new() { Visible = true });
 
     public ILocator SoundButton => Page.GetByRole(AriaRole.Button, new() { Name = SoundBlocked, Exact = true });

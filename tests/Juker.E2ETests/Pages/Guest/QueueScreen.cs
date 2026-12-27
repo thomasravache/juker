@@ -13,7 +13,26 @@ internal sealed class QueueScreen(IPage page) : GuestScreen(page)
 
     public ILocator Mine => Section("Suas músicas");
 
+    /// <summary>O <c>li</c> de cada música de "Próximas", na ordem.</summary>
+    public ILocator Next => Section("Próximas").GetByRole(AriaRole.Listitem);
+
     public ILocator Question => Page.GetByRole(AriaRole.Dialog);
+
+    /// <summary>Vai para a Fila pela navegação de baixo.</summary>
+    public Task OpenAsync() => OpenTabAsync("Fila");
+
+    /// <summary>A música com este título em "Próximas".</summary>
+    public ILocator NextOf(string title) => Next.Filter(new() { HasText = title });
+
+    /// <summary>O botão pelo nome que o leitor de tela diz.</summary>
+    public ILocator LikeButton(string title) => Button($"Curtir “{title}”");
+
+    public ILocator DislikeButton(string title) => Button($"Não curtir “{title}”");
+
+    /// <summary>Toca em "Curtir" nesta música e espera a Fila de novo.</summary>
+    public Task LikeAsync(string title) => SendAsync(LikeButton(title));
+
+    public Task DislikeAsync(string title) => SendAsync(DislikeButton(title));
 
     /// <summary>Marca a página aberta e adianta o relógio do navegador até o trecho perguntar de novo.</summary>
     public async Task WaitForNewsAsync()

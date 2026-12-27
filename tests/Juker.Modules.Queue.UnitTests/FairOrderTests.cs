@@ -24,6 +24,18 @@ public sealed class FairOrderTests
     public void Os_cinco_exemplos_da_spec_dao_a_ordem_certa(string starts, string waiting, string expected) =>
         Sort(starts, waiting).Should().Be(expected);
 
+    // O saldo vem depois da hora, quando não é 0. Nos cinco, quem tem mais votos não fura a volta de ninguém.
+    [Theory]
+    [InlineData("", "7 20:00, 9 20:01 +2, 12 20:02 -1", "9 20:01, 7 20:00, 12 20:02")]
+    [InlineData("12 21:00", "12 21:01 +10, 7 21:02 -3, 9 21:03", "9 21:03, 7 21:02, 12 21:01")]
+    [InlineData("3 22:40, 8 22:45, 3 22:50", "3 22:51 +5, 8 22:52, 40 23:00 -1, 40 23:01", "8 22:52, 40 23:00, 3 22:51, 40 23:01")]
+    [InlineData("5 21:00, 6 21:04", "5 21:05, 6 21:06 +8", "5 21:05, 6 21:06")]
+    [InlineData(
+        "5 21:00", "5 21:01 -4, 6 21:02, 6 21:03 +3, 7 21:04 +1, 7 21:05 +2", "7 21:04, 6 21:02, 7 21:05, 6 21:03, 5 21:01")]
+    [Trait("Spec", "SPEC-0019:UT-01")]
+    public void Os_cinco_exemplos_com_votos_dao_a_ordem_certa(string starts, string waiting, string expected) =>
+        Sort(starts, waiting).Should().Be(expected);
+
     [Theory]
     [InlineData("", "", "")]
     [InlineData("5 20:00", "", "")]
@@ -66,17 +78,18 @@ public sealed class FairOrderTests
 
     private static string Sort(string starts, string waiting) => string.Join(
         ", ",
-        FairOrder.Sort([.. Read(starts).Select(item => item.Moment)], [.. Read(waiting)], item => item.Moment, _ => 0).Select(item => item.Text));
+        FairOrder.Sort([.. Read(starts).Select(item => item.Moment)], [.. Read(waiting)], item => item.Moment, item => item.Score).Select(item => item.Text));
 
-    private static IEnumerable<(string Text, ComandaMoment Moment)> Read(string items)
+    private static IEnumerable<(string Text, ComandaMoment Moment, int Score)> Read(string items)
     {
         foreach (var item in items.Split(", ", StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = item.Split(' ');
             var hour = TimeOnly.ParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture);
-            yield return (item, new ComandaMoment(
-                int.Parse(parts[0], CultureInfo.InvariantCulture),
-                new DateTimeOffset(new DateOnly(2030, 1, 1), hour, TimeSpan.Zero)));
+            var moment = new ComandaMoment(
+                int.Parse(parts[0], CultureInfo.InvariantCulture), new DateTimeOffset(new DateOnly(2030, 1, 1), hour, TimeSpan.Zero));
+            var score = parts.Length > 2 ? int.Parse(parts[2], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) : 0;
+            yield return ($"{parts[0]} {parts[1]}", moment, score);
         }
     }
 }

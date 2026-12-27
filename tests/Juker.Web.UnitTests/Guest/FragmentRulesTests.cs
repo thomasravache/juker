@@ -53,10 +53,9 @@ public sealed class FragmentRulesTests : GuestTestContext
         var screen = DrawFragment(Full);
 
         var forms = screen.All("form:not([method='dialog'])");
-        forms.Should().HaveCount(3, "um Remover por pedido deste aparelho que espera");
-        forms.Select(form => form.GetAttribute("action")).Should()
+        forms.Select(form => form.GetAttribute("action")).Where(action => action?.EndsWith("/voto", StringComparison.Ordinal) is not true).Should()
             .Equal(Full.Queue.Next.Take(3).Select(item => $"/b/rock/pedidos/{item.RequestId}/remover"), "sem action, o envio iria para o trecho");
-        forms.SelectMany(form => form.QuerySelectorAll("button")).Should().HaveCount(3).And.OnlyContain(button => button.HasAttribute("data-once"));
+        forms.SelectMany(form => form.QuerySelectorAll("button")).Should().NotBeEmpty().And.OnlyContain(button => button.HasAttribute("data-once"));
         screen.All("[disabled]").Should().BeEmpty("com um botão desligado pelo servidor, o trecho não troca mais");
 
         // A pergunta fica fora do formulário que a abre, senão o navegador jogaria fora o dela
