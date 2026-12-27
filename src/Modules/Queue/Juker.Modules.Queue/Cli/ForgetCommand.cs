@@ -57,13 +57,14 @@ internal sealed class ForgetCommand(IVenuesModule venues, IQueueModule queue, IS
             return await RefuseAsync(console, InvalidDate).ConfigureAwait(false);
         }
 
-        // Sem conferir a faixa do bar: ela pode ter mudado depois daquela noite.
-        if (!int.TryParse(parse.GetRequiredValue(_comanda), NumberStyles.None, CultureInfo.InvariantCulture, out var comanda))
+        // A faixa é a de hoje, a mesma do bloqueio.
+        var rules = await venues.GetRulesAsync(venue.Id, ct).ConfigureAwait(false);
+        if (!int.TryParse(parse.GetRequiredValue(_comanda), NumberStyles.None, CultureInfo.InvariantCulture, out var comanda)
+            || !rules.AcceptsComanda(comanda))
         {
             return await RefuseAsync(console, InvalidComanda).ConfigureAwait(false);
         }
 
-        var rules = await venues.GetRulesAsync(venue.Id, ct).ConfigureAwait(false);
         if (night >= rules.NightOf(time.GetUtcNow()))
         {
             return await RefuseAsync(console, NightNotOver).ConfigureAwait(false);
