@@ -140,6 +140,22 @@ public sealed class ExternalSearchTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0014:IT-01")]
+    public async Task Caractere_nulo_no_titulo_ou_no_canal_vira_espaco()
+    {
+        var broken = new FakeVideo("comnulo0006", "Boate\0Azul") { Channel = "Canal\0de Fora" };
+        using var youtube = new ScriptedYouTube().Finds("Boate Azul", broken, Studio);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        // Um vídeo assim não pode derrubar a busca inteira
+        var found = await factory.FindOutsideAsync(rock, 12, "Boate Azul");
+
+        found.Items.Select(item => item.ExternalId).Should().Equal(broken.Id, Studio.Id);
+        (found.Items[0].Title, found.Items[0].Artist).Should().Be(("Boate Azul", "Canal de Fora"));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-01")]
     public async Task Item_da_busca_sem_codigo_de_video_e_ignorado_e_os_outros_valem()
     {
         // Dado um canal, um item sem código e um vazio no meio de dois vídeos

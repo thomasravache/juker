@@ -91,6 +91,39 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0014:IT-08")]
+    public async Task Video_sem_veto_nem_falha_some_inteiro_e_o_marcado_guarda_so_a_marca()
+    {
+        // Dado uma busca no Bar do Rock, com um vídeo que só o Bar do Samba vetou e outro que falhou na TV
+        using var youtube = new ScriptedYouTube().Finds(Text, Banned, Broken, Good);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var samba = await factory.CreateVenueAsync("samba", "Bar do Samba");
+        var found = await factory.FindOutsideAsync(rock, Comanda, Text);
+        await factory.SetBannedAsync(samba, found.Items[0].MediaId, banned: true);
+        await factory.MarkUnplayableAsync(found.Items[1].MediaId);
+
+        // Quando a limpeza roda 31 dias depois
+        await CleanAsync(factory, factory.Time.GetUtcNow().AddDays(31));
+
+        // Então os marcados ficam sem título, canal e duração, e o outro não deixa nem o código
+        var rows = await CatalogRowsAsync(factory);
+        foreach (var marked in new[] { Banned, Broken })
+        {
+            var row = rows.Should().ContainSingle(row => HasText(row, marked.Id)).Subject;
+            HasText(row, "Forró").Should().BeFalse();
+            HasText(row, "Canal").Should().BeFalse();
+            HasText(row, "00:03:25").Should().BeFalse();
+        }
+
+        rows.Should().NotContain(row => HasText(row, Good.Id));
+
+        // E as marcas valem quando os três voltam por outra busca: o veto só no bar que vetou, a falha nos dois
+        (await factory.FindOutsideAsync(rock, Comanda, Text)).Items.Select(item => item.ExternalId).Should().Equal(Banned.Id, Good.Id);
+        (await factory.FindOutsideAsync(samba, Comanda, Text)).Items.Select(item => item.ExternalId).Should().Equal(Good.Id);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-08")]
     public async Task Cada_bar_perde_as_buscas_na_virada_dele()
     {
         const int Other = 288;
