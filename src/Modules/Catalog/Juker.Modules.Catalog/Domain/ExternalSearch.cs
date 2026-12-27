@@ -10,7 +10,7 @@ internal sealed class ExternalSearch : ITenantScoped
     {
     }
 
-    public ExternalSearch(Guid id, GuestIdentity guest, string text, string key, bool isSpent, DateTimeOffset now)
+    public ExternalSearch(Guid id, GuestIdentity guest, string text, string key, bool karaoke, bool isSpent, DateTimeOffset now)
     {
         Id = id;
         VenueId = guest.Venue;
@@ -18,6 +18,7 @@ internal sealed class ExternalSearch : ITenantScoped
         Comanda = guest.Comanda;
         Text = text;
         Key = key;
+        Karaoke = karaoke;
         IsSpent = isSpent;
         RequestedAt = now;
     }
@@ -33,8 +34,11 @@ internal sealed class ExternalSearch : ITenantScoped
     /// <summary>O texto como a comanda digitou.</summary>
     public string Text { get; private set; } = null!;
 
-    /// <summary>O texto normalizado, de <see cref="SongSearch.KeyOf"/>.</summary>
+    /// <summary>A mesma de <see cref="SavedResult.Key"/>.</summary>
     public string Key { get; private set; } = null!;
+
+    /// <summary>Se a comanda procurava a versão karaokê.</summary>
+    public bool Karaoke { get; private set; }
 
     /// <summary>Se gasta da comanda. Falso quando o resultado já estava guardado.</summary>
     public bool IsSpent { get; private set; }

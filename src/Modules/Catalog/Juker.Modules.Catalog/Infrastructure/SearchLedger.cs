@@ -17,8 +17,9 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
     /// Acha o resultado guardado ou reserva, de uma vez, a vaga da comanda, a da hora e a do dia. Uma por vez no servidor
     /// inteiro: o que esta lê já tem as vagas de quem veio antes.
     /// </summary>
-    /// <param name="key">O texto normalizado, de <see cref="SongSearch.KeyOf"/>.</param>
-    public async Task<SearchSlot> ReserveAsync(GuestIdentity guest, string text, string key, int limit, CancellationToken ct)
+    /// <param name="key">A mesma de <see cref="SavedResult.Key"/>.</param>
+    public async Task<SearchSlot> ReserveAsync(
+        GuestIdentity guest, string text, string key, bool karaoke, int limit, CancellationToken ct)
     {
         var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -36,7 +37,7 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
             SearchSlot slot;
             if (saved is not null)
             {
-                slot = new SearchSlot(SearchVerdict.Allowed, await FindOrAddAsync(guest, text, key, now, ct).ConfigureAwait(false));
+                slot = new SearchSlot(SearchVerdict.Allowed, await FindOrAddAsync(guest, text, key, karaoke, now, ct).ConfigureAwait(false));
                 slot.Search!.Answer(saved.MediaIds);
             }
             else
@@ -49,7 +50,7 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
                     return new SearchSlot(verdict);
                 }
 
-                var search = new ExternalSearch(ids.NewId(), guest, text, key, isSpent: true, now);
+                var search = new ExternalSearch(ids.NewId(), guest, text, key, karaoke, isSpent: true, now);
                 db.ExternalSearches.Add(search);
                 slot = new SearchSlot(verdict, search, AddSent(guest.Venue, now));
             }
@@ -116,7 +117,8 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
         db.ExternalSearches.Where(made => made.Id == search.Id).ExecuteDeleteAsync(ct);
 
     // Repetir o texto na mesma noite é a mesma busca. Com resultado guardado, a primeira vez da comanda também não gasta.
-    private async Task<ExternalSearch> FindOrAddAsync(GuestIdentity guest, string text, string key, DateTimeOffset now, CancellationToken ct)
+    private async Task<ExternalSearch> FindOrAddAsync(
+        GuestIdentity guest, string text, string key, bool karaoke, DateTimeOffset now, CancellationToken ct)
     {
         var made = await db.ExternalSearches
             .Of(guest)
@@ -127,7 +129,7 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
             .ConfigureAwait(false);
         if (made is null)
         {
-            made = new ExternalSearch(ids.NewId(), guest, text, key, isSpent: false, now);
+            made = new ExternalSearch(ids.NewId(), guest, text, key, karaoke, isSpent: false, now);
             db.ExternalSearches.Add(made);
         }
 

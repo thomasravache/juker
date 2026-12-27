@@ -184,7 +184,7 @@ public sealed class ExternalSearchTests(PostgresFixture db)
         var refused = await phone.SendAsync("/b/rock/youtube", ("q", "boate azul"));
 
         refused.ShouldRefuse(ExternalShortcuts.Unavailable.Message);
-        refused.Songs.Should().ContainSingle().Which.Should().EndWith("Pedir");
+        refused.Songs.Should().ContainSingle().Which.Should().Contain("Pedir");
         refused.Text.Should().Contain("Restam 5 de 5 buscas nesta noite.");
     }
 

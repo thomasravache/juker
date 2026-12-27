@@ -30,12 +30,12 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
         var twelve = Guest(Rock, 12);
 
         // A primeira busca gasta; repetir ou buscar o mesmo de outra comanda, não
-        var first = (await external.SearchAsync(twelve, "Boate Azul", Ct)).Value;
+        var first = (await external.SearchAsync(twelve, "Boate Azul", karaoke: false, Ct)).Value;
         first.Items.Should().Equal(Song);
         first.SearchesLeft.Should().Be(1);
-        (await external.SearchAsync(twelve, " boate azul ", Ct)).Value.SearchId.Should().Be(first.SearchId);
-        (await external.SearchAsync(Guest(Rock, 7), "BOATE AZUL", Ct)).Value.SearchesLeft.Should().Be(2);
-        (await external.SearchAsync(twelve, "a", Ct)).Value.Should().Be(new ExternalResults(Guid.Empty, "a", [], 1));
+        (await external.SearchAsync(twelve, " boate azul ", karaoke: false, Ct)).Value.SearchId.Should().Be(first.SearchId);
+        (await external.SearchAsync(Guest(Rock, 7), "BOATE AZUL", karaoke: false, Ct)).Value.SearchesLeft.Should().Be(2);
+        (await external.SearchAsync(twelve, "a", karaoke: false, Ct)).Value.Should().Be(new ExternalResults(Guid.Empty, "a", [], 1, Karaoke: false));
 
         // Só a comanda dela acha a busca
         (await external.FindSearchAsync(twelve, first.SearchId, Ct))!.Items.Should().Equal(Song);
@@ -44,11 +44,11 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
 
         // Fornecedor fora do ar não gasta; no limite, só o texto guardado responde
         external.IsAvailable = false;
-        (await external.SearchAsync(twelve, "outra", Ct)).Error.Should().Be(ExternalShortcuts.Unavailable);
+        (await external.SearchAsync(twelve, "outra", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.Unavailable);
         external.IsAvailable = true;
-        (await external.SearchAsync(twelve, "outra", Ct)).Value.SearchesLeft.Should().Be(0);
-        (await external.SearchAsync(twelve, "mais uma", Ct)).Error.Should().Be(ExternalShortcuts.LimitReached("as 2 buscas"));
-        (await external.SearchAsync(twelve, "Boate Azul", Ct)).Value.Items.Should().Equal(Song);
+        (await external.SearchAsync(twelve, "outra", karaoke: false, Ct)).Value.SearchesLeft.Should().Be(0);
+        (await external.SearchAsync(twelve, "mais uma", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.LimitReached("as 2 buscas"));
+        (await external.SearchAsync(twelve, "Boate Azul", karaoke: false, Ct)).Value.Items.Should().Equal(Song);
 
         // Na noite seguinte a conta recomeça, e a busca antiga some
         factory.Time.Advance(TimeSpan.FromDays(1));
@@ -65,20 +65,117 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
 
         // Bloqueada, a comanda 12 não busca; a 7 busca
         (await factory.Services.GetRequiredService<IComandaBlocks>().BlockAsync(Rock.Id, 12, Ct)).IsSuccess.Should().BeTrue();
-        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", Ct)).Error!.Code.Should().Be("COMANDA_BLOCKED");
-        (await external.SearchAsync(Guest(Rock, 7), "Boate Azul", Ct)).IsSuccess.Should().BeTrue();
+        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", karaoke: false, Ct)).Error!.Code.Should().Be("COMANDA_BLOCKED");
+        (await external.SearchAsync(Guest(Rock, 7), "Boate Azul", karaoke: false, Ct)).IsSuccess.Should().BeTrue();
 
         // Desligar vale só neste bar, e vem antes do bloqueio
         await external.SetEnabledAsync(Rock.Id, enabled: false, Ct);
         (await external.IsEnabledAsync(Rock.Id, Ct)).Should().BeFalse();
         (await external.IsEnabledAsync(Samba.Id, Ct)).Should().BeTrue();
-        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", Ct)).Error.Should().Be(ExternalShortcuts.Off);
+        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.Off);
         await external.SetEnabledAsync(Rock.Id, enabled: true, Ct);
         (await external.IsEnabledAsync(Rock.Id, Ct)).Should().BeTrue();
 
         // Sem chave, nenhum bar está ligado
         external.IsConfigured = false;
         (await external.IsEnabledAsync(Samba.Id, Ct)).Should().BeFalse();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-03")]
+    public async Task O_duble_separa_os_dois_modos_e_soma_os_dois_no_limite()
+    {
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        external.SetResults("Boate Azul", Song);
+        var twelve = Guest(Rock, 12);
+        (await external.SearchAsync(twelve, "a", karaoke: true, Ct)).Value.Should().BeEquivalentTo(new ExternalResults(Guid.Empty, "a", [], 2, Karaoke: true));
+
+        // O mesmo texto nos dois modos são duas buscas; repetir em cada um não gasta
+        var karaoke = (await external.SearchAsync(twelve, "Boate Azul", karaoke: true, Ct)).Value;
+        var plain = (await external.SearchAsync(twelve, "Boate Azul", karaoke: false, Ct)).Value;
+        (karaoke.Text, karaoke.Karaoke, karaoke.SearchesLeft).Should().Be(("Boate Azul", true, 1));
+        (plain.Text, plain.Karaoke, plain.SearchesLeft).Should().Be(("Boate Azul", false, 0));
+        foreach (var made in new[] { karaoke, plain })
+        {
+            made.Items.Should().Equal(Song);
+            (await external.SearchAsync(twelve, "boate azul", made.Karaoke, Ct)).Value.SearchId.Should().Be(made.SearchId);
+            (await external.FindSearchAsync(twelve, made.SearchId, Ct))!.Karaoke.Should().Be(made.Karaoke);
+            (await external.SearchAsync(twelve, "outra", made.Karaoke, Ct)).Error.Should().Be(ExternalShortcuts.LimitReached("as 2 buscas"));
+        }
+
+        karaoke.SearchId.Should().NotBe(plain.SearchId);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task O_duble_so_marca_como_karaoke_o_que_a_comanda_achou_cantando()
+    {
+        // Dado, no catálogo do dublê, a música de fora e um clipe, que a busca de karaokê da comanda 12 acha
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        var catalog = (FakeCatalog)factory.Services.GetRequiredService<ICatalogModule>();
+        var clip = Song with { MediaId = Guid.NewGuid(), ExternalId = "importado01", Kind = MediaKind.Clip };
+        var plain = Song with { MediaId = Guid.NewGuid(), ExternalId = "normal00001" };
+        foreach (var song in new[] { Song, clip, plain })
+        {
+            catalog.Add(song);
+        }
+
+        external.SetResults("Boate Azul", Song, clip);
+        external.SetResults("Evidências", plain, Song);
+        var twelve = Guest(Rock, 12);
+        var found = (await external.SearchAsync(twelve, "Boate Azul", karaoke: true, Ct)).Value;
+        await external.SearchAsync(twelve, "Evidências", karaoke: false, Ct);
+        await external.SearchAsync(Guest(Rock, 7), "Evidências", karaoke: false, Ct);
+
+        // Quando outra comanda, outro bar e a 12 com o que não vale marcam, então nada muda
+        await external.MarkKaraokeAsync(Guest(Rock, 7), Song.MediaId, Ct);
+        await external.MarkKaraokeAsync(Guest(Samba, 12), Song.MediaId, Ct);
+        await external.MarkKaraokeAsync(twelve, clip.MediaId, Ct);
+        await external.MarkKaraokeAsync(twelve, plain.MediaId, Ct);
+        await external.MarkKaraokeAsync(twelve, Guid.NewGuid(), Ct);
+        (await KindsAsync()).Should().Equal(MediaKind.Other, MediaKind.Clip, MediaKind.Other);
+
+        // E a 12 marca a que achou, também para quem lê a busca de novo
+        await external.MarkKaraokeAsync(twelve, Song.MediaId, Ct);
+        (await KindsAsync()).Should().Equal(MediaKind.Karaoke, MediaKind.Clip, MediaKind.Other);
+        (await external.FindSearchAsync(twelve, found.SearchId, Ct))!.Items.Select(item => item.Kind).Should().Equal(MediaKind.Karaoke, MediaKind.Clip);
+
+        async Task<List<MediaKind>> KindsAsync()
+        {
+            List<MediaKind> kinds = [];
+            foreach (var song in new[] { Song, clip, plain })
+            {
+                kinds.Add((await catalog.FindAsync(Rock.Id, song.MediaId, Ct))!.Kind);
+            }
+
+            return kinds;
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task O_duble_nao_marca_para_quem_entrou_numa_noite_que_ja_acabou()
+    {
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        var catalog = (FakeCatalog)factory.Services.GetRequiredService<ICatalogModule>();
+        var late = Song with { MediaId = Guid.NewGuid(), ExternalId = "estudio0002" };
+        catalog.Add(Song);
+        catalog.Add(late);
+        external.SetResults("Boate Azul", Song, late);
+        var twelve = Guest(Rock, 12);
+        await external.SearchAsync(twelve, "Boate Azul", karaoke: true, Ct);
+
+        // Às 05:59 a noite dela ainda vale; às 06:00, não
+        factory.Time.Advance(new TimeSpan(20, 59, 0));
+        await external.MarkKaraokeAsync(twelve, Song.MediaId, Ct);
+        factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await external.MarkKaraokeAsync(twelve, late.MediaId, Ct);
+
+        (await catalog.FindAsync(Rock.Id, Song.MediaId, Ct))!.Kind.Should().Be(MediaKind.Karaoke);
+        (await catalog.FindAsync(Rock.Id, late.MediaId, Ct))!.Kind.Should().Be(MediaKind.Other);
     }
 
     private static MediaItem Song { get; } = new()

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -218,11 +218,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 735ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 18 aviso(s)) — b496aae | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:52.83); suítes afetadas 6/14: unit_catalog exit 0 (duration: 2s 593ms); web exit 0 (duration: 11s 047ms); it_produto exit 0 (duration: 4s 687ms); e2e exit 0 (duration: 6m 52s 662ms); arquitetura exit 0 (duration: 4s 003ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — 34be6d0 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 872ms) — 34be6d0 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 89fc833 e d215016 (ACH-01 a ACH-03, minor, sem mudança no código) — 34be6d0 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.65); test exit 0 (duration: 7m 16s 313ms); test_integration exit 0 (duration: 6m 43s 671ms); test_e2e exit 0 (duration: 6m 50s 896ms); arch_test exit 0 (duration: 3s 929ms); security_scan exit 0 ([90m11:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0e5e083 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -231,6 +231,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T13:29:26Z | review | minor | caso-de-borda-da-spec | Clipe cujo título limpo fica com 1 letra ("É (Ao Vivo)") faz "Cantar esta" abrir Buscar sem busca, porque Buscar exige 2 caracteres: não aparece o texto de nada achado nem o botão do YouTube. O código segue a seção 6; a saída (valer o título inteiro com menos de 2 caracteres) pede emenda |  |  |  |
+| ACH-02 | 2026-12-27T13:29:26Z | review | minor | limite-de-entrada | `q` vai inteiro para o Location do 303 de /karaoke. Sem risco real medido: corpo acima de 64 KB dá 413, o endereço começa sempre por /b/{slug}/buscar e a quebra de linha sai codificada |  |  |  |
+| ACH-03 | 2026-12-27T13:46:57Z | review | minor | teste-acoplado | O teste do botão ligado (UT-03) exige o ícone check; a seção 6 pede só um sinal que não dependa da cor. Fica como está |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0038]
@@ -259,30 +259,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: contar em cada módulo**
-- [ ] Red: CH-01 passando antes de qualquer mudança; UT-01, UT-02, UT-03, UT-06 e IT-01 a IT-05 com a tag `SPEC-0039:<ID>`, falhando porque as três leituras não existem
-- [ ] Green: silêncio, música parada no meio, noite em que abre, `GetNightSummaryAsync`, `CountComandasAsync`, tabela e leitura das buscas sem resultado, limpeza e dublês
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: CH-01 passando antes de qualquer mudança; UT-01, UT-02, UT-03, UT-06 e IT-01 a IT-05 com a tag `SPEC-0039:<ID>`, falhando porque as três leituras não existem
+- [x] Green: silêncio, música parada no meio, noite em que abre, `GetNightSummaryAsync`, `CountComandasAsync`, tabela e leitura das buscas sem resultado, limpeza e dublês
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: página**
-- [ ] Red: UT-04, UT-05 e IT-06 falhando porque a rota não existe
-- [ ] Green: porcentagem e tempo escrito, página e link em "Agora"
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-04, UT-05 e IT-06 falhando porque a rota não existe
+- [x] Green: porcentagem e tempo escrito, página e link em "Agora"
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: apagar a pedido e aviso de privacidade**
-- [ ] Red: IT-07 e IT-08 falhando porque o comando e a frase não existem
-- [ ] Green: `ForgetAsync` nos dois módulos e nos dublês, comando `forget`, a linha dele em `docs/piloto.md` e a frase em `/privacidade`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-07 e IT-08 falhando porque o comando e a frase não existem
+- [x] Green: `ForgetAsync` nos dois módulos e nos dublês, comando `forget`, a linha dele em `docs/piloto.md` e a frase em `/privacidade`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: jornada**
-- [ ] Red: E2E-01 com o page object do resumo, falhando porque a página não existe
-- [ ] Green: ajustes de disposição e contraste em 390 e 1280 px
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 com o page object do resumo, falhando porque a página não existe
+- [x] Green: ajustes de disposição e contraste em 390 e 1280 px
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -294,9 +294,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 636ms) — c9b0705 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 1079695 (ACH-03 e ACH-04, minor, sem mudança no código) — 0e3f18c | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:51.06); test exit 0 (duration: 7m 24s 762ms); test_integration exit 0 (duration: 7m 08s 713ms); test_e2e exit 0 (duration: 6m 56s 371ms); arch_test exit 0 (duration: 4s 353ms); security_scan exit 0 ([90m9:24AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — b08e079 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — f942542 (árvore suja) | 2026-12-27 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-27 — Reviewer independente: CHANGES_REQUESTED em e3f5567 (2 major, 2 minor) — a21c334
@@ -320,39 +320,61 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O painel ganhou a página "Resumo da noite", para a noite atual e as 29 anteriores: comandas que entraram e que pediram, o que tocou, foi pulado, tirado ou falhou, o tempo de silêncio, as músicas que pararam no meio, as mais pedidas e o que os clientes procuraram e não acharam. Nada ali diz o que uma comanda pediu. O comando `juker admin forget` apaga os pedidos, o bloqueio e as entradas de uma comanda numa noite que já acabou. `/privacidade` avisa que as buscas sem resultado ficam guardadas, sem dizer de quem.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `85400e8`, `1103a7e`, `d34505b`, `bf46e85`, `acf1e39`, `7179462`, `05e8265`, `e42c603`, `ea5a218` e `e0e7356`; esqueleto em `7435e6c`; código em `eac4e13`, `274d734`, `85f0167`, `a048cac`, `e3f5567`, `82b0f5d`, `64e7568` e `1079695`.
+
+- O resumo lê a noite numa consulta e faz as contas em memória; silêncio e música parada são regra pura em `Domain/NightSound.cs`.
+- A conta das buscas é gravada depois da resposta pronta, em transação curta com trava por bar. Se falhar, o erro vai para o log e a busca responde igual.
+- Única tabela nova: `catalog.missed_searches`, por migration aditiva. Queue e Sessions não ganharam índice: com 31 noites de 600 linhas, as leituras e os apagamentos novos levaram de 1 a 1,5 ms.
+- O `forget` apaga primeiro na fila e depois nas entradas; se cair no meio, rodar de novo termina o serviço.
+- Escolha que a spec não dizia: `--comanda` que não é número a partir de 1 responde "Comanda inválida.", o texto que o painel já usa. Comanda que saiu da faixa do bar depois daquela noite ainda pode ser apagada.
+- Se a música da comanda apagada ainda estiver tocando, ela sai do ar.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Devolve a música, vazio e vazio, e o "zzzz" ainda gera a linha de log "busca sem resultado" (guarda: passa antes da mudança) | PASS | `SearchLogTests.cs`; CI 52108051393 do PR 48 |
+| UT-01 | Maior e total são: 2 min 40 s e 2 min 55 s; zero; 10,001 s nos dois; o intervalo inteiro entre as que soaram; zero; zero; zero; e 20 s nos dois. Dado músicas de 4… | PASS | `NightSoundTests.cs`; CI 52108051393 do PR 48 |
+| UT-02 | INV-01 vale em todas | PASS | `NightSoundPropertyTests.cs`; CI 52108051393 do PR 48 |
+| UT-03 | São 01, 01, 01, 02 e 02 de janeiro; com a virada às 00:00, às 00:00 e às 12:00 são 01 e 02; e a primeira noite é sempre 29 dias antes da atual | PASS | `SummaryNightsTests.cs`; CI 52108051393 do PR 48 |
+| UT-04 | Dão "2 (67% das que entraram)", "1 (13% das que entraram)", "3 (100% das que entraram)", "0 (0% das que entraram)" e "0"; e "Nenhum", "45 s", "1 min", "2 min 40 s",… | PASS | `NightTextsTests.cs`; CI 52108051393 do PR 48 |
+| UT-05 | Mostra as linhas do exemplo com "2 pedidos", "1 pedido", "2 vezes" e "1 vez", e "Pausa, propaganda, internet ou Juker fora do ar." abaixo de "Música parada no meio";… | PASS | `NightPageTests.cs`; CI 52108051393 do PR 48 |
+| UT-06 | Nenhuma se chama `Comanda` ou `DeviceId`, nem é do tipo `QueueItem`, `FinishedItem` ou `GuestIdentity` | PASS | `SummaryPrivacyTests.cs`; CI 52108051393 do PR 48 |
+| IT-01 | `Played` é 1 e os silêncios já são os do exemplo; lidos às 20:20:00, dão todos os números, as músicas e os textos do exemplo | PASS | `ModuleFakesTests.cs`, `NightSummaryTests.cs`; CI 52108051393 do PR 48 |
+| IT-02 | A primeira tem 1 em `HouseSongs` e `StalledTime` zero, a segunda tem 2 e 38 min, e nenhuma tem silêncio. Dado 11 músicas pedidas uma vez na segunda noite, por quatro… | PASS | `NightSummaryTests.cs`; CI 52108051393 do PR 48 |
+| IT-03 | Dá 4 (7, 12, 20 e 30); a comanda 7 que entra na noite seguinte conta só nela, e o bar `samba` dá 0 | PASS | `ModuleFakesTests.cs`, `ComandaCountTests.cs`; CI 52108051393 do PR 48 |
+| IT-04 | A lista é "legiao urbana" 2, "evidencias karaoke" 1 e "legiao karaoke" 1. Com 40 buscas de "zzzz" ao mesmo tempo, "zzzz" tem 40 e vem primeiro. Com mais textos… | PASS | `SearchMissTests.cs`, `ModuleFakesTests.cs`; CI 52108051393 do PR 48 |
+| IT-05 | Os de 31 não existem mais no banco e os de 29 continuam | PASS | `SearchMissTests.cs`; CI 52108051393 do PR 48 |
+| IT-06 | Vê as linhas do exemplo e "terça-feira, 01/01/2030", sem "Comanda 12" nem código de aparelho, também com `venue=samba&slug=samba` a mais; `data=2030-01-02` e… | PASS | `NightTests.cs`; CI 52108051393 do PR 48 |
+| IT-07 | Sai com 0 e "Apagado: 3 pedidos e 1 entrada da comanda 12 em 01/01/2030."; nenhuma linha daquela noite do `rock`, nas tabelas de Queue e de Sessions, tem a comanda… | PASS | `ModuleFakesTests.cs`, `ForgetTests.cs`; CI 52108051393 do PR 48 |
+| IT-08 | "O que guardamos" traz "Guardamos também, sem saber de quem, as buscas que não acharam nada." depois das frases que já estavam lá | PASS | `PrivacyPageTests.cs`; CI 52108051393 do PR 48 |
+| E2E-01 | Ana entra no painel em 390×844, toca em "Resumo da noite" e vê "Comandas que entraram" com 1, "Comandas que pediram" com "1 (100% das que entraram)", "Pedidos" e… | PASS | `NightSummaryTests.cs`; CI 52108051393 do PR 48 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — leituras e apagamentos novos entre 1 e 1,5 ms no Postgres com 31 noites de 600 linhas; 40 buscas ao mesmo tempo contam 40 (IT-04); sem rolagem lateral em 390 e 1280 px com textos de 80 letras e axe sem violação (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Escrever na seção 6, numa emenda a aprovar, o texto "Comanda inválida." (ACH-03). Em 1280 px, o teste não mede um título comprido das "Mais pedidas" avançando sobre a lista ao lado; na conferência a olho, ele quebra dentro da coluna. A jornada em iPhone (WebKit) não roda nesta máquina.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 48, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Escrever na seção 6, numa emenda a aprovar, o texto "Comanda inválida." (ACH-03). Em 1280 px, o teste não mede um título comprido das "Mais pedidas" avançando sobre a lista ao lado; na conferência a olho, ele quebra dentro da coluna. A jornada em iPhone (WebKit) não roda nesta máquina.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

@@ -81,6 +81,25 @@ internal sealed partial class GuestPage
         return AttributeOf(form, "action").Should().NotBeNull().And.Subject;
     }
 
+    /// <summary>O estado do botão de ligar e desligar com este nome: <c>true</c> ou <c>false</c>, como o leitor de tela o ouve.</summary>
+    public string? SwitchState(string name) => AttributeOf(
+        Button().Matches(Html).Select(button => button.Value)
+            .Should().ContainSingle(button => AttributeOf(button, "role") == "switch" && TextOf(button).Contains(name, StringComparison.Ordinal)).Subject,
+        "aria-checked");
+
+    /// <summary>Para onde vai o formulário em que está o botão com este texto, e o que ele envia, sem JavaScript.</summary>
+    public (string Action, (string Name, object Value)[] Fields) SendingOf(string text)
+    {
+        var form = FilledForm().Matches(Html).Select(form => form.Value)
+            .Should().ContainSingle(form => Button().Matches(form).Any(button => TextOf(button.Value).Contains(text, StringComparison.Ordinal))).Subject;
+        AttributeOf(form, "method").Should().BeEquivalentTo("post");
+        var fields = Input().Matches(form).Concat(Button().Matches(form))
+            .Select(field => (Name: AttributeOf(field.Value, "name"), Value: AttributeOf(field.Value, "value") ?? ""))
+            .Where(field => field.Name is not null)
+            .Select(field => (field.Name!, (object)field.Value));
+        return (AttributeOf(form, "action").Should().NotBeNull().And.Subject, [.. fields]);
+    }
+
     /// <summary>Para onde vai o link com este texto, ou nulo.</summary>
     public string? LinkTo(string text) => Link().Matches(Html)
         .Where(link => string.Equals(TextOf(link.Value), text, StringComparison.Ordinal))
@@ -170,6 +189,9 @@ internal sealed partial class GuestPage
 
     [GeneratedRegex("<form\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Form();
+
+    [GeneratedRegex("<form\\b.*?</form>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex FilledForm();
 
     [GeneratedRegex(
         "\\s(?<name>[\\w-]+)=\"(?<value>[^\"]*)\"",

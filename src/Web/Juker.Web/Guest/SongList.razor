@@ -9,6 +9,14 @@
         {
           <Badge>@kind</Badge>
         }
+        @if (CanSing && song.Kind == MediaKind.Clip && !Model.IsBlocked)
+        {
+          <form method="post" action="@($"/b/{Model.Venue.Slug}/karaoke")">
+            <input type="hidden" name="ligado" value="1" />
+            <input type="hidden" name="q" value="@KaraokeTitle.Of(song.Title)" />
+            <Button Kind="ButtonKind.Plain" Once="true" id="@($"cantar-{song.MediaId}")">Cantar esta</Button>
+          </form>
+        }
         @ActionFor(song)
       </MediaRow>
     </li>
@@ -22,6 +30,9 @@
 
   /// <summary>Se o aparelho já pediu estas músicas: o botão vira "Pedir de novo", com o título no nome.</summary>
   [Parameter] public bool Again { get; set; }
+
+  /// <summary>Se cada clipe oferece "Cantar esta", que procura a versão karaokê dele.</summary>
+  [Parameter] public bool CanSing { get; set; }
 
   /// <summary>Os campos escondidos que cada "Pedir" leva além da música: por eles, a recusa volta para a mesma tela.</summary>
   [Parameter] public RenderFragment? ChildContent { get; set; }

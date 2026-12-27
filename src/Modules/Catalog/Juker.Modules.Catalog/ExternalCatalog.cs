@@ -2,6 +2,7 @@ using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Features.CountSearchesLeft;
 using Juker.Modules.Catalog.Features.FindOutsideSearch;
+using Juker.Modules.Catalog.Features.MarkKaraoke;
 using Juker.Modules.Catalog.Features.SearchOutside;
 using Juker.Modules.Catalog.Features.SetExternalEnabled;
 using Juker.Modules.Catalog.Infrastructure;
@@ -20,7 +21,8 @@ internal sealed class ExternalCatalog(
     ICommandHandler<SetExternalEnabledCommand, bool> setEnabled,
     IQueryHandler<CountSearchesLeftQuery, int> countLeft,
     ICommandHandler<SearchOutsideCommand, ExternalResults> search,
-    IQueryHandler<FindOutsideSearchQuery, ExternalResults?> find) : IExternalCatalog
+    IQueryHandler<FindOutsideSearchQuery, ExternalResults?> find,
+    ICommandHandler<MarkKaraokeCommand, bool> markKaraoke) : IExternalCatalog
 {
     public bool IsConfigured => externals.IsConfigured;
 
@@ -44,13 +46,13 @@ internal sealed class ExternalCatalog(
         return (await countLeft.Handle(new CountSearchesLeftQuery(guest), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-    public Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, CancellationToken cancellationToken)
+    public Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, bool karaoke, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
 
         tenant.Use(guest.Venue);
-        return search.Handle(new SearchOutsideCommand(guest, text), cancellationToken);
+        return search.Handle(new SearchOutsideCommand(guest, text, karaoke), cancellationToken);
     }
 
     public async Task<ExternalResults?> FindSearchAsync(GuestIdentity guest, Guid searchId, CancellationToken cancellationToken)
@@ -59,5 +61,13 @@ internal sealed class ExternalCatalog(
 
         tenant.Use(guest.Venue);
         return (await find.Handle(new FindOutsideSearchQuery(guest, searchId), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        tenant.Use(guest.Venue);
+        return markKaraoke.Handle(new MarkKaraokeCommand(guest, mediaId), cancellationToken);
     }
 }

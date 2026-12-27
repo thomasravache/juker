@@ -39,6 +39,7 @@ internal sealed class ExternalResultsReader(CatalogDbContext db, TimeProvider ti
             search.Id,
             search.Text,
             [.. songs.OrderBy(song => Array.IndexOf(mediaIds, song.MediaId)).Select(song => song.WithThumbnail())],
-            left);
+            left,
+            search.Karaoke);
     }
 }

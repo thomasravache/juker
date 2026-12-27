@@ -126,14 +126,14 @@ main {
   margin: 0;
 }
 
-/* O que não é a música vai para baixo dela, com o botão no fim da linha. */
+/* O que não é a música vai para baixo dela, com os botões no fim da linha, também quando ela quebra em duas. */
 .guest-content .song-extra {
   flex: 1 0 100%;
+  justify-content: flex-end;
 }
 
-.guest-content .song-extra form,
-.song-state {
-  margin-left: auto;
+.guest-content .song-extra .badge {
+  margin-right: auto;
 }
 
 .song-state {
