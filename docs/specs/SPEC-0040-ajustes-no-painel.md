@@ -247,8 +247,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 0 (verde: duration: 2s 287ms); unit_playback exit 0 (verde: duration: 2s 292ms); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 140ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 18 aviso(s)) — a1fde1c | 2026-12-27 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:58.22); suítes afetadas 8/14: unit_venues exit 0 (duration: 2s 391ms); unit_catalog exit 0 (duration: 2s 404ms); unit_playback exit 0 (duration: 2s 211ms); web exit 0 (duration: 11s 820ms); it_produto exit 0 (duration: 4s 705ms); e2e exit 0 (duration: 7m 11s 626ms); arquitetura exit 0 (duration: 3s 939ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — 210c933 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 009ms) — 210c933 | 2026-12-27 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
