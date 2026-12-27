@@ -25,4 +25,7 @@ public sealed record SettingsModel
 
     /// <summary>A senha que acabou de ser sorteada, ou nulo.</summary>
     public string? NewPassword { get; init; }
+
+    /// <summary>Só o nome: a senha nova não pode ir para o log.</summary>
+    public override string ToString() => nameof(SettingsModel);
 }
