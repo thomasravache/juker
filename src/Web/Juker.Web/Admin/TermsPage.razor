@@ -1,6 +1,44 @@
+@using System.Globalization
 @layout AdminLayout
-@* Esqueleto do contrato (SPEC-0047): a página ainda não desenha nada e nenhuma rota a usa. *@
+<PageTitle>Termos de uso · Juker</PageTitle>
+<div class="terms">
+  <h1>Antes de começar</h1>
+  @if (!Model.Terms.Accepted && Model.Error is not null)
+  {
+    @* No alto: a página recusada abre no começo, e a caixa fica no fim do texto. *@
+    <Notice Kind="NoticeKind.Error">@Model.Error</Notice>
+  }
+  @* O texto da versão em vigor. Mudou uma palavra, o VenueTerms.CurrentVersion sobe, e cada bar aceita de novo. *@
+  <p>O Juker organiza a fila. Quem toca os vídeos é o YouTube, na conta do bar. Para abrir o painel, alguém da equipe precisa concordar com isto em nome do bar:</p>
+  <ul>
+    <li><strong>Direitos autorais.</strong> Tocar música em público no Brasil depende de autorização do ECAD. Quem contrata e paga é o bar.</li>
+    <li><strong>Conta do YouTube.</strong> A TV usa uma conta do YouTube Premium que é do bar. O Juker não pede nem guarda a senha dela.</li>
+    <li><strong>Regras do YouTube.</strong> Os Termos do YouTube são para uso pessoal, e tocar num bar fica fora deles. O YouTube pode limitar ou cortar a conta, e o bar aceita esse risco.</li>
+    <li><strong>Cobrança.</strong> O bar não cobra do cliente para ver, pedir ou passar música na frente.</li>
+    <li><strong>Falhas.</strong> Um vídeo pode sair do ar ou não tocar. O Juker não promete que toda música toca.</li>
+    <li><strong>Este aceite.</strong> Guardamos o nome de quem aceitou, a data e a hora.</li>
+  </ul>
+  <Button Kind="ButtonKind.Plain" Href="https://www.youtube.com/t/terms?gl=BR&hl=pt-BR">Termos do YouTube</Button>
+  @if (Model.Terms.AcceptedAt is { } acceptedAt)
+  {
+    <Notice>Aceito por @Model.Terms.AcceptedBy em @TimeOf(acceptedAt).</Notice>
+  }
+  else
+  {
+    <form method="post" action="@TermsEndpoints.Address">
+      <input type="hidden" name="versao" value="@Model.Terms.Version" />
+      @* Sem required: o navegador barraria o envio com o texto dele, e não com o nosso. *@
+      <label class="agree"><input type="checkbox" name="aceito" value="1" /> Li e aceito em nome do bar.</label>
+      <Button Once="true" id="aceitar">Aceitar e abrir o painel</Button>
+    </form>
+    <ActionForm Action="/admin/sair" Id="sair" Text="Sair" />
+  }
+</div>
 
 @code {
   [Parameter, EditorRequired] public TermsModel Model { get; set; } = default!;
+
+  // Na hora do bar: "01/01/2030, às 09h00".
+  private string TimeOf(DateTimeOffset instant) =>
+    TimeZoneInfo.ConvertTimeBySystemTimeZoneId(instant, Model.TimeZoneId).ToString("dd/MM/yyyy', às 'HH'h'mm", CultureInfo.InvariantCulture);
 }
