@@ -1,0 +1,86 @@
+[
+  {
+    "Title": "YouTube inventado - no segundo dia vêm as seis",
+    "Scenario": "check-dias",
+    "SetStateTo": "terceiro dia",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-dias/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereF001", "snippet": {"title": "Garçom", "channelTitle": "Reginaldo Rossi", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereE001", "snippet": {"title": "Borbulhas de Amor", "channelTitle": "Fagner", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M12S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereD001", "snippet": {"title": "Pense em Mim", "channelTitle": "Leandro & Leonardo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereC001", "snippet": {"title": "Fio de Cabelo", "channelTitle": "Canal Sertanejo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M5S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereB001", "snippet": {"title": "Boate Azul", "channelTitle": "Bruno & Marrone", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M50S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereA001", "snippet": {"title": "Evidências (Clipe Oficial)", "channelTitle": "Chitãozinho & Xororó", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - no terceiro dia, uma mudou, uma sumiu, três não passam e veio uma que ninguém pediu",
+    "Scenario": "check-dias",
+    "WhenStateIs": "terceiro dia",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-dias/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereZ999", "snippet": {"title": "Vídeo Intruso", "channelTitle": "Canal Intruso", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereA001", "snippet": {"title": "Evidências (Remasterizado)", "channelTitle": "Canal Oficial da Dupla", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M40S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereB001", "snippet": {"title": "Nome Novo", "channelTitle": "Canal Novo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M2S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereD001", "snippet": {"title": "Pense em Mim", "channelTitle": "Leandro & Leonardo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "private", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereE001", "snippet": {"title": "Borbulhas de Amor", "channelTitle": "Fagner", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M12S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": true}},
+          {"kind": "youtube#video", "id": "confereF001", "snippet": {"title": "Garçom", "channelTitle": "Reginaldo Rossi", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {"ytRating": "ytAgeRestricted"}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - no quarto dia, as fora do ar primeiro, e uma voltou",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-dias/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereC001,confereD001,confereE001,confereF001,confereA001,confereB001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereA001", "snippet": {"title": "Evidências (Remasterizado)", "channelTitle": "Canal Oficial da Dupla", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M40S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereB001", "snippet": {"title": "Nome Novo", "channelTitle": "Canal Novo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M2S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereD001", "snippet": {"title": "Pense em Mim", "channelTitle": "Leandro & Leonardo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereE001", "snippet": {"title": "Borbulhas de Amor", "channelTitle": "Fagner", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M12S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": true}},
+          {"kind": "youtube#video", "id": "confereF001", "snippet": {"title": "Garçom", "channelTitle": "Reginaldo Rossi", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {"ytRating": "ytAgeRestricted"}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]

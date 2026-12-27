@@ -44,6 +44,13 @@ internal sealed class SharedAppHost : IAsyncDisposable
 
     public Uri HostUrl { get; }
 
+    /// <summary>Se a cota do dia acabou no YouTube falso (SPEC-0038).</summary>
+    public bool IsVideoQuotaOver
+    {
+        get => _videos.IsQuotaOver;
+        set => _videos.IsQuotaOver = value;
+    }
+
     /// <summary>Um cliente HTTP do host (pela fábrica do Aspire).</summary>
     public HttpClient CreateHostClient() => _app.CreateHttpClient(HostResource, HttpEndpoint);
 

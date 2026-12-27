@@ -92,6 +92,9 @@ internal static class CatalogShortcuts
             return true;
         });
 
+    public static Task<CatalogHealth> GetHealthAsync(this JukerApiFactory factory, VenueInfo venue) =>
+        factory.CallAsync((catalog, ct) => catalog.GetHealthAsync(venue.Id, ct));
+
     /// <summary>O banco inteiro como texto, em ordem, para provar que nada mudou.</summary>
     public static async Task<IReadOnlyList<string>> ReadDatabaseAsync(this JukerApiFactory factory) =>
         [.. (await DatabaseRows.ReadAsync(factory)).Select(row => $"{row.Table} {row.Text}").Order(StringComparer.Ordinal)];

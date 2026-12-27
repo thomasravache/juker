@@ -53,12 +53,18 @@ internal sealed class ScriptedYouTube : IDisposable
     /// <summary>Os vídeos que este texto acha daqui em diante, nesta ordem; sem nenhum, a busca vem vazia.</summary>
     public ScriptedYouTube Finds(string text, params FakeVideo[] videos)
     {
+        _found[text] = videos;
+        return Knows(videos);
+    }
+
+    /// <summary>Vídeos que existem sem que nenhuma busca os ache: a música importada, que a conferência diária também pergunta.</summary>
+    public ScriptedYouTube Knows(params FakeVideo[] videos)
+    {
         foreach (var video in videos)
         {
             _videos[video.Id] = video;
         }
 
-        _found[text] = videos;
         return this;
     }
 
@@ -70,6 +76,9 @@ internal sealed class ScriptedYouTube : IDisposable
 
     /// <summary>A próxima resposta de <c>videos</c> é esta falha.</summary>
     public ScriptedYouTube FailsVideos(HttpStatusCode status, string body = "") => Fails(VideosOperation, status, body);
+
+    /// <summary>A próxima resposta de <c>videos</c> dá certo, com este corpo.</summary>
+    public ScriptedYouTube AnswersVideos(string body) => Fails(VideosOperation, HttpStatusCode.OK, body);
 
     /// <summary>O corpo do erro 403 com este motivo.</summary>
     public static string ErrorBody(string reason) => $$"""{ "error": { "code": 403, "errors": [{ "reason": "{{reason}}" }] } }""";
@@ -104,8 +113,9 @@ internal sealed class ScriptedYouTube : IDisposable
         BodyData = new BodyData { DetectedBodyType = BodyType.String, BodyAsString = body },
     };
 
-    private static ResponseMessage Items(IEnumerable<JsonObject> items) =>
-        Json(HttpStatusCode.OK, new JsonObject { ["nextPageToken"] = "CBQQAA", ["items"] = new JsonArray([.. items]) }.ToJsonString());
+    private static ResponseMessage Items(string kind, IEnumerable<JsonObject> items) => Json(
+        HttpStatusCode.OK,
+        new JsonObject { ["kind"] = kind, ["nextPageToken"] = "CBQQAA", ["items"] = new JsonArray([.. items]) }.ToJsonString());
 
     // A trava nova entra antes de a velha abrir: a chamada que vem logo depois da solta já pega a certa.
     private void Open(TaskCompletionSource? next)
@@ -133,8 +143,9 @@ internal sealed class ScriptedYouTube : IDisposable
         var parameters = Parameters(address);
         return operation switch
         {
-            SearchOperation => Items(VideosOf(parameters.GetValueOrDefault("q", "")).Select(video => video.ToFound())),
+            SearchOperation => Items("youtube#searchListResponse", VideosOf(parameters.GetValueOrDefault("q", "")).Select(video => video.ToFound())),
             VideosOperation => Items(
+                "youtube#videoListResponse",
                 parameters.GetValueOrDefault("id", "").Split(',').Where(_videos.ContainsKey).Select(id => _videos[id].ToListed())),
             _ => Json(HttpStatusCode.NotFound, ""),
         };

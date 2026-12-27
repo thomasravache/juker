@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:a5814c2280688c6fcef6dff883b43c99b0196a6a7478b55c30ddf8e55f3e8201;emendas=0
+approved_contract: sha256:7b7f49f9a8a5f1ac6cc1ce6fd30af95c46e705e9d61a150be1d62f5535768f71;emendas=1
 ---
 
 # SPEC-0041 — Minhas músicas e pedir de novo
@@ -142,7 +142,7 @@ Nenhuma — a lista é um filtro com uma linha por música, e os casos do IT-01 
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- **CH-01** — Dado a busca `evidencias` na tela, quando o pedido sem `origem` é recusado por cada motivo, então a resposta é 422 com a mesma busca e o texto do módulo (guarda: passa antes da mudança). O teste já existe (`SPEC-0024:IT-06`) e ganha também a tag `SPEC-0041:CH-01`.
+- **CH-01** — Dado a busca `evidencias` na tela, quando o pedido sem `origem` é recusado por cada motivo, então a resposta é 422 com a mesma busca e o texto do módulo (guarda: passa antes da mudança). O teste já existe (o do pedido recusado, na SPEC-0024) e ganha também a tag `SPEC-0041:CH-01`.
 
 ### 7.2 Testes Unitários
 - **UT-01** — Dado uma música de cada `MediaKind`, uma que espera e uma que toca, quando "Minhas" é desenhada, então as livres têm "Pedir de novo" com o nome acessível "Pedir de novo “{título}”", as outras duas mostram "Na fila" e "Tocando agora" sem botão, e o selo é o do tipo (nenhum em `Other`). Para comanda bloqueada não há botão nenhum. Sem músicas, aparece "Você ainda não pediu nada aqui."
@@ -222,7 +222,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
-| IMP-01 | 2026-12-27 | G1 | spec | O verify cobra um teste SPEC-0041:IT-06 que não existe no plano: ele lê todo ID da seção 7, e o CH-01 cita SPEC-0024:IT-06. A seção 7 faz parte do contrato aprovado; trocar a citação pede uma emenda. Texto proposto: 'O teste já existe (o do pedido recusado, na SPEC-0024) e ganha também a tag SPEC-0041:CH-01.' Nenhuma regra, teste ou código muda. | verify com todos os testes commitados (e9a5e75): é o único FAIL. Não pus uma tag falsa nem mudei o verificador. | thomas |  |  |
+| IMP-01 | 2026-12-27 | G1 | spec | O verify cobra um teste SPEC-0041:IT-06 que não existe no plano: ele lê todo ID da seção 7, e o CH-01 cita SPEC-0024:IT-06. A seção 7 faz parte do contrato aprovado; trocar a citação pede uma emenda. Texto proposto: 'O teste já existe (o do pedido recusado, na SPEC-0024) e ganha também a tag SPEC-0041:CH-01.' Nenhuma regra, teste ou código muda. | verify com todos os testes commitados (e9a5e75): é o único FAIL. Não pus uma tag falsa nem mudei o verificador. | thomas | Emenda de 2026-12-27 — texto do CH-01, aprovada por thomas no chat | 2026-12-27 |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
@@ -273,3 +273,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27 | Só o texto do CH-01: a citação do teste da SPEC-0024 passa a ser por extenso. Nenhuma regra, teste ou código muda | O verify lê todo ID da seção 7 como teste desta spec e cobrava um IT-06 que não existe (IMP-01) | nenhuma | thomas, 2026-12-27 |

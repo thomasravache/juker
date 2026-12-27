@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Juker.IntegrationTests.BuildingBlocks;
 using Juker.IntegrationTests.Venues;
 using Juker.TestKit;
 using Xunit;
@@ -22,7 +23,9 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
     public async Task Somem_a_comanda_em_1_dia_o_texto_em_8_e_os_dados_do_video_em_31()
     {
         // Dado uma busca com um vídeo vetado no bar e outro que falhou na TV, e uma música importada
-        using var youtube = new ScriptedYouTube().Finds(Text, Banned, Broken, Good);
+        using var youtube = new ScriptedYouTube()
+            .Finds(Text, Banned, Broken, Good)
+            .Knows(new FakeVideo("catalogo001", "Evidências") { Channel = "Banda", Duration = "PT4M38S" });
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
         await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Banda;clipe;catalogo001;4:38;sim"), "rock");
@@ -148,6 +151,29 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
         // E a do outro some na limpeza do dia seguinte
         await CleanAsync(factory, fiveFifteen.AddDays(1));
         (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Other));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-08")]
+    public async Task Veto_espera_a_vez_da_limpeza_e_depois_e_gravado()
+    {
+        // Dado uma música que toca no bar, e a trava das músicas na mão de outra conexão, como a da limpeza
+        await using var factory = new JukerApiFactory(db);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Banda;clipe;catalogo001;4:38;sim"), "rock");
+        var song = await factory.SearchByTitleAsync(rock, "Evidências");
+        await using var cleanup = await SongsLock.TakeAsync(factory);
+
+        // Quando a equipe veta, então o veto fica na espera, sem mudar nada
+        var ban = factory.SetBannedAsync(rock, song.MediaId, banned: true);
+        await cleanup.ShouldHoldAsync(ban);
+        (await factory.FindSongAsync(rock, song.MediaId))!.Playable.Should().BeTrue();
+
+        // E, quando a outra conexão acaba, ele é gravado
+        await cleanup.ReleaseAsync();
+        await ban;
+        (await factory.FindSongAsync(rock, song.MediaId))!.Playable.Should().BeFalse();
+        (await factory.PlaylistTitlesAsync(rock)).Should().BeEmpty();
     }
 
     // Duas vezes: a tarefa diária pode repetir sem efeito dobrado.
