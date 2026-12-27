@@ -276,6 +276,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T01:02:47Z | review | minor | rollback-dados | Seção 8, Rollback: reverter o merge e deixar as migrations não basta depois de uma noite de uso. A versão anterior mostra na busca comum as músicas de fora (is_external), a importação dela não limpa a marca, e ela não tem a limpeza que apaga a ligação entre comanda e busca. |  |  |  |
+| ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). |  |  |  |
+| ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. |  |  |  |
+| ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
