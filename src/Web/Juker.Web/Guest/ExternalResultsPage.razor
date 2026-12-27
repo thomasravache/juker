@@ -2,7 +2,7 @@
 @layout GuestScreenLayout
 @* O que uma busca fora do catálogo trouxe (SPEC-0014). O crédito "Vídeos do YouTube" é do GuestFrame. *@
 <PageTitle>Busca no YouTube · Juker</PageTitle>
-<GuestFrame Model="@Model" IsQueue="false" Error="@Error">
+<GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
   <h2>“@Results.Text” no YouTube</h2>
   @if (Results.Items.Count > 0)

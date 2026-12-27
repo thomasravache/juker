@@ -17,6 +17,9 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     /// <summary>O botão do fim da tela, que leva a busca para fora do catálogo (SPEC-0014).</summary>
     public ILocator SearchOutsideButton => Button("Não achou? Procurar no YouTube");
 
+    /// <summary>Volta para Buscar pela navegação de baixo.</summary>
+    public Task OpenAsync() => OpenTabAsync("Buscar");
+
     /// <summary>Procura sem esperar: a busca não muda nada, e vale desde que a página abre.</summary>
     public async Task SearchAsync(string text)
     {

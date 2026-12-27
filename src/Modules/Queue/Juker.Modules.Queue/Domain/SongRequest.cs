@@ -11,6 +11,9 @@ namespace Juker.Modules.Queue.Domain;
 /// </summary>
 internal sealed class SongRequest : ITenantScoped
 {
+    /// <summary>Por quanto tempo um pedido vale: depois disso ele não aparece mais, e a limpeza diária o apaga.</summary>
+    public static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+
     private SongRequest()
     {
     }

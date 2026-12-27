@@ -3,7 +3,7 @@
 @* O cabeçalho e a navegação são da página, e não de um layout. "Sugestões da casa" é uma section com o nome num h2.
    O botão do YouTube fica no fim, depois do que o catálogo achou: ele gasta uma busca da comanda. *@
 <PageTitle>Buscar · Juker</PageTitle>
-<GuestFrame Model="@Model" IsQueue="false" Error="@Error">
+<GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
   <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
     <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />

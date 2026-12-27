@@ -1,4 +1,4 @@
-@* O que Buscar e Fila têm em volta do conteúdo: o cabeçalho, o erro da última ação, o crédito e a navegação fixa. *@
+@* O que as telas de quem entrou têm em volta do conteúdo: o cabeçalho, o erro da última ação, o crédito e a navegação fixa. *@
 <header class="guest-head">
   <div class="guest-names">
     <h1>@Model.Venue.Name</h1>
@@ -18,15 +18,16 @@
 </div>
 <p class="credit">Vídeos do YouTube</p>
 <nav class="tabs" aria-label="Telas">
-  <a href="@($"{Address}/buscar")" aria-current="@(IsQueue ? null : "page")"><Icon Name="search" />Buscar</a>
-  <a href="@($"{Address}/fila")" aria-current="@(IsQueue ? "page" : null)"><Icon Name="list-music" />Fila</a>
+  <a href="@($"{Address}/buscar")" aria-current="@CurrentIf(GuestTab.Search)"><Icon Name="search" />Buscar</a>
+  <a href="@($"{Address}/fila")" aria-current="@CurrentIf(GuestTab.Queue)"><Icon Name="list-music" />Fila</a>
+  <a href="@($"{Address}/minhas")" aria-current="@CurrentIf(GuestTab.MySongs)"><Icon Name="music" />Minhas</a>
 </nav>
 
 @code {
   [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
 
-  /// <summary>Se a tela aberta é a Fila. A outra é Buscar.</summary>
-  [Parameter, EditorRequired] public bool IsQueue { get; set; }
+  /// <summary>O item da navegação em que esta tela fica.</summary>
+  [Parameter, EditorRequired] public GuestTab Tab { get; set; }
 
   /// <summary>O texto da ação recusada, ou nulo.</summary>
   [Parameter] public string? Error { get; set; }
@@ -34,4 +35,6 @@
   [Parameter] public RenderFragment? ChildContent { get; set; }
 
   private string Address => $"/b/{Model.Venue.Slug}";
+
+  private string? CurrentIf(GuestTab tab) => Tab == tab ? "page" : null;
 }

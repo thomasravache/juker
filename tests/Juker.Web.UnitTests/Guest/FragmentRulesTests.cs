@@ -121,7 +121,7 @@ public sealed class FragmentRulesTests : GuestTestContext
         page.Text.Should().ContainAll("Bar do Rock", "Comanda 12", "Sair", GuestTexts.Credit);
         GuestScreen.SendingOf(page.Button("Sair")).Action.Should().Be("/b/rock/sair");
         page.All("nav a").Select(link => (GuestScreen.TextOf(link), link.GetAttribute("href")))
-            .Should().Equal(("Buscar", "/b/rock/buscar"), ("Fila", "/b/rock/fila"));
+            .Should().Equal(("Buscar", "/b/rock/buscar"), ("Fila", "/b/rock/fila"), ("Minhas", "/b/rock/minhas"));
         page.All("[role='alert']").Should().ContainSingle().Which.TextContent.Trim().Should().Be(Refused);
         page.Text.IndexOf(Refused, StringComparison.Ordinal).Should().BeLessThan(page.Text.IndexOf("Tocando agora", StringComparison.Ordinal));
     }

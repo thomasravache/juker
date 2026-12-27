@@ -1,9 +1,11 @@
 using Juker.Infrastructure;
+using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
 using Juker.Modules.Queue.Features.ClearQueue;
 using Juker.Modules.Queue.Features.FinishCurrent;
 using Juker.Modules.Queue.Features.GetQueue;
+using Juker.Modules.Queue.Features.ListByDevice;
 using Juker.Modules.Queue.Features.ListFinished;
 using Juker.Modules.Queue.Features.RemoveOwnRequest;
 using Juker.Modules.Queue.Features.RemoveRequest;
@@ -21,6 +23,7 @@ internal sealed class QueueFacade(
     ICommandHandler<AddRequestCommand, QueueItem> add,
     ICommandHandler<RemoveOwnRequestCommand, Guid> removeOwn,
     IQueryHandler<ListFinishedQuery, IReadOnlyList<FinishedItem>> listFinished,
+    IQueryHandler<ListByDeviceQuery, IReadOnlyList<MediaItem>> listByDevice,
     ICommandHandler<RemoveRequestCommand, Guid> remove,
     ICommandHandler<SetAcceptingRequestsCommand, bool> setAccepting,
     ICommandHandler<ClearQueueCommand, int> clear,
@@ -55,6 +58,14 @@ internal sealed class QueueFacade(
 
         tenant.Use(guest.Venue);
         return (await listFinished.Handle(new ListFinishedQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        tenant.Use(guest.Venue);
+        return (await listByDevice.Handle(new ListByDeviceQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)

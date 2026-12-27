@@ -114,6 +114,7 @@ public sealed class RequestTests(PostgresFixture db)
     [Theory]
     [MemberData(nameof(Reasons))]
     [Trait("Spec", "SPEC-0024:IT-06")]
+    [Trait("Spec", "SPEC-0041:CH-01")]
     public async Task Pedido_recusado_mostra_o_texto_do_modulo_na_mesma_busca_e_a_fila_fica_igual(string reason)
     {
         // Dado a busca "evidencias" na tela e o motivo da recusa

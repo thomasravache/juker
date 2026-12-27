@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Juker.Fakes;
+using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.SharedKernel;
@@ -43,6 +44,9 @@ internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
 
     public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
         queue.ListFinishedAsync(guest, limit, cancellationToken);
+
+    public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
+        queue.ListByDeviceAsync(guest, limit, cancellationToken);
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         queue.RemoveAsync(venue, requestId, cancellationToken);

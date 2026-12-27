@@ -13,8 +13,8 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Guest;
 
 /// <summary>
-/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024). O bar, a comanda e o aparelho são sempre os da sessão. Deu certo, 303;
-/// a regra recusou, 422 com a mesma tela e o texto do erro.
+/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024), e pedir de novo (SPEC-0041). O bar,
+/// a comanda e o aparelho são sempre os da sessão. Deu certo, 303; a regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
 {
@@ -31,6 +31,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
         guest.MapPost("/pedidos", RequestAsync);
         guest.MapGet("/fila", OpenQueueAsync);
         guest.MapGet("/fila/trecho", ReadFragmentAsync);
+        guest.MapGet("/minhas", OpenMySongsAsync);
         guest.MapPost("/pedidos/{id:guid}/remover", RemoveAsync);
         guest.MapPost("/sair", LeaveAsync);
     }
@@ -75,12 +76,19 @@ internal sealed class InsideEndpoints : IWebEndpoints
             ? http.SeeOther($"{AddressOf(http)}/fila?novo={added.Value.RequestId}")
             : await RefuseAsync(added.Error!.Message).ConfigureAwait(false);
 
-        // Pedida da página de uma busca no YouTube, a música recusada volta para ela.
-        async Task<IResult> RefuseAsync(string error) =>
-            IdOf(form.SearchId) is { } searchId
-            && await modules.Externals.FindSearchAsync(GuestOf(http), searchId, ct).ConfigureAwait(false) is { } results
-                ? await ResultsPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, results, error).ConfigureAwait(false)
-                : await SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error).ConfigureAwait(false);
+        // A música recusada volta para a tela de onde saiu: Minhas, a página de uma busca no YouTube ou Buscar.
+        async Task<IResult> RefuseAsync(string error)
+        {
+            if (string.Equals(form.Origin, MySongsPage.Origin, StringComparison.Ordinal))
+            {
+                return await MySongsPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, error).ConfigureAwait(false);
+            }
+
+            return IdOf(form.SearchId) is { } searchId
+                && await modules.Externals.FindSearchAsync(GuestOf(http), searchId, ct).ConfigureAwait(false) is { } results
+                    ? await ResultsPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, results, error).ConfigureAwait(false)
+                    : await SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error).ConfigureAwait(false);
+        }
     }
 
     private static Task<IResult> OpenQueueAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added) =>
@@ -94,6 +102,9 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, ct).ConfigureAwait(false);
         return new RazorComponentResult<QueueFragment>(new { Model = model, Finished = finished, NewRequest = IdOf(added) });
     }
+
+    private static Task<IResult> OpenMySongsAsync(HttpContext http, [AsParameters] GuestModules modules) =>
+        MySongsPageAsync(http, modules, StatusCodes.Status200OK);
 
     private static async Task<IResult> RemoveAsync(HttpContext http, [AsParameters] GuestModules modules, [FromRoute] Guid id, CancellationToken ct)
     {
@@ -162,6 +173,14 @@ internal sealed class InsideEndpoints : IWebEndpoints
         {
             StatusCode = status,
         };
+    }
+
+    private static async Task<IResult> MySongsPageAsync(HttpContext http, GuestModules modules, int status, string? error = null)
+    {
+        var guest = GuestOf(http);
+        var model = await modules.ReadAsync(guest, http.RequestAborted).ConfigureAwait(false);
+        var songs = await modules.Queue.ListByDeviceAsync(guest, MySongsPage.MaxSongs, http.RequestAborted).ConfigureAwait(false);
+        return new RazorComponentResult<MySongsPage>(new { Model = model, Songs = songs, Error = error }) { StatusCode = status };
     }
 
     private static Guid? IdOf(string? text) => Guid.TryParse(text, out var id) ? id : null;
