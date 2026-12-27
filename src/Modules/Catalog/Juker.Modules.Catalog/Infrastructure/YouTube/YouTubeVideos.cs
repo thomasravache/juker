@@ -12,18 +12,11 @@ public static class YouTubeVideos
     /// <summary>Os vídeos da resposta, na ordem dela, ou nulo se o texto não é o JSON esperado.</summary>
     public static IReadOnlyList<ListedVideo>? Read(string json)
     {
-        return YouTubeJson.Read<Response>(json)?.Items is { } items ? ToVideos(items) : null;
-    }
+        if (YouTubeJson.Read<Response>(json)?.Items is not { } items)
+        {
+            return null;
+        }
 
-    /// <summary>
-    /// Como <see cref="Read"/>, para quem conclui que saiu do ar o que não veio: a resposta tem de dizer que é uma lista de
-    /// vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio.
-    /// </summary>
-    public static IReadOnlyList<ListedVideo>? ReadWithMissing(string json) =>
-        YouTubeJson.Read<Response>(json) is { Kind: ListKind } response ? ToVideos(response.Items ?? []) : null;
-
-    private static List<ListedVideo>? ToVideos(IReadOnlyList<Item?> items)
-    {
         var videos = new List<ListedVideo>(items.Count);
         foreach (var item in items)
         {
@@ -36,6 +29,41 @@ public static class YouTubeVideos
         }
 
         return videos;
+    }
+
+    /// <summary>
+    /// A resposta para quem conclui que o que não veio saiu do ar, ou nulo se o texto não é o JSON esperado. Ela tem de dizer que
+    /// é uma lista de vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio. O vídeo com os dados estragados não
+    /// derruba os outros, mas sem o código não dá para saber qual é.
+    /// </summary>
+    public static CheckAnswer? ReadCheck(string json)
+    {
+        if (YouTubeJson.Read<Response>(json) is not { Kind: ListKind } response)
+        {
+            return null;
+        }
+
+        var videos = new List<ListedVideo>();
+        var unreadable = new List<string>();
+        foreach (var item in response.Items ?? [])
+        {
+            if (item is not { Id: { Length: > 0 } id })
+            {
+                return null;
+            }
+
+            // Sem uma das partes, os campos dela pareceriam reprovação.
+            if (item is { ContentDetails: not null, Status: not null } && ToVideo(item) is { } video && !string.IsNullOrWhiteSpace(video.Title))
+            {
+                videos.Add(video);
+            }
+            else
+            {
+                unreadable.Add(id);
+            }
+        }
+
+        return new CheckAnswer(videos, unreadable);
     }
 
     private static ListedVideo? ToVideo(Item? item)
