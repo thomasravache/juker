@@ -230,10 +230,16 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
         };
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
+    /// <summary>Apaga os pedidos. O bloqueio é do <see cref="FakeComandaBlocks"/>, onde ele já não vale depois da noite.</summary>
     public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
+        WithQueueAsync(
+            venue,
+            async (queue, modules) =>
+            {
+                var rules = await modules.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
+                return queue.Forget(item => item.Comanda == comanda && rules.NightOf(item.RequestedAt) == night);
+            },
+            cancellationToken);
 
     public void Dispose() => _gate.Dispose();
 
@@ -324,6 +330,16 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             }
 
             return next;
+        }
+
+        // Tira os pedidos de onde estiverem e devolve quantos eram.
+        public int Forget(Predicate<QueueItem> match)
+        {
+            Now = Now is not null && match(Now) ? null : Now;
+            Waiting.RemoveAll(match);
+            Finished.RemoveAll(finished => match(finished.Item));
+            Hidden.RemoveAll(match);
+            return Requested.RemoveAll(match);
         }
 
         // A virada da noite: só a música que toca continua.

@@ -130,10 +130,16 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         }
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
-    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            CloseSessions(IsForgotten);
+            return Task.FromResult(_entries.RemoveAll(IsForgotten));
+        }
+
+        bool IsForgotten(GuestIdentity entry) => entry.Venue == venue && entry.Night == night && entry.Comanda == comanda;
+    }
 
     private void CloseSessions(Func<GuestIdentity, bool> match)
     {

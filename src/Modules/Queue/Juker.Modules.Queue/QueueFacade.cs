@@ -4,6 +4,7 @@ using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
 using Juker.Modules.Queue.Features.ClearQueue;
 using Juker.Modules.Queue.Features.FinishCurrent;
+using Juker.Modules.Queue.Features.ForgetComanda;
 using Juker.Modules.Queue.Features.GetNightSummary;
 using Juker.Modules.Queue.Features.GetQueue;
 using Juker.Modules.Queue.Features.ListByDevice;
@@ -30,7 +31,8 @@ internal sealed class QueueFacade(
     ICommandHandler<ClearQueueCommand, int> clear,
     ICommandHandler<StartNextCommand, QueueItem?> start,
     ICommandHandler<FinishCurrentCommand, bool> finish,
-    IQueryHandler<GetNightSummaryQuery, NightSummary> getSummary) : IQueueModule
+    IQueryHandler<GetNightSummaryQuery, NightSummary> getSummary,
+    ICommandHandler<ForgetComandaCommand, int> forget) : IQueueModule
 {
     public async Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -112,8 +114,9 @@ internal sealed class QueueFacade(
         return (await getSummary.Handle(new GetNightSummaryQuery(venue, night), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
-    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
+    public async Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await forget.Handle(new ForgetComandaCommand(venue, night, comanda), cancellationToken).ConfigureAwait(false)).Value;
+    }
 }
