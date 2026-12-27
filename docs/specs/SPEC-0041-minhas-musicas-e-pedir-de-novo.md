@@ -228,8 +228,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-27T05:51:07Z | review | major | teste-que-nao-prova | Nenhum teste segura o filtro de aparelho na subconsulta do pedido mais novo (ListByDeviceHandler.cs:23): sem ele, a música some de Minhas quando outro celular pede a mesma. O código está certo. |  |  |  |
-| ACH-02 | 2026-12-27T05:51:08Z | review | minor | teste-que-nao-prova | Nenhum teste prova que o limite da lista vale depois de juntar os pedidos da mesma música (ListByDeviceHandler.cs:23-25). O código está certo. |  |  |  |
+| ACH-01 | 2026-12-27T05:51:07Z | review | major | teste-que-nao-prova | Nenhum teste segura o filtro de aparelho na subconsulta do pedido mais novo (ListByDeviceHandler.cs:23): sem ele, a música some de Minhas quando outro celular pede a mesma. O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_pedido_mais_novo_de_outro_aparelho_ou_de_outro_bar_nao_tira_a_musica_da_lista (8884be3): falha com a subconsulta sobre todos os pedidos (manual) | 2027-06-25 |
+| ACH-02 | 2026-12-27T05:51:08Z | review | minor | teste-que-nao-prova | Nenhum teste prova que o limite da lista vale depois de juntar os pedidos da mesma música (ListByDeviceHandler.cs:23-25). O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_limite_conta_musicas_e_nao_pedidos (8884be3): falha com o limite antes de juntar (manual) | 2027-06-25 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
