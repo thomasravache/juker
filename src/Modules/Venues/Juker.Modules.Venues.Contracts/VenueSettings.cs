@@ -1,7 +1,10 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): FindErrors lança NotImplementedException até a implementação
+using System.Globalization;
+
 namespace Juker.Modules.Venues.Contracts;
 
-/// <summary>O que a equipe muda em Ajustes.</summary>
+/// <summary>
+/// O que a equipe muda em Ajustes. Os limites ficam só aqui: valem para a página, para o módulo e para o comando <c>venue</c>.
+/// </summary>
 public sealed record VenueSettings
 {
     public required string Name { get; init; }
@@ -23,5 +26,32 @@ public sealed record VenueSettings
     /// <summary>
     /// Nome da propriedade → texto do erro (a faixa de comandas usa a chave <see cref="ComandaMin"/>). Vazio: tudo vale.
     /// </summary>
-    public IReadOnlyDictionary<string, string[]> FindErrors() => throw new NotImplementedException();
+    public IReadOnlyDictionary<string, string[]> FindErrors()
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (Name.Trim().Length is < 2 or > 60)
+        {
+            errors[nameof(Name)] = ["Escreva o nome do bar, de 2 a 60 letras."];
+        }
+
+        if (ComandaMin < 1 || ComandaMax > 99_999 || ComandaMin > ComandaMax)
+        {
+            errors[nameof(ComandaMin)] = ["Use números de 1 a 99.999, o menor primeiro."];
+        }
+
+        Check(nameof(MaxPendingPerComanda), MaxPendingPerComanda, 1, 10);
+        Check(nameof(MaxVideoMinutes), MaxVideoMinutes, 3, 20);
+        Check(nameof(RepeatMinutes), RepeatMinutes, 0, 240);
+        Check(nameof(VotesToRemove), VotesToRemove, 0, 50);
+        Check(nameof(ExternalSearchesPerComanda), ExternalSearchesPerComanda, 0, 50);
+        return errors;
+
+        void Check(string field, int number, int min, int max)
+        {
+            if (number < min || number > max)
+            {
+                errors[field] = [string.Create(CultureInfo.InvariantCulture, $"Use um número de {min} a {max}.")];
+            }
+        }
+    }
 }
