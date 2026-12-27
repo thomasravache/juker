@@ -190,6 +190,55 @@ public sealed class MySongsTests(PostgresFixture db)
             phone.SendAsync("/b/rock/pedidos", ("mediaId", song), ("q", "evidencias"), ("origem", origin));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("abc")]
+    [Trait("Spec", "SPEC-0041:IT-04")]
+    public async Task Sem_musica_que_se_entenda_a_recusa_tambem_volta_para_Minhas(string? mediaId)
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        await site.AddSongsAsync([Song]);
+        using var phone = await site.EnterAsync(12);
+        await RequestAndRemoveAsync(site, phone, Song);
+
+        var refused = mediaId is null
+            ? await phone.SendAsync("/b/rock/pedidos", ("origem", "minhas"))
+            : await phone.SendAsync("/b/rock/pedidos", ("mediaId", mediaId), ("origem", "minhas"));
+
+        refused.ShouldRefuse(QueueErrors.MediaNotFound.Message);
+        refused.Text.Should().ContainAll(Title, Subtitle).And.NotContain(SearchField);
+        refused.Songs.Should().ContainSingle().Which.Should().Contain(Song);
+        (await site.QueueAsync()).Next.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0041:IT-04")]
+    public async Task Com_a_busca_do_YouTube_junto_a_recusa_volta_para_Minhas()
+    {
+        // Dado uma busca no YouTube desta comanda, uma música que o aparelho já pediu e os pedidos pausados
+        using var youtube = new ScriptedYouTube().Finds("Boate Azul", new FakeVideo("estudio0002", "Boate Azul de Fora"));
+        await using var site = await GuestSite.OpenAsync(db, factory => factory.UseYouTube(youtube));
+        await site.AddSongsAsync([Song]);
+        using var phone = await site.EnterAsync(12);
+        await RequestAndRemoveAsync(site, phone, Song);
+        var song = (await site.SongAsync(Song)).MediaId;
+        var results = (await phone.SendAsync("/b/rock/youtube", ("q", "Boate Azul"))).Location!;
+        var search = results[(results.LastIndexOf('/') + 1)..];
+        await site.AcceptRequestsAsync(false);
+
+        // Quando o pedido leva só a busca, então volta a página dela: a busca vale
+        var fromSearch = await phone.SendAsync("/b/rock/pedidos", ("mediaId", song), ("busca", search));
+        fromSearch.ShouldRefuse(QueueErrors.RequestsPaused.Message);
+        fromSearch.Text.Should().Contain("“Boate Azul” no YouTube");
+
+        // E, quando diz também que saiu de "Minhas", é para lá que volta
+        var refused = await phone.SendAsync("/b/rock/pedidos", ("mediaId", song), ("busca", search), ("origem", "minhas"));
+        refused.ShouldRefuse(QueueErrors.RequestsPaused.Message);
+        refused.Text.Should().ContainAll(Title, Subtitle).And.NotContain("“Boate Azul” no YouTube");
+        refused.Songs.Should().ContainSingle().Which.Should().Contain(Song);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0041:IT-05")]
     public async Task So_quem_entrou_neste_bar_abre_Minhas()

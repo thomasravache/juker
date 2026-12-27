@@ -105,6 +105,21 @@ public sealed class DeviceSongsTests(PostgresFixture db)
         (await ListAsync(site, device: Guid.NewGuid())).Should().BeEmpty();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0041:IT-02")]
+    public async Task O_pedido_de_30_dias_exatos_entra_e_um_segundo_depois_nao()
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        await site.AddSongsAsync(["Evidências"]);
+        await RequestAndRemoveAsync(site, "Evidências");
+
+        site.Factory.Time.Advance(TimeSpan.FromDays(30));
+        Titles(await ListAsync(site)).Should().Equal("Evidências");
+
+        site.Factory.Time.Advance(TimeSpan.FromSeconds(1));
+        (await ListAsync(site)).Should().BeEmpty();
+    }
+
     // O mesmo par de vídeos, com estes títulos: importar de novo muda a música que já existe.
     private static Task<string> ImportPairAsync(GuestSite site, string first, string second) => site.Factory.ImportAsync(
         CatalogShortcuts.Sheet($"{first};Banda Juker;clipe;abcDEF123_-;4:38;", $"{second};Banda Juker;clipe;kar4OKEvid0;4:41;"), site.Rock.Slug);
