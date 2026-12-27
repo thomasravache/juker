@@ -19,7 +19,7 @@ namespace Juker.IntegrationTests.Web.Admin;
 
 /// <summary>
 /// O Juker inteiro, só com módulos de verdade, às 19h de São Paulo: o <c>Bar do Rock</c> e a Ana, criada pelo comando
-/// <c>staff</c>. Cada chamada direta a um módulo tem um escopo próprio, como uma requisição.
+/// <c>staff</c>, que já aceitou os termos de uso. Cada chamada direta a um módulo tem um escopo próprio, como uma requisição.
 /// </summary>
 internal sealed class AdminSite : IAsyncDisposable
 {
@@ -39,7 +39,11 @@ internal sealed class AdminSite : IAsyncDisposable
     /// <summary>A senha da Ana, como o comando a mostrou.</summary>
     public string Password { get; private set; } = "";
 
-    public static async Task<AdminSite> OpenAsync(PostgresFixture db, Action<JukerApiFactory>? configure = null)
+    /// <param name="db">O Postgres da execução.</param>
+    /// <param name="configure">Trocas feitas antes de o host subir.</param>
+    /// <param name="acceptTerms">Falso deixa o bar como novo, com o painel fechado até alguém aceitar os termos (SPEC-0047).</param>
+    public static async Task<AdminSite> OpenAsync(
+        PostgresFixture db, Action<JukerApiFactory>? configure = null, bool acceptTerms = true)
     {
         var factory = new JukerApiFactory(db);
         configure?.Invoke(factory);
@@ -47,6 +51,11 @@ internal sealed class AdminSite : IAsyncDisposable
         var site = new AdminSite(factory);
         site.Rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
         site.Password = await factory.CreateStaffAsync("rock", UserName, "Ana");
+        if (acceptTerms)
+        {
+            await factory.OpenPanelSessionAsync(UserName, site.Password);
+        }
+
         return site;
     }
 

@@ -157,7 +157,7 @@ public sealed class ExternalSongsTests(PostgresFixture db)
     private static async Task<PanelClient> EnterPanelAsync(GuestSite site, string venue, string user)
     {
         var password = await site.Factory.CreateStaffAsync(venue, user, "Gerente");
-        var session = await site.Factory.OpenSessionAsync(user, password);
+        var session = await site.Factory.OpenPanelSessionAsync(user, password);
         var panel = Browser(site);
         panel.Http.UseSession(AccessPolicies.Staff, session.Token);
         return panel;
