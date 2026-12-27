@@ -124,8 +124,10 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnName("available");
 
                     b.Property<DateTimeOffset>("CheckedAt")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("checked_at");
+                        .HasColumnName("checked_at")
+                        .HasDefaultValueSql("now()");
 
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("interval")

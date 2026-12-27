@@ -92,6 +92,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             media.HasIndex(entity => entity.ExternalId).IsUnique();
             media.Property(entity => entity.Title).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.Artist).HasMaxLength(Domain.Media.MaxTextLength);
+            // A versão anterior, que não conhece a coluna, ainda pode gravar músicas depois de uma volta.
+            media.Property(entity => entity.CheckedAt).HasDefaultValueSql("now()");
             media.Property(entity => entity.LastTitle).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.LastChannel).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.Kind).HasConversion<string>().HasMaxLength(20);
