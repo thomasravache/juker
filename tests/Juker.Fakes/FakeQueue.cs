@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
@@ -21,6 +22,14 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
     // Uma operação por vez, também enquanto pergunta a outro módulo: dois StartAsync juntos começam uma música só.
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<VenueId, VenueQueue> _queues = [];
+    private readonly ConcurrentDictionary<(VenueId Venue, DateOnly Night), NightSummary> _summaries = [];
+
+    /// <summary>Define o resumo da noite dele neste bar. O dublê não conta nada sozinho.</summary>
+    public void SetNightSummary(VenueId venue, NightSummary summary)
+    {
+        ArgumentNullException.ThrowIfNull(summary);
+        _summaries[(venue, summary.Night)] = summary;
+    }
 
     public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) =>
         WithQueueAsync(venue, queue => new QueueSnapshot(queue.Now, queue.Next(), queue.PausedAt is null), cancellationToken);
@@ -197,6 +206,41 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             cancellationToken);
     }
 
+    /// <summary>O resumo preparado, ou tudo zero. Sem dizer a noite, vale a atual: abrir na que acabou é regra da SPEC-0039.</summary>
+    public async Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken)
+    {
+        var last = (await scopes.GetRulesAsync(venue, cancellationToken)).NightOf(time.GetUtcNow());
+        var wanted = night ?? last;
+        return _summaries.GetValueOrDefault((venue, wanted)) ?? new NightSummary
+        {
+            Night = wanted,
+            FirstNight = last.AddDays(-29),
+            LastNight = last,
+            ComandasRequesting = 0,
+            Requests = 0,
+            Played = 0,
+            Skipped = 0,
+            RemovedByVenue = 0,
+            Failed = 0,
+            HouseSongs = 0,
+            LongestSilence = TimeSpan.Zero,
+            TotalSilence = TimeSpan.Zero,
+            StalledTime = TimeSpan.Zero,
+            TopSongs = [],
+        };
+    }
+
+    /// <summary>Apaga os pedidos. O bloqueio é do <see cref="FakeComandaBlocks"/>, onde ele já não vale depois da noite.</summary>
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        WithQueueAsync(
+            venue,
+            async (queue, modules) =>
+            {
+                var rules = await modules.GetRequiredService<IVenuesModule>().GetRulesAsync(venue, cancellationToken);
+                return queue.Forget(item => item.Comanda == comanda && rules.NightOf(item.RequestedAt) == night);
+            },
+            cancellationToken);
+
     public void Dispose() => _gate.Dispose();
 
     private static Result Remove(VenueQueue queue, Predicate<QueueItem> match, Action<QueueItem> remember)
@@ -286,6 +330,16 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             }
 
             return next;
+        }
+
+        // Tira os pedidos de onde estiverem e devolve quantos eram.
+        public int Forget(Predicate<QueueItem> match)
+        {
+            Now = Now is not null && match(Now) ? null : Now;
+            Waiting.RemoveAll(match);
+            Finished.RemoveAll(finished => match(finished.Item));
+            Hidden.RemoveAll(match);
+            return Requested.RemoveAll(match);
         }
 
         // A virada da noite: só a música que toca continua.

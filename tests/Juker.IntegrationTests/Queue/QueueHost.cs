@@ -152,6 +152,9 @@ internal sealed class QueueHost : IAsyncDisposable
     public Task<IReadOnlyList<FinishedItem>> ListFinishedAsync(GuestIdentity guest, int limit = 50) =>
         CallAsync((queue, ct) => queue.ListFinishedAsync(guest, limit, ct));
 
+    public Task<NightSummary> SummaryAsync(DateOnly? night, VenueId? venue = null) =>
+        CallAsync((queue, ct) => queue.GetNightSummaryAsync(venue ?? Rock, night, ct));
+
     public Task SetAcceptingAsync(bool accepting, VenueId? venue = null) =>
         CallAsync((queue, ct) => DoneAsync(queue.SetAcceptingRequestsAsync(venue ?? Rock, accepting, ct)));
 

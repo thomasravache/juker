@@ -60,4 +60,24 @@ public sealed class SearchLogTests(PostgresFixture db)
         var line = log.Lines.Should().ContainSingle().Subject.Text;
         line.Should().EndWith($"wando     {filler}y").And.NotContainAny("\r", "\n", "\u2028", "\u001b", "cauda");
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:CH-01")]
+    public async Task A_busca_responde_o_mesmo_e_a_que_nao_achou_nada_continua_no_log()
+    {
+        // Dado o Bar do Rock com "Evidências"
+        using var log = new SearchLog();
+        await using var factory = new JukerApiFactory(db);
+        factory.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(log));
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Chitãozinho & Xororó;clipe;abcDEF123_-;4:38;"));
+
+        // Quando três textos são procurados, então vêm a música, vazio e vazio
+        (await factory.SearchTitlesAsync(rock, "evidencias")).Should().Equal("Evidências");
+        (await factory.SearchAsync(rock, "zzzz")).Should().BeEmpty();
+        (await factory.SearchAsync(rock, "z")).Should().BeEmpty();
+
+        // E só o que tinha palavra e não achou nada deixou uma linha
+        log.Lines.Should().ContainSingle().Which.Text.Should().EndWith("zzzz");
+    }
 }

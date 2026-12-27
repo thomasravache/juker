@@ -87,5 +87,11 @@ internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
         return finished;
     }
 
+    public Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken) =>
+        queue.GetNightSummaryAsync(venue, night, cancellationToken);
+
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        queue.ForgetAsync(venue, night, comanda, cancellationToken);
+
     public void Dispose() => queue.Dispose();
 }

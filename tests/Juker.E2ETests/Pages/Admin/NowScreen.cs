@@ -73,6 +73,13 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
     /// <summary>Confirma a pergunta aberta, no botão com o nome da ação, e espera a página nova.</summary>
     public Task ConfirmAsync(string name) => ReplacePageAsync(() => Button(name, Question).ClickAsync());
 
+    /// <summary>Segue o link "Resumo da noite", do alto da tela.</summary>
+    public async Task<NightScreen> OpenNightAsync()
+    {
+        await ReplacePageAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Resumo da noite", Exact = true }).ClickAsync());
+        return new NightScreen(Page);
+    }
+
     /// <summary>Volta para a tela sem responder à pergunta aberta.</summary>
     public async Task CancelAsync()
     {

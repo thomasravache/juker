@@ -95,6 +95,11 @@ internal static class CatalogShortcuts
     public static Task<CatalogHealth> GetHealthAsync(this JukerApiFactory factory, VenueInfo venue) =>
         factory.CallAsync((catalog, ct) => catalog.GetHealthAsync(venue.Id, ct));
 
+    /// <summary>O que o bar procurou e não achou nesta noite, até o limite da página.</summary>
+    public static Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(
+        this JukerApiFactory factory, VenueInfo venue, DateOnly night, int limit = 10) =>
+        factory.CallAsync((catalog, ct) => catalog.ListSearchMissesAsync(venue.Id, night, limit, ct));
+
     /// <summary>O banco inteiro como texto, em ordem, para provar que nada mudou.</summary>
     public static async Task<IReadOnlyList<string>> ReadDatabaseAsync(this JukerApiFactory factory) =>
         [.. (await DatabaseRows.ReadAsync(factory)).Select(row => $"{row.Table} {row.Text}").Order(StringComparer.Ordinal)];

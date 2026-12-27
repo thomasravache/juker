@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Juker.Modules.Catalog.Features.SearchSongs;
 
-internal sealed class SearchSongsHandler(CatalogDbContext db, IVenuesModule venues, ILogger<SearchSongsHandler> logger)
+internal sealed class SearchSongsHandler(
+    CatalogDbContext db, IVenuesModule venues, TimeProvider time, ILogger<SearchSongsHandler> logger)
     : IQueryHandler<SearchSongsQuery, IReadOnlyList<MediaItem>>
 {
     // O texto por último: nada do que a pessoa digitou se confunde com os outros campos.
@@ -20,6 +21,9 @@ internal sealed class SearchSongsHandler(CatalogDbContext db, IVenuesModule venu
             LogLevel.Information,
             new EventId(1, nameof(LogNothingFound)),
             "Busca sem resultado no bar {VenueId}, só karaokê {KaraokeOnly}: {Text}");
+
+    private static readonly Action<ILogger, Guid, Exception?> LogNotCounted = LoggerMessage.Define<Guid>(
+        LogLevel.Error, new EventId(2, nameof(LogNotCounted)), "A busca sem resultado no bar {VenueId} não entrou na conta");
 
     public async Task<Result<IReadOnlyList<MediaItem>>> Handle(SearchSongsQuery query, CancellationToken ct)
     {
@@ -40,9 +44,30 @@ internal sealed class SearchSongsHandler(CatalogDbContext db, IVenuesModule venu
         if (found.Count == 0)
         {
             LogNothingFound(logger, query.Venue.Value, query.KaraokeOnly, OnOneLine(SongSearch.Trim(query.Text)), null);
+            await CountMissAsync(query, rules.NightOf(time.GetUtcNow())).ConfigureAwait(false);
         }
 
         return Result<IReadOnlyList<MediaItem>>.Success([.. found.Select(song => song.WithThumbnail())]);
+    }
+
+    // Sem o token da requisição: quem fecha a página no meio também procurou.
+    private async Task CountMissAsync(SearchSongsQuery query, DateOnly night)
+    {
+        var text = MissedSearch.TextOf(query.Text, query.KaraokeOnly);
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await db.CountMissAsync(query.Venue, night, text, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            // A conta é para o dono do bar: a falha dela não pode tirar a resposta de quem procurou.
+            LogNotCounted(logger, query.Venue.Value, exception);
+        }
     }
 
     // Quebra de linha no texto forjaria outra linha no log.

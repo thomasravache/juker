@@ -255,6 +255,137 @@ public sealed class ModuleFakesTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0039:IT-01")]
+    [Trait("Spec", "SPEC-0039:IT-04")]
+    public async Task FakeQueue_e_FakeCatalog_respondem_o_resumo_e_as_buscas_preparadas()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado o host com os dublês, o resumo de hoje e três buscas sem resultado preparados
+        await using var factory = HostWithFakes();
+        Resolve<IVenuesModule, FakeVenues>(factory.Services).Add(Venue, Rules);
+        var queue = Resolve<IQueueModule, FakeQueue>(factory.Services);
+        var catalog = Resolve<ICatalogModule, FakeCatalog>(factory.Services);
+        var empty = await queue.GetNightSummaryAsync(Venue.Id, Night, cancellationToken);
+        var prepared = empty with { Requests = 6, TopSongs = [new RequestedSong("Evidências", "Artista de Teste", 6)] };
+        queue.SetNightSummary(Venue.Id, prepared);
+        SearchMiss[] misses = [new("zzzz", 3), new("forro", 2), new("xote", 1)];
+        catalog.SetSearchMisses(Venue.Id, Night, misses);
+
+        // Então a noite preparada vem como foi preparada, também quando ninguém diz qual é
+        (await queue.GetNightSummaryAsync(Venue.Id, Night, cancellationToken)).Should().Be(prepared);
+        (await queue.GetNightSummaryAsync(Venue.Id, night: null, cancellationToken)).Should().Be(prepared);
+        (await catalog.ListSearchMissesAsync(Venue.Id, Night, limit: 10, cancellationToken)).Should().Equal(misses);
+        (await catalog.ListSearchMissesAsync(Venue.Id, Night, limit: 2, cancellationToken)).Should().Equal(misses.Take(2));
+
+        // E a outra noite vem vazia, com a faixa de 30 noites
+        var before = await queue.GetNightSummaryAsync(Venue.Id, Night.AddDays(-1), cancellationToken);
+        before.Night.Should().Be(Night.AddDays(-1));
+        before.FirstNight.Should().Be(new DateOnly(2029, 12, 3));
+        before.LastNight.Should().Be(Night);
+        before.Requests.Should().Be(0);
+        before.TopSongs.Should().BeEmpty();
+        (await catalog.ListSearchMissesAsync(Venue.Id, Night.AddDays(-1), limit: 10, cancellationToken)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-03")]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task FakeSessions_conta_as_comandas_da_noite_e_apaga_so_as_entradas_pedidas()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado a 12 em dois aparelhos, a 7 que saiu, a 12 em outro bar e, na noite seguinte, a 12 de novo
+        await using var factory = HostWithFakes();
+        var venues = Resolve<IVenuesModule, FakeVenues>(factory.Services);
+        var other = new VenueInfo(new VenueId(Guid.NewGuid()), "outro-bar", "Outro Bar");
+        venues.Add(Venue, Rules);
+        venues.Add(other, Rules);
+        var sessions = Resolve<ISessionsModule, FakeSessions>(factory.Services);
+        await EnterAsync(Venue.Id, 12);
+        await EnterAsync(Venue.Id, 12);
+        await sessions.LeaveAsync(await EnterAsync(Venue.Id, 7), cancellationToken);
+        await EnterAsync(other.Id, 12);
+        await sessions.ResetAsync(Venue.Id, cancellationToken);
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        await EnterAsync(Venue.Id, 12);
+
+        // Então cada número conta uma vez, na noite e no bar dele
+        (await CountAsync(Venue.Id, Night)).Should().Be(2);
+        (await CountAsync(other.Id, Night)).Should().Be(1);
+        (await CountAsync(Venue.Id, Night.AddDays(1))).Should().Be(1);
+
+        // E apagar a 12 tira as duas entradas dela, uma vez só, e mais nada
+        (await sessions.ForgetAsync(Venue.Id, Night, 12, cancellationToken)).Should().Be(2);
+        (await sessions.ForgetAsync(Venue.Id, Night, 12, cancellationToken)).Should().Be(0);
+        (await CountAsync(Venue.Id, Night)).Should().Be(1);
+        (await CountAsync(other.Id, Night)).Should().Be(1);
+        (await CountAsync(Venue.Id, Night.AddDays(1))).Should().Be(1);
+
+        Task<int> CountAsync(VenueId venue, DateOnly night) => sessions.CountComandasAsync(venue, night, cancellationToken);
+
+        async Task<string> EnterAsync(VenueId venue, int comanda)
+        {
+            var pin = await sessions.GetPinAsync(venue, cancellationToken);
+            var entered = await sessions.EnterAsync(new EntryAttempt(venue, comanda, pin.Code, Guid.NewGuid(), "rede"), cancellationToken);
+            entered.Error.Should().BeNull();
+            return entered.Value.Token;
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task FakeQueue_apaga_so_os_pedidos_da_comanda_naquela_noite_e_naquele_bar()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Dado quatro músicas e, na primeira noite, a 12 com um pedido tirado, um tocado e um esperando, e a 7 com um esperando
+        await using var factory = HostWithFakes();
+        var venues = Resolve<IVenuesModule, FakeVenues>(factory.Services);
+        var other = new VenueInfo(new VenueId(Guid.NewGuid()), "outro-bar", "Outro Bar");
+        venues.Add(Venue, Rules);
+        venues.Add(other, Rules);
+        var catalog = Resolve<ICatalogModule, FakeCatalog>(factory.Services);
+        MediaItem[] songs = [Song("video-1", "Um"), Song("video-2", "Dois"), Song("video-3", "Três"), Song("video-4", "Quatro")];
+        foreach (var song in songs)
+        {
+            catalog.Add(song);
+        }
+
+        var queue = Resolve<IQueueModule, FakeQueue>(factory.Services);
+        var (twelve, seven) = (Guest(comanda: 12), Guest(comanda: 7));
+        var removed = await RequestAsync(twelve, songs[0]);
+        (await queue.RemoveOwnAsync(twelve, removed, cancellationToken)).Error.Should().BeNull();
+        var played = await RequestAsync(twelve, songs[1]);
+        (await queue.StartAsync(Venue.Id, houseFirst: false, cancellationToken))!.RequestId.Should().Be(played);
+        (await queue.FinishAsync(Venue.Id, played, FinishReason.Played, cancellationToken)).Should().BeTrue();
+        await RequestAsync(twelve, songs[2]);
+        await RequestAsync(seven, songs[2]);
+
+        // E a 12 em outro bar e, com o mesmo aparelho, na noite seguinte
+        await RequestAsync(twelve with { Venue = other.Id }, songs[2]);
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        await RequestAsync(twelve, songs[3]);
+
+        // Quando a primeira noite da 12 é apagada, então saem os três pedidos dela, uma vez só, e mais nada
+        (await queue.ForgetAsync(Venue.Id, Night, 12, cancellationToken)).Should().Be(3);
+        (await queue.ForgetAsync(Venue.Id, Night, 12, cancellationToken)).Should().Be(0);
+        (await ListAsync(twelve)).Should().Equal(songs[3]);
+        (await ListAsync(seven)).Should().Equal(songs[2]);
+        (await ListAsync(twelve with { Venue = other.Id })).Should().Equal(songs[2]);
+        (await queue.GetAsync(Venue.Id, cancellationToken)).Next.Select(item => item.Media).Should().Equal(songs[3]);
+
+        Task<IReadOnlyList<MediaItem>> ListAsync(GuestIdentity guest) => queue.ListByDeviceAsync(guest, limit: 50, cancellationToken);
+
+        async Task<Guid> RequestAsync(GuestIdentity guest, MediaItem song)
+        {
+            var request = await queue.AddAsync(guest, song.MediaId, cancellationToken);
+            request.Error.Should().BeNull();
+            return request.Value.RequestId;
+        }
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0032:IT-01")]
     public async Task AddJukerFake_troca_um_contrato_so()
     {

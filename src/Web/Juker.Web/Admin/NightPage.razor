@@ -1,0 +1,102 @@
+@using System.Globalization
+@using Juker.Modules.Queue.Contracts
+@layout AdminLayout
+<PageTitle>Resumo da noite · Juker</PageTitle>
+<h1>Resumo da noite</h1>
+<p class="night-date">@Summary.Night.ToString("dddd, dd/MM/yyyy", Portuguese)</p>
+<nav class="night-links" aria-label="Noites">
+  @if (Summary.Night > Summary.FirstNight)
+  {
+    <Button Kind="ButtonKind.Plain" Href="@NightEndpoints.AddressOf(Summary.Night.AddDays(-1))">Noite anterior</Button>
+  }
+  @if (Summary.Night < Summary.LastNight)
+  {
+    <Button Kind="ButtonKind.Plain" Href="@NightEndpoints.AddressOf(Summary.Night.AddDays(1))">Noite seguinte</Button>
+  }
+  <Button Kind="ButtonKind.Plain" Href="@NowEndpoints.Address">Voltar para Agora</Button>
+</nav>
+
+<dl class="night-numbers">
+  @foreach (var (name, value, note) in Lines)
+  {
+    <div>
+      <dt>@name</dt>
+      <dd>
+        @value
+        @if (note is not null)
+        {
+          <p class="night-note">@note</p>
+        }
+      </dd>
+    </div>
+  }
+</dl>
+
+<div class="night-lists">
+  <section>
+    <h2>Mais pedidas</h2>
+    @if (Summary.TopSongs.Count == 0)
+    {
+      <p class="empty">Nenhum pedido nesta noite.</p>
+    }
+    else
+    {
+      <ol>
+        @foreach (var song in Summary.TopSongs)
+        {
+          <li>
+            <p class="song-title">@song.Title</p>
+            <p class="song-detail">@song.Artist</p>
+            <p>@CountOf(song.Requests, "pedido", "pedidos")</p>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+  <section>
+    <h2>Procuraram e não acharam</h2>
+    @if (Model.Misses.Count == 0)
+    {
+      <p class="empty">Nenhuma busca sem resultado nesta noite.</p>
+    }
+    else
+    {
+      <ol>
+        @foreach (var miss in Model.Misses)
+        {
+          <li>
+            <p class="song-title">@miss.Text</p>
+            <p>@CountOf(miss.Times, "vez", "vezes")</p>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</div>
+
+@code {
+  private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
+
+  [Parameter, EditorRequired] public NightModel Model { get; set; } = default!;
+
+  private NightSummary Summary => Model.Summary;
+
+  private (string Name, string Value, string? Note)[] Lines =>
+  [
+    ("Comandas que entraram", TextOf(Model.ComandasEntered), null),
+    ("Comandas que pediram", NightTexts.RequestingOf(Summary.ComandasRequesting, Model.ComandasEntered), null),
+    ("Pedidos", TextOf(Summary.Requests), null),
+    ("Tocadas", TextOf(Summary.Played), null),
+    ("Puladas", TextOf(Summary.Skipped), null),
+    ("Tiradas pelo bar", TextOf(Summary.RemovedByVenue), null),
+    ("Falharam", TextOf(Summary.Failed), null),
+    ("Da casa", TextOf(Summary.HouseSongs), null),
+    ("Maior silêncio", NightTexts.TimeOf(Summary.LongestSilence), null),
+    ("Silêncio no total", NightTexts.TimeOf(Summary.TotalSilence), "Conta o tempo entre uma música e a seguinte, quando passa de 10 segundos."),
+    ("Música parada no meio", NightTexts.TimeOf(Summary.StalledTime), "Pausa, propaganda, internet ou Juker fora do ar."),
+  ];
+
+  private static string TextOf(int number) => number.ToString(CultureInfo.InvariantCulture);
+
+  private static string CountOf(int number, string one, string many) => $"{TextOf(number)} {(number == 1 ? one : many)}";
+}

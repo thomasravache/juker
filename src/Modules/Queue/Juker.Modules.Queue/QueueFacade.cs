@@ -4,6 +4,8 @@ using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
 using Juker.Modules.Queue.Features.ClearQueue;
 using Juker.Modules.Queue.Features.FinishCurrent;
+using Juker.Modules.Queue.Features.ForgetComanda;
+using Juker.Modules.Queue.Features.GetNightSummary;
 using Juker.Modules.Queue.Features.GetQueue;
 using Juker.Modules.Queue.Features.ListByDevice;
 using Juker.Modules.Queue.Features.ListFinished;
@@ -28,7 +30,9 @@ internal sealed class QueueFacade(
     ICommandHandler<SetAcceptingRequestsCommand, bool> setAccepting,
     ICommandHandler<ClearQueueCommand, int> clear,
     ICommandHandler<StartNextCommand, QueueItem?> start,
-    ICommandHandler<FinishCurrentCommand, bool> finish) : IQueueModule
+    ICommandHandler<FinishCurrentCommand, bool> finish,
+    IQueryHandler<GetNightSummaryQuery, NightSummary> getSummary,
+    ICommandHandler<ForgetComandaCommand, int> forget) : IQueueModule
 {
     public async Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -102,5 +106,17 @@ internal sealed class QueueFacade(
 
         tenant.Use(venue);
         return (await finish.Handle(new FinishCurrentCommand(venue, requestId, reason), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await getSummary.Handle(new GetNightSummaryQuery(venue, night), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await forget.Handle(new ForgetComandaCommand(venue, night, comanda), cancellationToken).ConfigureAwait(false)).Value;
     }
 }

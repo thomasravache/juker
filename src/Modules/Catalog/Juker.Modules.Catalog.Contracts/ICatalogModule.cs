@@ -21,4 +21,7 @@ public interface ICatalogModule
 
     /// <summary>A situação das músicas importadas, vista por este bar.</summary>
     Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>Os textos procurados naquela noite que não acharam nada, os mais buscados primeiro.</summary>
+    Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(VenueId venue, DateOnly night, int limit, CancellationToken cancellationToken);
 }

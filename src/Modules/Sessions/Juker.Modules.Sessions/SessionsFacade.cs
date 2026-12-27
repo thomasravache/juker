@@ -1,7 +1,9 @@
 using Juker.Infrastructure;
 using Juker.Modules.Sessions.Contracts;
+using Juker.Modules.Sessions.Features.CountComandas;
 using Juker.Modules.Sessions.Features.Enter;
 using Juker.Modules.Sessions.Features.FindGuestSession;
+using Juker.Modules.Sessions.Features.ForgetComanda;
 using Juker.Modules.Sessions.Features.GetPin;
 using Juker.Modules.Sessions.Features.Leave;
 using Juker.Modules.Sessions.Features.ResetVenue;
@@ -19,7 +21,9 @@ internal sealed class SessionsFacade(
     ICommandHandler<EnterCommand, GuestSession> enter,
     IQueryHandler<FindGuestSessionQuery, GuestIdentity?> findSession,
     ICommandHandler<LeaveCommand, bool> leave,
-    ICommandHandler<ResetVenueCommand, int> reset) : ISessionsModule
+    ICommandHandler<ResetVenueCommand, int> reset,
+    IQueryHandler<CountComandasQuery, int> countComandas,
+    ICommandHandler<ForgetComandaCommand, int> forget) : ISessionsModule
 {
     public async Task<VenuePin> GetPinAsync(VenueId venue, CancellationToken cancellationToken)
     {
@@ -45,5 +49,17 @@ internal sealed class SessionsFacade(
     {
         tenant.Use(venue);
         return reset.Handle(new ResetVenueCommand(venue), cancellationToken);
+    }
+
+    public async Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await countComandas.Handle(new CountComandasQuery(night), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await forget.Handle(new ForgetComandaCommand(night, comanda), cancellationToken).ConfigureAwait(false)).Value;
     }
 }
