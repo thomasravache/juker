@@ -1,6 +1,126 @@
+@using Juker.Modules.Venues.Contracts
 @layout AdminLayout
-@* Esqueleto do contrato (SPEC-0040): a página ainda não desenha nada e nenhuma rota a usa. *@
+@inject AssetLinks Links
+<PageTitle>Ajustes · Juker</PageTitle>
+@if (Model.NewPassword is { } password)
+{
+  @* Só a senha: qualquer outro botão aqui trocaria a página antes de a pessoa anotar. *@
+  <h1>Ajustes</h1>
+  <div class="new-password">
+    <Notice>
+      <p>Sua senha nova: <strong>@password</strong>. Anote agora: ela não aparece de novo.</p>
+      <p>Os outros aparelhos com o seu usuário saíram do painel.</p>
+    </Notice>
+    <Button Kind="ButtonKind.Plain" Href="@SettingsEndpoints.Address">Voltar aos ajustes</Button>
+  </div>
+}
+else
+{
+  <script type="module" src="@Links["js/admin/show-password.js"]"></script>
+  <header class="bar-head">
+    <h1>Ajustes</h1>
+    <div class="bar-links">
+      <Button Kind="ButtonKind.Plain" Href="@NowEndpoints.Address">Voltar para Agora</Button>
+    </div>
+  </header>
+
+  @if (DoneText is not null)
+  {
+    <Notice>@DoneText</Notice>
+  }
+  @if (TopError is not null)
+  {
+    <Notice Kind="NoticeKind.Error">@TopError</Notice>
+  }
+
+  <div class="settings">
+    <section>
+      <h2>Regras da noite</h2>
+      <form method="post" action="@SettingsEndpoints.Address">
+        <Field Name="nome" Label="Nome do bar" Value="@Form.Name" Hint="Aparece na TV e no celular. O endereço da página não muda." Error="@ErrorOf(nameof(VenueSettings.Name))" autocomplete="off" />
+        @* A ajuda e o erro são da faixa: ficam no primeiro campo, e o segundo aponta para eles. *@
+        <div class="comandas">
+          <Field Name="comandaDe" Label="Comandas de" Value="@Form.ComandaMin" Hint="Os números que o bar usa." Error="@RangeError" inputmode="numeric" autocomplete="off" />
+          <Field Name="comandaAte" Label="até" Value="@Form.ComandaMax" inputmode="numeric" autocomplete="off" aria-invalid="@(RangeError is null ? null : "true")" aria-describedby="@(RangeError is null ? "comandaDe-dica" : "comandaDe-dica comandaDe-erro")" />
+        </div>
+        <Field Name="porComanda" Label="Músicas esperando por comanda" Value="@Form.MaxPendingPerComanda" Error="@ErrorOf(nameof(VenueSettings.MaxPendingPerComanda))" inputmode="numeric" autocomplete="off" />
+        <Field Name="minutosMusica" Label="Duração máxima da música, em minutos" Value="@Form.MaxVideoMinutes" Error="@ErrorOf(nameof(VenueSettings.MaxVideoMinutes))" inputmode="numeric" autocomplete="off" />
+        <Field Name="minutosRepetir" Label="Minutos até a mesma música poder ser pedida de novo" Value="@Form.RepeatMinutes" Hint="0 deixa repetir logo." Error="@ErrorOf(nameof(VenueSettings.RepeatMinutes))" inputmode="numeric" autocomplete="off" />
+        <Field Name="votosTirar" Label="Votos contra que tiram a música da fila" Value="@Form.VotesToRemove" Hint="0 desliga." Error="@ErrorOf(nameof(VenueSettings.VotesToRemove))" inputmode="numeric" autocomplete="off" />
+        <Field Name="buscas" Label="Buscas no YouTube por comanda, por noite" Value="@Form.ExternalSearchesPerComanda" Hint="0 desliga." Error="@ErrorOf(nameof(VenueSettings.ExternalSearchesPerComanda))" inputmode="numeric" autocomplete="off" />
+        <Button Once="true" id="salvar">Salvar ajustes</Button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Músicas que não tocam aqui</h2>
+      @if (Model.Banned.Count == 0)
+      {
+        <p class="empty">Nenhuma música vetada.</p>
+      }
+      else
+      {
+        <ul class="banned">
+          @foreach (var song in Model.Banned)
+          {
+            <li>
+              <div class="banned-song">
+                <p class="song-title">@song.Title</p>
+                <p class="song-detail">@song.Artist</p>
+              </div>
+              <ActionForm Action="@($"{SettingsEndpoints.Address}/voltar-a-tocar")" Id="@($"voltar-{song.MediaId}")" Text="Voltar a tocar">
+                <input type="hidden" name="mediaId" value="@song.MediaId" />
+              </ActionForm>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section>
+      <h2>TV</h2>
+      @if (Model.TvConnected)
+      {
+        <p>TV conectada.</p>
+        <ActionForm Action="@($"{SettingsEndpoints.Address}/tv/desconectar")" Id="desconectar-tv" Text="Desconectar a TV" Kind="ButtonKind.Danger" Question="desconectar-tv-pergunta" />
+        <Dialog Id="desconectar-tv-pergunta" Title="Desconectar a TV?" Confirm="Desconectar a TV" Danger="true">
+          <p>A música para até alguém conectar uma TV de novo.</p>
+        </Dialog>
+      }
+      else
+      {
+        <p class="empty">Nenhuma TV conectada.</p>
+      }
+    </section>
+
+    <section>
+      <h2>Trocar senha</h2>
+      <form method="post" action="@($"{SettingsEndpoints.Address}/senha")">
+        <Field Name="atual" Label="Senha atual" Error="@Model.PasswordError" type="password" autocomplete="current-password" id="senha" />
+        <label class="show-password"><input id="mostrar-senha" type="checkbox" /> Mostrar senha</label>
+        <Button Once="true" id="gerar-senha">Gerar senha nova</Button>
+      </form>
+    </section>
+  </div>
+}
 
 @code {
   [Parameter, EditorRequired] public SettingsModel Model { get; set; } = default!;
+
+  private SettingsForm Form => Model.Form;
+
+  private string? DoneText => Model.Done switch
+  {
+    "ajustes" => "Ajustes salvos. Já estão valendo.",
+    "musica" => "A música voltou a tocar aqui.",
+    "tv" => "TV desconectada.",
+    _ => null,
+  };
+
+  // A senha fica no fim da página: sem o motivo também no alto, quem errou não veria por que nada mudou.
+  private string? TopError => Model.Errors.Count > 0 ? "Confira os campos marcados." : Model.PasswordError;
+
+  private string? RangeError => ErrorOf(nameof(VenueSettings.ComandaMin));
+
+  private string? ErrorOf(string field) => Model.Errors.TryGetValue(field, out var texts) ? string.Join(' ', texts) : null;
 }

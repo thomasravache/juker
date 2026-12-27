@@ -1,6 +1,6 @@
 // @ts-check
 
-/** A caixa "Mostrar senha" da tela de entrar (SPEC-0023). */
+/** A caixa "Mostrar senha" das telas de entrar (SPEC-0023) e de ajustes (SPEC-0040): o campo é o de id "senha". */
 
 const password = /** @type {HTMLInputElement} */ (document.getElementById('senha'));
 const show = /** @type {HTMLInputElement} */ (document.getElementById('mostrar-senha'));
