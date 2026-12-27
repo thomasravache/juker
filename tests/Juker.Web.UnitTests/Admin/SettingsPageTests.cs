@@ -221,6 +221,16 @@ public sealed class SettingsPageTests : AdminTestContext
         Draw(Quiet with { Done = done }).Html.Should().Be(plain.Html);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-05")]
+    public void Texto_do_modelo_nao_mostra_a_senha_nova()
+    {
+        // O texto pode ir parar num log ou numa exceção
+        var text = (Quiet with { NewPassword = Drawn }).ToString();
+
+        text.Contains(Drawn, StringComparison.Ordinal).Should().BeFalse("a senha nova não aparece no texto do modelo");
+    }
+
     private Panel Draw(SettingsModel model) => Panel.Of(Render<SettingsPage>(parameters => parameters.Add(page => page.Model, model)));
 
     private static Dictionary<string, string[]> Errors(params (string Field, string Message)[] errors) =>
