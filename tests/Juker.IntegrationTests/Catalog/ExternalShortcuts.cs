@@ -70,6 +70,14 @@ internal static class ExternalShortcuts
     public static Task<bool> IsExternalEnabledAsync(this JukerApiFactory factory, VenueInfo venue) =>
         factory.CallAsync((external, ct) => external.IsEnabledAsync(venue.Id, ct));
 
+    /// <summary>Liga ou desliga as músicas de fora neste bar, como o painel faz.</summary>
+    public static Task SetExternalEnabledAsync(this JukerApiFactory factory, VenueInfo venue, bool enabled) =>
+        factory.CallAsync(async (external, ct) =>
+        {
+            await external.SetEnabledAsync(venue.Id, enabled, ct);
+            return true;
+        });
+
     /// <summary>Espera as chamadas chegarem ao YouTube falso; a busca que acaba antes também encerra a espera.</summary>
     public static async Task ArriveAsync(this ScriptedYouTube youtube, int calls, params Task[] searches)
     {
