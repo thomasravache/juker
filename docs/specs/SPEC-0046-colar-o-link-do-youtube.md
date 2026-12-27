@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
