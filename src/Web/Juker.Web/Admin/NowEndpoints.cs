@@ -18,16 +18,16 @@ namespace Juker.Web.Admin;
 /// A tela "Agora" e as ações dela (SPEC-0023). Cada ação leva o pedido ou a música que a pessoa viu, e o bar é sempre o da
 /// sessão. Deu certo, 303 para a tela; a regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
-internal sealed class NowEndpoints : IWebEndpoints
+internal sealed class NowEndpoints : IPanelEndpoints
 {
     public const string Address = "/admin";
 
     private const string SongNotFound = "Não achamos essa música.";
     private const string InvalidComanda = "Comanda inválida.";
 
-    public void Map(IEndpointRouteBuilder routes)
+    public void Map(IEndpointRouteBuilder panel)
     {
-        var admin = routes.MapGroup(Address).RequireAuthorization(AccessPolicies.Staff);
+        var admin = panel.MapGroup(Address);
         admin.MapGet("", OpenAsync);
         admin.MapGet("/trecho", ReadFragmentAsync);
         admin.MapPost("/pular", SkipAsync);
