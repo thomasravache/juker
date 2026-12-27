@@ -90,11 +90,25 @@ internal sealed class GuestSite : IAsyncDisposable
     {
         var bar = venue ?? Rock;
         var song = await SongAsync(title, bar);
-        var night = (await Factory.GetRulesAsync(bar.Id)).NightOf(Factory.Time.GetUtcNow());
-        var guest = new GuestIdentity(bar.Id, night, comanda, device ?? Guid.NewGuid());
+        var guest = await GuestAsync(comanda, device ?? Guid.NewGuid(), bar);
         var result = await CallAsync((IQueueModule queue, CancellationToken ct) => queue.AddAsync(guest, song.MediaId, ct));
         result.Error.Should().BeNull("a comanda {0} tem de conseguir pedir {1}", comanda, title);
         return result.Value;
+    }
+
+    /// <summary>Quem fez o pedido, pelo mesmo aparelho, tira ele da fila.</summary>
+    public async Task RemoveOwnAsync(QueueItem request, VenueInfo? venue = null)
+    {
+        var guest = await GuestAsync(request.Comanda!.Value, request.DeviceId!.Value, venue);
+        var result = await CallAsync((IQueueModule queue, CancellationToken ct) => queue.RemoveOwnAsync(guest, request.RequestId, ct));
+        result.Error.Should().BeNull("{0} ainda espera", request.Media.Title);
+    }
+
+    /// <summary>Esta comanda, por este aparelho, na noite de agora.</summary>
+    public async Task<GuestIdentity> GuestAsync(int comanda, Guid device, VenueInfo? venue = null)
+    {
+        var bar = venue ?? Rock;
+        return new GuestIdentity(bar.Id, (await Factory.GetRulesAsync(bar.Id)).NightOf(Factory.Time.GetUtcNow()), comanda, device);
     }
 
     public Task<QueueSnapshot> QueueAsync(VenueInfo? venue = null) =>
@@ -137,6 +151,14 @@ internal sealed class GuestSite : IAsyncDisposable
         return new TvClient(Client("https://localhost").UseSession(AccessPolicies.Tv, tv.Token));
     }
 
+    /// <summary>Uma chamada direta a um módulo, no escopo dela.</summary>
+    public async Task<TResult> CallAsync<TService, TResult>(Func<TService, CancellationToken, Task<TResult>> call)
+        where TService : notnull
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        return await call(scope.ServiceProvider.GetRequiredService<TService>(), TestContext.Current.CancellationToken);
+    }
+
     public ValueTask DisposeAsync() => Factory.DisposeAsync();
 
     private static string Describe(QueueItem? item) =>
@@ -156,11 +178,4 @@ internal sealed class GuestSite : IAsyncDisposable
             await call(service, ct);
             return true;
         });
-
-    private async Task<TResult> CallAsync<TService, TResult>(Func<TService, CancellationToken, Task<TResult>> call)
-        where TService : notnull
-    {
-        await using var scope = Factory.Services.CreateAsyncScope();
-        return await call(scope.ServiceProvider.GetRequiredService<TService>(), TestContext.Current.CancellationToken);
-    }
 }

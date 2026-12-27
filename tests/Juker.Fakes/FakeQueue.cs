@@ -16,6 +16,8 @@ namespace Juker.Fakes;
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Nome do contrato (SPEC-0032, seção 6).")]
 public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : IQueueModule, IDisposable
 {
+    private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+
     // Uma operação por vez, também enquanto pergunta a outro módulo: dois StartAsync juntos começam uma música só.
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<VenueId, VenueQueue> _queues = [];
@@ -60,6 +62,7 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
                 {
                     request = NewItem(media) with { Comanda = guest.Comanda, DeviceId = guest.DeviceId };
                     queue.Waiting.Add(request);
+                    queue.Requested.Add(request);
                 }
 
                 return Result<QueueItem>.Success(queue.Next().Single(item => item.RequestId == request.RequestId));
@@ -99,10 +102,23 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             cancellationToken);
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0041): lança NotImplementedException até o dublê ganhar a lista
-    public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
+    public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        return WithQueueAsync<IReadOnlyList<MediaItem>>(
+            guest.Venue,
+            queue =>
+            [
+                .. queue.Requested
+                    .AsEnumerable()
+                    .Reverse()
+                    .Where(item => item.DeviceId == guest.DeviceId && item.RequestedAt >= time.GetUtcNow() - Retention)
+                    .Select(item => item.Media)
+                    .DistinctBy(media => media.MediaId)
+                    .Take(limit),
+            ],
+            cancellationToken);
+    }
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         WithQueueAsync(
@@ -244,6 +260,9 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
 
         // Por ordem de chegada; Position e WaitAhead só valem no que Next devolve.
         public List<QueueItem> Waiting { get; } = [];
+
+        // Todos os pedidos de comanda, de qualquer noite e fim, na ordem em que chegaram.
+        public List<QueueItem> Requested { get; } = [];
 
         // Os que acabaram nesta noite, do fim mais antigo para o mais novo.
         public List<Finished> Finished { get; } = [];

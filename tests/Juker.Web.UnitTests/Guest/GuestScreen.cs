@@ -67,6 +67,9 @@ internal sealed partial class GuestScreen
 
     public static IReadOnlyList<string> ButtonsIn(IElement part) => [.. FindButtons(part).Select(TextOf)];
 
+    /// <summary>O nome que o leitor de tela diz do botão: o <c>aria-label</c>, se houver, ou o que se lê nele.</summary>
+    public static string NameOf(IElement button) => button.GetAttribute("aria-label") ?? TextOf(button);
+
     /// <summary>O campo com este rótulo, à vista.</summary>
     public IElement Field(string label)
     {
