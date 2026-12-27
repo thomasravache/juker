@@ -60,7 +60,7 @@ public sealed partial class AccessTests(PostgresFixture db)
         (await site.WhoIsAsync(phone.Session))!.Comanda.Should().Be(12);
         foreach (var route in routes.Where(route => route.Method is "GET"))
         {
-            (await CallAsync(phone, route, "rock", mine.RequestId, song)).ShouldBeOk();
+            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, song), route);
         }
 
         // E a tela de entrar do outro bar abre como para quem nunca entrou
@@ -81,7 +81,7 @@ public sealed partial class AccessTests(PostgresFixture db)
         routes.Should().NotBeEmpty();
         foreach (var route in routes.Where(route => route.Method is "GET"))
         {
-            (await CallAsync(phone, route, "rock", mine.RequestId, mine.Media.MediaId)).ShouldBeOk();
+            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, mine.Media.MediaId), route);
         }
 
         // Quando dá 06:00
@@ -163,14 +163,30 @@ public sealed partial class AccessTests(PostgresFixture db)
     [GeneratedRegex(":[^}]*}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Constraint();
 
+    // O que sobra no endereço depois do bar: sempre um código.
+    [GeneratedRegex("{[^}]*}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Parameter();
+
     private static bool IsForGuestsOnly(RouteEndpoint route) =>
         route.Metadata.GetMetadata<IAllowAnonymous>() is null
         && route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => string.Equals(data.Policy, AccessPolicies.Guest, StringComparison.Ordinal));
 
+    // A página de uma busca no YouTube não existe com o código de um pedido: quem está dentro volta para Buscar (SPEC-0014).
+    private static void ShouldAttend(GuestPage page, GuestRoute route)
+    {
+        if (route.Path.StartsWith($"{Area}/youtube/", StringComparison.Ordinal))
+        {
+            page.ShouldGoTo("/b/rock/buscar");
+            return;
+        }
+
+        page.ShouldBeOk();
+    }
+
     /// <summary>Chama a rota com todos os campos das telas do cliente, cada um com um valor que muda alguma coisa neste bar.</summary>
     private static Task<GuestPage> CallAsync(GuestPhone phone, GuestRoute route, string slug, Guid request, Guid song)
     {
-        var path = route.Path.Replace("{slug}", slug, StringComparison.Ordinal).Replace("{id}", $"{request}", StringComparison.Ordinal);
+        var path = Parameter().Replace(route.Path.Replace("{slug}", slug, StringComparison.Ordinal), $"{request}");
         return route.Method is "GET"
             ? phone.GetAsync(path)
             : phone.SendAsync(path, ("mediaId", song), ("q", "evidencias"), ("comanda", 12), ("deviceId", phone.Cookie(GuestPhone.DeviceCookie) ?? ""));

@@ -33,7 +33,7 @@ internal sealed class CatalogFacade(
     public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
     {
         tenant.Use(venue);
-        return (await find.Handle(new FindSongQuery(mediaId), cancellationToken).ConfigureAwait(false)).Value;
+        return (await find.Handle(new FindSongQuery(venue, mediaId), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public async Task<IReadOnlyList<MediaItem>> GetHousePlaylistAsync(VenueId venue, CancellationToken cancellationToken)

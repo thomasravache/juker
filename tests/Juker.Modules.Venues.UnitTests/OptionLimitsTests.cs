@@ -20,6 +20,7 @@ public sealed class OptionLimitsTests
     private const string MaxMinutesError = "--max-minutes vai de 3 a 20.";
     private const string RepeatMinutesError = "--repeat-minutes vai de 0 a 240.";
     private const string NightCutoffError = "--night-cutoff vai de 00:00 a 11:59, como 06:00.";
+    private const string ExternalSearchesError = "--external-searches vai de 0 a 50.";
     private const string UserNameError =
         "Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen.";
 
@@ -143,6 +144,22 @@ public sealed class OptionLimitsTests
     [InlineData("24:00")]
     [InlineData("seis")]
     public void Virada_da_noite_recusada(string text) => Refused(OptionLimits.NightCutoff(text), NightCutoffError);
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("5", 5)]
+    [InlineData("50", 50)]
+    [Trait("Spec", "SPEC-0014:IT-07")]
+    public void Buscas_no_YouTube_aceitas(string text, int searches) => Accepted(OptionLimits.ExternalSearches(text), searches);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-1")]
+    [InlineData("51")]
+    [InlineData("cinco")]
+    [InlineData("99999999999")]
+    [Trait("Spec", "SPEC-0014:IT-07")]
+    public void Buscas_no_YouTube_recusadas(string text) => Refused(OptionLimits.ExternalSearches(text), ExternalSearchesError);
 
     private static void Accepted<T>(Result<T> result, T value)
     {

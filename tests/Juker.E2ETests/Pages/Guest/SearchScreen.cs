@@ -14,11 +14,21 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
 
     public ILocator RequestButton(string title, string artist) => Button("Pedir", SongOf(title, artist));
 
+    /// <summary>O botão do fim da tela, que leva a busca para fora do catálogo (SPEC-0014).</summary>
+    public ILocator SearchOutsideButton => Button("Não achou? Procurar no YouTube");
+
     /// <summary>Procura sem esperar: a busca não muda nada, e vale desde que a página abre.</summary>
     public async Task SearchAsync(string text)
     {
         await Field.FillAsync(text);
         await ReplacePageAsync(() => Button("Buscar").ClickAsync());
+    }
+
+    /// <summary>Leva a busca para fora do catálogo e espera a página que vier.</summary>
+    public async Task<ExternalResultsScreen> SearchOutsideAsync()
+    {
+        await SendAsync(SearchOutsideButton);
+        return new ExternalResultsScreen(Page);
     }
 
     /// <summary>Toca em "Pedir" nesta música e espera a página que vier.</summary>

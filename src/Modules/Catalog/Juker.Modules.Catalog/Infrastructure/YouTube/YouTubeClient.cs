@@ -14,8 +14,8 @@ internal sealed class YouTubeClient(
 {
     private const int MaxRetryDelayMilliseconds = 500;
 
-    // De cada chamada, com a nova tentativa dentro.
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    /// <summary>Quanto se espera por uma chamada, com a nova tentativa dentro.</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     private static readonly Action<ILogger, string, double, string, string, Exception?> LogCall =
         LoggerMessage.Define<string, double, string, string>(
@@ -32,12 +32,28 @@ internal sealed class YouTubeClient(
     public async Task<Result<string>> GetAsync(
         string operation, IEnumerable<(string Name, string Value)> parameters, CancellationToken ct)
     {
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        return await GetAsync(operation, parameters, static () => Task.FromResult(true), timeout.Token, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>A chamada que divide o tempo com outras e pergunta antes de tentar de novo.</summary>
+    /// <param name="operation">O recurso da API, como <c>search</c>.</param>
+    /// <param name="parameters">Os parâmetros, sem codificação e sem a chave.</param>
+    /// <param name="mayRetry">Se a nova tentativa pode sair. Falso devolve a falha da primeira.</param>
+    /// <param name="timeout">O fim do tempo: a chamada que o passa fica sem resposta.</param>
+    public async Task<Result<string>> GetAsync(
+        string operation,
+        IEnumerable<(string Name, string Value)> parameters,
+        Func<Task<bool>> mayRetry,
+        CancellationToken timeout,
+        CancellationToken ct)
+    {
         var query = string.Join(
             '&',
             parameters.Append((Name: "key", Value: options.Value.ApiKey!)).Select(pair => $"{pair.Name}={Uri.EscapeDataString(pair.Value)}"));
         var started = time.GetTimestamp();
 
-        var answer = await AskAsync(new Uri(options.Value.BaseUrl!, $"{operation}?{query}"), ct).ConfigureAwait(false);
+        var answer = await AskAsync(new Uri(options.Value.BaseUrl!, $"{operation}?{query}"), mayRetry, timeout, ct).ConfigureAwait(false);
 
         var error = ErrorOf(answer);
         var status = answer.Status is { } code ? $"HTTP {(int)code}" : "sem resposta";
@@ -63,10 +79,9 @@ internal sealed class YouTubeClient(
     private static string? ReasonOf(string body) =>
         YouTubeJson.Read<Refusal>(body)?.Error?.Errors is [{ } first, ..] ? first.Reason : null;
 
-    private async Task<Answer> AskAsync(Uri address, CancellationToken ct)
+    private async Task<Answer> AskAsync(Uri address, Func<Task<bool>> mayRetry, CancellationToken timeout, CancellationToken ct)
     {
-        using var timeout = new CancellationTokenSource(Timeout, time);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout);
         try
         {
             var answer = await TryAsync(address, either.Token).ConfigureAwait(false);
@@ -78,7 +93,7 @@ internal sealed class YouTubeClient(
             // No relógio do sistema: com o relógio parado dos testes, a espera não acabaria.
             var delay = TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(MaxRetryDelayMilliseconds + 1));
             await Task.Delay(delay, TimeProvider.System, either.Token).ConfigureAwait(false);
-            return await TryAsync(address, either.Token).ConfigureAwait(false);
+            return await mayRetry().ConfigureAwait(false) ? await TryAsync(address, either.Token).ConfigureAwait(false) : answer;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

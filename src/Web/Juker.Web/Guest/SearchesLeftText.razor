@@ -1,0 +1,9 @@
+<p class="searches-left">@(Left == 1 ? "Resta" : "Restam") @Left de @Limit buscas nesta noite.</p>
+
+@code {
+  /// <summary>Quantas buscas fora do catálogo a comanda ainda tem.</summary>
+  [Parameter, EditorRequired] public int Left { get; set; }
+
+  /// <summary>Quantas o bar dá a cada comanda por noite.</summary>
+  [Parameter, EditorRequired] public int Limit { get; set; }
+}

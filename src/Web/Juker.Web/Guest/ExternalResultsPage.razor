@@ -1,0 +1,27 @@
+@using Juker.Modules.Catalog.Contracts
+@layout GuestScreenLayout
+@* O que uma busca fora do catálogo trouxe (SPEC-0014). O crédito "Vídeos do YouTube" é do GuestFrame. *@
+<PageTitle>Busca no YouTube · Juker</PageTitle>
+<GuestFrame Model="@Model" IsQueue="false" Error="@Error">
+  <GuestBands Model="@Model" />
+  <h2>“@Results.Text” no YouTube</h2>
+  @if (Results.Items.Count > 0)
+  {
+    <SongList Model="@Model" Songs="@Results.Items"><input type="hidden" name="busca" value="@Results.SearchId" /></SongList>
+  }
+  else
+  {
+    <p>Não achamos “@Results.Text” no YouTube. Tente só o nome da música ou do artista.</p>
+  }
+  <SearchesLeftText Left="@Results.SearchesLeft" Limit="@Model.Rules.ExternalSearchesPerComanda" />
+  <Button Kind="ButtonKind.Plain" Href="@($"/b/{Model.Venue.Slug}/buscar?q={Uri.EscapeDataString(Results.Text)}")">Voltar para a busca</Button>
+</GuestFrame>
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  [Parameter, EditorRequired] public ExternalResults Results { get; set; } = default!;
+
+  /// <summary>O texto do pedido recusado, ou nulo.</summary>
+  [Parameter] public string? Error { get; set; }
+}

@@ -35,6 +35,7 @@ public sealed class CommandOutputTests
               Duração máxima do vídeo: 10 min
               Espera para repetir uma música: 60 min
               Virada da noite: 06:00
+              Buscas no YouTube por comanda: 5
 
             Link do cliente: https://juker.exemplo/b/rock
             Equipe: ninguém ainda
@@ -74,6 +75,7 @@ public sealed class CommandOutputTests
               Duração máxima do vídeo: 10 min
               Espera para repetir uma música: 60 min
               Virada da noite: 05:00
+              Buscas no YouTube por comanda: 5
 
             Link do cliente: https://juker.exemplo/b/rock
             Equipe: ana (Ana), beto (Beto)

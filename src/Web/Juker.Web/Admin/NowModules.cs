@@ -15,6 +15,7 @@ internal sealed record NowModules(
     [FromServices] IVenuesModule Venues,
     [FromServices] ISessionsModule Sessions,
     [FromServices] ICatalogModule Catalog,
+    [FromServices] IExternalCatalog Externals,
     [FromServices] IQueueModule Queue,
     [FromServices] IComandaBlocks Blocks,
     [FromServices] IPlaybackModule Playback,
@@ -30,6 +31,8 @@ internal sealed record NowModules(
         var queue = await Queue.GetAsync(venue, ct).ConfigureAwait(false);
         var blocked = await Blocks.ListAsync(venue, ct).ConfigureAwait(false);
         var house = await Catalog.GetHousePlaylistAsync(venue, ct).ConfigureAwait(false);
+        var hasExternals = Externals.IsConfigured && rules.ExternalSearchesPerComanda > 0;
+        bool? acceptsExternals = hasExternals ? await Externals.IsEnabledAsync(venue, ct).ConfigureAwait(false) : null;
         return new NowModel
         {
             At = Time.GetUtcNow(),
@@ -40,6 +43,7 @@ internal sealed record NowModules(
             Queue = queue,
             BlockedComandas = blocked,
             HasHousePlaylist = house.Count > 0,
+            AcceptsExternalSongs = acceptsExternals,
         };
     }
 }

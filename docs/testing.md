@@ -286,7 +286,7 @@ Fora de `/api/**`, a recusa sem corpo sai na página de erro, com o mesmo status
 O projeto tem um dublê em memória para cada contrato de módulo, escrito à mão (ADR-0026) e sem biblioteca de mock. Ele
 entra no lugar do registro que existir, como singleton:
 
-- `services.AddJukerFakes()` troca os sete contratos: serve para testar telas e o host;
+- `services.AddJukerFakes()` troca os oito contratos: serve para testar telas e o host;
 - `services.AddJukerFake<FakeVenues>()` troca um só: serve para testar um módulo de verdade, que não pode ser trocado junto.
 
 ```csharp
@@ -303,6 +303,7 @@ venues.Add(new VenueInfo(venue, "rock", "Bar do Rock"), new VenueRules { Comanda
 | `FakeStaffAccounts` | `IStaffAccounts` | `Add(staff, userName, password)` |
 | `FakeSessions` | `ISessionsModule` | `Open(guest)` devolve o código de sessão |
 | `FakeCatalog` | `ICatalogModule` | `Add(media)` e `SetHousePlaylist(venue, videoIds)` |
+| `FakeExternalCatalog` | `IExternalCatalog` | `SetResults(text, items)`; `IsConfigured` e `IsAvailable` tiram a chave e o fornecedor |
 | `FakeQueue` | `IQueueModule` | pelo próprio contrato (`AddAsync`, `StartAsync`…) |
 | `FakeComandaBlocks` | `IComandaBlocks` | pelo próprio contrato |
 | `FakePlayback` | `IPlaybackModule` | `Report(venue, position, problem)`: a TV falou agora e fica no ar por 15 segundos |

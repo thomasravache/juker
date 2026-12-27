@@ -141,6 +141,12 @@ main {
   font-weight: 600;
 }
 
+.searches-left {
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 /* As miniaturas ficam uma embaixo da outra. */
 .queue .song-position {
   min-width: 1.75rem;

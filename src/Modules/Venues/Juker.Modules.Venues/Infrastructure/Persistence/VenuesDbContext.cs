@@ -48,7 +48,13 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
             venue.Property(entity => entity.Slug).HasMaxLength(40);
             venue.HasIndex(entity => entity.Slug).IsUnique();
             venue.Property(entity => entity.Name).HasMaxLength(60);
-            venue.OwnsOne(entity => entity.Rules, rules => rules.Property(entity => entity.TimeZoneId).HasMaxLength(60));
+            venue.OwnsOne(entity => entity.Rules, rules =>
+            {
+                rules.Property(entity => entity.TimeZoneId).HasMaxLength(60);
+
+                // O padrão do banco é dos bares que já existem. O valor vai sempre no INSERT: sem isso, o EF trocaria o 0 por 5.
+                rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
+            });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });
 
