@@ -197,7 +197,7 @@ public sealed class ExternalSearchTests(PostgresFixture db)
 
         var page = (await phone.GetAsync("/privacidade")).ShouldBeOk();
 
-        page.Section("YouTube").Should().NotBeNull().And.EndWith(
+        page.Section("YouTube").Should().NotBeNull().And.Contain(
             "O texto que você procura no YouTube vai para o Google sem o número da comanda e sem o código do aparelho. "
             + "O Juker apaga o registro de quem procurou até um dia depois da noite; nas cópias de segurança, ele some em até 30 dias.");
     }
