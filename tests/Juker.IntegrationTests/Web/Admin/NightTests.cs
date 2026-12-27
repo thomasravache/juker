@@ -81,8 +81,8 @@ public sealed class NightTests(PostgresFixture db)
         oldest.Text.Should().Contain("terça-feira, 04/12/2029").And.Contain(EmptyLines)
             .And.Contain("Noite seguinte").And.NotContain("Noite anterior");
 
-        // Fora da faixa ou em outro formato
-        foreach (var date in new[] { "2029-12-03", "2030-01-03", "ontem", "01/01/2030" })
+        // Fora da faixa ou em outro formato; a vazia também não é uma data
+        foreach (var date in new[] { "2029-12-03", "2030-01-03", "ontem", "01/01/2030", "" })
         {
             (await ana.GetAsync($"{Address}?data={date}")).ShouldGoTo(Address);
         }

@@ -164,6 +164,65 @@ public sealed class NightSummaryTests(PostgresFixture db)
         (await host.SummaryAsync(new DateOnly(2030, 2, 1))).Requests.Should().Be(0);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-02")]
+    public async Task A_da_casa_so_conta_em_Da_casa_e_nem_a_que_falhou_nem_a_que_toca_agora()
+    {
+        // Dado quatro da casa: uma que falhou, uma pulada, uma que foi até o fim e uma que toca agora
+        await using var host = new QueueHost(db);
+        var songs = host.AddSongs("Falhou", "Pulada", "Inteira", "Tocando");
+        host.SetHousePlaylist(host.Rock, songs);
+        FinishReason[] endings = [FinishReason.Failed, FinishReason.Skipped, FinishReason.Played];
+        foreach (var (song, ending) in songs.Zip(endings))
+        {
+            await host.StartAsync(song);
+            host.Advance(1);
+            await host.FinishNowAsync(ending);
+        }
+
+        await host.StartAsync(songs[^1]);
+        host.Advance(1);
+
+        // Então só a pulada e a inteira contam, e nenhuma aparece nas linhas dos pedidos
+        var summary = await host.SummaryAsync(FirstNight);
+        summary.HouseSongs.Should().Be(2);
+        summary.Played.Should().Be(0);
+        summary.Skipped.Should().Be(0);
+        summary.Failed.Should().Be(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-02")]
+    public async Task O_silencio_segue_a_ordem_em_que_as_musicas_comecaram_e_nao_a_dos_pedidos()
+    {
+        // Dado a 7, que pede a A e a B, e a 12, que pede a C depois
+        await using var host = new QueueHost(db);
+        var songs = host.AddSongs("A", "B", "C");
+        var seven = host.Guest(comanda: 7);
+        await host.RequestAsync(seven, songs[0]);
+        await host.RequestAsync(seven, songs[1]);
+        await host.RequestAsync(host.Guest(comanda: 12), songs[2]);
+
+        // Quando a fila justa toca A, C e B, com 1 min de silêncio depois da primeira e 2 min depois da segunda
+        await PlayForThreeMinutesAsync(songs[0]);
+        host.Advance(1);
+        await PlayForThreeMinutesAsync(songs[2]);
+        host.Advance(2);
+        await PlayForThreeMinutesAsync(songs[1]);
+
+        // Então são esses dois os silêncios
+        var summary = await host.SummaryAsync(FirstNight);
+        summary.LongestSilence.Should().Be(TimeSpan.FromMinutes(2));
+        summary.TotalSilence.Should().Be(TimeSpan.FromMinutes(3));
+
+        async Task PlayForThreeMinutesAsync(MediaItem song)
+        {
+            await host.StartAsync(song);
+            host.Advance(3);
+            await host.FinishNowAsync();
+        }
+    }
+
     /// <summary>A da casa começa e acaba nestas horas de 2 de janeiro.</summary>
     private static async Task PlayAsync(QueueHost host, MediaItem song, string start, string end)
     {

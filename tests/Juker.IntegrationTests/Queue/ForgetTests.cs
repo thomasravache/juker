@@ -1,6 +1,7 @@
 using System.Globalization;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Catalog;
+using Juker.IntegrationTests.Cli;
 using Juker.IntegrationTests.Venues;
 using Juker.IntegrationTests.Web.Guest;
 using Juker.Modules.Queue.Contracts;
@@ -96,6 +97,79 @@ public sealed class ForgetTests(PostgresFixture db)
 
         Task<string> RefuseAsync(string slug, string date) =>
             site.Factory.RunRefusedAsync("forget", "--venue", slug, "--date", date, "--comanda", "12");
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-12")]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task A_comanda_que_nao_e_um_numero_a_partir_de_1_e_recusada(string comanda)
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        await PrepareAsync(site);
+        var before = await site.Factory.ReadDatabaseAsync();
+
+        (await site.Factory.RunRefusedAsync("forget", "--venue", "rock", "--date", Date, "--comanda", comanda))
+            .Should().Be("Comanda inválida.");
+
+        (await site.Factory.ReadDatabaseAsync()).Should().Equal(before);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task O_comando_que_cai_entre_os_dois_modulos_termina_quando_roda_de_novo()
+    {
+        // Dado a noite de exemplo e as tabelas das entradas fora do ar
+        var ct = TestContext.Current.CancellationToken;
+        await using var site = await GuestSite.OpenAsync(db);
+        var (night, _) = await PrepareAsync(site);
+        var connectionString = site.Factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!;
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA sessions RENAME TO sessoes_fora", ct);
+
+        // Quando a 7 pede para apagar, então os pedidos saem, e o comando não diz que terminou
+        (await site.Factory.RunRefusedAsync("forget", "--venue", "rock", "--date", Date, "--comanda", "7")).Should().NotBeEmpty();
+        await ModuleTables.ExecuteAsync(connectionString, "ALTER SCHEMA sessoes_fora RENAME TO sessions", ct);
+        (await night.SummaryAsync(ExampleNight.Night)).Requests.Should().Be(3);
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 7)).Should().Be(2, "as duas entradas ainda estão lá");
+
+        // E, com as entradas de volta, rodar de novo apaga o que faltou
+        (await ForgetAsync(site, 7)).Should().Be("Apagado: 0 pedidos e 2 entradas da comanda 7 em 01/01/2030.");
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 7)).Should().Be(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task A_musica_da_comanda_que_ainda_toca_na_manha_seguinte_tambem_sai()
+    {
+        // Dado "Pense em Mim", da 7, que começou às 20:16:50 e ninguém encerrou: a TV foi desligada com ela no meio
+        await using var site = await GuestSite.OpenAsync(db);
+        var night = await ExampleNight.PlayAsync(site);
+        night.MoveTo("09:00:00", day: 2);
+        (await site.QueueAsync()).Now.Should().NotBeNull().And.Match<QueueItem>(now => now.Comanda == 7);
+
+        // Quando a 7 pede para apagar, então a música sai de "tocando agora", e não sobra nada dela
+        (await ForgetAsync(site, 7)).Should().Be("Apagado: 3 pedidos e 2 entradas da comanda 7 em 01/01/2030.");
+        (await site.QueueAsync()).Now.Should().BeNull();
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 7)).Should().Be(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0039:IT-07")]
+    public async Task O_bloqueio_de_quem_nao_entrou_nem_pediu_sai_sem_entrar_na_conta()
+    {
+        // Dado a 45, que só foi bloqueada, e a 12, bloqueada também
+        await using var site = await GuestSite.OpenAsync(db);
+        var night = await ExampleNight.PlayAsync(site);
+        await night.FinishAsync();
+        await site.BlockAsync(12);
+        await site.BlockAsync(45);
+        night.MoveTo("09:00:00", day: 2);
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 45)).Should().Be(1);
+
+        // Quando a 45 pede para apagar, então não há o que contar, e o bloqueio some, só o dela
+        (await ForgetAsync(site, 45)).Should().Be("Nada guardado da comanda 45 em 01/01/2030.");
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 45)).Should().Be(0);
+        (await CountRowsAsync(site, site.Rock, ExampleNight.Night, 12)).Should().Be(5);
     }
 
     /// <summary>
