@@ -114,6 +114,16 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
         return Task.FromResult(session);
     }
 
+    public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            PlayerOf(venue).Session = null;
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken)
     {
         lock (_lock)

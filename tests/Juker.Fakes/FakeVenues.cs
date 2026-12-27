@@ -29,4 +29,29 @@ public sealed class FakeVenues : IVenuesModule
         _venues.TryGetValue(venue, out var entry)
             ? Task.FromResult(entry.Rules)
             : throw new InvalidOperationException($"O bar {venue.Value} não existe. Prepare-o com FakeVenues.Add.");
+
+    public async Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        ArgumentNullException.ThrowIfNull(settings);
+        var rules = await GetRulesAsync(staff.Venue, cancellationToken);
+        var errors = settings.FindErrors();
+        if (errors.Count > 0)
+        {
+            return Result.Failure(new Error("SETTINGS_INVALID", "Confira os campos marcados.", ErrorType.Validation) { Details = errors });
+        }
+
+        var venue = _venues[staff.Venue].Venue with { Name = settings.Name.Trim() };
+        _venues[staff.Venue] = (venue, rules with
+        {
+            ComandaMin = settings.ComandaMin,
+            ComandaMax = settings.ComandaMax,
+            MaxPendingPerComanda = settings.MaxPendingPerComanda,
+            MaxVideoDuration = TimeSpan.FromMinutes(settings.MaxVideoMinutes),
+            RepeatWindow = TimeSpan.FromMinutes(settings.RepeatMinutes),
+            VotesToRemove = settings.VotesToRemove,
+            ExternalSearchesPerComanda = settings.ExternalSearchesPerComanda,
+        });
+        return Result.Success();
+    }
 }

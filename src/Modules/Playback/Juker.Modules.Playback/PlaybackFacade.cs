@@ -1,6 +1,7 @@
 using Juker.Infrastructure;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Playback.Features.ConnectTv;
+using Juker.Modules.Playback.Features.DisconnectTv;
 using Juker.Modules.Playback.Features.FindTv;
 using Juker.Modules.Playback.Features.GetStatus;
 using Juker.Modules.Playback.Features.SetPaused;
@@ -19,6 +20,7 @@ internal sealed class PlaybackFacade(
     ICommandHandler<SetPausedCommand, bool> setPaused,
     ICommandHandler<SkipSongCommand, bool> skip,
     ICommandHandler<ConnectTvCommand, TvSession> connect,
+    ICommandHandler<DisconnectTvCommand, bool> disconnect,
     IQueryHandler<FindTvQuery, TvIdentity?> findTv) : IPlaybackModule
 {
     public async Task<PlayerStatus> GetStatusAsync(VenueId venue, CancellationToken cancellationToken)
@@ -43,6 +45,12 @@ internal sealed class PlaybackFacade(
     {
         tenant.Use(venue);
         return (await connect.Handle(new ConnectTvCommand(venue), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return disconnect.Handle(new DisconnectTvCommand(venue), cancellationToken);
     }
 
     public async Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken) =>

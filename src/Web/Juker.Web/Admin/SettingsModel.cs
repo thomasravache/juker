@@ -1,0 +1,31 @@
+using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Venues.Contracts;
+
+namespace Juker.Web.Admin;
+
+/// <summary>Tudo o que a página "Ajustes" mostra (SPEC-0040).</summary>
+public sealed record SettingsModel
+{
+    /// <summary>O que cada campo mostra: a regra em vigor ou, depois de um erro, o que foi digitado.</summary>
+    public required SettingsForm Form { get; init; }
+
+    /// <summary>O texto do erro de cada campo, com as chaves de <see cref="VenueSettings.FindErrors"/>. Vazio: nenhum erro.</summary>
+    public IReadOnlyDictionary<string, string[]> Errors { get; init; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
+    /// <summary>As músicas vetadas, na ordem da tela.</summary>
+    public required IReadOnlyList<MediaItem> Banned { get; init; }
+
+    public required bool TvConnected { get; init; }
+
+    /// <summary>O <c>feito</c> do endereço, como chegou. Valor desconhecido não mostra nada.</summary>
+    public string? Done { get; init; }
+
+    /// <summary>Por que a senha não foi trocada, ou nulo.</summary>
+    public string? PasswordError { get; init; }
+
+    /// <summary>A senha que acabou de ser sorteada, ou nulo.</summary>
+    public string? NewPassword { get; init; }
+
+    /// <summary>Só o nome: a senha nova não pode ir para o log.</summary>
+    public override string ToString() => nameof(SettingsModel);
+}

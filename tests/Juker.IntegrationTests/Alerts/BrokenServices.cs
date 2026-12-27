@@ -32,6 +32,9 @@ internal sealed class BrokenServices
         public Task<VenueInfo?> FindAsync(VenueId venue, CancellationToken cancellationToken) => Inner.FindAsync(venue, cancellationToken);
 
         public Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken cancellationToken) => Inner.GetRulesAsync(venue, cancellationToken);
+
+        public Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
+            Inner.UpdateAsync(staff, settings, cancellationToken);
     }
 
     private sealed class BrokenStatus(BrokenServices broken, IPlaybackModule inner) : IPlaybackModule
@@ -46,6 +49,8 @@ internal sealed class BrokenServices
             inner.SkipAsync(venue, requestId, cancellationToken);
 
         public Task<TvSession> ConnectTvAsync(VenueId venue, CancellationToken cancellationToken) => inner.ConnectTvAsync(venue, cancellationToken);
+
+        public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken) => inner.DisconnectTvAsync(venue, cancellationToken);
 
         public Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken) => inner.FindTvAsync(token, cancellationToken);
     }

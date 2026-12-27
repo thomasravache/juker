@@ -11,4 +11,10 @@ public interface IVenuesModule
 
     /// <summary>As regras em vigor. Bar que não existe é erro de programação (exceção).</summary>
     Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Troca o nome e as regras do bar desta pessoa. Falha: <c>SETTINGS_INVALID</c>, com os textos por campo em
+    /// <see cref="Error.Details"/>. Nada é gravado pela metade.
+    /// </summary>
+    Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken);
 }

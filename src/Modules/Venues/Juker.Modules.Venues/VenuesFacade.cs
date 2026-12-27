@@ -2,6 +2,7 @@ using Juker.Infrastructure;
 using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Features.FindVenue;
 using Juker.Modules.Venues.Features.GetVenueRules;
+using Juker.Modules.Venues.Features.SaveSettings;
 using Juker.SharedKernel;
 
 namespace Juker.Modules.Venues;
@@ -13,7 +14,8 @@ namespace Juker.Modules.Venues;
 internal sealed class VenuesFacade(
     IQueryHandler<FindVenueBySlugQuery, VenueInfo?> findBySlug,
     IQueryHandler<FindVenueByIdQuery, VenueInfo?> findById,
-    IQueryHandler<GetVenueRulesQuery, VenueRules> getRules) : IVenuesModule
+    IQueryHandler<GetVenueRulesQuery, VenueRules> getRules,
+    ICommandHandler<SaveSettingsCommand, bool> saveSettings) : IVenuesModule
 {
     public async Task<VenueInfo?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
         (await findBySlug.Handle(new FindVenueBySlugQuery(slug), cancellationToken).ConfigureAwait(false)).Value;
@@ -23,4 +25,7 @@ internal sealed class VenuesFacade(
 
     public async Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken cancellationToken) =>
         (await getRules.Handle(new GetVenueRulesQuery(venue), cancellationToken).ConfigureAwait(false)).Value;
+
+    public async Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
+        await saveSettings.Handle(new SaveSettingsCommand(staff, settings), cancellationToken).ConfigureAwait(false);
 }

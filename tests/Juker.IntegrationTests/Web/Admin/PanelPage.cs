@@ -63,11 +63,32 @@ internal sealed partial class PanelPage
     public IReadOnlyList<string> Alerts() => [.. Alert().Matches(Dialog().Replace(Html, "")).Select(alert => TextOf(alert.Value))];
 
     /// <summary>O <c>value</c> do campo com este nome: vazio se ele não traz nada, nulo se o campo não existe.</summary>
-    public string? ValueOf(string field) => Input().Matches(Html)
+    public string? ValueOf(string field) => ValuesOf(field) is [var first, ..] ? first : null;
+
+    /// <summary>Os valores de todos os campos com este nome, na ordem da página.</summary>
+    public IReadOnlyList<string> ValuesOf(string field) =>
+        [.. InputsNamed(field).Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value))];
+
+    /// <summary>Os campos marcados como errados, na ordem da página.</summary>
+    public IReadOnlyList<string> InvalidFields() =>
+    [
+        .. Input().Matches(Html)
+            .Select(input => input.Value)
+            .Where(input => input.Contains("aria-invalid=\"true\"", StringComparison.Ordinal))
+            .Select(input => Name().Match(input).Groups["name"].Value),
+    ];
+
+    /// <summary>Os textos ligados ao campo por <c>aria-describedby</c>: a ajuda e o erro dele.</summary>
+    public IReadOnlyList<string> DescriptionOf(string field) =>
+    [
+        .. DescribedBy().Match(InputsNamed(field).FirstOrDefault() ?? "").Groups["ids"].Value
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => TextOf(Paragraph().Matches(Html).Single(text => string.Equals(text.Groups["id"].Value, id, StringComparison.Ordinal)).Value)),
+    ];
+
+    private IEnumerable<string> InputsNamed(string field) => Input().Matches(Html)
         .Select(input => input.Value)
-        .Where(input => input.Contains($"name=\"{field}\"", StringComparison.Ordinal))
-        .Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value))
-        .FirstOrDefault();
+        .Where(input => input.Contains($"name=\"{field}\"", StringComparison.Ordinal));
 
     private string? SectionHtml(string name) => Section().Matches(Dialog().Replace(Html, ""))
         .Select(section => section.Value)
@@ -98,6 +119,18 @@ internal sealed partial class PanelPage
 
     [GeneratedRegex("\\bvalue=\"(?<value>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Value();
+
+    [GeneratedRegex("\\bname=\"(?<name>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Name();
+
+    [GeneratedRegex("\\baria-describedby=\"(?<ids>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex DescribedBy();
+
+    [GeneratedRegex(
+        "<p\\b[^>]*\\bid=\"(?<id>[^\"]*)\"[^>]*>.*?</p>",
+        RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Paragraph();
 
     [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Tag();

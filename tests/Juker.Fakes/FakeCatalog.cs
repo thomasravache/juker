@@ -152,6 +152,20 @@ public sealed class FakeCatalog : ICatalogModule
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlyList<MediaItem>>(
+            [
+                .. _media
+                    .Where(media => _banned.Contains((venue, media.MediaId)))
+                    .Select(media => InVenue(venue, media))
+                    .OrderBy(media => media.Title, StringComparer.OrdinalIgnoreCase),
+            ]);
+        }
+    }
+
     public Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken)
     {
         lock (_lock)
