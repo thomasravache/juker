@@ -6,7 +6,7 @@ namespace Juker.Web.Admin;
 /// <remarks>À mão porque o <c>[FromForm]</c> responde 400 ao envio sem campo nenhum, antes de a ação poder recusar.</remarks>
 internal static class FormReading
 {
-    /// <summary>Os campos como chegaram; o que falta é nulo. Formulário com caractere inválido vale como vazio.</summary>
+    /// <summary>Os campos como chegaram; o que falta é nulo. Formulário que o ASP.NET não aceita ler vale como vazio.</summary>
     public static async ValueTask<IFormCollection> ReadFieldsAsync(this HttpContext http)
     {
         if (!http.Request.HasFormContentType)
@@ -20,7 +20,8 @@ internal static class FormReading
         }
         catch (InvalidDataException)
         {
-            // O ASP.NET não lê o formulário com o caractere nulo: a ação recusa, como faz com o campo vazio.
+            // O ASP.NET não lê o formulário com caractere nulo, o multipart sem boundary nem o de mais de 1.024 campos. Os três
+            // valem como formulário vazio, e a ação recusa.
             return FormCollection.Empty;
         }
         // Formulário cortado no meio é erro de quem mandou. A recusa do próprio ASP.NET também é IOException e já traz o status.
