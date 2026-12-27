@@ -170,6 +170,50 @@ public sealed class ExternalQuotaTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0014:IT-05")]
+    public async Task Cota_que_acaba_na_nova_tentativa_fecha_o_dia_em_que_ela_saiu()
+    {
+        using var youtube = new ScriptedYouTube()
+            .FailsSearch(HttpStatusCode.ServiceUnavailable)
+            .FailsSearch(HttpStatusCode.Forbidden, ScriptedYouTube.ErrorBody("quotaExceeded"));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await CreateRockAsync(factory);
+
+        // Dado uma busca que sai 1 s antes de o dia de cota virar, falha, e tenta de novo já no dia seguinte
+        factory.Time.SetUtcNow(NextQuotaDay.AddSeconds(-1));
+        youtube.Hold();
+        var search = factory.SearchOutsideAsync(rock, 12, "Boate Azul");
+        await youtube.ArriveAsync(1, search);
+        factory.Time.Advance(TimeSpan.FromSeconds(2));
+        youtube.Release();
+        (await search).Error.Should().Be(ExternalShortcuts.Unavailable);
+        youtube.Searches.Should().HaveCount(2);
+
+        // Quando a segunda recebe o aviso, então é o dia dela que fecha
+        await ShouldBeClosedAsync(factory, rock, youtube, sent: 2);
+        factory.Time.SetUtcNow(NextQuotaDay.AddDays(1).AddMinutes(-1));
+        await ShouldBeClosedAsync(factory, rock, youtube, sent: 2);
+        factory.Time.SetUtcNow(NextQuotaDay.AddDays(1));
+        await SendAsync(factory, rock, 1);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-05")]
+    public async Task Cota_que_acaba_na_consulta_dos_videos_nao_fecha_o_dia()
+    {
+        using var youtube = new ScriptedYouTube().FailsVideos(HttpStatusCode.Forbidden, ScriptedYouTube.ErrorBody("quotaExceeded"));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await CreateRockAsync(factory);
+        (await factory.SearchOutsideAsync(rock, 12, "Boate Azul")).Error.Should().Be(ExternalShortcuts.Unavailable);
+        youtube.Operations.Should().Equal("search", "videos");
+
+        // A cota do videos.list é outra: a busca seguinte sai
+        await SendAsync(factory, rock, 1);
+
+        youtube.Searches.Should().HaveCount(2);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-05")]
     public async Task Outro_403_nao_fecha_a_busca()
     {
         using var youtube = new ScriptedYouTube().FailsSearch(HttpStatusCode.Forbidden, ScriptedYouTube.ErrorBody("forbidden"));

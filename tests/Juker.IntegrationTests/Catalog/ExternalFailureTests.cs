@@ -131,6 +131,28 @@ public sealed class ExternalFailureTests(PostgresFixture db)
         ShouldNotTell(factory, logs);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-04")]
+    public async Task Chave_e_texto_nao_saem_na_telemetria_do_HttpClient()
+    {
+        using var youtube = new ScriptedYouTube().FailsSearch(HttpStatusCode.ServiceUnavailable);
+        using var telemetry = new HttpClientTelemetry(youtube.BaseUrl.Port);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        await factory.FindOutsideAsync(rock, 12, Text);
+
+        // Cada chamada, a que falhou também, deixa uma atividade com o endereço e uma medida da duração
+        telemetry.Activities.Should().HaveCount(3).And.OnlyContain(activity => activity.Contains("/youtube/v3/", StringComparison.Ordinal));
+        telemetry.Measurements.Where(measure => measure.StartsWith("http.client.request.duration", StringComparison.Ordinal))
+            .Should().HaveCount(3);
+
+        // E nenhuma conta a chave nem o texto
+        string[] all = [.. telemetry.Activities, .. telemetry.Measurements];
+        Mentioning(all, YouTubeShortcuts.Key).Should().BeEmpty();
+        Mentioning(all, "Inconfundível").Should().BeEmpty();
+    }
+
     private static void Arm(ScriptedYouTube youtube, string failure)
     {
         const HttpStatusCode Down = HttpStatusCode.ServiceUnavailable;
@@ -160,7 +182,9 @@ public sealed class ExternalFailureTests(PostgresFixture db)
     }
 
     private static IEnumerable<string> Mentioning(RecordingLoggerProvider logs, string secret) =>
-        logs.Records.Select(record => record.FullText)
-            .Where(text => text.Contains(secret, StringComparison.OrdinalIgnoreCase)
-                || text.Contains(Uri.EscapeDataString(secret), StringComparison.OrdinalIgnoreCase));
+        Mentioning(logs.Records.Select(record => record.FullText), secret);
+
+    private static IEnumerable<string> Mentioning(IEnumerable<string> texts, string secret) =>
+        texts.Where(text => text.Contains(secret, StringComparison.OrdinalIgnoreCase)
+            || text.Contains(Uri.EscapeDataString(secret), StringComparison.OrdinalIgnoreCase));
 }

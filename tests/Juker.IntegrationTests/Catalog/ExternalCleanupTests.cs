@@ -32,7 +32,7 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
         await factory.SetBannedAsync(rock, found.Items[0].MediaId, banned: true);
         await factory.MarkUnplayableAsync(found.Items[1].MediaId);
         var start = factory.Time.GetUtcNow();
-        (await CatalogRowsAsync(factory)).Should().Contain(row => HasComanda(row), "a busca está ligada à comanda nesta noite");
+        (await CatalogRowsAsync(factory)).Should().Contain(row => HasComanda(row, Comanda), "a busca está ligada à comanda nesta noite");
 
         // A limpeza da mesma noite não tira nada
         await factory.RunDailyJobsAsync();
@@ -40,7 +40,7 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
 
         // Quando ela roda 1 dia depois, então some quem buscou, e o resultado continua servindo
         await CleanAsync(factory, start.AddDays(1));
-        (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row));
+        (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Comanda));
         (await factory.FindOutsideAsync(rock, 7, Text)).Items.Select(item => item.ExternalId).Should().Equal(Good.Id);
         youtube.Searches.Should().ContainSingle();
 
@@ -89,6 +89,34 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
         (await factory.FindSongAsync(rock, found.Items[2].MediaId)).Should().NotBeNull();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0014:IT-08")]
+    public async Task Cada_bar_perde_as_buscas_na_virada_dele()
+    {
+        const int Other = 288;
+        using var youtube = new ScriptedYouTube();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var early = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var late = await factory.CreateVenueAsync("samba", "Bar do Samba");
+        await factory.RunOkAsync("venue", "--slug", "rock", "--night-cutoff", "05:00");
+        await factory.RunOkAsync("venue", "--slug", "samba", "--night-cutoff", "11:00");
+
+        // Dado uma busca em cada bar às 13:00, já na mesma noite dos dois
+        factory.Time.Advance(TimeSpan.FromHours(4));
+        await factory.FindOutsideAsync(early, Comanda, Text);
+        await factory.FindOutsideAsync(late, Other, Text);
+
+        // Quando a limpeza roda às 05:15, então some só a do bar que virou às 05:00
+        var fiveFifteen = new DateTimeOffset(2030, 1, 2, 8, 15, 0, TimeSpan.Zero);
+        await CleanAsync(factory, fiveFifteen);
+        (await CatalogRowsAsync(factory)).Should()
+            .NotContain(row => HasComanda(row, Comanda)).And.Contain(row => HasComanda(row, Other));
+
+        // E a do outro some na limpeza do dia seguinte
+        await CleanAsync(factory, fiveFifteen.AddDays(1));
+        (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Other));
+    }
+
     // Duas vezes: a tarefa diária pode repetir sem efeito dobrado.
     private static async Task CleanAsync(JukerApiFactory factory, DateTimeOffset at)
     {
@@ -101,7 +129,8 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
         [.. (await DatabaseRows.ReadAsync(factory)).Where(row => row.Table.StartsWith("catalog.", StringComparison.Ordinal))];
 
     // Um valor inteiro da linha, que o Postgres escreve entre parênteses e com vírgulas.
-    private static bool HasComanda(DatabaseRow row) => row.Text.Trim('(', ')').Split(',').Contains($"{Comanda}", StringComparer.Ordinal);
+    private static bool HasComanda(DatabaseRow row, int comanda) =>
+        row.Text.Trim('(', ')').Split(',').Contains($"{comanda}", StringComparer.Ordinal);
 
     private static bool HasText(DatabaseRow row, string text) => row.Text.Contains(text, StringComparison.OrdinalIgnoreCase);
 }
