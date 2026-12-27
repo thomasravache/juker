@@ -10,13 +10,17 @@ public static class FairOrder
     /// </param>
     /// <param name="waiting">Os pedidos que esperam, na ordem em que foram gravados, que também desempata.</param>
     /// <param name="requestOf">A comanda e a hora de um pedido.</param>
+    /// <param name="scoreOf">Os votos a favor menos os votos contra de um pedido.</param>
     /// <typeparam name="T">O pedido.</typeparam>
     public static IReadOnlyList<T> Sort<T>(
-        IReadOnlyList<ComandaMoment> starts, IReadOnlyList<T> waiting, Func<T, ComandaMoment> requestOf)
+        IReadOnlyList<ComandaMoment> starts, IReadOnlyList<T> waiting, Func<T, ComandaMoment> requestOf, Func<T, int> scoreOf)
     {
         ArgumentNullException.ThrowIfNull(starts);
         ArgumentNullException.ThrowIfNull(waiting);
         ArgumentNullException.ThrowIfNull(requestOf);
+
+        // Esqueleto do contrato (SPEC-0019): a ordem ainda não olha o saldo.
+        ArgumentNullException.ThrowIfNull(scoreOf);
 
         // O número do último começo de cada comanda. O OrderBy não troca a ordem de quem empata.
         var lastStart = new Dictionary<int, int>();

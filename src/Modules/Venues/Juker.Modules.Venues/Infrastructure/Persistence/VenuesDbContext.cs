@@ -54,6 +54,9 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
 
                 // O padrão do banco é dos bares que já existem. O valor vai sempre no INSERT: sem isso, o EF trocaria o 0 por 5.
                 rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
+
+                // Esqueleto do contrato (SPEC-0019): sai junto com a migration que cria a coluna.
+                rules.Ignore(entity => entity.VotesToRemove);
             });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });

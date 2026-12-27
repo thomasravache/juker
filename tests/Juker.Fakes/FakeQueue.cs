@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0019): o voto do dublê chega com os testes dele
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Juker.Modules.Catalog.Contracts;
@@ -128,6 +129,15 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             ],
             cancellationToken);
     }
+
+    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         WithQueueAsync(

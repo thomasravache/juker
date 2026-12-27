@@ -60,13 +60,13 @@ public sealed class FairOrderTests
         (string Code, int Comanda)[] waiting = [("z", 12), ("m", 12), ("a", 12), ("k", 7)];
 
         // Então os da 12 tocam na ordem em que chegaram, com o da 7 entre eles
-        FairOrder.Sort([], waiting, request => new ComandaMoment(request.Comanda, at))
+        FairOrder.Sort([], waiting, request => new ComandaMoment(request.Comanda, at), _ => 0)
             .Select(request => request.Code).Should().Equal("z", "k", "m", "a");
     }
 
     private static string Sort(string starts, string waiting) => string.Join(
         ", ",
-        FairOrder.Sort([.. Read(starts).Select(item => item.Moment)], [.. Read(waiting)], item => item.Moment).Select(item => item.Text));
+        FairOrder.Sort([.. Read(starts).Select(item => item.Moment)], [.. Read(waiting)], item => item.Moment, _ => 0).Select(item => item.Text));
 
     private static IEnumerable<(string Text, ComandaMoment Moment)> Read(string items)
     {

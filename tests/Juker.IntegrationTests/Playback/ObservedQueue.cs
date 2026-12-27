@@ -48,6 +48,15 @@ internal sealed class ObservedQueue(FakeQueue queue) : IQueueModule, IDisposable
     public Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken) =>
         queue.ListByDeviceAsync(guest, limit, cancellationToken);
 
+    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken) =>
+        queue.VoteAsync(guest, requestId, value, cancellationToken);
+
+    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken) =>
+        queue.ListVotesAsync(guest, cancellationToken);
+
+    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken) =>
+        queue.ListVotesAgainstAsync(venue, cancellationToken);
+
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken) =>
         queue.RemoveAsync(venue, requestId, cancellationToken);
 

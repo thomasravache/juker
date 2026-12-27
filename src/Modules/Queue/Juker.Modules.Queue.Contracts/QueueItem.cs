@@ -25,4 +25,7 @@ public sealed record QueueItem
 
     /// <summary>Soma das durações dos pedidos na frente, sem contar a que toca.</summary>
     public required TimeSpan WaitAhead { get; init; }
+
+    /// <summary>Votos a favor menos votos contra; 0 na música da casa.</summary>
+    public int Score { get; init; }
 }

@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0019): os três métodos dos votos lançam NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
@@ -71,6 +72,15 @@ internal sealed class QueueFacade(
         tenant.Use(guest.Venue);
         return (await listByDevice.Handle(new ListByDeviceQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
     }
+
+    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)
     {

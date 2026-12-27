@@ -103,6 +103,9 @@
   /// <summary>Os pedidos da comanda que já acabaram, o mais novo primeiro. Só os 5 primeiros aparecem.</summary>
   [Parameter, EditorRequired] public IReadOnlyList<FinishedItem> Finished { get; set; } = [];
 
+  /// <summary>Os votos desta comanda nos pedidos que esperam: o código do pedido e 1 ou -1.</summary>
+  [Parameter] public IReadOnlyDictionary<Guid, int> Votes { get; set; } = new Dictionary<Guid, int>();
+
   /// <summary>O pedido do <c>?novo=</c>, ou nulo. Se não é desta comanda ou não espera, é ignorado.</summary>
   [Parameter] public Guid? NewRequest { get; set; }
 

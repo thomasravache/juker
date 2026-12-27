@@ -8,7 +8,7 @@ internal static class WaitingLine
     /// <param name="starts">Os começos desta noite que contam, na ordem em que foram gravados.</param>
     /// <param name="waiting">Os pedidos de comanda que esperam, na ordem em que foram gravados.</param>
     public static IReadOnlyList<SongRequest> Sort(IReadOnlyList<ComandaMoment> starts, IReadOnlyList<SongRequest> waiting) =>
-        FairOrder.Sort(starts, waiting, request => new ComandaMoment(request.Comanda!.Value, request.RequestedAt));
+        FairOrder.Sort(starts, waiting, request => new ComandaMoment(request.Comanda!.Value, request.RequestedAt), _ => 0);
 
     /// <summary>A mesma ordem, com a posição e a espera de cada um.</summary>
     public static IReadOnlyList<QueueItem> ToItems(IReadOnlyList<ComandaMoment> starts, IReadOnlyList<SongRequest> waiting)

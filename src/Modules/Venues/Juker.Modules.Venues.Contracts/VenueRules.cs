@@ -23,6 +23,9 @@ public sealed record VenueRules
     /// <summary>Buscas fora do catálogo por comanda em cada noite. Com 0, o bar não tem músicas de fora.</summary>
     public int ExternalSearchesPerComanda { get; init; } = 5;
 
+    /// <summary>O voto que baixa o saldo de um pedido para menos este número, ou para menos que isso, o tira da fila. Com 0, ninguém sai.</summary>
+    public int VotesToRemove { get; init; } = 5;
+
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
     public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
 

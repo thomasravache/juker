@@ -21,6 +21,19 @@ public interface IQueueModule
     /// <summary>As músicas que este aparelho pediu neste bar nos últimos 30 dias, uma vez cada, a pedida por último primeiro.</summary>
     Task<IReadOnlyList<MediaItem>> ListByDeviceAsync(GuestIdentity guest, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Vota num pedido de outra comanda que espera. Vale o último voto da comanda, de qualquer aparelho dela.</summary>
+    /// <param name="value">1 a favor, -1 contra, 0 tira o voto.</param>
+    Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken);
+
+    /// <summary>Os votos desta comanda nos pedidos que esperam nesta noite: RequestId → 1 ou -1.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Para a equipe, só desta noite: os pedidos que esperam com voto contra, na ordem da fila; depois os 5 últimos que saíram
+    /// pelos votos, o mais novo primeiro.
+    /// </summary>
+    Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken);
+
     /// <summary>O gerente tira qualquer pedido que ainda espera.</summary>
     Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken);
 
