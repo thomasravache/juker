@@ -24,6 +24,11 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
     // O texto mais comprido que a busca guarda, na letra mais larga e sem espaço onde quebrar a linha
     private static readonly string Longest = new('w', 80);
 
+    // O título e o artista mais largos, também com 80 letras: o nome do bar no começo, porque o catálogo é um só
+    private static string LongestTitle(string slug) => slug.PadRight(80, 'm');
+
+    private static string LongestArtist(string slug) => slug.PadRight(80, 'w');
+
     [Fact]
     [Trait("Spec", "SPEC-0039:E2E-01")]
     public async Task Ana_ve_no_celular_o_que_a_comanda_pediu_e_o_que_nao_achou()
@@ -63,14 +68,22 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
         await Expect(night.TopSongs).ToContainTextAsync([First, Second]);
         await Expect(night.Misses).ToContainTextAsync([Longest, "zzzz"]);
 
-        await ShouldFitAsync(page, night);
+        // E, com a música de nome mais comprido também na lista, a página cabe nas duas larguras
+        await RequestAsync(LongestTitle(slug), LongestArtist(slug));
+        await page.ReloadAsync();
+        await ShouldFitAsync(page, night, LongestArtist(slug));
 
-        async Task RequestAndPlayAsync(string title)
+        async Task RequestAsync(string title, string artist)
         {
             await search.OpenAsync();
             await search.SearchAsync(title);
-            await search.RequestAsync(title, ArtistOf(slug));
+            await search.RequestAsync(title, artist);
             await Expect(queue.Shown(Placed)).ToBeVisibleAsync();
+        }
+
+        async Task RequestAndPlayAsync(string title)
+        {
+            await RequestAsync(title, ArtistOf(slug));
             var playing = (await tv.SyncAsync(new TvBeat(), ct)).Now;
             playing.Should().NotBeNull("a fila tem o pedido dela");
             playing.Title.Should().Be(title);
@@ -94,8 +107,9 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
     }
 
     /// <summary>O axe não acha nada, e a página cabe no celular, numa coluna, e no computador, em duas.</summary>
-    private async Task ShouldFitAsync(IPage page, NightScreen night)
+    private async Task ShouldFitAsync(IPage page, NightScreen night, string longestArtist)
     {
+        await Expect(night.TopSongs).ToContainTextAsync([First, Second, longestArtist]);
         await playwright.AssertNoA11yViolationsAsync(page);
         var onPhone = (Overflow: await night.OverflowAsync(), Columns: await night.ColumnsAsync());
         await page.SetViewportSizeAsync(1280, 800);
@@ -109,19 +123,19 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
         onComputer.Columns.Should().Be(2);
     }
 
-    /// <summary>Cria o bar, as duas músicas e a Ana, e devolve a senha dela.</summary>
+    /// <summary>Cria o bar, as três músicas e a Ana, e devolve a senha dela.</summary>
     private async Task<string> CreateBarAsync(string slug)
     {
         await RunAsync(["venue", "--slug", slug, "--name", $"Bar {slug}", "--comandas", "1-300"]);
         await RunAsync(
             ["import-catalog", "--file", "-", "--venue", slug],
-            string.Join('\n', "titulo;artista;tipo;youtube;duracao;casa", Line(First), Line(Second)));
+            string.Join('\n', "titulo;artista;tipo;youtube;duracao;casa", Line(First, ArtistOf(slug)), Line(Second, ArtistOf(slug)), Line(LongestTitle(slug), LongestArtist(slug))));
         var staff = await RunAsync(["staff", "--venue", slug, "--user", $"ana-{slug}", "--name", "Ana"]);
         var password = PasswordLine().Match(staff).Groups["password"].Value;
         password.Should().NotBeEmpty("o comando staff mostra a senha gerada");
         return password;
 
-        string Line(string title) => $"{title};{ArtistOf(slug)};clipe;{RandomNumberGenerator.GetString(Letters, 11)};3:00;";
+        static string Line(string title, string artist) => $"{title};{artist};clipe;{RandomNumberGenerator.GetString(Letters, 11)};3:00;";
     }
 
     private static string ArtistOf(string slug) => $"Banda {slug}";
