@@ -134,6 +134,25 @@ public sealed class LinkTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0046:IT-01")]
+    public async Task Video_vencido_que_virou_privado_nao_volta_com_os_dados_velhos()
+    {
+        // Dado um vídeo de fora que ainda está no banco, com dados de 31 dias, e que o dono tornou privado
+        using var youtube = new ScriptedYouTube().Knows(Studio);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var song = await factory.PasteAsync(rock, 12, Accepted[0]);
+        factory.Time.Advance(TimeSpan.FromDays(31));
+        (await factory.FindSongAsync(rock, song.MediaId)).Should().Be(song);
+        youtube.Knows(Studio with { IsPrivate = true });
+
+        // Quando colam o link dele, então ele é consultado e recusado, também na segunda vez
+        (await factory.AddByLinkAsync(rock, 12, Accepted[0])).Error.Should().Be(QueueErrors.MediaUnavailable);
+        (await factory.AddByLinkAsync(rock, 7, Accepted[0])).Error.Should().Be(QueueErrors.MediaUnavailable);
+        youtube.Operations.Should().HaveCount(3);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0046:IT-01")]
     public async Task Video_privado_inexistente_ou_reprovado_no_filtro_nao_esta_disponivel()
     {
         using var youtube = new ScriptedYouTube().Knows(

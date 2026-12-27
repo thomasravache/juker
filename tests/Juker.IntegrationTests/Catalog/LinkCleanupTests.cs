@@ -92,6 +92,35 @@ public sealed class LinkCleanupTests(PostgresFixture db)
         (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Other));
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0046:IT-04")]
+    public async Task Limpeza_com_a_consulta_no_ar_nao_estraga_o_pedido()
+    {
+        // Dado um link da comanda com a resposta presa
+        var video = new FakeVideo("noarlimpeza", "No ar na limpeza");
+        using var youtube = new ScriptedYouTube().Knows(video);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var start = factory.Time.GetUtcNow();
+        youtube.Hold();
+        var pasting = factory.AddByLinkAsync(rock, Comanda, LinkShortcuts.LinkTo(video.Id));
+        await youtube.ArriveAsync(1, pasting);
+        (await CatalogRowsAsync(factory)).Should().Contain(row => HasComanda(row, Comanda));
+
+        // Quando a noite acaba e a limpeza apaga a vaga, noutro processo, para o relógio deste não largar a consulta
+        await using var other = factory.OpenOther(db, youtube);
+        await CleanAsync(other, start.AddDays(1));
+        (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Comanda));
+        youtube.Release();
+
+        // Então a resposta ainda vira música, e a comanda não volta para o banco
+        var song = await pasting;
+        song.Error.Should().BeNull();
+        song.Value.Title.Should().Be(video.Title);
+        (await factory.FindSongAsync(rock, song.Value.MediaId)).Should().Be(song.Value);
+        (await CatalogRowsAsync(factory)).Should().NotContain(row => HasComanda(row, Comanda));
+    }
+
     // Duas vezes: a tarefa diária pode repetir sem efeito dobrado.
     private static async Task CleanAsync(JukerApiFactory factory, DateTimeOffset at)
     {

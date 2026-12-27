@@ -4,8 +4,6 @@ using Juker.IntegrationTests.BuildingBlocks;
 using Juker.IntegrationTests.Queue;
 using Juker.IntegrationTests.Venues;
 using Juker.TestKit;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Catalog;
@@ -70,8 +68,7 @@ public sealed class LinkLimitTests(PostgresFixture db)
         await factory.PasteAsync(rock, 7, LinkShortcuts.LinkTo(others[0].Id));
 
         // E, num segundo host sobre o mesmo banco, a 12 continua sem links, e a 7 cola
-        await using var second = new JukerApiFactory(db).UseYouTube(youtube);
-        second.UseSetting("ConnectionStrings:juker", factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!);
+        await using var second = factory.OpenOther(db, youtube);
         await second.ShouldHaveNoLinksAsync(youtube, rock, 12);
         await second.PasteAsync(rock, 7, LinkShortcuts.LinkTo(others[1].Id));
 
@@ -182,6 +179,41 @@ public sealed class LinkLimitTests(PostgresFixture db)
         (await onAir).Error.Should().Be(LinkShortcuts.Unavailable);
         await factory.PasteAsync(rock, 12, LinkShortcuts.LinkTo(videos[10].Id));
         await factory.ShouldHaveNoLinksAsync(youtube, rock, 12);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0046:IT-02")]
+    public async Task Vaga_sem_resposta_ha_mais_de_1_minuto_volta_para_a_comanda()
+    {
+        // Dado um processo que parou com 10 links da comanda 12 no ar, e o que entrou no lugar dele, sobre o mesmo banco
+        using var silent = new ScriptedYouTube();
+        await using var stuck = new JukerApiFactory(db).UseYouTube(silent);
+        var rock = await stuck.CreateVenueAsync("rock", "Bar do Rock");
+        var start = stuck.Time.GetUtcNow();
+        silent.Hold();
+        var lost = LinkShortcuts.Videos("parados", LinkShortcuts.Limit)
+            .Select(video => stuck.AddByLinkAsync(rock, 12, LinkShortcuts.LinkTo(video.Id)))
+            .ToArray();
+        await silent.ArriveAsync(LinkShortcuts.Limit, lost);
+        var videos = LinkShortcuts.Videos("depois0", LinkShortcuts.Limit);
+        using var youtube = new ScriptedYouTube().Knows(videos);
+        await using var current = stuck.OpenOther(db, youtube);
+
+        // Então, antes de 1 minuto, o link novo é recusado
+        current.Time.SetUtcNow(start.AddSeconds(59));
+        await current.ShouldHaveNoLinksAsync(youtube, rock, 12);
+
+        // E, depois, voltam as 10 vagas, e só elas
+        current.Time.SetUtcNow(start.AddSeconds(61));
+        await current.PasteAllAsync(rock, 12, videos);
+        await current.ShouldHaveNoLinksAsync(youtube, rock, 12);
+
+        // E a vaga respondida não volta com o tempo
+        current.Time.SetUtcNow(start.AddMinutes(10));
+        await current.ShouldHaveNoLinksAsync(youtube, rock, 12);
+
+        silent.Release();
+        await Task.WhenAll(lost);
     }
 
     [Fact]

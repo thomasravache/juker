@@ -55,6 +55,30 @@ public sealed class LinkFailureTests(PostgresFixture db)
             .Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("id")]
+    [InlineData("status")]
+    [InlineData("contentDetails")]
+    [InlineData("snippet.title")]
+    [Trait("Spec", "SPEC-0046:IT-01")]
+    [Trait("Spec", "SPEC-0046:IT-02")]
+    public async Task Video_com_os_dados_estragados_e_falha_e_nao_gasta_o_link(string missing)
+    {
+        var videos = LinkShortcuts.Videos("estrago", 10);
+        using var youtube = new ScriptedYouTube().Knows(videos[0] with { Missing = missing });
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+
+        // Quando o vídeo existe, mas vem pela metade
+        (await factory.AddByLinkAsync(rock, 12, LinkShortcuts.LinkTo(videos[0].Id))).Error.Should().Be(LinkShortcuts.Unavailable);
+        youtube.Operations.Should().Equal("videos");
+
+        // Então nada foi gasto, e o mesmo link dá certo quando ele vem inteiro
+        youtube.Knows(videos);
+        await factory.PasteAllAsync(rock, 12, videos);
+        await factory.ShouldHaveNoLinksAsync(youtube, rock, 12);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0046:IT-01")]
     public async Task Uma_falha_do_servidor_so_ganha_uma_nova_tentativa_e_gasta_um_link()

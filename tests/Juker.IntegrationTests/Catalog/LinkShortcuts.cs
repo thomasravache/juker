@@ -5,6 +5,7 @@ using Juker.Modules.Sessions.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Juker.TestKit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -59,6 +60,14 @@ internal static class LinkShortcuts
         {
             (await factory.PasteAsync(venue, comanda, LinkTo(video.Id))).ExternalId.Should().Be(video.Id);
         }
+    }
+
+    /// <summary>Outro processo sobre o mesmo banco, com o relógio dele: o do primeiro continua parado.</summary>
+    public static JukerApiFactory OpenOther(this JukerApiFactory factory, PostgresFixture db, ScriptedYouTube youtube)
+    {
+        var other = new JukerApiFactory(db).UseYouTube(youtube);
+        other.UseSetting("ConnectionStrings:juker", factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!);
+        return other;
     }
 
     /// <summary>A equipe impede a comanda de pedir nesta noite.</summary>
