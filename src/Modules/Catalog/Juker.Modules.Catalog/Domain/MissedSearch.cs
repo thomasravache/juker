@@ -8,8 +8,6 @@ internal sealed class MissedSearch : ITenantScoped
     /// <summary>Quantos textos diferentes o bar guarda por noite. Passando disso, só os que já existem continuam contando.</summary>
     public const int MaxPerNight = 1_000;
 
-    private const string Karaoke = "karaoke";
-
     private MissedSearch()
     {
     }
@@ -24,9 +22,5 @@ internal sealed class MissedSearch : ITenantScoped
     public int Times { get; private set; }
 
     /// <summary>O texto como ele é contado: o que a busca usa e, na de só karaokê, com essa palavra. Vazio não entra na conta.</summary>
-    public static string TextOf(string typed, bool karaokeOnly)
-    {
-        var key = SongSearch.KeyOf(typed);
-        return !karaokeOnly || key.Length == 0 || key.Split(' ').Contains(Karaoke, StringComparer.Ordinal) ? key : $"{key} {Karaoke}";
-    }
+    public static string TextOf(string typed, bool karaokeOnly) => karaokeOnly ? KaraokeText.KeyOf(typed) : SongSearch.KeyOf(typed);
 }

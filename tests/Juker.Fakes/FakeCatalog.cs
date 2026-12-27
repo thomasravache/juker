@@ -122,6 +122,19 @@ public sealed class FakeCatalog : ICatalogModule
         return Task.CompletedTask;
     }
 
+    /// <summary>A música de fora passa a ser karaokê. Quem decide é o <see cref="FakeExternalCatalog"/>.</summary>
+    internal void MarkKaraoke(Guid mediaId)
+    {
+        lock (_lock)
+        {
+            var index = _media.FindIndex(media => media.MediaId == mediaId);
+            if (index >= 0)
+            {
+                _media[index] = _media[index] with { Kind = MediaKind.Karaoke };
+            }
+        }
+    }
+
     public Task SetBannedAsync(VenueId venue, Guid mediaId, bool banned, CancellationToken cancellationToken)
     {
         lock (_lock)

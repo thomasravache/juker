@@ -8,7 +8,9 @@ internal sealed class SavedResult(string key, VenueId venueId) : ITenantScoped
     /// <summary>Por quanto tempo o resultado serve.</summary>
     public static readonly TimeSpan Validity = TimeSpan.FromDays(7);
 
-    /// <summary>O texto normalizado, de <see cref="SongSearch.KeyOf"/>.</summary>
+    /// <summary>
+    /// O texto normalizado, de <see cref="SongSearch.KeyOf"/>, ou, na busca de karaokê, de <see cref="KaraokeText.ModeKeyOf"/>.
+    /// </summary>
     public string Key { get; private set; } = key;
 
     /// <summary>O bar que fez a última chamada.</summary>

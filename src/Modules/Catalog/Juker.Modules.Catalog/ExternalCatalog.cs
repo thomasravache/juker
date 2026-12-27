@@ -2,6 +2,7 @@ using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Features.CountSearchesLeft;
 using Juker.Modules.Catalog.Features.FindOutsideSearch;
+using Juker.Modules.Catalog.Features.MarkKaraoke;
 using Juker.Modules.Catalog.Features.SearchOutside;
 using Juker.Modules.Catalog.Features.SetExternalEnabled;
 using Juker.Modules.Catalog.Infrastructure;
@@ -20,7 +21,8 @@ internal sealed class ExternalCatalog(
     ICommandHandler<SetExternalEnabledCommand, bool> setEnabled,
     IQueryHandler<CountSearchesLeftQuery, int> countLeft,
     ICommandHandler<SearchOutsideCommand, ExternalResults> search,
-    IQueryHandler<FindOutsideSearchQuery, ExternalResults?> find) : IExternalCatalog
+    IQueryHandler<FindOutsideSearchQuery, ExternalResults?> find,
+    ICommandHandler<MarkKaraokeCommand, bool> markKaraoke) : IExternalCatalog
 {
     public bool IsConfigured => externals.IsConfigured;
 
@@ -48,15 +50,9 @@ internal sealed class ExternalCatalog(
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
-        if (karaoke)
-        {
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
-            throw new NotImplementedException();
-#pragma warning restore MA0025
-        }
 
         tenant.Use(guest.Venue);
-        return search.Handle(new SearchOutsideCommand(guest, text), cancellationToken);
+        return search.Handle(new SearchOutsideCommand(guest, text, karaoke), cancellationToken);
     }
 
     public async Task<ExternalResults?> FindSearchAsync(GuestIdentity guest, Guid searchId, CancellationToken cancellationToken)
@@ -67,7 +63,11 @@ internal sealed class ExternalCatalog(
         return (await find.Handle(new FindOutsideSearchQuery(guest, searchId), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
-    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) => throw new NotImplementedException();
-#pragma warning restore MA0025
+    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        tenant.Use(guest.Venue);
+        return markKaraoke.Handle(new MarkKaraokeCommand(guest, mediaId), cancellationToken);
+    }
 }

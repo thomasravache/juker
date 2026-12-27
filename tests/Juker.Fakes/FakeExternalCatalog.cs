@@ -7,8 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Juker.Fakes;
 
 /// <summary>
-/// Busca fora do catálogo em memória: acha o que o teste preparou. O limite é o do bar; texto repetido não gasta e não vence, e
-/// não há cota do servidor. Para pedir uma música achada, ela também precisa estar no catálogo registrado.
+/// Busca fora do catálogo em memória: acha o que o teste preparou, igual nos dois modos. O limite é o do bar; texto repetido no
+/// mesmo modo não gasta e não vence, e não há cota do servidor. Para pedir uma música achada, ela também precisa estar no
+/// catálogo registrado.
 /// </summary>
 public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory scopes) : IExternalCatalog
 {
@@ -70,13 +71,6 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
-        if (karaoke)
-        {
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
-            throw new NotImplementedException();
-#pragma warning restore MA0025
-        }
-
         var limit = (await scopes.GetRulesAsync(guest.Venue, cancellationToken)).ExternalSearchesPerComanda;
         if (!IsOn(guest.Venue, limit))
         {
@@ -96,10 +90,10 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         {
             if (wanted.Length < MinSearchLength)
             {
-                return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, wanted, [], Left(guest, limit), Karaoke: false));
+                return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, wanted, [], Left(guest, limit), karaoke));
             }
 
-            var isSaved = _saved.Contains(wanted);
+            var isSaved = _saved.Contains(SavedKey(wanted, karaoke));
             if (!isSaved && Left(guest, limit) == 0)
             {
                 var used = limit == 1 ? "a busca" : $"as {limit} buscas";
@@ -115,11 +109,12 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
                     ErrorType.Unavailable);
             }
 
-            _saved.Add(wanted);
-            var search = _searches.Find(made => IsOf(made, guest) && string.Equals(made.Text, wanted, StringComparison.OrdinalIgnoreCase));
+            _saved.Add(SavedKey(wanted, karaoke));
+            var search = _searches.Find(made =>
+                IsOf(made, guest) && made.Karaoke == karaoke && string.Equals(made.Text, wanted, StringComparison.OrdinalIgnoreCase));
             if (search is null)
             {
-                search = new Search(Guid.NewGuid(), guest.Venue, guest.Night, guest.Comanda, wanted, Spent: !isSaved);
+                search = new Search(Guid.NewGuid(), guest.Venue, guest.Night, guest.Comanda, wanted, karaoke, Spent: !isSaved);
                 _searches.Add(search);
             }
 
@@ -142,15 +137,40 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         }
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
-    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) => throw new NotImplementedException();
-#pragma warning restore MA0025
+    public async Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        var isTonight = (await scopes.GetRulesAsync(guest.Venue, cancellationToken)).NightOf(time.GetUtcNow()) == guest.Night;
+        lock (_lock)
+        {
+            var isFound = _searches
+                .Where(search => search.Karaoke && IsOf(search, guest))
+                .SelectMany(search => _results.GetValueOrDefault(search.Text, []))
+                .Any(item => item.MediaId == mediaId && item.Kind == MediaKind.Other);
+            if (!isTonight || !isFound)
+            {
+                return;
+            }
+
+            // A música é uma só: a marca aparece em toda busca que a traz.
+            foreach (var text in _results.Keys.ToList())
+            {
+                _results[text] = [.. _results[text].Select(item => item.MediaId == mediaId ? item with { Kind = MediaKind.Karaoke } : item)];
+            }
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        (scope.ServiceProvider.GetRequiredService<ICatalogModule>() as FakeCatalog)?.MarkKaraoke(mediaId);
+    }
 
     private static string Trim(string text)
     {
         var trimmed = text.Trim();
         return trimmed.Length <= MaxSearchLength ? trimmed : trimmed[..MaxSearchLength];
     }
+
+    // O texto guardado é de um modo só: a barra separa os dois.
+    private static string SavedKey(string text, bool karaoke) => $"{(karaoke ? "karaoke" : "")}/{text}";
 
     private static Result<ExternalResults> Refuse(string code, string message, ErrorType type) =>
         Result<ExternalResults>.Failure(new Error(code, message, type));
@@ -169,7 +189,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     private int Left(GuestIdentity guest, int limit) => Math.Max(0, limit - _searches.Count(search => search.Spent && IsOf(search, guest)));
 
     private ExternalResults Read(Search search, GuestIdentity guest, int limit) =>
-        new(search.Id, search.Text, _results.GetValueOrDefault(search.Text, []), Left(guest, limit), Karaoke: false);
+        new(search.Id, search.Text, _results.GetValueOrDefault(search.Text, []), Left(guest, limit), search.Karaoke);
 
     private async Task<bool> IsBlockedAsync(GuestIdentity guest, CancellationToken cancellationToken)
     {
@@ -178,5 +198,5 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     }
 
     /// <param name="Spent">Se gastou da comanda: falso quando o texto já estava guardado.</param>
-    private sealed record Search(Guid Id, VenueId Venue, DateOnly Night, int Comanda, string Text, bool Spent);
+    private sealed record Search(Guid Id, VenueId Venue, DateOnly Night, int Comanda, string Text, bool Karaoke, bool Spent);
 }

@@ -71,7 +71,15 @@ internal sealed class InsideEndpoints : IWebEndpoints
             return await RefuseAsync(SongNotFound).ConfigureAwait(false);
         }
 
-        var added = await modules.Queue.AddAsync(GuestOf(http), song, ct).ConfigureAwait(false);
+        var guest = GuestOf(http);
+        if (IdOf(form.SearchId) is { } from
+            && await modules.Externals.FindSearchAsync(guest, from, ct).ConfigureAwait(false) is { Karaoke: true })
+        {
+            // Antes do pedido, que copia o tipo da música.
+            await modules.Externals.MarkKaraokeAsync(guest, song, ct).ConfigureAwait(false);
+        }
+
+        var added = await modules.Queue.AddAsync(guest, song, ct).ConfigureAwait(false);
         return added.IsSuccess
             ? http.SeeOther($"{AddressOf(http)}/fila?novo={added.Value.RequestId}")
             : await RefuseAsync(added.Error!.Message).ConfigureAwait(false);

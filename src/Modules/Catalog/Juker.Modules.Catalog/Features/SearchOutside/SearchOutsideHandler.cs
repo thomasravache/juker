@@ -33,15 +33,15 @@ internal sealed class SearchOutsideHandler(
 
         // O Postgres não guarda o caractere nulo.
         var text = SongSearch.Trim(command.Text.Replace('\0', ' '));
-        var key = SongSearch.KeyOf(text);
+        var key = command.Karaoke ? KaraokeText.ModeKeyOf(text) : SongSearch.KeyOf(text);
         var rules = await venues.GetRulesAsync(guest.Venue, ct).ConfigureAwait(false);
         if (key.Length == 0)
         {
             var left = await reader.CountLeftAsync(guest, rules, ct).ConfigureAwait(false);
-            return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, text, [], left, Karaoke: false));
+            return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, text, [], left, command.Karaoke));
         }
 
-        var slot = await ledger.ReserveAsync(guest, text, key, rules.ExternalSearchesPerComanda, ct).ConfigureAwait(false);
+        var slot = await ledger.ReserveAsync(guest, text, key, command.Karaoke, rules.ExternalSearchesPerComanda, ct).ConfigureAwait(false);
         if (slot.Search is not { } search)
         {
             return Result<ExternalResults>.Failure(slot.Verdict == SearchVerdict.ComandaLimitReached
@@ -64,7 +64,8 @@ internal sealed class SearchOutsideHandler(
         var isAnswered = false;
         try
         {
-            var answer = await videos.SearchAsync(search.Text, ReserveRetryAsync, CancellationToken.None).ConfigureAwait(false);
+            var text = search.Karaoke ? KaraokeText.Of(search.Text) : search.Text;
+            var answer = await videos.SearchAsync(text, ReserveRetryAsync, CancellationToken.None).ConfigureAwait(false);
             if (answer.QuotaEnded)
             {
                 await ledger.CloseDayAsync(sent, CancellationToken.None).ConfigureAwait(false);
