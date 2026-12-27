@@ -4,18 +4,25 @@ using Juker.SharedKernel;
 
 namespace Juker.Fakes;
 
-/// <summary>Bares e regras em memória.</summary>
-public sealed class FakeVenues : IVenuesModule
+/// <summary>Bares e regras em memória. O bar nasce com os termos de uso aceitos.</summary>
+public sealed class FakeVenues(TimeProvider time) : IVenuesModule
 {
-    private readonly ConcurrentDictionary<VenueId, (VenueInfo Venue, VenueRules Rules)> _venues = new();
+    private static readonly VenueTerms NotAccepted = new(VenueTerms.CurrentVersion, AcceptedBy: null, AcceptedAt: null);
 
-    /// <summary>Acrescenta um bar com as regras dele. Repetir o bar troca os dados e as regras.</summary>
+    private readonly ConcurrentDictionary<VenueId, (VenueInfo Venue, VenueRules Rules)> _venues = new();
+    private readonly ConcurrentDictionary<VenueId, VenueTerms> _terms = new();
+
+    /// <summary>Acrescenta um bar com as regras dele. Repetir o bar troca os dados e as regras, e o aceite fica como está.</summary>
     public void Add(VenueInfo venue, VenueRules rules)
     {
         ArgumentNullException.ThrowIfNull(venue);
         ArgumentNullException.ThrowIfNull(rules);
         _venues[venue.Id] = (venue, rules);
+        _terms.TryAdd(venue.Id, new VenueTerms(VenueTerms.CurrentVersion, "Equipe de Teste", time.GetUtcNow()));
     }
+
+    /// <summary>Tira o aceite deste bar, como o de quem nunca abriu o painel.</summary>
+    public void ForgetTerms(VenueId venue) => _terms[venue] = NotAccepted;
 
     public Task<VenueInfo?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
         Task.FromResult(_venues.Values
@@ -53,5 +60,24 @@ public sealed class FakeVenues : IVenuesModule
             ExternalSearchesPerComanda = settings.ExternalSearchesPerComanda,
         });
         return Result.Success();
+    }
+
+    public Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken) =>
+        _terms.TryGetValue(venue, out var terms)
+            ? Task.FromResult(terms)
+            : throw new InvalidOperationException($"O bar {venue.Value} não existe. Prepare-o com FakeVenues.Add.");
+
+    public Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        if (version != VenueTerms.CurrentVersion)
+        {
+            return Task.FromResult(Result.Failure(
+                new Error("TERMS_OUTDATED", "O texto mudou. Leia de novo antes de aceitar.", ErrorType.Conflict)));
+        }
+
+        var accepted = new VenueTerms(version, staff.Name, time.GetUtcNow());
+        _terms.AddOrUpdate(staff.Venue, accepted, (_, current) => current.Accepted ? current : accepted);
+        return Task.FromResult(Result.Success());
     }
 }

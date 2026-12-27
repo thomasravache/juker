@@ -21,7 +21,8 @@ main {
   margin-bottom: 1rem;
 }
 
-.show-password {
+.show-password,
+.agree {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -29,7 +30,9 @@ main {
   cursor: pointer;
 }
 
-.show-password input {
+.show-password input,
+.agree input {
+  flex: none;
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
@@ -342,6 +345,10 @@ main > .band {
   grid-column: 1 / -1;
 }
 
+.settings-foot {
+  margin-top: 2.5rem;
+}
+
 .banned {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -383,6 +390,29 @@ main > .band {
 
 .new-password .notice p:last-child {
   margin: 0;
+}
+
+/* Termos de uso */
+
+.terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: start;
+  max-width: 40rem;
+}
+
+.terms h1,
+.terms p,
+.terms ul {
+  margin: 0;
+}
+
+.terms ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-left: 1.25rem;
 }
 
 /* No tablet deitado e no computador, a fila vai para a direita. */

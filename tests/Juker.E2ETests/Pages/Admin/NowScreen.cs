@@ -61,7 +61,7 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
     public async Task PressAsync(ILocator button)
     {
         await Page.WaitForFormsAsync();
-        await ReplacePageAsync(() => button.ClickAsync());
+        await Page.ReplaceAsync(() => button.ClickAsync());
     }
 
     /// <summary>Toca num botão que pergunta e confere a pergunta, que fica aberta e já aceita resposta.</summary>
@@ -74,12 +74,12 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
     }
 
     /// <summary>Confirma a pergunta aberta, no botão com o nome da ação, e espera a página nova.</summary>
-    public Task ConfirmAsync(string name) => ReplacePageAsync(() => Button(name, Question).ClickAsync());
+    public Task ConfirmAsync(string name) => Page.ReplaceAsync(() => Button(name, Question).ClickAsync());
 
     /// <summary>Segue o link "Resumo da noite", do alto da tela.</summary>
     public async Task<NightScreen> OpenNightAsync()
     {
-        await ReplacePageAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Resumo da noite", Exact = true }).ClickAsync());
+        await Page.ReplaceAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Resumo da noite", Exact = true }).ClickAsync());
         return new NightScreen(Page);
     }
 
@@ -89,7 +89,7 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
     public async Task<SettingsScreen> OpenSettingsAsync()
     {
         await Assertions.Expect(SettingsLink).ToBeVisibleAsync();
-        await ReplacePageAsync(() => SettingsLink.ClickAsync());
+        await Page.ReplaceAsync(() => SettingsLink.ClickAsync());
         return new SettingsScreen(Page);
     }
 
@@ -127,13 +127,6 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
           return [...targets, ...texts];
         }
         """);
-
-    private async Task ReplacePageAsync(Func<Task> action)
-    {
-        await Page.EvaluateAsync("() => { window.__antiga = true; }");
-        await action();
-        await Page.WaitForFunctionAsync("() => window.__antiga !== true && document.readyState === 'complete'");
-    }
 
     private ILocator Section(string name) =>
         Page.Locator("section").Filter(new() { Has = Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true }) });

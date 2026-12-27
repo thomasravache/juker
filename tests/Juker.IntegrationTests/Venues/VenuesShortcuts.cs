@@ -110,6 +110,21 @@ internal static partial class VenuesShortcuts
         return result.Value;
     }
 
+    /// <summary>Entra com a senha certa num bar com os termos de uso aceitos: a sessão abre o painel.</summary>
+    public static async Task<StaffSession> OpenPanelSessionAsync(this JukerApiFactory factory, string userName, string password)
+    {
+        var session = await factory.OpenSessionAsync(userName, password);
+        (await factory.AcceptTermsAsync(session.Staff)).Error.Should().BeNull("{0} aceita os termos pelo bar", userName);
+        return session;
+    }
+
+    public static Task<VenueTerms> GetTermsAsync(this JukerApiFactory factory, VenueId venue) =>
+        factory.CallAsync((IVenuesModule venues, CancellationToken ct) => venues.GetTermsAsync(venue, ct));
+
+    public static Task<Result> AcceptTermsAsync(
+        this JukerApiFactory factory, StaffIdentity staff, int version = VenueTerms.CurrentVersion) =>
+        factory.CallAsync((IVenuesModule venues, CancellationToken ct) => venues.AcceptTermsAsync(staff, version, ct));
+
     public static Task<StaffIdentity?> FindSessionAsync(this JukerApiFactory factory, string token) =>
         factory.CallAsync((IStaffAccounts accounts, CancellationToken ct) => accounts.FindSessionAsync(token, ct));
 

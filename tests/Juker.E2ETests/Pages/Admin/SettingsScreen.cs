@@ -38,7 +38,7 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
 
     /// <summary>Segue o link "Voltar aos ajustes", da página que mostra a senha.</summary>
     public Task GoBackAsync() =>
-        ReplacePageAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Voltar aos ajustes", Exact = true }).ClickAsync());
+        Page.ReplaceAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Voltar aos ajustes", Exact = true }).ClickAsync());
 
     /// <summary>Toca em "Desconectar a TV", lê a pergunta e confirma.</summary>
     public async Task DisconnectTvAsync()
@@ -47,7 +47,7 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
         await Button("Desconectar a TV").ClickAsync();
         await Assertions.Expect(Question).ToContainTextAsync("A música para até alguém conectar uma TV de novo.");
         await Page.Clock.RunForAsync(TimeToRead);
-        await ReplacePageAsync(() => Button("Desconectar a TV", Question).ClickAsync());
+        await Page.ReplaceAsync(() => Button("Desconectar a TV", Question).ClickAsync());
     }
 
     /// <summary>Quantos pixels a página passa da largura da janela.</summary>
@@ -70,14 +70,7 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
     private async Task SendAsync(ILocator button)
     {
         await Page.WaitForFormsAsync();
-        await ReplacePageAsync(() => button.ClickAsync());
-    }
-
-    private async Task ReplacePageAsync(Func<Task> action)
-    {
-        await Page.EvaluateAsync("() => { window.__antiga = true; }");
-        await action();
-        await Page.WaitForFunctionAsync("() => window.__antiga !== true && document.readyState === 'complete'");
+        await Page.ReplaceAsync(() => button.ClickAsync());
     }
 
     [GeneratedRegex(
