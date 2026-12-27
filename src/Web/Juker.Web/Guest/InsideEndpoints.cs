@@ -15,7 +15,8 @@ namespace Juker.Web.Guest;
 
 /// <summary>
 /// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024), e pedir de novo (SPEC-0041). O bar,
-/// a comanda e o aparelho são sempre os da sessão. O Modo karaokê é do aparelho, num cookie (SPEC-0017). Deu certo, 303; a regra recusou, 422 com a mesma tela e o texto do erro.
+/// a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie do aparelho (SPEC-0017). Deu certo, 303; a
+/// regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
 {
