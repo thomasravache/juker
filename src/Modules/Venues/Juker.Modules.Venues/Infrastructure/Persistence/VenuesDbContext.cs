@@ -52,8 +52,8 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
             {
                 rules.Property(entity => entity.TimeZoneId).HasMaxLength(60);
 
-                // Esqueleto do contrato (SPEC-0014): sai junto com a migration que cria a coluna.
-                rules.Ignore(entity => entity.ExternalSearchesPerComanda);
+                // O padrão do banco é dos bares que já existem. O valor vai sempre no INSERT: sem isso, o EF trocaria o 0 por 5.
+                rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
             });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });
