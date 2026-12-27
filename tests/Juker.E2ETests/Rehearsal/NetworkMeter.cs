@@ -29,16 +29,19 @@ internal sealed class NetworkMeter
             meter._open[IdOf(message)] = message!.Value.GetProperty("request").GetProperty("url").GetString()!;
         cdp.Event("Network.loadingFinished").OnEvent += (_, message) =>
         {
-            if (meter._open.TryRemove(IdOf(message), out var url))
+            // Guarda antes de tirar da espera: quem vê a espera vazia já encontra o arquivo
+            if (meter._open.TryGetValue(IdOf(message), out var url))
             {
                 meter._files.Enqueue(new ReceivedFile(url, (long)message!.Value.GetProperty("encodedDataLength").GetDouble()));
+                meter._open.TryRemove(IdOf(message), out string? _);
             }
         };
         cdp.Event("Network.loadingFailed").OnEvent += (_, message) =>
         {
-            if (meter._open.TryRemove(IdOf(message), out var url))
+            if (meter._open.TryGetValue(IdOf(message), out var url))
             {
                 meter._failures.Enqueue(url);
+                meter._open.TryRemove(IdOf(message), out string? _);
             }
         };
         await cdp.SendAsync("Network.enable");

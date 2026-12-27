@@ -439,7 +439,8 @@ formato é um vídeo normal, de 180 s.
 - `GetLoadsAsync()` devolve os vídeos que a página mandou carregar, na ordem, contando os de antes de uma recarga dela.
 - `EndVideoAsync()` faz o vídeo que toca acabar agora.
 - O tempo é o real. Use vídeo de 8 s ou mais: o servidor ignora fim antes de 5 s de música. Não adiante o relógio do
-  navegador com `page.Clock`: toda chamada da TV passaria do limite de 5 s.
+  navegador com `page.Clock` com música tocando: a chamada em andamento passaria do limite de 5 s. Só vale para um prazo longo
+  sem vídeo, como o do arquivo que não chega: espere a batida anterior com `UntilBeatAsync` e salte com `FastForwardAsync`.
 - `tests/Juker.E2ETests/Tv` tem o resto: `TvBar` cria o bar, a equipe e as músicas, e `TvTab` é a aba da TV, com o player e a
   conversa com o Juker anotada.
 - O que o player falso supõe sobre o de verdade está escrito no `FakePlayerScript` e se confere na TV do bar (SPEC-0043).
@@ -453,7 +454,7 @@ Com o relógio do navegador parado (`page.Clock.InstallAsync` e `PauseAtAsync`, 
   sozinho entre dois comandos do Playwright. Dois toques seguidos, que não podem ter nada no meio, saem num script só.
 - A rede continua em tempo real. Espere o pedido ou a resposta chegar e só então ande o relógio: andar antes pode fazer a
   pergunta desistir por demora.
-- `AbortSignal.timeout` não obedece a esse relógio. Por isso o código das telas usa `setTimeout` com `AbortController`.
+- `AbortSignal.timeout` também obedece a esse relógio: um salto maior que o prazo cancela a chamada em andamento.
 - O axe usa temporizadores: abra a página com o relógio andando para chamar `AssertNoA11yViolationsAsync`.
 
 O page object `Pages/Live/LivePage.cs` (SPEC-0048) tem isso pronto para uma página com trecho ao vivo.

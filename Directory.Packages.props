@@ -25,7 +25,7 @@
     <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
-    <!-- Só no módulo de teste TestModules.Outbox (dotnet ef migrations add, SPEC-0004) -->
+    <!-- Para o dotnet ef migrations add, nos módulos e no módulo de teste TestModules.Outbox (SPEC-0004) -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Comandos de administração, planilha do catálogo e QR Code (ADR-0026)">

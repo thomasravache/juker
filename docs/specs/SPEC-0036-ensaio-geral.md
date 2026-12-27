@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0010
 depends_on: [SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035]
@@ -224,30 +224,30 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: conferência ao subir**
-- [ ] Red: IT-02 com a tag `SPEC-0036:IT-02`, falhando porque o host sobe com o registro faltando; IT-01 (guarda) escrito junto e já verde
-- [ ] Green: `ValidateOnBuild = true` no `Program.cs`, sem o comentário antigo, e os dois testes antigos da seção 6 ajustados
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-02 com a tag `SPEC-0036:IT-02`, falhando porque o host sobe com o registro faltando; IT-01 (guarda) escrito junto e já verde
+- [x] Green: `ValidateOnBuild = true` no `Program.cs`, sem o comentário antigo, e os dois testes antigos da seção 6 ajustados
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: kit**
-- [ ] Red: UT-01 e UT-02, falhando porque a conta do peso e a leitura das variáveis não existem
-- [ ] Green: conta do peso, variáveis, certificado interno, `StopHostAsync`, `StartHostAsync` e `AdvanceClockToAsync`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 e UT-02, falhando porque a conta do peso e a leitura das variáveis não existem
+- [x] Green: conta do peso, variáveis, certificado interno, `StopHostAsync`, `StartHostAsync` e `AdvanceClockToAsync`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: as noites no AppHost**
-- [ ] Red: E2E-03, E2E-01 e E2E-02, nessa ordem, falhando no primeiro passo que falta
-- [ ] Green: roteiros completos, com o limite e a arrumação; defeito de outra spec corrigido no PR dela
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-03, E2E-01 e E2E-02, nessa ordem, falhando no primeiro passo que falta
+- [x] Green: roteiros completos, com o limite e a arrumação; defeito de outra spec corrigido no PR dela
+- [x] Refactor e validação (G2/G3)
 
 **Fase 4: o pacote**
-- [ ] Red: IT-03, IT-04 e IT-05, falhando porque nada roda contra o pacote
-- [ ] Green: criação do bar no contêiner, execução aninhada e medidas; seção "Ensaio geral" em `docs/testing.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-03, IT-04 e IT-05, falhando porque nada roda contra o pacote
+- [x] Green: criação do bar no contêiner, execução aninhada e medidas; seção "Ensaio geral" em `docs/testing.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -259,9 +259,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 388ms) — fe1a2b7 | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 9ca0809 (4ª leitura; ACH-01 a 05, 07 e 09 resolvidos, ACH-06 e 08 no fechamento) — fe1a2b7 | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:49.71); test exit 0 (duration: 7m 04s 067ms); test_integration exit 0 (duration: 6m 15s 622ms); test_e2e exit 0 (duration: 6m 38s 645ms); arch_test exit 0 (duration: 3s 627ms); security_scan exit 0 ([90m8:28PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 934c819 | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 769154a (árvore suja) | 2026-12-26 |
 
 ### Histórico de reprovações
 - G4 FAIL 2026-12-26 — ensaio falha à toa em máquina lenta: 2 majors no teste, nenhum no produto (saidas/1226-0036-review-*) — 31a539b
@@ -292,39 +292,57 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Uma sexta-feira inteira é ensaiada antes do bar: quatro celulares, três comandas, a TV e o gerente, com vídeo que falha, música pulada, comanda bloqueada e a virada das 06:00. Em outra noite, o Juker cai duas vezes e nenhum pedido se perde. A jornada curta também roda contra o pacote que vai para o bar, que tem o peso e o tempo de abertura medidos. O Juker não sobe mais com registro de serviço faltando.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `6913431`, `130fa66` (esqueleto), `3044467`, `a6ec456`, `b3f2577`, `db6d706`, `944d4a0`, `b325775` e `9ca0809`; código em `28ef8be`, `f9475f3`, `fbb95ea`, `7b333a3` e `398abc7`.
+
+- No produto, só `ValidateOnBuild = true` em `Program.cs`. O resto é o kit e os roteiros do ensaio.
+- O kit derruba e sobe o host no mesmo endereço (`StopHostAsync`, `StartHostAsync`), acerta a hora (`AdvanceClockToAsync`) e pesa as telas (`PageWeight`).
+- O ensaio não achou defeito no produto. Nove defeitos plantados de propósito foram pegos.
+- A causa da falha intermitente da listagem de testes foi achada: o `dotnet test` de dentro herdava um identificador do de fora (`fbb95ea`).
+- A primeira revisão reprovou o ensaio, que falhava sem motivo em máquina lenta (ACH-01 e ACH-02). Corrigido, passou 6 de 6 voltas com 1 e 1,5 núcleo.
+- O `touches` foi ampliado para quatro arquivos de teste, sem mudar o contrato.
+- Na primeira entrega, a suíte completa falhou 1 vez: a jornada curta lia o player antes de ele obedecer ao comando de parar (ACH-07). Corrigido em `b325775`, passou 8 de 8 voltas com CPU limitada.
+- A primeira CI do PR reprovou os três testes do pacote, com as jornadas aprovadas: no GitHub o resumo sai em cores, e a conferência não o reconhecia (ACH-09). Corrigido em `9ca0809`.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | O primeiro de cada par passa, o segundo falha com o total, o limite e os 5 mais pesados em ordem, e o arquivo repetido conta uma vez | PASS | `PageWeightTests.cs`; CI 52024986409 do PR 42 |
+| UT-02 | O destino é o AppHost, o pacote ou o erro "Falta a variável JUKER_E2E_VENUE.", as medidas só rodam com endereço definido e o certificado interno só é aceito no… | PASS | `JourneyTargetTests.cs`; CI 52024986409 do PR 42 |
+| IT-01 | `/health/live` responde 200 nos quatro (guarda: passa antes da mudança, porque hoje o host sobe sem conferir os registros) | PASS | `HostStartupTests.cs`; CI 52024986409 do PR 42 |
+| IT-02 | Falha nos três antes de atender, com os nomes do serviço e da interface na mensagem | PASS | `HostStartupTests.cs`; CI 52024986409 do PR 42 |
+| IT-03 | O cookie `__Host-juker-cliente` existe no celular e o resultado mostra 1 teste executado, 1 aprovado e nenhum pulado | PASS | `RehearsalTests.cs`; CI 52024986409 do PR 42 |
+| IT-04 | Os dois totais ficam dentro do limite e a saída traz os números, também com 1 teste executado e nenhum pulado | PASS | `PackageMeasureTests.cs`, `RehearsalTests.cs`; CI 52024986409 do PR 42 |
+| IT-05 | A saída traz os três tempos até responder ao toque, a mediana e a meta de 3 s, com 1 teste executado, 1 aprovado seja qual for o tempo e nenhum pulado | PASS | `PackageMeasureTests.cs`, `RehearsalTests.cs`; CI 52024986409 do PR 42 |
+| E2E-01 | Cada passo mostra o que a tabela diz na TV (1920×1080), no painel (1280×800) e nos celulares (390×844), e a lista "Próximas" é a da tabela depois de cada mudança | PASS | `FridayNightTests.cs`; CI 52024986409 do PR 42 |
+| E2E-02 | Os 5 passos se confirmam e os três pedidos tocam uma vez cada | PASS | `OutageNightTests.cs`; CI 52024986409 do PR 42 |
+| E2E-03 | A TV toca "Evidências" com "Pedido da comanda 12" e, depois de "Pular", mostra "A fila está vazia" | PASS | `ShortJourneyTests.cs`, `RehearsalTests.cs`; CI 52024986409 do PR 42 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — no pacote: página de entrada com 86.373 bytes, para um limite de 133.120; JavaScript do cliente com 5.039 bytes, para 35.840 (IT-04); com rede e processador lentos, mediana de 0,51 s até responder ao toque, para uma meta de 3 s (IT-05)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — No PR de fechamento do épico: o trace do Playwright no job `integration` da CI (ACH-06) e a ordem de gravação no `NetworkMeter` (ACH-08). Com 1 núcleo, a volta mais lenta da sexta levou 3min39, para um limite de 5 min. Quando o Postgres reinicia com o Juker de pé, cada pessoa pode ver uma vez "Algo deu errado. Tente de novo."; depois normaliza. Sem teste: a mensagem de `StartHostAsync` quando o host não volta. `Testing/DotnetWithEnvironment.cs` tem a mesma herança de variáveis, hoje sem efeito. Falta o ensaio com vídeo de verdade na TV do bar (SPEC-0043).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 42, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+No PR de fechamento do épico: o trace do Playwright no job `integration` da CI (ACH-06) e a ordem de gravação no `NetworkMeter` (ACH-08). Com 1 núcleo, a volta mais lenta da sexta levou 3min39, para um limite de 5 min. Quando o Postgres reinicia com o Juker de pé, cada pessoa pode ver uma vez "Algo deu errado. Tente de novo."; depois normaliza. Sem teste: a mensagem de `StartHostAsync` quando o host não volta. `Testing/DotnetWithEnvironment.cs` tem a mesma herança de variáveis, hoje sem efeito. Falta o ensaio com vídeo de verdade na TV do bar (SPEC-0043).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

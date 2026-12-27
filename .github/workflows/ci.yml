@@ -176,6 +176,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # O ensaio contra o pacote (SPEC-0036) roda neste job um dotnet test aninhado, com navegador.
+        if: failure()
+        with:
+          name: playwright-traces-integration
+          path: tests/Juker.E2ETests/bin/Release/net10.0/TestResults/playwright/**
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-integration
           path: artifacts/coverage/integration/
@@ -199,7 +207,7 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - name: Restore (uma nova tentativa em falha de rede)
         run: dotnet restore Juker.slnx || { echo "::warning::restore falhou; tentando de novo"; dotnet restore Juker.slnx; }
-      - name: Testes de arquitetura (ARQ-01..ARQ-08 e convenções)
+      - name: Testes de arquitetura (ARQ-01..ARQ-09 e convenções)
         run: >-
           dotnet test --project tests/Juker.ArchitectureTests -c Release --no-restore
           --results-directory "$PWD/artifacts/test-results/architecture" --report-xunit-trx --report-xunit-markdown
