@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0036]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md"]
+touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md", "tests/Juker.IntegrationTests/Cli/AdminProcessTests.cs"]
 adrs: [ADR-0010, ADR-0018, ADR-0025]
 external: []
 size: M
