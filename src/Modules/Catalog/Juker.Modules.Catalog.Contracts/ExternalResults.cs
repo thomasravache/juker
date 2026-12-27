@@ -5,4 +5,5 @@ namespace Juker.Modules.Catalog.Contracts;
 /// <param name="Text">O texto como a comanda digitou.</param>
 /// <param name="Items">As músicas que tocam neste bar, na ordem em que o fornecedor as devolveu.</param>
 /// <param name="SearchesLeft">Quantas buscas a comanda ainda tem nesta noite.</param>
-public sealed record ExternalResults(Guid SearchId, string Text, IReadOnlyList<MediaItem> Items, int SearchesLeft);
+/// <param name="Karaoke">Se a busca foi feita no Modo karaokê.</param>
+public sealed record ExternalResults(Guid SearchId, string Text, IReadOnlyList<MediaItem> Items, int SearchesLeft, bool Karaoke);

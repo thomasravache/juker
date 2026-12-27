@@ -18,11 +18,18 @@ public interface IExternalCatalog
     /// <summary>Quantas buscas a comanda ainda tem nesta noite; nunca menos que 0.</summary>
     Task<int> CountSearchesLeftAsync(GuestIdentity guest, CancellationToken cancellationToken);
 
-    /// <summary>Busca em nome da comanda. Texto já buscado há até 7 dias não gasta nada.</summary>
-    Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, CancellationToken cancellationToken);
+    /// <summary>Busca em nome da comanda. Texto já buscado há até 7 dias, no mesmo modo, não gasta nada.</summary>
+    /// <param name="karaoke">Se é para achar a versão karaokê do que a comanda digitou.</param>
+    Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, bool karaoke, CancellationToken cancellationToken);
 
     /// <summary>
     /// Uma busca já feita, sem gastar. Nulo se não é desta comanda, neste bar e nesta noite, ou se o bar está desligado.
     /// </summary>
     Task<ExternalResults?> FindSearchAsync(GuestIdentity guest, Guid searchId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A comanda pediu esta música de uma busca de karaokê: o tipo dela passa a ser Karaokê. Só vale para a que veio de fora, do
+    /// tipo Outro, trazida por uma busca de karaokê desta comanda, neste bar e nesta noite; nos outros casos, nada muda.
+    /// </summary>
+    Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken);
 }

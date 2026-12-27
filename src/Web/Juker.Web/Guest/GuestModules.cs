@@ -15,7 +15,8 @@ internal sealed record GuestModules(
     [FromServices] IExternalCatalog Externals,
     [FromServices] IQueueModule Queue,
     [FromServices] IComandaBlocks Blocks,
-    [FromServices] IPlaybackModule Playback)
+    [FromServices] IPlaybackModule Playback,
+    [FromServices] TimeProvider Time)
 {
     /// <summary>O bar agora, para este aparelho. São só leituras: o trecho ao vivo as repete a cada 4 s em todo celular.</summary>
     public async Task<GuestModel> ReadAsync(GuestIdentity guest, CancellationToken ct)

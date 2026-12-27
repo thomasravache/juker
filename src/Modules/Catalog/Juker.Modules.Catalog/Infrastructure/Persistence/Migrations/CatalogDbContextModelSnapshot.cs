@@ -49,6 +49,10 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_spent");
 
+                    b.Property<bool>("Karaoke")
+                        .HasColumnType("boolean")
+                        .HasColumnName("karaoke");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasColumnType("text")

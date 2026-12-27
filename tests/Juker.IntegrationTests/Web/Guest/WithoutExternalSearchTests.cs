@@ -24,7 +24,7 @@ public sealed class WithoutExternalSearchTests(PostgresFixture db)
 
         // Então vê a sugestão, a música com "Pedir" e o aviso de que não achou
         suggestions.Rows(GuestTexts.Suggestions).Should().ContainSingle().Which.Should().Contain("Evidências");
-        found.Songs.Should().ContainSingle().Which.Should().Contain("Evidências").And.EndWith("Pedir");
+        found.Songs.Should().ContainSingle().Which.Should().Contain("Evidências").And.Contain("Pedir");
         nothing.Songs.Should().BeEmpty();
         nothing.Text.Should().Contain("Não achamos “boate azul” no catálogo do bar. Tente só o nome da música ou do artista.");
 

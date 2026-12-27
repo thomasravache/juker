@@ -51,7 +51,7 @@ public sealed class SearchTests(PostgresFixture db)
 
         // Com a busca, os dois, cada um com o próprio selo
         var found = (await phone.GetAsync("/b/rock/buscar?q=evidencias")).ShouldBeOk();
-        found.Songs.Should().HaveCount(2).And.OnlyContain(song => song.Contains("Evidências", StringComparison.Ordinal) && song.EndsWith("Pedir", StringComparison.Ordinal));
+        found.Songs.Should().HaveCount(2).And.OnlyContain(song => song.Contains("Evidências", StringComparison.Ordinal) && song.Contains("Pedir", StringComparison.Ordinal));
         found.Songs.Should().ContainSingle(song => song.Contains("Clipe", StringComparison.Ordinal)).Which.Should().Contain("4:38").And.NotContain("Karaokê");
         found.Songs.Should().ContainSingle(song => song.Contains("Karaokê", StringComparison.Ordinal)).Which.Should().Contain("4:41").And.NotContain("Clipe");
         found.Section(GuestTexts.Suggestions).Should().BeNull();
