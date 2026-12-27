@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): DisconnectTvAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Playback.Features.ConnectTv;
@@ -44,6 +45,8 @@ internal sealed class PlaybackFacade(
         tenant.Use(venue);
         return (await connect.Handle(new ConnectTvCommand(venue), cancellationToken).ConfigureAwait(false)).Value;
     }
+
+    public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     public async Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken) =>
         (await findTv.Handle(new FindTvQuery(token), cancellationToken).ConfigureAwait(false)).Value;

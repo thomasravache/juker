@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): o membro novo do dublê chega com os testes dele
 using System.Collections.Concurrent;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
@@ -36,4 +37,7 @@ public sealed class FakeStaffAccounts(TimeProvider time) : IStaffAccounts
         _sessions.TryRemove(token, out _);
         return Task.CompletedTask;
     }
+
+    public Task<Result<string>> ChangePasswordAsync(
+        StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken) => throw new NotImplementedException();
 }

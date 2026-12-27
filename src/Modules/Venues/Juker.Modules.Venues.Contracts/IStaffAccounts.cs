@@ -12,4 +12,10 @@ public interface IStaffAccounts
     Task<StaffIdentity?> FindSessionAsync(string token, CancellationToken cancellationToken);
 
     Task SignOutAsync(string token, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sorteia a senha nova e a devolve. Encerra as sessões da pessoa, menos a de <paramref name="keepToken"/>. Falhas:
+    /// <c>TOO_MANY_ATTEMPTS</c>, <c>PASSWORD_WRONG</c>.
+    /// </summary>
+    Task<Result<string>> ChangePasswordAsync(StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken);
 }

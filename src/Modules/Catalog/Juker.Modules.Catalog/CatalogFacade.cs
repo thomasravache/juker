@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): ListBannedAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Features.FindSong;
@@ -54,6 +55,9 @@ internal sealed class CatalogFacade(
         tenant.Use(venue);
         return setBanned.Handle(new SetBannedCommand(venue, mediaId, banned), cancellationToken);
     }
+
+    public Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     public async Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken)
     {

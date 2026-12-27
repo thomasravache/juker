@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): ChangePasswordAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Features.FindStaffSession;
@@ -24,4 +25,7 @@ internal sealed class StaffAccounts(
 
     public Task SignOutAsync(string token, CancellationToken cancellationToken) =>
         signOut.Handle(new SignOutCommand(token), cancellationToken);
+
+    public Task<Result<string>> ChangePasswordAsync(
+        StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken) => throw new NotImplementedException();
 }

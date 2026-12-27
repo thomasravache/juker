@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): o membro novo do dublê chega com os testes dele
 using System.Collections.Concurrent;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
@@ -29,4 +30,7 @@ public sealed class FakeVenues : IVenuesModule
         _venues.TryGetValue(venue, out var entry)
             ? Task.FromResult(entry.Rules)
             : throw new InvalidOperationException($"O bar {venue.Value} não existe. Prepare-o com FakeVenues.Add.");
+
+    public Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }

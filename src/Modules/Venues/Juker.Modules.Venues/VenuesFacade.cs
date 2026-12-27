@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): UpdateAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Features.FindVenue;
@@ -23,4 +24,7 @@ internal sealed class VenuesFacade(
 
     public async Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken cancellationToken) =>
         (await getRules.Handle(new GetVenueRulesQuery(venue), cancellationToken).ConfigureAwait(false)).Value;
+
+    public Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }

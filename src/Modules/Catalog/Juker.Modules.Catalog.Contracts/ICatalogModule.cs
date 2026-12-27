@@ -19,6 +19,12 @@ public interface ICatalogModule
     /// <summary>Veta (ou libera) a música neste bar. Importar de novo não desfaz o veto.</summary>
     Task SetBannedAsync(VenueId venue, Guid mediaId, bool banned, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// As músicas vetadas neste bar, em ordem de título. Música de fora que a limpeza já apagou não aparece, e o veto dela
+    /// continua.
+    /// </summary>
+    Task<IReadOnlyList<MediaItem>> ListBannedAsync(VenueId venue, CancellationToken cancellationToken);
+
     /// <summary>A situação das músicas importadas, vista por este bar.</summary>
     Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken);
 

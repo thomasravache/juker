@@ -195,5 +195,9 @@ public sealed class SignInTests(PostgresFixture db)
             await connection.LeaveAsync();
             await inner.SignOutAsync(token, cancellationToken);
         }
+
+        public Task<Result<string>> ChangePasswordAsync(
+            StaffIdentity staff, string current, string keepToken, CancellationToken cancellationToken) =>
+            inner.ChangePasswordAsync(staff, current, keepToken, cancellationToken);
     }
 }

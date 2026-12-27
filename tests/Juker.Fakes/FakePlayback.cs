@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0040): o membro novo do dublê chega com os testes dele
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Venues.Contracts;
@@ -113,6 +114,8 @@ public sealed class FakePlayback(TimeProvider time, IServiceScopeFactory scopes)
 
         return Task.FromResult(session);
     }
+
+    public Task DisconnectTvAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     public Task<TvIdentity?> FindTvAsync(string token, CancellationToken cancellationToken)
     {
