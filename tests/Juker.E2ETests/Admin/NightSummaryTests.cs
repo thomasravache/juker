@@ -125,6 +125,7 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
     [GeneratedRegex(@"^Senha: (?<password>\S+)", RegexOptions.Multiline | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex PasswordLine();
 
-    [GeneratedRegex(@"^\d+ (s|min)\b", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    // O Playwright leva a expressão para o navegador e só aceita as opções que existem lá.
+    [GeneratedRegex(@"^\s*\d+ (?:s|min)\b", RegexOptions.None, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex SomeTime();
 }
