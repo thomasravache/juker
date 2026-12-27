@@ -48,6 +48,14 @@ internal static class PanelClock
         await page.WaitForFunctionAsync("() => !window.__enviou && document.readyState === 'complete'");
     }
 
+    /// <summary>Faz o que troca a página e espera a nova carregar.</summary>
+    public static async Task ReplaceAsync(this IPage page, Func<Task> action)
+    {
+        await page.EvaluateAsync("() => { window.__antiga = true; }");
+        await action();
+        await page.WaitForFunctionAsync("() => window.__antiga !== true && document.readyState === 'complete'");
+    }
+
     /// <summary>O meio do botão, na janela.</summary>
     public static async Task<(float X, float Y)> CenterAsync(this ILocator button)
     {

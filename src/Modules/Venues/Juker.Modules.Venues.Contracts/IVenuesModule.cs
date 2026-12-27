@@ -17,4 +17,13 @@ public interface IVenuesModule
     /// <see cref="Error.Details"/>. Nada é gravado pela metade.
     /// </summary>
     Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken);
+
+    /// <summary>Os termos em vigor e o aceite deste bar para esta versão, se houver.</summary>
+    Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Aceita os termos em nome do bar desta pessoa. Falha: <c>TERMS_OUTDATED</c>, se a versão não é a em vigor. Já aceito é
+    /// sucesso, e vale o primeiro aceite.
+    /// </summary>
+    Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken);
 }

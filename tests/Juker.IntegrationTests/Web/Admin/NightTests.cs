@@ -129,7 +129,7 @@ public sealed class NightTests(PostgresFixture db)
     private static async Task<PanelClient> EnterAsync(GuestSite site, string slug, string userName)
     {
         var password = await site.Factory.CreateStaffAsync(slug, userName, userName);
-        var session = await site.Factory.OpenSessionAsync(userName, password);
+        var session = await site.Factory.OpenPanelSessionAsync(userName, password);
         var panel = Browser(site);
         panel.Http.UseSession(AccessPolicies.Staff, session.Token);
         return panel;

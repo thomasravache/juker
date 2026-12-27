@@ -49,9 +49,24 @@ internal sealed class SignInScreen(IPage page) : PageObject(page)
         await Password.FillAsync(password);
     }
 
+    /// <summary>
+    /// Envia o formulário e espera a página nova. Se ela é a dos termos de uso, que o bar ainda não aceitou, aceita: quem chama
+    /// chega ao painel. A senha errada fica nesta tela.
+    /// </summary>
     public async Task EnterAsync()
     {
+        await SubmitAsync();
+        var terms = new TermsScreen(Page);
+        if (await terms.Title.IsVisibleAsync())
+        {
+            await terms.AcceptAsync();
+        }
+    }
+
+    /// <summary>Envia o formulário e espera a página nova, seja qual for.</summary>
+    public async Task SubmitAsync()
+    {
         await Page.WaitForFormsAsync();
-        await EnterButton.ClickAsync();
+        await Page.ReplaceAsync(() => EnterButton.ClickAsync());
     }
 }

@@ -161,7 +161,7 @@ public sealed class VoteTests(PostgresFixture db)
     private static async Task<PanelClient> EnterAsStaffAsync(GuestSite site)
     {
         var password = await site.Factory.CreateStaffAsync("rock", "ana", "Ana");
-        var session = await site.Factory.OpenSessionAsync("ana", password);
+        var session = await site.Factory.OpenPanelSessionAsync("ana", password);
         var panel = new PanelClient(site.Factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = false }));
         panel.Http.UseSession(AccessPolicies.Staff, session.Token);
         return panel;

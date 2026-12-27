@@ -63,7 +63,7 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
     [Trait("Spec", "SPEC-0023:E2E-01")]
     public async Task Entrar_e_sair_tambem_so_valem_um_segundo_depois_de_a_pagina_abrir()
     {
-        var bar = await AdminBar.CreateAsync(app);
+        var bar = await CreateAcceptedAsync();
         var page = await playwright.NewAdminPageAsync(mobile: true);
         var signIn = new SignInScreen(page);
         var now = new NowScreen(page);
@@ -132,7 +132,7 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
     /// </summary>
     private async Task<(AdminBar Bar, IPage Page)> OpenOnBadSignalAsync()
     {
-        var bar = await AdminBar.CreateAsync(app);
+        var bar = await CreateAcceptedAsync();
         await bar.SpeakAsync();
         await bar.RequestAsync(7, 1);
         await bar.RequestAsync(12, 2);
@@ -153,6 +153,23 @@ public sealed class DoubleTapTests(AspireAppFixture app, PlaywrightFixture playw
             await page.WaitForTimeoutAsync(1_500);
             await route.ContinueAsync();
         }
+    }
+
+    /// <summary>
+    /// Um bar que já aceitou os termos de uso, noutro navegador: o toque em "Entrar" leva direto ao painel, também com o relógio de
+    /// verdade.
+    /// </summary>
+    private async Task<AdminBar> CreateAcceptedAsync()
+    {
+        var bar = await AdminBar.CreateAsync(app);
+        var page = await playwright.NewAdminPageAsync(mobile: false);
+        var signIn = new SignInScreen(page);
+        await signIn.OpenAsync(app.HostUrl);
+        await signIn.FillAsync(bar.UserName, bar.Password);
+        await signIn.EnterAsync();
+        await Expect(new NowScreen(page).Shown(bar.Name)).ToBeVisibleAsync();
+        await page.CloseAsync();
+        return bar;
     }
 
     /// <summary>A Ana entrou pelo celular, e a TV do bar está ligada.</summary>

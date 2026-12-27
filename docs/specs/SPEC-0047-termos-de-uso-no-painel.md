@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: approved
+status: in-progress
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0040]
@@ -203,11 +203,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_venues exit 0 (verde: duration: 2s 422ms); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 025ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)) — cb384a4 | 2026-12-27 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:00.16); suítes afetadas 6/14: unit_venues exit 0 (duration: 2s 373ms); web exit 0 (duration: 11s 188ms); it_produto exit 0 (duration: 4s 789ms); e2e exit 0 (duration: 7m 22s 241ms); arquitetura exit 0 (duration: 4s 091ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 19 aviso(s)); lint exit 0 () — 873c5a2 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 154ms) — 873c5a2 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em d10a382 e b92edbd (ACH-01, minor, melhoria sem mudança no código) — 873c5a2 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:59.72); test exit 0 (duration: 7m 53s 529ms); test_integration exit 0 (duration: 7m 31s 151ms); test_e2e exit 0 (duration: 7m 23s 032ms); arch_test exit 0 (duration: 3s 838ms); security_scan exit 0 ([90m8:34PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 75ba962 | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -216,6 +216,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T22:44:35Z | review | minor | sem-volta | Depois do aceite, /admin/termos não tem link de volta para Ajustes: quem chega por lá só sai pelo voltar do navegador. A seção 6 não pede o link; é melhoria |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

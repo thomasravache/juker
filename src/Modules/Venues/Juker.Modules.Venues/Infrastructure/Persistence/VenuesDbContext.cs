@@ -23,6 +23,8 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
 
     public DbSet<PanelSession> Sessions => Set<PanelSession>();
 
+    public DbSet<TermsAcceptance> TermsAcceptances => Set<TermsAcceptance>();
+
     /// <summary>A equipe de todos os bares, para quem só tem o usuário ou o código da sessão (ADR-0022).</summary>
     public IQueryable<StaffMember> StaffOfAllVenues => Staff.IgnoreQueryFilters(TenantFilter);
 
@@ -35,6 +37,19 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
     /// </summary>
     public Task WaitForOtherCommandsAsync(CancellationToken ct) =>
         Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({CommandLockKey})", ct);
+
+    /// <summary>
+    /// Grava o aceite desta versão dos termos, se o bar ainda não tem um, e devolve se gravou. Num comando só, dois aceites ao
+    /// mesmo tempo não são erro: fica o primeiro.
+    /// </summary>
+    public async Task<bool> AcceptTermsAsync(VenueId venue, int version, string name, DateTimeOffset now, CancellationToken ct) =>
+        await Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO venues.terms_acceptances (venue_id, version, accepted_by, accepted_at)
+            VALUES ({venue.Value}, {version}, {name}, {now})
+            ON CONFLICT DO NOTHING
+            """,
+            ct).ConfigureAwait(false) > 0;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +90,14 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
             session.HasKey(entity => entity.TokenHash);
             session.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
             session.HasOne<StaffMember>().WithMany().HasForeignKey(entity => entity.StaffId);
+        });
+
+        modelBuilder.Entity<TermsAcceptance>(acceptance =>
+        {
+            acceptance.HasKey(entity => new { entity.VenueId, entity.Version });
+            acceptance.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
+            acceptance.HasOne<Venue>().WithMany().HasForeignKey(entity => entity.VenueId);
+            acceptance.Property(entity => entity.AcceptedBy).HasMaxLength(60);
         });
     }
 }

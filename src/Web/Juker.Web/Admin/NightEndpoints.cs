@@ -15,14 +15,14 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Admin;
 
 /// <summary>A página "Resumo da noite" (SPEC-0039). O bar é sempre o da sessão da equipe.</summary>
-internal sealed class NightEndpoints : IWebEndpoints
+internal sealed class NightEndpoints : IPanelEndpoints
 {
     public const string Address = "/admin/noite";
 
     private const string DateFormat = "yyyy-MM-dd";
     private const int MaxMisses = 10;
 
-    public void Map(IEndpointRouteBuilder routes) => routes.MapGet(Address, OpenAsync).RequireAuthorization(AccessPolicies.Staff);
+    public void Map(IEndpointRouteBuilder panel) => panel.MapGet(Address, OpenAsync);
 
     /// <summary>O endereço do resumo desta noite.</summary>
     public static string AddressOf(DateOnly night) => $"{Address}?data={night.ToString(DateFormat, CultureInfo.InvariantCulture)}";

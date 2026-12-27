@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Juker.Web.Admin;
 
 /// <summary>A página "Ajustes" e as ações dela (SPEC-0040). O bar e a pessoa são sempre os da sessão, nunca os do formulário.</summary>
-internal sealed class SettingsEndpoints : IWebEndpoints
+internal sealed class SettingsEndpoints : IPanelEndpoints
 {
     public const string Address = "/admin/ajustes";
 
@@ -20,9 +20,9 @@ internal sealed class SettingsEndpoints : IWebEndpoints
     private static readonly Action<ILogger, Guid, Guid, Exception?> LogDisconnectTv = LoggerMessage.Define<Guid, Guid>(
         LogLevel.Information, new EventId(1, nameof(LogDisconnectTv)), "TV do bar {VenueId} desconectada por {StaffId}");
 
-    public void Map(IEndpointRouteBuilder routes)
+    public void Map(IEndpointRouteBuilder panel)
     {
-        var settings = routes.MapGroup(Address).RequireAuthorization(AccessPolicies.Staff);
+        var settings = panel.MapGroup(Address);
         settings.MapGet("", OpenAsync);
         settings.MapPost("", SaveAsync);
         settings.MapPost("/voltar-a-tocar", BringBackAsync);

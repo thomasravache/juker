@@ -1,20 +1,16 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Security;
 using Juker.SharedKernel;
 using Juker.TestKit;
 using Juker.TestKit.Access;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Web.Admin;
 
 /// <summary>Toda rota do painel é só da equipe. As rotas saem do próprio host: a nova sem proteção também é tentada.</summary>
 [Trait("Category", "Integration")]
-public sealed partial class AccessTests(PostgresFixture db)
+public sealed class AccessTests(PostgresFixture db)
 {
     private const string SignIn = "/admin/entrar";
     private const string SignOut = "POST /admin/sair";
@@ -38,7 +34,7 @@ public sealed partial class AccessTests(PostgresFixture db)
         using var tv = await site.ConnectTvAsync();
         await tv.IdleAsync();
         var waiting = await site.RequestAsync(7, "Boate Azul");
-        var routes = AdminRoutes(site.Factory.Services);
+        var routes = AdminRoute.AllOf(site.Factory.Services);
         routes.Select(route => route.Name).Should().Contain(StaffRoutes);
 
         // Então cada um pede a sessão da equipe
@@ -82,24 +78,6 @@ public sealed partial class AccessTests(PostgresFixture db)
         }
     }
 
-    private static List<AdminRoute> AdminRoutes(IServiceProvider services) =>
-    [
-        .. services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Select(route => (Route: route, Path: $"/{Constraint().Replace(route.RoutePattern.RawText ?? "", "}").Trim('/')}"))
-            .Where(found => $"{found.Path}/".StartsWith("/admin/", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(found.Path, SignIn, StringComparison.Ordinal))
-            .SelectMany(found => (found.Route.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["GET", "POST"])
-                .Select(method => new AdminRoute(method, found.Path, IsForStaffOnly(found.Route)))),
-    ];
-
-    // O {id:guid} do endereço vira {id}, como na tabela da seção 6.
-    [GeneratedRegex(":[^}]*}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
-    private static partial Regex Constraint();
-
-    private static bool IsForStaffOnly(RouteEndpoint route) =>
-        route.Metadata.GetMetadata<IAllowAnonymous>() is null
-        && route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => string.Equals(data.Policy, AccessPolicies.Staff, StringComparison.Ordinal));
-
     /// <summary>Chama a rota com todos os campos do painel, cada um com um valor que muda alguma coisa neste bar.</summary>
     private static async Task<HttpResponseMessage> CallAsync(PanelClient browser, AdminRoute route, Guid waiting, Guid playing, Guid song)
     {
@@ -116,10 +94,5 @@ public sealed partial class AccessTests(PostgresFixture db)
         }
 
         return await browser.Http.SendAsync(request, TestContext.Current.CancellationToken);
-    }
-
-    private sealed record AdminRoute(string Method, string Path, bool IsForStaffOnly)
-    {
-        public string Name => $"{Method} {Path}";
     }
 }
