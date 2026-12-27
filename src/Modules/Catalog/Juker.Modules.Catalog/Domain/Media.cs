@@ -33,7 +33,13 @@ internal sealed class Media
     /// <summary>Falso quando o vídeo não toca mais em bar nenhum.</summary>
     public bool Available { get; private set; }
 
-    /// <summary>A hora da última importação.</summary>
+    /// <summary>
+    /// Se veio de uma busca fora do catálogo e ninguém a importou. Só quem buscou a vê, e os dados dela vencem: sem eles, a
+    /// duração é zero e ela não existe para as leituras.
+    /// </summary>
+    public bool IsExternal { get; private set; }
+
+    /// <summary>A hora da última importação ou, na de fora, da última vez que o fornecedor deu os dados.</summary>
     public DateTimeOffset ImportedAt { get; private set; }
 
     /// <summary>Recebe os dados da planilha e volta a tocar, se estava fora do ar.</summary>
@@ -44,6 +50,27 @@ internal sealed class Media
         Kind = kind;
         Duration = duration;
         Available = true;
+        IsExternal = false;
+        ImportedAt = now;
+    }
+
+    /// <summary>A música que uma busca trouxe e o banco ainda não tem.</summary>
+    public static Media FromSearch(Guid id, string externalId) =>
+        new(id, externalId) { Kind = MediaKind.Other, Available = true, IsExternal = true };
+
+    /// <summary>
+    /// Recebe os dados que a busca trouxe. A importada fica com os da planilha, e a que falhou na TV continua fora do ar.
+    /// </summary>
+    public void Refresh(string title, string channel, TimeSpan duration, DateTimeOffset now)
+    {
+        if (!IsExternal)
+        {
+            return;
+        }
+
+        Title = title;
+        Artist = channel;
+        Duration = duration;
         ImportedAt = now;
     }
 }
