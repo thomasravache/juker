@@ -1,0 +1,149 @@
+[
+  {
+    "Title": "YouTube inventado - sem cota",
+    "Scenario": "check-comando",
+    "SetStateTo": "chave",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "quotaExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - chave recusada",
+    "Scenario": "check-comando",
+    "WhenStateIs": "chave",
+    "SetStateTo": "404",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "forbidden"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - 404",
+    "Scenario": "check-comando",
+    "WhenStateIs": "404",
+    "SetStateTo": "vazio",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 404,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 404, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "videoNotFound"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - 200 com outro corpo",
+    "Scenario": "check-comando",
+    "WhenStateIs": "vazio",
+    "SetStateTo": "503",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {}
+    }
+  },
+  {
+    "Title": "YouTube inventado - 503",
+    "Scenario": "check-comando",
+    "WhenStateIs": "503",
+    "SetStateTo": "503 de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 503,
+      "Headers": {"Content-Type": "text/html; charset=UTF-8"},
+      "Body": "indisponível"
+    }
+  },
+  {
+    "Title": "YouTube inventado - 503 outra vez",
+    "Scenario": "check-comando",
+    "WhenStateIs": "503 de novo",
+    "SetStateTo": "no ar",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 503,
+      "Headers": {"Content-Type": "text/html; charset=UTF-8"},
+      "Body": "indisponível"
+    }
+  },
+  {
+    "Title": "YouTube inventado - a resposta boa: uma mudou, uma sumiu e três não passam",
+    "Scenario": "check-comando",
+    "WhenStateIs": "no ar",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-comando/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereA001,confereB001,confereC001,confereD001,confereE001,confereF001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereA001", "snippet": {"title": "Evidências (Clipe Oficial)", "channelTitle": "Chitãozinho & Xororó", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M38S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereB001", "snippet": {"title": "Nome Novo", "channelTitle": "Canal Novo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M2S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereD001", "snippet": {"title": "Pense em Mim", "channelTitle": "Leandro & Leonardo", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT3M30S", "contentRating": {}}, "status": {"privacyStatus": "private", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereE001", "snippet": {"title": "Borbulhas de Amor", "channelTitle": "Fagner", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M12S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": true}},
+          {"kind": "youtube#video", "id": "confereF001", "snippet": {"title": "Garçom", "channelTitle": "Reginaldo Rossi", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {"ytRating": "ytAgeRestricted"}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]

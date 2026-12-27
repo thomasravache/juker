@@ -13,6 +13,7 @@ public sealed class FakeCatalog : ICatalogModule
     private readonly List<MediaItem> _media = [];
     private readonly Dictionary<VenueId, string[]> _housePlaylists = [];
     private readonly HashSet<(VenueId Venue, Guid MediaId)> _banned = [];
+    private DateTimeOffset? _oldestCheck;
 
     /// <summary>Acrescenta uma música, que vale para todos os bares. Repetir o <c>MediaId</c> troca os dados dela.</summary>
     public void Add(MediaItem media)
@@ -38,6 +39,15 @@ public sealed class FakeCatalog : ICatalogModule
         lock (_lock)
         {
             _housePlaylists[venue] = [.. videoIds];
+        }
+    }
+
+    /// <summary>Define a conferência mais antiga do catálogo, que nasce nula.</summary>
+    public void SetOldestCheck(DateTimeOffset? oldestCheck)
+    {
+        lock (_lock)
+        {
+            _oldestCheck = oldestCheck;
         }
     }
 
@@ -117,6 +127,15 @@ public sealed class FakeCatalog : ICatalogModule
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            var unplayable = _media.Count(media => !InVenue(venue, media).Playable);
+            return Task.FromResult(new CatalogHealth(_media.Count, unplayable, _oldestCheck));
+        }
     }
 
     // A música como este bar a vê: a vetada não toca.

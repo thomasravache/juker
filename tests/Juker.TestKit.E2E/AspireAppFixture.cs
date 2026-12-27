@@ -40,6 +40,16 @@ public sealed class AspireAppFixture : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Se a cota do dia acabou no YouTube falso: tudo responde 403 <c>quotaExceeded</c> (SPEC-0038). Ele é um só para a execução:
+    /// quem liga tem de desligar, também quando o teste falha.
+    /// </summary>
+    public bool IsVideoQuotaOver
+    {
+        get => App.IsVideoQuotaOver;
+        set => App.IsVideoQuotaOver = value;
+    }
+
     private SharedAppHost App => _app ?? throw (_hostUrl is null
         ? NotInitialized()
         : new InvalidOperationException($"Com {BaseUrlVariable} definido não há AppHost: o host da URL não é deste teste para parar nem subir."));

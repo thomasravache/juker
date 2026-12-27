@@ -16,7 +16,7 @@ namespace Juker.Modules.Catalog;
 /// <summary>Ponto de registro do módulo Catalog no host (chamado pelo ModuleCatalog do Juker.Host).</summary>
 public static class CatalogModule
 {
-    /// <summary>Registra o banco, os casos de uso, a interface do <c>.Contracts</c>, a fonte dos vídeos, os comandos e a limpeza diária do módulo.</summary>
+    /// <summary>Registra o banco, os casos de uso, a interface do <c>.Contracts</c>, a fonte dos vídeos, os comandos e as tarefas diárias do módulo.</summary>
     public static IServiceCollection AddCatalogModule(this IServiceCollection s, IConfiguration c)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -32,7 +32,9 @@ public static class CatalogModule
         s.AddVideoLists(c);
         s.AddAdminCommand<ImportCatalogCommand>();
         s.AddAdminCommand<WriteSheetCommand>();
+        s.AddAdminCommand<CheckCatalogCommand>();
         s.AddDailyJob<OldExternalsJob>();
+        s.AddDailyJob<CheckSongsJob>();
         return s;
     }
 

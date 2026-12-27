@@ -1,0 +1,157 @@
+[
+  {
+    "Title": "YouTube inventado - as 50 primeiras, com 503",
+    "Scenario": "check-cota-primeiras",
+    "SetStateTo": "de novo",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-cota/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereH001,confereH002,confereH003,confereH004,confereH005,confereH006,confereH007,confereH008,confereH009,confereH010,confereH011,confereH012,confereH013,confereH014,confereH015,confereH016,confereH017,confereH018,confereH019,confereH020,confereH021,confereH022,confereH023,confereH024,confereH025,confereH026,confereH027,confereH028,confereH029,confereH030,confereH031,confereH032,confereH033,confereH034,confereH035,confereH036,confereH037,confereH038,confereH039,confereH040,confereH041,confereH042,confereH043,confereH044,confereH045,confereH046,confereH047,confereH048,confereH049,confereH050"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 503,
+      "Headers": {"Content-Type": "text/html; charset=UTF-8"},
+      "Body": "indisponível"
+    }
+  },
+  {
+    "Title": "YouTube inventado - as 50 primeiras, com 503 outra vez",
+    "Scenario": "check-cota-primeiras",
+    "WhenStateIs": "de novo",
+    "SetStateTo": "no ar",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-cota/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereH001,confereH002,confereH003,confereH004,confereH005,confereH006,confereH007,confereH008,confereH009,confereH010,confereH011,confereH012,confereH013,confereH014,confereH015,confereH016,confereH017,confereH018,confereH019,confereH020,confereH021,confereH022,confereH023,confereH024,confereH025,confereH026,confereH027,confereH028,confereH029,confereH030,confereH031,confereH032,confereH033,confereH034,confereH035,confereH036,confereH037,confereH038,confereH039,confereH040,confereH041,confereH042,confereH043,confereH044,confereH045,confereH046,confereH047,confereH048,confereH049,confereH050"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 503,
+      "Headers": {"Content-Type": "text/html; charset=UTF-8"},
+      "Body": "indisponível"
+    }
+  },
+  {
+    "Title": "YouTube inventado - as 50 primeiras, com duração nova",
+    "Scenario": "check-cota-primeiras",
+    "WhenStateIs": "no ar",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-cota/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereH001,confereH002,confereH003,confereH004,confereH005,confereH006,confereH007,confereH008,confereH009,confereH010,confereH011,confereH012,confereH013,confereH014,confereH015,confereH016,confereH017,confereH018,confereH019,confereH020,confereH021,confereH022,confereH023,confereH024,confereH025,confereH026,confereH027,confereH028,confereH029,confereH030,confereH031,confereH032,confereH033,confereH034,confereH035,confereH036,confereH037,confereH038,confereH039,confereH040,confereH041,confereH042,confereH043,confereH044,confereH045,confereH046,confereH047,confereH048,confereH049,confereH050"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereH001", "snippet": {"title": "Música 001", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH002", "snippet": {"title": "Música 002", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH003", "snippet": {"title": "Música 003", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH004", "snippet": {"title": "Música 004", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH005", "snippet": {"title": "Música 005", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH006", "snippet": {"title": "Música 006", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH007", "snippet": {"title": "Música 007", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH008", "snippet": {"title": "Música 008", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH009", "snippet": {"title": "Música 009", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH010", "snippet": {"title": "Música 010", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH011", "snippet": {"title": "Música 011", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH012", "snippet": {"title": "Música 012", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH013", "snippet": {"title": "Música 013", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH014", "snippet": {"title": "Música 014", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH015", "snippet": {"title": "Música 015", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH016", "snippet": {"title": "Música 016", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH017", "snippet": {"title": "Música 017", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH018", "snippet": {"title": "Música 018", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH019", "snippet": {"title": "Música 019", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH020", "snippet": {"title": "Música 020", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH021", "snippet": {"title": "Música 021", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH022", "snippet": {"title": "Música 022", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH023", "snippet": {"title": "Música 023", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH024", "snippet": {"title": "Música 024", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH025", "snippet": {"title": "Música 025", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH026", "snippet": {"title": "Música 026", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH027", "snippet": {"title": "Música 027", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH028", "snippet": {"title": "Música 028", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH029", "snippet": {"title": "Música 029", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH030", "snippet": {"title": "Música 030", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH031", "snippet": {"title": "Música 031", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH032", "snippet": {"title": "Música 032", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH033", "snippet": {"title": "Música 033", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH034", "snippet": {"title": "Música 034", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH035", "snippet": {"title": "Música 035", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH036", "snippet": {"title": "Música 036", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH037", "snippet": {"title": "Música 037", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH038", "snippet": {"title": "Música 038", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH039", "snippet": {"title": "Música 039", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH040", "snippet": {"title": "Música 040", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH041", "snippet": {"title": "Música 041", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH042", "snippet": {"title": "Música 042", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH043", "snippet": {"title": "Música 043", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH044", "snippet": {"title": "Música 044", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH045", "snippet": {"title": "Música 045", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH046", "snippet": {"title": "Música 046", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH047", "snippet": {"title": "Música 047", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH048", "snippet": {"title": "Música 048", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH049", "snippet": {"title": "Música 049", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}},
+          {"kind": "youtube#video", "id": "confereH050", "snippet": {"title": "Música 050", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  },
+  {
+    "Title": "YouTube inventado - a última, sem cota",
+    "Scenario": "check-cota-ultima",
+    "SetStateTo": "com cota",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-cota/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereH051"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 403,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {"error": {"code": 403, "message": "Erro inventado.", "errors": [{"message": "Erro inventado.", "domain": "youtube", "reason": "quotaExceeded"}]}}
+    }
+  },
+  {
+    "Title": "YouTube inventado - a última, com duração nova",
+    "Scenario": "check-cota-ultima",
+    "WhenStateIs": "com cota",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-cota/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereH051"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereH051", "snippet": {"title": "Música 051", "channelTitle": "Canal da Casa", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M10S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]
