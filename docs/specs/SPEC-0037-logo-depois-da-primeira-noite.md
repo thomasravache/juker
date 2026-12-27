@@ -3,7 +3,7 @@ id: SPEC-0037
 title: Logo depois da primeira noite
 tier: epic
 type: feature
-status: approved
+status: in-progress
 created: 2026-12-24
 depends_on: []
 adrs: [ADR-0020, ADR-0022, ADR-0023, ADR-0024]

@@ -29,7 +29,7 @@ internal sealed class SearchSongsHandler(CatalogDbContext db, IVenuesModule venu
         }
 
         var rules = await venues.GetRulesAsync(query.Venue, ct).ConfigureAwait(false);
-        var playable = db.Items.Where(item => item.Playable && item.Duration <= rules.MaxVideoDuration);
+        var playable = db.CatalogItems.Where(item => item.Playable && item.Duration <= rules.MaxVideoDuration);
         if (query.KaraokeOnly)
         {
             playable = playable.Where(item => item.Kind == MediaKind.Karaoke);

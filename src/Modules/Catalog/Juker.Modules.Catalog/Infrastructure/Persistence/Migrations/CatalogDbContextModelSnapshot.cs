@@ -23,6 +23,67 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.ExternalRefusal", b =>
+                {
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("VenueId")
+                        .HasName("pk_external_refusals");
+
+                    b.ToTable("external_refusals", "catalog");
+                });
+
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.ExternalSearch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Comanda")
+                        .HasColumnType("integer")
+                        .HasColumnName("comanda");
+
+                    b.Property<bool>("IsSpent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_spent");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.PrimitiveCollection<Guid[]>("MediaIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("media_ids");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date")
+                        .HasColumnName("night");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_external_searches");
+
+                    b.HasIndex("VenueId", "Night", "Comanda")
+                        .HasDatabaseName("ix_external_searches_venue_id_night_comanda");
+
+                    b.ToTable("external_searches", "catalog");
+                });
+
             modelBuilder.Entity("Juker.Modules.Catalog.Domain.HousePlaylistEntry", b =>
                 {
                     b.Property<Guid>("VenueId")
@@ -76,6 +137,10 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("imported_at");
 
+                    b.Property<bool>("IsExternal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_external");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -115,6 +180,58 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_media_bans_media_id");
 
                     b.ToTable("media_bans", "catalog");
+                });
+
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.SavedResult", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.PrimitiveCollection<Guid[]>("MediaIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("media_ids");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("Key")
+                        .HasName("pk_saved_results");
+
+                    b.ToTable("saved_results", "catalog");
+                });
+
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.SentSearch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("QuotaEnded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("quota_ended");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sent_searches");
+
+                    b.HasIndex("SentAt")
+                        .HasDatabaseName("ix_sent_searches_sent_at");
+
+                    b.ToTable("sent_searches", "catalog");
                 });
 
             modelBuilder.Entity("Juker.Modules.Catalog.Domain.HousePlaylistEntry", b =>

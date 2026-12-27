@@ -16,4 +16,6 @@ internal sealed record VenueChanges
     public TimeSpan? RepeatWindow { get; init; }
 
     public TimeOnly? NightCutoff { get; init; }
+
+    public int? ExternalSearches { get; init; }
 }

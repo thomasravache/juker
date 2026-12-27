@@ -5,13 +5,13 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/**", "tools/recordings/**"]
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/**", "tools/recordings/**", "tests/Juker.IntegrationTests/Contracts/ModuleFakesTests.cs", "docs/testing.md"]
 adrs: [ADR-0007, ADR-0018, ADR-0022, ADR-0024]
 external: []
 size: M
@@ -262,11 +262,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 36s 028ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 596ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 61e0eee | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:53.46); suíte completa (tools/recordings/refresh-youtube.sh sem suíte): test exit 0 (duration: 7m 02s 924ms); lint exit 0 () — 0a7b670 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 774ms) — 0a7b670 | 2026-12-26 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5288def (nenhum blocker ou major; ACH-01 a ACH-05 minor) — fbad80d | 2026-12-26 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:49.29); test exit 0 (duration: 7m 03s 572ms); test_integration exit 0 (duration: 6m 34s 074ms); test_e2e exit 0 (duration: 6m 40s 879ms); arch_test exit 0 (duration: 3s 585ms); security_scan exit 0 ([90m10:53PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a3c6ebd | 2026-12-26 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -275,6 +275,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T01:02:47Z | review | minor | rollback-dados | Seção 8, Rollback: reverter o merge e deixar as migrations não basta depois de uma noite de uso. A versão anterior mostra na busca comum as músicas de fora (is_external), a importação dela não limpa a marca, e ela não tem a limpeza que apaga a ligação entre comanda e busca. |  |  |  |
+| ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). | teste:tests/Juker.IntegrationTests/Catalog/ExternalCleanupTests.cs | Video_sem_veto_nem_falha_some_inteiro_e_o_marcado_guarda_so_a_marca: vermelho em 44b2a77, verde em 5288def (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. | teste:tests/Juker.IntegrationTests/Catalog/ExternalSearchTests.cs | Caractere_nulo_no_titulo_ou_no_canal_vira_espaco: vermelho em 44b2a77 (Postgres 22021), verde em 5288def (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. | teste:tests/Juker.IntegrationTests/Catalog/ExternalQuotaTests.cs | casos 9 a 12 em 1adac74 (ExternalCleanupTests, ExternalQuotaTests e ExternalFailureTests); cada um falhou com a quebra temporária correspondente (manual) | 2027-06-24 |
+| ACH-05 | 2026-12-27T01:30:18Z | review | minor | teste-faltando | SetBannedHandler.cs:18-29: nenhum teste falha se o veto deixar de esperar a vez da limpeza; sem a espera, um veto gravado durante a limpeza das 05:15 pode sumir em cascata. O código está certo; falta o teste. |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

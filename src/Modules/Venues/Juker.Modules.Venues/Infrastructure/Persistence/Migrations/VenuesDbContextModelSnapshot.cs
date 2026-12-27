@@ -162,6 +162,11 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("rules_comanda_min");
 
+                            b1.Property<int>("ExternalSearchesPerComanda")
+                                .HasColumnType("integer")
+                                .HasDefaultValue(5)
+                                .HasColumnName("rules_external_searches_per_comanda");
+
                             b1.Property<int>("MaxPendingPerComanda")
                                 .HasColumnType("integer")
                                 .HasColumnName("rules_max_pending_per_comanda");

@@ -35,6 +35,7 @@ public static class CommandOutput
               Duração máxima do vídeo: {rules.MaxVideoDuration.TotalMinutes} min
               Espera para repetir uma música: {rules.RepeatWindow.TotalMinutes} min
               Virada da noite: {rules.NightCutoff:HH:mm}
+              Buscas no YouTube por comanda: {rules.ExternalSearchesPerComanda}
 
             Link do cliente: {publicUrl}/b/{venue.Slug}
             Equipe: {team}

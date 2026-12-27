@@ -37,6 +37,16 @@ public static class SongSearch
     /// <summary>Se o texto tem o que buscar: 2 caracteres ou mais, com alguma palavra. Sem isso, a busca não vai para o log.</summary>
     public static bool HasWords(string text) => TypedWords(text).Length > 0;
 
+    /// <summary>
+    /// O texto sem acento, maiúscula nem pontuação: dois textos com a mesma chave são a mesma busca. Vazio quando não há o que
+    /// buscar, com menos de 2 caracteres que contam.
+    /// </summary>
+    public static string KeyOf(string text)
+    {
+        var key = string.Join(' ', Words(PlainText.Of(Trim(text))));
+        return key.Length < MinCharacters ? "" : key;
+    }
+
     /// <summary>Até 20 músicas, na ordem em que aparecem para o cliente.</summary>
     /// <param name="text">O texto como foi digitado.</param>
     /// <param name="karaokeOnly">Só as do tipo <see cref="MediaKind.Karaoke"/>.</param>

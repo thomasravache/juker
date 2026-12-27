@@ -84,6 +84,15 @@
           <input type="hidden" name="aceitar" value="0" />
         </ActionForm>
       }
+      @if (Model.AcceptsExternalSongs is { } accepts)
+      {
+        <form method="post" action="/admin/youtube">
+          <input type="hidden" name="aceitar" value="@(accepts ? "0" : "1")" />
+          <Button Kind="ButtonKind.Plain" Once="true" id="aceitar-youtube" role="checkbox" aria-checked="@(accepts ? "true" : "false")">
+            <span class="box">@if (accepts) {<Icon Name="check" />}</span>Aceitar músicas do YouTube
+          </Button>
+        </form>
+      }
       <ActionForm Action="/admin/recomecar" Id="recomecar" Text="Recomeçar a fila" Kind="ButtonKind.Danger" Question="recomecar-pergunta" />
       <Dialog Id="recomecar-pergunta" Title="Tirar todos os pedidos e pedir o código da TV de novo a todos?" Confirm="Recomeçar a fila" Danger="true" />
     </div>

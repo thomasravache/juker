@@ -17,12 +17,13 @@ public static class FakesRegistration
         [typeof(FakeStaffAccounts)] = typeof(IStaffAccounts),
         [typeof(FakeSessions)] = typeof(ISessionsModule),
         [typeof(FakeCatalog)] = typeof(ICatalogModule),
+        [typeof(FakeExternalCatalog)] = typeof(IExternalCatalog),
         [typeof(FakeQueue)] = typeof(IQueueModule),
         [typeof(FakeComandaBlocks)] = typeof(IComandaBlocks),
         [typeof(FakePlayback)] = typeof(IPlaybackModule),
     };
 
-    /// <summary>Troca os sete contratos pelos dublês: serve para testar telas e o host.</summary>
+    /// <summary>Troca os oito contratos pelos dublês: serve para testar telas e o host.</summary>
     public static IServiceCollection AddJukerFakes(this IServiceCollection services)
     {
         foreach (var fake in ContractOf.Keys)
