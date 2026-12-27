@@ -262,7 +262,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 36s 028ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 596ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 61e0eee | 2026-12-26 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
@@ -275,6 +275,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T01:02:47Z | review | minor | rollback-dados | Seção 8, Rollback: reverter o merge e deixar as migrations não basta depois de uma noite de uso. A versão anterior mostra na busca comum as músicas de fora (is_external), a importação dela não limpa a marca, e ela não tem a limpeza que apaga a ligação entre comanda e busca. |  |  |  |
+| ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). |  |  |  |
+| ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. |  |  |  |
+| ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
