@@ -269,6 +269,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-03 | 2026-12-27T17:42:12Z | review | minor | digitado-perdido | Com caractere nulo no nome, os oito campos voltam em branco, e a seção 6 pede o que foi digitado. O ASP.NET não consegue ler esse formulário; quase impossível pelo teclado |  |  |  |
 | ACH-04 | 2026-12-27T17:42:12Z | review | minor | log-impreciso | Repetir Desconectar a TV, ou pedir num bar sem TV, grava no log que a TV foi desconectada sem ter desconectado nada |  |  |  |
 | ACH-05 | 2026-12-27T17:42:12Z | review | minor | segredo-em-tostring | ChangePasswordCommand e SettingsModel mostram senha e código de sessão no ToString padrão de record; SignInCommand, de antes, também. Hoje nada os escreve no log |  |  |  |
+| ACH-06 | 2026-12-27T18:15:20Z | review | minor | sem-teste | StaffSession, SavedStaff, FindStaffSessionQuery e SignOutCommand ganharam o ToString sem segredo, mas sem teste que segure isso |  |  |  |
+| ACH-07 | 2026-12-27T18:15:20Z | review | minor | segredo-em-tostring | TvSession, GuestSession, VenuePin e EntryAttempt, de antes desta spec, mostram código de sessão, código da TV ou passe do QR no ToString padrão. Nenhuma linha de log os escreve hoje; cabe numa spec lite |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
