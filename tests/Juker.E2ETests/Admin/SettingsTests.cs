@@ -31,6 +31,7 @@ public sealed class SettingsTests(AspireAppFixture app, PlaywrightFixture playwr
         await bar.RequestAsync(12, 2);
         var page = await playwright.NewAdminPageAsync(mobile: true);
         var now = await SignInAsync(page, bar);
+        await ShouldFitTheSmallestPhoneAsync(page, now);
         var phone = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
         var entry = new EntryScreen(phone);
         await entry.OpenAsync(new Uri(app.HostUrl, bar.Path));
@@ -96,6 +97,25 @@ public sealed class SettingsTests(AspireAppFixture app, PlaywrightFixture playwr
         await Expect(settings.Shown("TV desconectada.")).ToBeVisibleAsync();
         await Expect(settings.Shown("Nenhuma TV conectada.")).ToBeVisibleAsync();
         await Expect(connect.Heading).ToBeVisibleAsync(new() { Timeout = UntilNoticed });
+    }
+
+    /// <summary>Em 320 px, as três ações do alto do painel aparecem inteiras, no tamanho do dedo e sem rolagem lateral.</summary>
+    private static async Task ShouldFitTheSmallestPhoneAsync(IPage page, NowScreen now)
+    {
+        var usual = page.ViewportSize!;
+        await page.SetViewportSizeAsync(320, 640);
+        ILocator[] actions =
+        [
+            page.GetByRole(AriaRole.Link, new() { Name = "Resumo da noite", Exact = true }), now.SettingsLink, now.Button("Sair"),
+        ];
+        foreach (var action in actions)
+        {
+            await Expect(action).ToBeInViewportAsync(new() { Ratio = 1 });
+        }
+
+        (await now.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "nada passa da largura de 320 px");
+        (await now.TooSmallAsync()).Should().BeEmpty();
+        await page.SetViewportSizeAsync(usual.Width, usual.Height);
     }
 
     private async Task<NowScreen> SignInAsync(IPage page, AdminBar bar)
