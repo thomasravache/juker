@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0014]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeExternalCatalog.cs"]
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeExternalCatalog.cs", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Web/Admin/**"]
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M
