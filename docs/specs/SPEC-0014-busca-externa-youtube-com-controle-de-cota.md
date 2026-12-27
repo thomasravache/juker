@@ -263,8 +263,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 36s 028ms); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 596ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 15 aviso(s)) — 61e0eee | 2026-12-26 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:53.46); suíte completa (tools/recordings/refresh-youtube.sh sem suíte): test exit 0 (duration: 7m 02s 924ms); lint exit 0 () — 0a7b670 | 2026-12-26 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 774ms) — 0a7b670 | 2026-12-26 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
@@ -281,9 +281,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-27T01:02:47Z | review | minor | rollback-dados | Seção 8, Rollback: reverter o merge e deixar as migrations não basta depois de uma noite de uso. A versão anterior mostra na busca comum as músicas de fora (is_external), a importação dela não limpa a marca, e ela não tem a limpeza que apaga a ligação entre comanda e busca. |  |  |  |
-| ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). |  |  |  |
-| ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. |  |  |  |
-| ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. |  |  |  |
+| ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). | teste:tests/Juker.IntegrationTests/Catalog/ExternalCleanupTests.cs | Video_sem_veto_nem_falha_some_inteiro_e_o_marcado_guarda_so_a_marca: vermelho em 44b2a77, verde em 5288def (manual) | 2027-06-24 |
+| ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. | teste:tests/Juker.IntegrationTests/Catalog/ExternalSearchTests.cs | Caractere_nulo_no_titulo_ou_no_canal_vira_espaco: vermelho em 44b2a77 (Postgres 22021), verde em 5288def (manual) | 2027-06-24 |
+| ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. | teste:tests/Juker.IntegrationTests/Catalog/ExternalQuotaTests.cs | casos 9 a 12 em 1adac74 (ExternalCleanupTests, ExternalQuotaTests e ExternalFailureTests); cada um falhou com a quebra temporária correspondente (manual) | 2027-06-24 |
+| ACH-05 | 2026-12-27T01:30:18Z | review | minor | teste-faltando | SetBannedHandler.cs:18-29: nenhum teste falha se o veto deixar de esperar a vez da limpeza; sem a espera, um veto gravado durante a limpeza das 05:15 pode sumir em cascata. O código está certo; falta o teste. |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
