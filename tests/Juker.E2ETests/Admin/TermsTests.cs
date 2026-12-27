@@ -16,6 +16,9 @@ public sealed class TermsTests(AspireAppFixture app, PlaywrightFixture playwrigh
 {
     private const int TimeoutMilliseconds = 120_000;
 
+    /// <summary>Folga para a pergunta que o painel aberto faz sozinho a cada 3 s.</summary>
+    private const int UntilPanelAsks = 15_000;
+
     [Fact(Timeout = TimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0047:E2E-01")]
     public async Task Ana_aceita_no_celular_o_Beto_entra_direto_no_tablet_e_a_TV_nao_para()
@@ -63,6 +66,10 @@ public sealed class TermsTests(AspireAppFixture app, PlaywrightFixture playwrigh
         await Expect(skipped.Shown("Aceito por Ana em")).ToBeVisibleAsync();
         await ShouldFitAsync(tablet, skipped);
 
+        // Quando o painel aberto no celular passa a ser o de um bar sem aceite, então a página inteira vai para os termos
+        await LoseAcceptanceAsync(phone);
+        await ShouldLeaveForTermsAsync(phone, terms, bar.Name);
+
         // E a TV não parou em nenhum momento
         (await tv.Page.EvaluateAsync<string[]>("() => window.__paradas ?? ['a página recarregou']")).Should().BeEmpty();
         (await tv.IsPlayingAsync(song)).Should().BeTrue();
@@ -77,6 +84,40 @@ public sealed class TermsTests(AspireAppFixture app, PlaywrightFixture playwrigh
         await signIn.FillAsync(userName, password);
         await signIn.SubmitAsync();
         return new TermsScreen(page);
+    }
+
+    /// <summary>
+    /// Troca a sessão do painel aberto pela de um bar novo, que não aceitou os termos, sem mexer na página. Nenhuma tela desfaz um
+    /// aceite; para o painel aberto dá no mesmo: a próxima pergunta dele já encontra a trava.
+    /// </summary>
+    private async Task LoseAcceptanceAsync(IPage panel)
+    {
+        var other = await AdminBar.CreateAsync(app);
+        var page = await playwright.NewAdminPageAsync(mobile: true);
+        await Expect((await SignInAsync(page, other.UserName, other.Password)).Title).ToBeVisibleAsync();
+        var session = await page.Context.CookiesAsync();
+        await panel.Context.AddCookiesAsync(session.Select(cookie => new Cookie
+        {
+            Name = cookie.Name,
+            Value = cookie.Value,
+            Domain = cookie.Domain,
+            Path = cookie.Path,
+            Expires = cookie.Expires,
+            HttpOnly = cookie.HttpOnly,
+            Secure = cookie.Secure,
+            SameSite = cookie.SameSite,
+        }));
+    }
+
+    /// <summary>Sozinho, o painel aberto dá lugar à página dos termos, e nada dele sobra em volta dela.</summary>
+    private async Task ShouldLeaveForTermsAsync(IPage panel, TermsScreen terms, string barName)
+    {
+        await Expect(panel).ToHaveURLAsync(new Uri(app.HostUrl, "/admin/termos").ToString(), new() { Timeout = UntilPanelAsks });
+        await Expect(terms.Title).ToBeVisibleAsync();
+        await Expect(terms.AcceptButton).ToBeVisibleAsync();
+        await Expect(panel.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveCountAsync(1);
+        await Expect(panel.Locator("[data-live]")).ToHaveCountAsync(0);
+        await Expect(new NowScreen(panel).Shown(barName)).ToHaveCountAsync(0);
     }
 
     private async Task ShouldFitAsync(IPage page, TermsScreen terms)
