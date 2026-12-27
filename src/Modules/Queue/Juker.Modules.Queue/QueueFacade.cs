@@ -1,8 +1,8 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0019): os três métodos dos votos lançam NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Queue.Features.AddRequest;
+using Juker.Modules.Queue.Features.CastVote;
 using Juker.Modules.Queue.Features.ClearQueue;
 using Juker.Modules.Queue.Features.FinishCurrent;
 using Juker.Modules.Queue.Features.ForgetComanda;
@@ -10,6 +10,8 @@ using Juker.Modules.Queue.Features.GetNightSummary;
 using Juker.Modules.Queue.Features.GetQueue;
 using Juker.Modules.Queue.Features.ListByDevice;
 using Juker.Modules.Queue.Features.ListFinished;
+using Juker.Modules.Queue.Features.ListVotes;
+using Juker.Modules.Queue.Features.ListVotesAgainst;
 using Juker.Modules.Queue.Features.RemoveOwnRequest;
 using Juker.Modules.Queue.Features.RemoveRequest;
 using Juker.Modules.Queue.Features.SetAcceptingRequests;
@@ -27,6 +29,9 @@ internal sealed class QueueFacade(
     ICommandHandler<RemoveOwnRequestCommand, Guid> removeOwn,
     IQueryHandler<ListFinishedQuery, IReadOnlyList<FinishedItem>> listFinished,
     IQueryHandler<ListByDeviceQuery, IReadOnlyList<MediaItem>> listByDevice,
+    ICommandHandler<CastVoteCommand, int?> castVote,
+    IQueryHandler<ListVotesQuery, IReadOnlyDictionary<Guid, int>> listVotes,
+    IQueryHandler<ListVotesAgainstQuery, IReadOnlyList<VotesAgainst>> listVotesAgainst,
     ICommandHandler<RemoveRequestCommand, Guid> remove,
     ICommandHandler<SetAcceptingRequestsCommand, bool> setAccepting,
     ICommandHandler<ClearQueueCommand, int> clear,
@@ -73,14 +78,27 @@ internal sealed class QueueFacade(
         return (await listByDevice.Handle(new ListByDeviceQuery(guest, limit), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<Result> VoteAsync(GuestIdentity guest, Guid requestId, int value, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
 
-    public Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        tenant.Use(guest.Venue);
+        return castVote.Handle(new CastVoteCommand(guest, requestId, value), cancellationToken).WithoutValueAsync();
+    }
 
-    public Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<IReadOnlyDictionary<Guid, int>> ListVotesAsync(GuestIdentity guest, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        tenant.Use(guest.Venue);
+        return (await listVotes.Handle(new ListVotesQuery(guest), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<IReadOnlyList<VotesAgainst>> ListVotesAgainstAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await listVotesAgainst.Handle(new ListVotesAgainstQuery(venue), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
     public Task<Result> RemoveAsync(VenueId venue, Guid requestId, CancellationToken cancellationToken)
     {

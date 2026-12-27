@@ -17,6 +17,12 @@ internal sealed class ForgetComandaHandler(QueueDbContext db, VenueNight venueNi
                 .Where(block => block.Night == command.Night && block.Comanda == command.Comanda)
                 .ExecuteDeleteAsync(ct)
                 .ConfigureAwait(false);
+            // Os que ela deu. Os que os outros deram nos pedidos dela saem com os pedidos.
+            await db.Votes
+                .Where(vote => vote.Night == command.Night && vote.Comanda == command.Comanda)
+                .ExecuteDeleteAsync(ct)
+                .ConfigureAwait(false);
+
             return Result<int>.Success(await db.Requests
                 .Where(request => request.Night == command.Night && request.Comanda == command.Comanda)
                 .ExecuteDeleteAsync(ct)

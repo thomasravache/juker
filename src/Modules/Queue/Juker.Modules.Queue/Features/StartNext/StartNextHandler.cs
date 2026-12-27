@@ -19,13 +19,13 @@ internal sealed class StartNextHandler(QueueDbContext db, VenueNight venueNight,
         var playing = await venueNight
             .InTurnAsync(command.Venue, moment => StartAsync(command, playlist, moment, ct), ct)
             .ConfigureAwait(false);
-        return Result<QueueItem?>.Success(playing?.ToPlayingItem());
+        return Result<QueueItem?>.Success(playing?.Request.ToPlayingItem(playing.Score));
     }
 
-    private async Task<SongRequest?> StartAsync(
+    private async Task<ScoredRequest?> StartAsync(
         StartNextCommand command, IReadOnlyList<MediaItem> playlist, NightMoment moment, CancellationToken ct)
     {
-        if (await db.Requests.Playing().SingleOrDefaultAsync(ct).ConfigureAwait(false) is { } playing)
+        if (await db.Requests.Playing().WithScores(db).SingleOrDefaultAsync(ct).ConfigureAwait(false) is { } playing)
         {
             return playing;
         }
@@ -33,10 +33,10 @@ internal sealed class StartNextHandler(QueueDbContext db, VenueNight venueNight,
         var next = command.HouseFirst
             ? await FromHouseAsync().ConfigureAwait(false) ?? await FirstWaitingAsync(moment.Night, ct).ConfigureAwait(false)
             : await FirstWaitingAsync(moment.Night, ct).ConfigureAwait(false) ?? await FromHouseAsync().ConfigureAwait(false);
-        next?.Start(moment, await db.NextStartOrderAsync(ct).ConfigureAwait(false));
+        next?.Request.Start(moment, await db.NextStartOrderAsync(ct).ConfigureAwait(false));
         return next;
 
-        async Task<SongRequest?> FromHouseAsync()
+        async Task<ScoredRequest?> FromHouseAsync()
         {
             if (await LeastRecentAsync(playlist, ct).ConfigureAwait(false) is not { } media)
             {
@@ -45,13 +45,13 @@ internal sealed class StartNextHandler(QueueDbContext db, VenueNight venueNight,
 
             var request = SongRequest.FromHouse(ids.NewId(), command.Venue, media, moment);
             db.Requests.Add(request);
-            return request;
+            return new ScoredRequest(request, Score: 0);
         }
     }
 
-    private async Task<SongRequest?> FirstWaitingAsync(DateOnly night, CancellationToken ct)
+    private async Task<ScoredRequest?> FirstWaitingAsync(DateOnly night, CancellationToken ct)
     {
-        var waiting = await db.Requests.Waiting(night).ToListAsync(ct).ConfigureAwait(false);
+        var waiting = await db.Requests.Waiting(night).WithScores(db).ToListAsync(ct).ConfigureAwait(false);
         var starts = await db.Requests.FairStarts(night).ToListAsync(ct).ConfigureAwait(false);
         return WaitingLine.Sort(starts, waiting) is [var first, ..] ? first : null;
     }
