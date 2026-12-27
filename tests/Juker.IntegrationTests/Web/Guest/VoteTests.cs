@@ -102,6 +102,26 @@ public sealed class VoteTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0019:IT-09")]
+    public async Task O_formulario_com_dois_valores_e_recusado_e_o_voto_de_antes_fica()
+    {
+        // Dado a 12 com uma curtida no pedido da 7
+        await using var site = await GuestSite.OpenAsync(db);
+        await site.AddSongsAsync([Song]);
+        using var phone = await site.EnterAsync(12);
+        var request = await site.RequestAsync(7, Song);
+        (await phone.SendAsync(VoteOn(request), ("valor", 1))).ShouldGoTo($"/b/rock/fila#pedido-{request.RequestId}");
+
+        // Quando ela manda os dois valores, em qualquer ordem, então nenhum vale
+        foreach (var (first, last) in new[] { (1, -1), (-1, 1), (0, -1) })
+        {
+            var page = (await phone.SendAsync(VoteOn(request), ("valor", first), ("valor", last))).ShouldRefuse("Voto inválido.");
+            page.ScoreOf(Song).Should().Be(($"pedido-{request.RequestId}", "+1"));
+            await ShouldHaveScoreAsync(site, 1);
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0019:IT-09")]
     public async Task Quem_nao_entrou_nao_vota()
     {
         await using var site = await GuestSite.OpenAsync(db);

@@ -70,6 +70,25 @@ public sealed class VoteTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0019:IT-01")]
+    public async Task A_musica_que_toca_continua_com_o_saldo_que_tinha_ao_comecar()
+    {
+        // Dado a da 7 com três votos a favor e um contra, e a da 8 com um contra
+        await using var host = new QueueHost(db);
+        var loved = host.AddSong("Da 7");
+        var request = await host.RequestAsync(host.Guest(7), loved);
+        await host.VoteAsync(request, 1, 3, 4, 5);
+        await host.VoteAsync(request, -1, 6);
+        await host.VoteAsync(await host.RequestAsync(host.Guest(8), host.AddSong("Da 8")), -1, 3);
+
+        // Quando a da 7 começa, então quem a começou, quem pede de novo e quem lê a fila veem +2
+        (await host.StartAsync(loved)).Score.Should().Be(2);
+        (await host.StartAsync(loved)).Score.Should().Be(2, "ela já estava tocando");
+        (await host.GetAsync()).Now!.Score.Should().Be(2);
+        (await host.ScoresAsync()).Should().Be("Da 8 -1");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0019:IT-01")]
     public async Task O_voto_na_segunda_musica_da_comanda_so_vale_na_ordem_quando_ela_vira_a_primeira()
     {
         // Dado duas da 7, duas da 9 e uma da 8, nesta ordem, com votos a favor só da segunda da 9

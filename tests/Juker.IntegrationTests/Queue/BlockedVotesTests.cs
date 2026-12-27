@@ -54,6 +54,28 @@ public sealed class BlockedVotesTests(PostgresFixture db)
             (await host.ListVotesAgainstAsync()).Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0019:IT-04")]
+    public async Task Bloquear_quem_votou_nao_mexe_na_musica_que_ja_toca()
+    {
+        // Dado a da 7 tocando e a da 5 esperando, as duas com um voto da 9 e um da 3 a favor
+        await using var host = new QueueHost(db);
+        var song = host.AddSong("Da 7");
+        await host.VoteAsync(await host.RequestAsync(host.Guest(7), song), 1, 3, 9);
+        await host.VoteAsync(await host.RequestAsync(host.Guest(5), host.AddSong("Da 5")), 1, 3, 9);
+        await host.StartAsync(song);
+        var playing = (await host.GetAsync()).Now!;
+        playing.Score.Should().Be(2);
+
+        // Quando a 9 é bloqueada
+        (await host.BlockAsync(9)).Error.Should().BeNull();
+
+        // Então o voto dela some só do pedido que espera
+        var after = await host.GetAsync();
+        after.Now.Should().Be(playing);
+        after.Next.Should().ContainSingle().Which.Score.Should().Be(1);
+    }
+
     private static VotesAgainst Against(QueueItem request, bool votedOut, params int[] comandas) =>
         new(request.RequestId, request.Media.Title, request.Comanda!.Value, votedOut, comandas);
 }
