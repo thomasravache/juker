@@ -1,3 +1,4 @@
+using System.Net;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Catalog;
 using Juker.IntegrationTests.Security;
@@ -31,13 +32,7 @@ public sealed class SettingsAccessTests(PostgresFixture db)
         using var customer = site.Browser();
         customer.Http.UseSession(AccessPolicies.Guest, (await site.EnterAsGuestAsync(12, (await site.PinAsync()).Pass)).Value.Token);
         var before = await site.Factory.ReadSettingsAsync("rock");
-        (string Path, (string, object)[] Fields)[] actions =
-        [
-            (SettingsSteps.Address, RenamedTo("Bar Invadido")),
-            (SettingsSteps.BringBack, [("mediaId", zombie.MediaId)]),
-            (SettingsSteps.ChangePassword, [("atual", site.Password)]),
-            (SettingsSteps.Disconnect, []),
-        ];
+        var actions = InvasionOf(site, zombie.MediaId);
 
         // Quando quem não é da equipe chama as cinco, então cada uma leva a entrar e nada muda
         foreach (var browser in new[] { anonymous, customer })
@@ -66,6 +61,36 @@ public sealed class SettingsAccessTests(PostgresFixture db)
         await tv.ShouldBeRefusedAsync();
         var password = (await ana.SendAsync(SettingsSteps.ChangePassword, ("atual", site.Password))).ShouldShowNewPassword();
         await site.Factory.OpenSessionAsync(AdminSite.UserName, password);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-07")]
+    public async Task Pedido_que_vem_de_outro_site_e_recusado_mesmo_com_a_sessao_da_equipe()
+    {
+        // Dado a Ana com o painel aberto, uma música vetada e a TV conectada
+        await using var site = await AdminSite.OpenAsync(db);
+        await site.AddSongsAsync(["Zombie"]);
+        var zombie = await site.SongAsync("Zombie");
+        await site.Factory.SetBannedAsync(site.Rock, zombie.MediaId, banned: true);
+        using var tv = await site.ConnectTvAsync();
+        await tv.IdleAsync();
+        using var ana = await site.EnterAsync();
+        await ana.OpenSettingsAsync();
+        var before = await site.Factory.ReadSettingsAsync("rock");
+
+        // Quando outro site manda o navegador dela chamar as quatro ações
+        ana.Http.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
+        foreach (var (path, fields) in InvasionOf(site, zombie.MediaId))
+        {
+            using var refused = await ana.PostAsync(path, fields);
+            refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, "{0} só vale vindo do painel", path);
+        }
+
+        // Então nada muda, e a senha de antes ainda entra
+        (await site.Factory.ReadSettingsAsync("rock")).Should().Be(before);
+        (await site.PlayableAsync()).Should().BeEmpty();
+        (await site.PlayerAsync()).Connected.Should().BeTrue();
+        await site.Factory.OpenSessionAsync(AdminSite.UserName, site.Password);
     }
 
     [Fact]
@@ -114,6 +139,15 @@ public sealed class SettingsAccessTests(PostgresFixture db)
             html.Contains(Hostile, StringComparison.OrdinalIgnoreCase).Should().BeFalse("o nome é texto");
         }
     }
+
+    // As quatro ações da página, com campos que mudariam alguma coisa.
+    private static (string Path, (string, object)[] Fields)[] InvasionOf(AdminSite site, Guid bannedMediaId) =>
+    [
+        (SettingsSteps.Address, RenamedTo("Bar Invadido")),
+        (SettingsSteps.BringBack, [("mediaId", bannedMediaId)]),
+        (SettingsSteps.ChangePassword, [("atual", site.Password)]),
+        (SettingsSteps.Disconnect, []),
+    ];
 
     // As regras de nascença do Rock, com outro nome.
     private static (string, object)[] RenamedTo(string name) =>

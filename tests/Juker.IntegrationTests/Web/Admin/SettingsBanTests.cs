@@ -63,6 +63,25 @@ public sealed class SettingsBanTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0040:IT-04")]
+    public async Task Acento_e_maiuscula_nao_mudam_o_lugar_do_titulo()
+    {
+        await using var site = await AdminSite.OpenAsync(db);
+        string[] sorted = ["abelha", "Dado", "Évora", "Zebra"];
+        await site.AddSongsAsync(sorted.Reverse());
+        var ids = new List<string>();
+        foreach (var title in sorted)
+        {
+            var song = await site.SongAsync(title);
+            await site.Factory.SetBannedAsync(site.Rock, song.MediaId, banned: true);
+            ids.Add($"{song.MediaId}");
+        }
+
+        using var ana = await site.EnterAsync();
+        (await ana.OpenSettingsAsync()).ValuesOf("mediaId").Should().Equal(ids);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0040:IT-04")]
     public async Task MediaId_errado_ou_vetado_so_no_outro_bar_nao_muda_nada()
     {
         // Dado uma música vetada em cada bar
