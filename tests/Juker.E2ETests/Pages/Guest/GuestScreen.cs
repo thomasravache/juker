@@ -33,6 +33,23 @@ internal abstract class GuestScreen(IPage page) : PageObject(page)
         }
         """);
 
+    /// <summary>
+    /// O que esconde cada borda deste elemento sem rolar a página: a janela acaba antes ou há algo por cima, como a navegação de
+    /// baixo, que é fixa. Vazio se ele está inteiro à vista.
+    /// </summary>
+    public static Task<string[]> HiddenBehindAsync(ILocator element) => element.EvaluateAsync<string[]>(
+        """
+        element => {
+          const box = element.getBoundingClientRect();
+          const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+          // No meio de cada borda: o canto arredondado não é do elemento.
+          return [['cima', x, box.top + 2], ['baixo', x, box.bottom - 2], ['esquerda', box.left + 2, y], ['direita', box.right - 2, y]]
+            .map(([edge, left, top]) => ({ edge, left, top, seen: document.elementFromPoint(left, top) }))
+            .filter(({ seen }) => !element.contains(seen))
+            .map(({ edge, left, top, seen }) => `${edge} em ${left},${top}: ${seen ? seen.outerHTML.slice(0, 80) : 'fora da janela'}`);
+        }
+        """);
+
     /// <summary>Faz isto, que abre outra página, e espera ela abrir.</summary>
     protected async Task ReplacePageAsync(Func<Task> action)
     {
