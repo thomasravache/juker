@@ -51,7 +51,7 @@ public sealed partial class VenueAlertsPropertyTests
     {
         var alerts = new VenueAlerts();
         var open = new HashSet<string>(StringComparer.Ordinal);
-        var firstMinutes = 0;
+        var mostMinutes = 0;
         var started = false;
         DateOnly? current = null;
         foreach (var reading in night.Readings())
@@ -73,7 +73,7 @@ public sealed partial class VenueAlertsPropertyTests
                     _ when reading.Paused => "saiu com a música pausada",
                     Offline when !reading.AcceptingRequests => "saiu com os pedidos pausados",
                     Back when open.Count == 0 => "saiu sem aviso antes",
-                    Back when minutes < firstMinutes => $"tem menos que os {firstMinutes} min do primeiro aviso",
+                    Back when minutes < mostMinutes => $"tem menos que os {mostMinutes} min de um aviso",
                     not Back when open.Contains(kind) => "se repetiu antes da volta",
                     _ => null,
                 };
@@ -88,7 +88,7 @@ public sealed partial class VenueAlertsPropertyTests
                     continue;
                 }
 
-                firstMinutes = open.Count == 0 ? minutes : firstMinutes;
+                mostMinutes = open.Count == 0 ? minutes : Math.Max(mostMinutes, minutes);
                 open.Add(kind);
             }
         }

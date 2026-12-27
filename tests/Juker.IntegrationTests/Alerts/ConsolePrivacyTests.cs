@@ -176,6 +176,23 @@ public sealed class ConsolePrivacyTests(PostgresFixture db)
         });
     }
 
+    [Theory]
+    [InlineData("texto-que-nao-e-conexao-9921")]
+    [InlineData("Host=postgres;Port=abc;Password=senha-inventada-9921")]
+    [Trait("Spec", "SPEC-0008:IT-03")]
+    public async Task Conexao_que_o_Npgsql_nao_entende_e_segredo_por_inteiro(string connectionString)
+    {
+        await using var host = new AlertsHost(
+            db, Webhook, configure: factory => factory.UseSetting("ConnectionStrings:juker", connectionString));
+        var logger = host.Factory.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Juker.Teste");
+
+        LogLeak(logger, connectionString, null);
+
+        var line = host.Log.Entries.Should().ContainSingle(line => string.Equals(line.Category, "Juker.Teste", StringComparison.Ordinal)).Subject;
+        line.Message.Should().Be("vazou [oculto] aqui");
+        line.Data["Valor"].Should().Be("[oculto]");
+    }
+
     private static async Task<HttpResponseMessage> SignInAsync(HttpClient browser, string password)
     {
         using var form = new FormUrlEncodedContent([KeyValuePair.Create("usuario", "ana"), KeyValuePair.Create("senha", password)]);

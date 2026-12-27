@@ -116,6 +116,24 @@ public sealed class VenueAlertsTests
 
     [Fact]
     [Trait("Spec", "SPEC-0008:UT-01")]
+    public void Silencio_que_comecou_antes_dos_videos_falhando_conta_na_volta()
+    {
+        // Quando nada toca desde as 22:00:00 e os vídeos começam a falhar às 22:01:30, antes dos 2 min do silêncio
+        var night = new BarNight()
+            .Read("21:59:30")
+            .Read("22:00:00", "22:01:00", BarNight.Silent)
+            .Read("22:01:30", "22:02:00", BarNight.Failing)
+            .Read("22:02:30");
+
+        // Então a volta não diz menos que os 2 min do aviso de silêncio
+        night.Sent.Should().Equal(
+            "22:01:30 Os vídeos estão falhando no Bar do Rock.",
+            "22:02:00 Bar do Rock em silêncio há 2 min.",
+            "22:02:30 Voltou ao normal no Bar do Rock (2 min).");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0008:UT-01")]
     public void Depois_da_volta_o_mesmo_problema_e_avisado_de_novo()
     {
         var night = new BarNight()

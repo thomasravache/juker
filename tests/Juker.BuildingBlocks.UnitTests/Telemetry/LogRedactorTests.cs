@@ -122,4 +122,20 @@ public sealed class LogRedactorTests
         redacted.Data.Should().Equal(line.Data);
         redacted.Exception.Should().Be(line.Exception);
     }
+
+    [Theory]
+    [InlineData("Erro com 203.0.113.9", "[oculto]")]
+    [InlineData(null, null)]
+    [Trait("Spec", "SPEC-0008:UT-03")]
+    public void Limite_de_tempo_estourado_oculta_a_linha_inteira_e_nao_chega_a_quem_escreveu_o_log(string? exception, string? expected)
+    {
+        var fields = new TimedOutFields(new("Comanda", "12"), new("Detalhe", "veio de 203.0.113.9"));
+
+        var redacted = _redactor.Redact(new LogLine("Chegou 203.0.113.9", fields, exception));
+
+        fields.HasTimedOut.Should().BeTrue("a limpeza tem de ter sido interrompida");
+        redacted.Message.Should().Be("[oculto]");
+        redacted.Data.Select(field => (field.Key, field.Value)).Should().Equal(("Comanda", "[oculto]"), ("Detalhe", "[oculto]"));
+        redacted.Exception.Should().Be(expected);
+    }
 }

@@ -50,6 +50,24 @@ public sealed class LoopTests(PostgresFixture db)
         inbox.Texts[0].Should().MatchRegex(@"^TV do Bar do Rock sem sinal há \d+ min\.$");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0008:IT-09")]
+    public async Task MonitorEnabled_vazia_vale_como_ausente_e_o_laco_roda()
+    {
+        await using var inbox = await AlertInbox.StartAsync();
+        await using var host = new AlertsHost(
+            db, inbox.Address.AbsoluteUri, loop: true, configure: factory => factory.UseSetting("Alerts:MonitorEnabled", ""));
+        var start = host.Clock.GetUtcNow();
+
+        // O host sobe e responde
+        using var browser = host.Client();
+        using var response = await browser.GetAsync(new Uri("/health/live", UriKind.Relative), TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // E o laço espera a hora da primeira leitura
+        await host.Clock.AsleepUntilAsync(start + Interval, TestContext.Current.CancellationToken);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("http://avisos.exemplo/x")]

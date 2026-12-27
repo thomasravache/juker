@@ -1,6 +1,8 @@
 using AwesomeAssertions;
+using Juker.IntegrationTests.Catalog;
 using Juker.IntegrationTests.Cli;
 using Juker.TestKit;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Alerts;
@@ -95,6 +97,26 @@ public sealed class TestAlertCommandTests(PostgresFixture db)
 
         ShouldFail(result, message);
         string.Join('\n', [.. host.Log.Lines, result.Output, result.Error]).Should().NotContain("avisos.exemplo");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0008:IT-02")]
+    public async Task Endereco_nao_aparece_no_trace_do_envio()
+    {
+        // Dado alguém que ouve o trace de toda chamada HTTP
+        await using var inbox = await AlertInbox.StartAsync();
+        await using var host = new AlertsHost(db, inbox.Address.AbsoluteUri);
+        using var telemetry = new HttpClientTelemetry(inbox.Address.Port);
+
+        // Quando o aviso é entregue, então o endereço não está lá
+        (await host.Factory.RunAdminAsync(["test-alert"])).ExitCode.Should().Be(0);
+        inbox.Calls.Should().ContainSingle();
+        inbox.ShouldNotAppearIn(string.Join('\n', telemetry.Activities));
+
+        // E estaria, se o envio fosse por um cliente comum do mesmo host
+        using var client = host.Factory.Services.GetRequiredService<IHttpClientFactory>().CreateClient("comum");
+        using var response = await client.GetAsync(inbox.Address, TestContext.Current.CancellationToken);
+        telemetry.Activities.Should().ContainSingle().Which.Should().Contain(AlertInbox.SecretPart);
     }
 
     private static void ShouldFail(AdminResult result, string message)
