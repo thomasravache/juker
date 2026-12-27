@@ -37,6 +37,7 @@ internal sealed class Venue
             MaxVideoDuration = changes.MaxVideoDuration ?? Rules.MaxVideoDuration,
             RepeatWindow = changes.RepeatWindow ?? Rules.RepeatWindow,
             NightCutoff = changes.NightCutoff ?? Rules.NightCutoff,
+            ExternalSearchesPerComanda = changes.ExternalSearches ?? Rules.ExternalSearchesPerComanda,
         };
     }
 }

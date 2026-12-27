@@ -41,8 +41,8 @@ public static class YouTubeVideos
         return new ListedVideo
         {
             Id = id,
-            Title = title,
-            Channel = channel,
+            Title = WithoutNull(title),
+            Channel = WithoutNull(channel),
             Duration = duration,
             IsPrivate = item.Status?.PrivacyStatus is "private",
             IsEmbeddable = item.Status?.Embeddable is true,
@@ -54,6 +54,9 @@ public static class YouTubeVideos
             IsLiveNow = snippet.LiveBroadcastContent is "live" or "upcoming",
         };
     }
+
+    // O Postgres não guarda o caractere nulo.
+    private static string WithoutNull(string text) => text.Replace('\0', ' ');
 
     // Sem duração não é erro: é uma transmissão que ainda não acabou.
     private static bool TryReadDuration(string? text, out TimeSpan? duration)

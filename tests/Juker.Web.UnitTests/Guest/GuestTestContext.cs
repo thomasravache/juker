@@ -33,6 +33,15 @@ public abstract class GuestTestContext : BunitContext
             .Add(page => page.Query, query)
             .Add(page => page.Error, error)));
 
+    /// <summary>Buscar com as músicas de fora do catálogo.</summary>
+    /// <param name="searchesLeft">Quantas buscas a comanda ainda tem, ou nulo se o bar não aceita músicas de fora.</param>
+    private protected GuestScreen DrawSearchOutside(GuestModel model, string? query, int? searchesLeft, params MediaItem[] songs) =>
+        GuestScreen.Of(Render<SearchPage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Songs, songs)
+            .Add(page => page.Query, query)
+            .Add(page => page.SearchesLeft, searchesLeft)));
+
     /// <summary>Só o trecho, como <c>/b/rock/fila/trecho</c> o devolve.</summary>
     private protected GuestScreen DrawFragment(GuestModel model, IReadOnlyList<FinishedItem>? finished = null, Guid? newRequest = null) =>
         GuestScreen.Of(Render<QueueFragment>(parameters => parameters

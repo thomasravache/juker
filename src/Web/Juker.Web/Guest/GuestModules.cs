@@ -12,6 +12,7 @@ internal sealed record GuestModules(
     [FromServices] IVenuesModule Venues,
     [FromServices] ISessionsModule Sessions,
     [FromServices] ICatalogModule Catalog,
+    [FromServices] IExternalCatalog Externals,
     [FromServices] IQueueModule Queue,
     [FromServices] IComandaBlocks Blocks,
     [FromServices] IPlaybackModule Playback)

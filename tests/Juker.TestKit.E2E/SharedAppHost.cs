@@ -2,6 +2,7 @@ using System.Net;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
+using Juker.TestKit.E2E.FakeVideoApi;
 
 namespace Juker.TestKit.E2E;
 
@@ -26,13 +27,15 @@ internal sealed class SharedAppHost : IAsyncDisposable
     private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromMilliseconds(250);
 
     private readonly DistributedApplication _app;
+    private readonly FakeVideoApiServer _videos;
 
     // Uma soma só para a execução: cada classe tem o próprio TestControlClient, e o relógio do host é o mesmo.
     private readonly AdvancedTime _advanced = new();
 
-    private SharedAppHost(DistributedApplication app, Uri hostUrl)
+    private SharedAppHost(DistributedApplication app, FakeVideoApiServer videos, Uri hostUrl)
     {
         _app = app;
+        _videos = videos;
         HostUrl = hostUrl;
     }
 
@@ -76,29 +79,50 @@ internal sealed class SharedAppHost : IAsyncDisposable
         }
     }
 
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _videos.DisposeAsync();
+    }
 
     private static async Task<SharedAppHost> StartAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(StartupTimeout);
 
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Juker_AppHost>(timeout.Token);
+        // Antes do host, que recebe o endereço dela; depois de um reinício, ela continua no mesmo lugar.
+        var videos = await FakeVideoApiServer.StartAsync(timeout.Token);
+        try
+        {
+            return await StartAsync(videos, timeout.Token);
+        }
+        catch
+        {
+            await videos.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static async Task<SharedAppHost> StartAsync(FakeVideoApiServer videos, CancellationToken cancellationToken)
+    {
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Juker_AppHost>(cancellationToken);
 
         // O host roda no ambiente E2E (relógio controlável e /_test/*), acima do perfil de inicialização do projeto.
         builder.CreateResourceBuilder<ProjectResource>(HostResource)
             .WithEnvironment(EnvironmentVariable, E2EEnvironment)
+            .WithEnvironment("YouTube__ApiKey", FakeVideoApiServer.Key)
+            .WithEnvironment("YouTube__BaseUrl", videos.BaseUrl.AbsoluteUri)
 
             // Ninguém recebe a telemetria no teste, e o host passaria uns 15 s tentando mandá-la antes de sair: mais do que o Aspire espera.
             .WithEnvironment(context => context.EnvironmentVariables.Remove(TelemetryEndpointVariable));
 
-        var app = await builder.BuildAsync(timeout.Token);
+        var app = await builder.BuildAsync(cancellationToken);
         try
         {
-            await app.StartAsync(timeout.Token);
-            await app.ResourceNotifications.WaitForResourceAsync(HostResource, KnownResourceStates.Running, timeout.Token);
-            await WaitUntilReadyAsync(app, timeout.Token);
-            var shared = new SharedAppHost(app, app.GetEndpoint(HostResource, HttpEndpoint));
+            await app.StartAsync(cancellationToken);
+            await app.ResourceNotifications.WaitForResourceAsync(HostResource, KnownResourceStates.Running, cancellationToken);
+            await WaitUntilReadyAsync(app, cancellationToken);
+            var shared = new SharedAppHost(app, videos, app.GetEndpoint(HostResource, HttpEndpoint));
             await shared.AdvanceToNightAsync();
             return shared;
         }

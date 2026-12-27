@@ -1,0 +1,28 @@
+using Juker.Modules.Sessions.Contracts;
+using Juker.SharedKernel;
+
+namespace Juker.Modules.Catalog.Contracts;
+
+/// <summary>Músicas que não estão no catálogo do bar.</summary>
+public interface IExternalCatalog
+{
+    /// <summary>Se há chave da API. Sem ela, nada de fora aparece em tela nenhuma.</summary>
+    bool IsConfigured { get; }
+
+    /// <summary>Se este bar está ligado: há chave, o bar aceita e o limite de buscas por comanda é maior que 0.</summary>
+    Task<bool> IsEnabledAsync(VenueId venue, CancellationToken cancellationToken);
+
+    /// <summary>O bar aceita ou não. Nasce aceitando e não muda na virada da noite.</summary>
+    Task SetEnabledAsync(VenueId venue, bool enabled, CancellationToken cancellationToken);
+
+    /// <summary>Quantas buscas a comanda ainda tem nesta noite; nunca menos que 0.</summary>
+    Task<int> CountSearchesLeftAsync(GuestIdentity guest, CancellationToken cancellationToken);
+
+    /// <summary>Busca em nome da comanda. Texto já buscado há até 7 dias não gasta nada.</summary>
+    Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Uma busca já feita, sem gastar. Nulo se não é desta comanda, neste bar e nesta noite, ou se o bar está desligado.
+    /// </summary>
+    Task<ExternalResults?> FindSearchAsync(GuestIdentity guest, Guid searchId, CancellationToken cancellationToken);
+}

@@ -59,6 +59,10 @@ public static class OptionLimits
             ? Result<TimeOnly>.Success(cutoff)
             : Result<TimeOnly>.Failure(Invalid("--night-cutoff vai de 00:00 a 11:59, como 06:00."));
 
+    public static Result<int> ExternalSearches(string text) => TryParseNumber(text, 0, 50, out var searches)
+        ? Result<int>.Success(searches)
+        : Result<int>.Failure(Invalid("--external-searches vai de 0 a 50."));
+
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)
         : Result<string>.Failure(Invalid("Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen."));

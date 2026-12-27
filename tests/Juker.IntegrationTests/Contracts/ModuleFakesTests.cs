@@ -22,6 +22,7 @@ public sealed class ModuleFakesTests(PostgresFixture db)
         typeof(IStaffAccounts),
         typeof(ISessionsModule),
         typeof(ICatalogModule),
+        typeof(IExternalCatalog),
         typeof(IQueueModule),
         typeof(IComandaBlocks),
         typeof(IPlaybackModule),
@@ -33,9 +34,9 @@ public sealed class ModuleFakesTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0032:IT-01")]
-    public async Task AddJukerFakes_poe_os_sete_dubles_no_lugar_dos_registros_que_existirem()
+    public async Task AddJukerFakes_poe_os_oito_dubles_no_lugar_dos_registros_que_existirem()
     {
-        // Dado o host de teste em que as sete interfaces já tinham registro, trocadas pelos dublês
+        // Dado o host de teste em que as oito interfaces já tinham registro, trocadas pelos dublês
         await using var factory = new JukerApiFactory(db);
         factory.ConfigureServices(services =>
         {
@@ -52,6 +53,7 @@ public sealed class ModuleFakesTests(PostgresFixture db)
         Resolve<IStaffAccounts, FakeStaffAccounts>(factory.Services);
         Resolve<ISessionsModule, FakeSessions>(factory.Services);
         Resolve<ICatalogModule, FakeCatalog>(factory.Services);
+        Resolve<IExternalCatalog, FakeExternalCatalog>(factory.Services);
         Resolve<IQueueModule, FakeQueue>(factory.Services);
         Resolve<IComandaBlocks, FakeComandaBlocks>(factory.Services);
         Resolve<IPlaybackModule, FakePlayback>(factory.Services);
@@ -208,7 +210,7 @@ public sealed class ModuleFakesTests(PostgresFixture db)
         // Quando IVenuesModule é resolvido, então é o dublê
         Resolve<IVenuesModule, FakeVenues>(factory.Services);
 
-        // E nenhuma das outras seis é de Juker.Fakes. Lido nos registros: um módulo de verdade pode entrar antes dos que ele usa.
+        // E nenhuma das outras sete é de Juker.Fakes. Lido nos registros: um módulo de verdade pode entrar antes dos que ele usa.
         registrations.Where(IsFake).Select(service => service.ServiceType).Should().Equal(typeof(IVenuesModule));
     }
 

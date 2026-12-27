@@ -24,12 +24,13 @@ internal sealed class VenueCommand(
     private readonly Option<string> _maxMinutes = new("--max-minutes") { Description = "Duração máxima do vídeo, de 3 a 20 minutos" };
     private readonly Option<string> _repeatMinutes = new("--repeat-minutes") { Description = "Espera para repetir uma música, de 0 a 240 minutos" };
     private readonly Option<string> _nightCutoff = new("--night-cutoff") { Description = "Hora em que a noite vira, de 00:00 a 11:59" };
+    private readonly Option<string> _externalSearches = new("--external-searches") { Description = "Buscas no YouTube por comanda em cada noite, de 0 a 50" };
 
     public Command Create(AdminConsole console)
     {
         var command = new Command("venue", "Cria o bar ou muda as regras da noite, e mostra como ficou")
         {
-            _slug, _name, _comandas, _maxPending, _maxMinutes, _repeatMinutes, _nightCutoff,
+            _slug, _name, _comandas, _maxPending, _maxMinutes, _repeatMinutes, _nightCutoff, _externalSearches,
         };
         command.SetAction((parse, ct) => RunAsync(parse, console, ct));
         return command;
@@ -44,10 +45,11 @@ internal sealed class VenueCommand(
         var maxMinutes = Check(parse, _maxMinutes, OptionLimits.MaxMinutes);
         var repeatMinutes = Check(parse, _repeatMinutes, OptionLimits.RepeatMinutes);
         var nightCutoff = Check(parse, _nightCutoff, OptionLimits.NightCutoff);
+        var externalSearches = Check(parse, _externalSearches, OptionLimits.ExternalSearches);
 
-        // Só o primeiro erro, na ordem da tabela da SPEC-0011.
+        // Só o primeiro erro, na ordem da tabela da SPEC-0011; a opção da SPEC-0014 vem por último.
         var error = slug.Error ?? name?.Error ?? comandas?.Error ?? maxPending?.Error ?? maxMinutes?.Error
-            ?? repeatMinutes?.Error ?? nightCutoff?.Error;
+            ?? repeatMinutes?.Error ?? nightCutoff?.Error ?? externalSearches?.Error;
         if (error is not null)
         {
             return await console.RefuseAsync(error).ConfigureAwait(false);
@@ -61,6 +63,7 @@ internal sealed class VenueCommand(
             MaxVideoDuration = maxMinutes?.Value,
             RepeatWindow = repeatMinutes?.Value,
             NightCutoff = nightCutoff?.Value,
+            ExternalSearches = externalSearches?.Value,
         };
         var saved = await saveVenue.Handle(new SaveVenueCommand(slug.Value, changes), ct).ConfigureAwait(false);
         if (saved.IsFailure)
