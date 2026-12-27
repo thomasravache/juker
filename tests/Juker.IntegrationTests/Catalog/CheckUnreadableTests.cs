@@ -187,6 +187,23 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
         (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("status")]
+    [Trait("Spec", "SPEC-0038:IT-04")]
+    public async Task Resposta_so_com_um_intruso_e_falha_e_ninguem_sai_do_ar(string? missing)
+    {
+        using var youtube = new ScriptedYouTube().AnswersVideos(Body([Video("intruso0001") with { Missing = missing }]));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(CatalogShortcuts.Sheet($"Evidências;Canal;clipe;{Codes[0]};3:00;sim"), "rock");
+        var imported = await factory.GetPlaylistAsync(rock);
+
+        (await factory.RunRefusedAsync("check-catalog")).Should().Be(YouTubeShortcuts.NoAnswer);
+
+        (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0038:IT-03")]
     public async Task Ilegivel_sozinha_no_segundo_grupo_nao_e_falha()

@@ -64,6 +64,43 @@ public sealed class CheckAnswerTests
         group.Count.Should().Be(CheckCount.Zero);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void So_um_intruso_ilegivel_nao_e_resposta_vazia()
+    {
+        var answer = new CheckAnswer([], ["intruso"]);
+
+        answer.For(Songs.Select(song => song.ExternalId)).IsUsable.Should().BeFalse();
+        var group = SongCheck.Apply(Songs, answer, CheckSongs.Now);
+        group.Songs.Should().BeEmpty();
+        group.Count.Should().Be(CheckCount.Zero);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Unica_legivel_que_mudou_durante_a_chamada_ainda_faz_a_resposta_servir()
+    {
+        // Quando a única legível é importada antes de a resposta ser gravada
+        var group = SongCheck.Apply(
+            Songs, new CheckAnswer([Longer], ["estragada"]), CheckSongs.Now, isCurrent: song => song.ExternalId is not "legivel");
+
+        // Então ela fica com o que a planilha trouxe, e a que não veio sai do ar
+        group.Songs.Should().ContainSingle().Which.Should().Be(Songs[2] with { Available = false, CheckedAt = CheckSongs.Now });
+        group.Count.Should().Be(new CheckCount(Checked: 1, Left: 1, Returned: 0, Changed: 0));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Codigo_que_veio_legivel_e_ilegivel_conta_como_ilegivel()
+    {
+        var answer = new CheckAnswer([Longer, CheckSongs.Video("sumida")], ["legivel"]);
+
+        var ours = answer.For(["legivel", "sumida"]);
+        ours.Videos.Select(video => video.Id).Should().Equal("sumida");
+        ours.Unreadable.Should().Equal("legivel");
+        SongCheck.Apply([Songs[0], Songs[2]], answer, CheckSongs.Now).Songs.Should().ContainSingle().Which.ExternalId.Should().Be("sumida");
+    }
+
     [Theory]
     [InlineData("\"title\": \"Emoji partido \\ud83d\", \"channelTitle\": \"Canal\"", "true")]
     [InlineData("\"title\": \"Música\", \"channelTitle\": \"Emoji partido \\ud83d\"", "true")]
