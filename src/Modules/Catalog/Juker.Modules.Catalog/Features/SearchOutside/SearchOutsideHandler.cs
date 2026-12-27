@@ -38,7 +38,7 @@ internal sealed class SearchOutsideHandler(
         if (key.Length == 0)
         {
             var left = await reader.CountLeftAsync(guest, rules, ct).ConfigureAwait(false);
-            return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, text, [], left));
+            return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, text, [], left, Karaoke: false));
         }
 
         var slot = await ledger.ReserveAsync(guest, text, key, rules.ExternalSearchesPerComanda, ct).ConfigureAwait(false);

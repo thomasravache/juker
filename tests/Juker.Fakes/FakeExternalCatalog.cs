@@ -66,10 +66,17 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         }
     }
 
-    public async Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, CancellationToken cancellationToken)
+    public async Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, bool karaoke, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
+        if (karaoke)
+        {
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
+            throw new NotImplementedException();
+#pragma warning restore MA0025
+        }
+
         var limit = (await scopes.GetRulesAsync(guest.Venue, cancellationToken)).ExternalSearchesPerComanda;
         if (!IsOn(guest.Venue, limit))
         {
@@ -89,7 +96,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         {
             if (wanted.Length < MinSearchLength)
             {
-                return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, wanted, [], Left(guest, limit)));
+                return Result<ExternalResults>.Success(new ExternalResults(Guid.Empty, wanted, [], Left(guest, limit), Karaoke: false));
             }
 
             var isSaved = _saved.Contains(wanted);
@@ -135,6 +142,10 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         }
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
+    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     private static string Trim(string text)
     {
         var trimmed = text.Trim();
@@ -158,7 +169,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     private int Left(GuestIdentity guest, int limit) => Math.Max(0, limit - _searches.Count(search => search.Spent && IsOf(search, guest)));
 
     private ExternalResults Read(Search search, GuestIdentity guest, int limit) =>
-        new(search.Id, search.Text, _results.GetValueOrDefault(search.Text, []), Left(guest, limit));
+        new(search.Id, search.Text, _results.GetValueOrDefault(search.Text, []), Left(guest, limit), Karaoke: false);
 
     private async Task<bool> IsBlockedAsync(GuestIdentity guest, CancellationToken cancellationToken)
     {

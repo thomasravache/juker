@@ -34,7 +34,7 @@ internal static class ExternalShortcuts
 
     public static Task<Result<ExternalResults>> SearchOutsideAsync(
         this JukerApiFactory factory, GuestIdentity guest, string text, CancellationToken? cancellationToken = null) =>
-        factory.CallAsync((external, ct) => external.SearchAsync(guest, text, cancellationToken ?? ct));
+        factory.CallAsync((external, ct) => external.SearchAsync(guest, text, karaoke: false, cancellationToken ?? ct));
 
     /// <summary>Uma busca de um aparelho novo desta comanda.</summary>
     public static async Task<Result<ExternalResults>> SearchOutsideAsync(

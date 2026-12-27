@@ -44,10 +44,16 @@ internal sealed class ExternalCatalog(
         return (await countLeft.Handle(new CountSearchesLeftQuery(guest), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-    public Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, CancellationToken cancellationToken)
+    public Task<Result<ExternalResults>> SearchAsync(GuestIdentity guest, string text, bool karaoke, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
+        if (karaoke)
+        {
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
+            throw new NotImplementedException();
+#pragma warning restore MA0025
+        }
 
         tenant.Use(guest.Venue);
         return search.Handle(new SearchOutsideCommand(guest, text), cancellationToken);
@@ -60,4 +66,8 @@ internal sealed class ExternalCatalog(
         tenant.Use(guest.Venue);
         return (await find.Handle(new FindOutsideSearchQuery(guest, searchId), cancellationToken).ConfigureAwait(false)).Value;
     }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0017): lança NotImplementedException até a implementação
+    public Task MarkKaraokeAsync(GuestIdentity guest, Guid mediaId, CancellationToken cancellationToken) => throw new NotImplementedException();
+#pragma warning restore MA0025
 }

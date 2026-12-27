@@ -52,6 +52,9 @@
   /// <summary>Quantas buscas fora do catálogo a comanda ainda tem nesta noite, ou nulo quando o bar não as aceita.</summary>
   [Parameter] public int? SearchesLeft { get; set; }
 
+  /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
+  [Parameter] public bool Karaoke { get; set; }
+
   private RenderFragment List =>
     @<SongList Model="@Model" Songs="@Songs"><input type="hidden" name="q" value="@Query" /></SongList>;
 }

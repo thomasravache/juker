@@ -42,7 +42,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private static async Task<IResult> SearchOutsideAsync(
         HttpContext http, [AsParameters] GuestModules modules, GuestForm form, CancellationToken ct)
     {
-        var searched = await modules.Externals.SearchAsync(GuestOf(http), form.Query ?? "", ct).ConfigureAwait(false);
+        var searched = await modules.Externals.SearchAsync(GuestOf(http), form.Query ?? "", karaoke: false, ct).ConfigureAwait(false);
         if (searched.IsFailure)
         {
             var status = searched.Error!.Type is ErrorType.TooManyRequests

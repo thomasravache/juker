@@ -30,12 +30,12 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
         var twelve = Guest(Rock, 12);
 
         // A primeira busca gasta; repetir ou buscar o mesmo de outra comanda, não
-        var first = (await external.SearchAsync(twelve, "Boate Azul", Ct)).Value;
+        var first = (await external.SearchAsync(twelve, "Boate Azul", karaoke: false, Ct)).Value;
         first.Items.Should().Equal(Song);
         first.SearchesLeft.Should().Be(1);
-        (await external.SearchAsync(twelve, " boate azul ", Ct)).Value.SearchId.Should().Be(first.SearchId);
-        (await external.SearchAsync(Guest(Rock, 7), "BOATE AZUL", Ct)).Value.SearchesLeft.Should().Be(2);
-        (await external.SearchAsync(twelve, "a", Ct)).Value.Should().Be(new ExternalResults(Guid.Empty, "a", [], 1));
+        (await external.SearchAsync(twelve, " boate azul ", karaoke: false, Ct)).Value.SearchId.Should().Be(first.SearchId);
+        (await external.SearchAsync(Guest(Rock, 7), "BOATE AZUL", karaoke: false, Ct)).Value.SearchesLeft.Should().Be(2);
+        (await external.SearchAsync(twelve, "a", karaoke: false, Ct)).Value.Should().Be(new ExternalResults(Guid.Empty, "a", [], 1, Karaoke: false));
 
         // Só a comanda dela acha a busca
         (await external.FindSearchAsync(twelve, first.SearchId, Ct))!.Items.Should().Equal(Song);
@@ -44,11 +44,11 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
 
         // Fornecedor fora do ar não gasta; no limite, só o texto guardado responde
         external.IsAvailable = false;
-        (await external.SearchAsync(twelve, "outra", Ct)).Error.Should().Be(ExternalShortcuts.Unavailable);
+        (await external.SearchAsync(twelve, "outra", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.Unavailable);
         external.IsAvailable = true;
-        (await external.SearchAsync(twelve, "outra", Ct)).Value.SearchesLeft.Should().Be(0);
-        (await external.SearchAsync(twelve, "mais uma", Ct)).Error.Should().Be(ExternalShortcuts.LimitReached("as 2 buscas"));
-        (await external.SearchAsync(twelve, "Boate Azul", Ct)).Value.Items.Should().Equal(Song);
+        (await external.SearchAsync(twelve, "outra", karaoke: false, Ct)).Value.SearchesLeft.Should().Be(0);
+        (await external.SearchAsync(twelve, "mais uma", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.LimitReached("as 2 buscas"));
+        (await external.SearchAsync(twelve, "Boate Azul", karaoke: false, Ct)).Value.Items.Should().Equal(Song);
 
         // Na noite seguinte a conta recomeça, e a busca antiga some
         factory.Time.Advance(TimeSpan.FromDays(1));
@@ -65,14 +65,14 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
 
         // Bloqueada, a comanda 12 não busca; a 7 busca
         (await factory.Services.GetRequiredService<IComandaBlocks>().BlockAsync(Rock.Id, 12, Ct)).IsSuccess.Should().BeTrue();
-        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", Ct)).Error!.Code.Should().Be("COMANDA_BLOCKED");
-        (await external.SearchAsync(Guest(Rock, 7), "Boate Azul", Ct)).IsSuccess.Should().BeTrue();
+        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", karaoke: false, Ct)).Error!.Code.Should().Be("COMANDA_BLOCKED");
+        (await external.SearchAsync(Guest(Rock, 7), "Boate Azul", karaoke: false, Ct)).IsSuccess.Should().BeTrue();
 
         // Desligar vale só neste bar, e vem antes do bloqueio
         await external.SetEnabledAsync(Rock.Id, enabled: false, Ct);
         (await external.IsEnabledAsync(Rock.Id, Ct)).Should().BeFalse();
         (await external.IsEnabledAsync(Samba.Id, Ct)).Should().BeTrue();
-        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", Ct)).Error.Should().Be(ExternalShortcuts.Off);
+        (await external.SearchAsync(Guest(Rock, 12), "Boate Azul", karaoke: false, Ct)).Error.Should().Be(ExternalShortcuts.Off);
         await external.SetEnabledAsync(Rock.Id, enabled: true, Ct);
         (await external.IsEnabledAsync(Rock.Id, Ct)).Should().BeTrue();
 
