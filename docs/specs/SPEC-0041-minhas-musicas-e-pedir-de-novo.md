@@ -222,6 +222,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+| IMP-01 | 2026-12-27 | G1 | spec | O verify cobra um teste SPEC-0041:IT-06 que não existe no plano: ele lê todo ID da seção 7, e o CH-01 cita SPEC-0024:IT-06. A seção 7 faz parte do contrato aprovado; trocar a citação pede uma emenda. Texto proposto: 'O teste já existe (o do pedido recusado, na SPEC-0024) e ganha também a tag SPEC-0041:CH-01.' Nenhuma regra, teste ou código muda. | verify com todos os testes commitados (e9a5e75): é o único FAIL. Não pus uma tag falsa nem mudei o verificador. | thomas |  |  |
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T05:51:07Z | review | major | teste-que-nao-prova | Nenhum teste segura o filtro de aparelho na subconsulta do pedido mais novo (ListByDeviceHandler.cs:23): sem ele, a música some de Minhas quando outro celular pede a mesma. O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_pedido_mais_novo_de_outro_aparelho_ou_de_outro_bar_nao_tira_a_musica_da_lista (8884be3): falha com a subconsulta sobre todos os pedidos (manual) | 2027-06-25 |
+| ACH-02 | 2026-12-27T05:51:08Z | review | minor | teste-que-nao-prova | Nenhum teste prova que o limite da lista vale depois de juntar os pedidos da mesma música (ListByDeviceHandler.cs:23-25). O código está certo. | teste:tests/Juker.IntegrationTests/Queue/DeviceSongsTests.cs | O_limite_conta_musicas_e_nao_pedidos (8884be3): falha com o limite antes de juntar (manual) | 2027-06-25 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
