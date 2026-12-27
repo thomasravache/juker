@@ -290,8 +290,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 8/14: unit_sessions exit 0 (verde: duration: 460ms); unit_catalog exit 0 (verde: duration: 2s 324ms); unit_queue exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 503ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)) — 469ef0f | 2026-12-27 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:01.80); suítes afetadas 9/14: unit_sessions exit 0 (duration: 477ms); unit_catalog exit 0 (duration: 2s 443ms); unit_queue exit 0 (duration: 5s 233ms); web exit 0 (duration: 11s 392ms); it_produto exit 0 (duration: 4s 723ms); pacote exit 0 (duration: 4m 16s 818ms); e2e exit 0 (duration: 6m 50s 221ms); arquitetura exit 0 (duration: 3s 907ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 17 aviso(s)); lint exit 0 () — c9b0705 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 636ms) — c9b0705 | 2026-12-27 |
 | G4 Review | FAIL | Reviewer independente: CHANGES_REQUESTED em e3f5567 (2 major, 2 minor) | 2026-12-27 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
@@ -310,8 +310,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-27T11:18:21Z | review | major | rolagem-lateral | Texto de 40 letras ou mais sem espaço em 'Procuraram e não acharam' faz a página rolar de lado em 390 px (admin.css, .night-lists ol sem grid-template-columns) |  |  |  |
-| ACH-02 | 2026-12-27T11:18:21Z | review | major | teste-que-nao-prova | Sem teste: música da casa que falhou ou toca agora fora da conta, da casa pulada fora de Puladas e Falharam, e silêncio na ordem de começo (GetNightSummaryHandler.cs:37,49,51,52). O código está certo. |  |  |  |
+| ACH-01 | 2026-12-27T11:18:21Z | review | major | rolagem-lateral | Texto de 40 letras ou mais sem espaço em 'Procuraram e não acharam' faz a página rolar de lado em 390 px (admin.css, .night-lists ol sem grid-template-columns) | teste:tests/Juker.E2ETests/Admin/NightSummaryTests.cs | E2E-01 (e42c603, e0e7356) falha com 725 px de sobra no celular e 444 px no computador sem a linha nova do admin.css, e passa em 82b0f5d; releitura APPROVED (manual) | 2027-06-25 |
+| ACH-02 | 2026-12-27T11:18:21Z | review | major | teste-que-nao-prova | Sem teste: música da casa que falhou ou toca agora fora da conta, da casa pulada fora de Puladas e Falharam, e silêncio na ordem de começo (GetNightSummaryHandler.cs:37,49,51,52). O código está certo. | teste:tests/Juker.IntegrationTests/Queue/NightSummaryTests.cs | Dois testes novos (7179462): cada regra trocada sozinha derruba o teste certo; releitura APPROVED (manual) | 2027-06-25 |
 | ACH-03 | 2026-12-27T11:18:21Z | review | minor | spec-lacuna | A seção 6 não diz o que responder a --comanda que não é número; o código usa 'Comanda inválida.', o texto que BlockComandaHandler já usa |  |  |  |
 | ACH-04 | 2026-12-27T11:18:22Z | review | minor | scaffold-com-logica | FakeCatalog e FakeQueue já guardavam e devolviam os dados preparados no commit do esqueleto (7435e6c); os testes desses membros nunca ficaram vermelhos |  |  |  |
 
