@@ -101,6 +101,7 @@ public sealed class ForgetTests(PostgresFixture db)
 
     [Theory]
     [InlineData("abc")]
+    [InlineData("0")]
     [InlineData("-12")]
     [Trait("Spec", "SPEC-0039:IT-07")]
     public async Task A_comanda_que_nao_e_um_numero_a_partir_de_1_e_recusada(string comanda)
