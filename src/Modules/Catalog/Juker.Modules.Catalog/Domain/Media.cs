@@ -34,8 +34,8 @@ internal sealed class Media
     public bool Available { get; private set; }
 
     /// <summary>
-    /// Se veio de uma busca fora do catálogo e ninguém a importou. Só quem buscou a vê, e os dados dela vencem: sem eles, a
-    /// duração é zero e ela não existe para as leituras.
+    /// Se veio de uma busca fora do catálogo e ninguém a importou. Só quem buscou a vê, e ela vence. A que tem veto ou falha
+    /// na TV fica só com a marca: sem os dados, a duração é zero e ela não existe para as leituras.
     /// </summary>
     public bool IsExternal { get; private set; }
 

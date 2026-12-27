@@ -12,7 +12,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 {
     public const string SchemaName = "catalog";
 
-    // Número qualquer, sempre o mesmo: é por ele que as importações se esperam.
+    // Número qualquer, sempre o mesmo: é por ele que se espera quem cria, apaga ou veta músicas.
     private const long ImportLockKey = 150_015;
 
     // Outro número, também sempre o mesmo: a vez de contar a cota das buscas, que é do servidor inteiro.
@@ -44,6 +44,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     /// <summary>As buscas que saíram, de todos os bares: a cota é do servidor inteiro (ADR-0022).</summary>
     public IQueryable<SentSearch> SentSearchesOfAllVenues => SentSearches.IgnoreQueryFilters(TenantFilter);
 
+    /// <summary>Os vetos de todos os bares, só para a limpeza diária não apagar a música que algum deles vetou (ADR-0022).</summary>
+    public IQueryable<MediaBan> MediaBansOfAllVenues => MediaBans.IgnoreQueryFilters(TenantFilter);
+
     /// <summary>
     /// As músicas como o bar da requisição as vê, já no formato do contrato, menos a miniatura: ela não vem do banco, e a
     /// busca lê muito mais músicas do que mostra. Entram as de fora do catálogo, menos as que perderam os dados.
@@ -53,7 +56,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     /// <summary>Só as do catálogo do bar, que uma pessoa importou.</summary>
     public IQueryable<MediaItem> CatalogItems => ToItems(Media.Where(media => !media.IsExternal));
 
-    /// <summary>Espera a vez até o fim da transação: com uma importação por vez, duas não disputam as mesmas linhas.</summary>
+    /// <summary>
+    /// Espera a vez até o fim da transação: importação, resposta de busca, veto e limpeza não disputam as mesmas músicas.
+    /// </summary>
     public Task WaitForOtherImportsAsync(CancellationToken ct) =>
         Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({ImportLockKey})", ct);
 
