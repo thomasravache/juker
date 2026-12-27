@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Domain;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Juker.Modules.Catalog.Infrastructure.Persistence;
 
-/// <summary>As músicas, a playlist da casa e os vetos de cada bar (schema <c>catalog</c>).</summary>
+/// <summary>As músicas e, de cada bar, a playlist da casa, os vetos e as buscas (schema <c>catalog</c>).</summary>
 internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options, ITenantContext tenant)
     : ModuleDbContext(options, tenant, SchemaName)
 {
@@ -17,6 +18,10 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     // Outro número, também sempre o mesmo: a vez de contar a cota das buscas, que é do servidor inteiro.
     private const long SearchLockKey = 140_014;
+
+    // Mais um, da conta das buscas sem resultado. Com o do bar, forma uma trava de dois números, que no Postgres nunca é a mesma
+    // que uma de um número só.
+    private const int MissLockKey = 390_039;
 
     private static readonly string[] TenantFilter = ["Tenant"];
 
@@ -35,6 +40,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<ExternalRefusal> ExternalRefusals => Set<ExternalRefusal>();
 
+    public DbSet<MissedSearch> MissedSearches => Set<MissedSearch>();
+
     /// <summary>As buscas das comandas de todos os bares, só para a limpeza diária (ADR-0022).</summary>
     public IQueryable<ExternalSearch> ExternalSearchesOfAllVenues => ExternalSearches.IgnoreQueryFilters(TenantFilter);
 
@@ -46,6 +53,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     /// <summary>Os vetos de todos os bares, só para a limpeza diária não apagar a música que algum deles vetou (ADR-0022).</summary>
     public IQueryable<MediaBan> MediaBansOfAllVenues => MediaBans.IgnoreQueryFilters(TenantFilter);
+
+    /// <summary>As buscas sem resultado de todos os bares, só para a limpeza diária (ADR-0022).</summary>
+    public IQueryable<MissedSearch> MissedSearchesOfAllVenues => MissedSearches.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>
     /// As músicas como o bar da requisição as vê, já no formato do contrato, menos a miniatura: ela não vem do banco, e a
@@ -78,6 +88,28 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         ON CONFLICT DO NOTHING
         """,
         ct);
+
+    /// <summary>Conta mais uma busca sem resultado. O texto novo só entra se a noite do bar ainda tem lugar.</summary>
+    public async Task CountMissAsync(VenueId venue, DateOnly night, string text, CancellationToken ct)
+    {
+        var transaction = await Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            // Uma por vez no bar, e a conta num comando depois da vez: junto com ela, não veria o texto que outra acabou de pôr.
+            var venueKey = BinaryPrimitives.ReadInt32LittleEndian(venue.Value.ToByteArray().AsSpan(12));
+            await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({MissLockKey}, {venueKey})", ct).ConfigureAwait(false);
+            await Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO catalog.missed_searches (venue_id, night, text, times)
+                SELECT {venue.Value}, {night}, {text}, 1
+                WHERE (SELECT count(*) FROM catalog.missed_searches WHERE venue_id = {venue.Value} AND night = {night}) < {MissedSearch.MaxPerNight}
+                   OR EXISTS (SELECT 1 FROM catalog.missed_searches WHERE venue_id = {venue.Value} AND night = {night} AND text = {text})
+                ON CONFLICT (venue_id, night, text) DO UPDATE SET times = missed_searches.times + 1
+                """,
+                ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -113,6 +145,18 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             ban.HasOne<Media>().WithMany().HasForeignKey(entity => entity.MediaId);
         });
 
+        modelBuilder.Entity<MissedSearch>(missed =>
+        {
+            missed.HasKey(entity => new { entity.VenueId, entity.Night, entity.Text });
+            missed.Property(entity => entity.VenueId).HasConversion(id => id.Value, value => new VenueId(value));
+        });
+
+        ConfigureExternalSearches(modelBuilder);
+    }
+
+    // O que vem de fora do catálogo do bar (SPEC-0014).
+    private static void ConfigureExternalSearches(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<ExternalSearch>(search =>
         {
             search.HasKey(entity => entity.Id);

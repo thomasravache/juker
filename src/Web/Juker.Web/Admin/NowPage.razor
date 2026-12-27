@@ -5,7 +5,10 @@
 <script type="module" src="@Links["js/admin/now.js"]"></script>
 <header class="bar-head">
   <h1>@VenueName</h1>
-  <ActionForm Action="/admin/sair" Id="sair" Text="Sair" Icon="log-out" />
+  <div class="bar-links">
+    <Button Kind="ButtonKind.Plain" Href="@NightEndpoints.Address" id="resumo">Resumo da noite</Button>
+    <ActionForm Action="/admin/sair" Id="sair" Text="Sair" Icon="log-out" />
+  </div>
 </header>
 
 @if (Error is not null)

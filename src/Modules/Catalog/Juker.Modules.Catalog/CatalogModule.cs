@@ -34,6 +34,7 @@ public static class CatalogModule
         s.AddAdminCommand<WriteSheetCommand>();
         s.AddAdminCommand<CheckCatalogCommand>();
         s.AddDailyJob<OldExternalsJob>();
+        s.AddDailyJob<OldMissedSearchesJob>();
         s.AddDailyJob<CheckSongsJob>();
         return s;
     }

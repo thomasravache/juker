@@ -202,6 +202,30 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                     b.ToTable("media_bans", "catalog");
                 });
 
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.MissedSearch", b =>
+                {
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date")
+                        .HasColumnName("night");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<int>("Times")
+                        .HasColumnType("integer")
+                        .HasColumnName("times");
+
+                    b.HasKey("VenueId", "Night", "Text")
+                        .HasName("pk_missed_searches");
+
+                    b.ToTable("missed_searches", "catalog");
+                });
+
             modelBuilder.Entity("Juker.Modules.Catalog.Domain.SavedResult", b =>
                 {
                     b.Property<string>("Key")
