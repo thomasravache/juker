@@ -9,6 +9,10 @@ namespace Juker.IntegrationTests.Catalog;
 [Trait("Category", "Integration")]
 public sealed class CheckUnreadableTests(PostgresFixture db)
 {
+    // Uma chamada de 50 e outra de uma só. Na planilha todas têm 3 min; no YouTube, 4.
+    private static readonly string[] Codes = [.. Enumerable.Range(1, 51).Select(number => $"confereL{number:D3}")];
+    private static readonly string TwoCalls = CatalogShortcuts.Sheet([.. Codes.Select(code => $"Música {code};Canal;clipe;{code};3:00;sim")]);
+
     [Theory]
     [InlineData("snippet.title", "PT4M")]
     [InlineData(null, "P1W")]
@@ -19,13 +23,12 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
     public async Task Video_ilegivel_fica_sem_conferir_e_nao_para_os_outros(string? missing, string duration)
     {
         // Dado 51 músicas de 3 min, que o YouTube diz terem 4: a primeira vem ilegível, e a segunda não vem
-        string[] codes = [.. Enumerable.Range(1, 51).Select(number => $"confereL{number:D3}")];
-        using var youtube = new ScriptedYouTube().Knows(
-            [.. codes.Except([codes[1]], StringComparer.Ordinal).Select(code => new FakeVideo(code, $"Música {code}") { Channel = "Canal", Duration = "PT4M" })]);
-        youtube.Knows(new FakeVideo(codes[0], $"Música {codes[0]}") { Channel = "Canal", Duration = duration, Missing = missing });
+        using var youtube = new ScriptedYouTube()
+            .Knows(Video(Codes[0]) with { Duration = duration, Missing = missing })
+            .Knows([.. Codes[2..].Select(Video)]);
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
-        await factory.ImportAsync(CatalogShortcuts.Sheet([.. codes.Select(code => $"Música {code};Canal;clipe;{code};3:00;sim")]), "rock");
+        await factory.ImportAsync(TwoCalls, "rock");
         var imported = await factory.HouseByCodeAsync(rock);
         var importedAt = factory.Time.GetUtcNow();
         factory.Time.Advance(TimeSpan.FromHours(1));
@@ -36,9 +39,9 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
 
         // E ela continua como estava, sem conferência nova, enquanto a que não veio sai do ar
         var house = await factory.HouseByCodeAsync(rock);
-        house.Should().HaveCount(50).And.NotContainKey(codes[1]);
-        house[codes[0]].Should().Be(imported[codes[0]]);
-        house.Values.Except([house[codes[0]]]).Should().OnlyContain(song => song.Duration == TimeSpan.FromMinutes(4));
+        house.Should().HaveCount(50).And.NotContainKey(Codes[1]);
+        house[Codes[0]].Should().Be(imported[Codes[0]]);
+        house.Values.Except([house[Codes[0]]]).Should().OnlyContain(song => song.Duration == TimeSpan.FromMinutes(4));
         (await factory.GetHealthAsync(rock)).OldestCheck.Should().Be(importedAt);
     }
 
@@ -54,6 +57,67 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
         await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Canal;clipe;confereL001;3:00;sim", "Boate Azul;Canal;clipe;confereL002;3:00;sim"), "rock");
+        var imported = await factory.GetPlaylistAsync(rock);
+        var health = await factory.GetHealthAsync(rock);
+        factory.Time.Advance(TimeSpan.FromHours(1));
+
+        (await factory.RunRefusedAsync("check-catalog")).Should().Be(YouTubeShortcuts.NoAnswer);
+
+        (await factory.GetPlaylistAsync(rock)).Should().Equal(imported);
+        (await factory.GetHealthAsync(rock)).Should().Be(health);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Ilegivel_sozinha_no_segundo_grupo_nao_e_falha()
+    {
+        using var youtube = new ScriptedYouTube().Knows([.. Codes[..50].Select(Video), Video(Codes[50]) with { Missing = "snippet.title" }]);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+        var imported = await factory.HouseByCodeAsync(rock);
+        var importedAt = factory.Time.GetUtcNow();
+        factory.Time.Advance(TimeSpan.FromHours(1));
+
+        (await factory.CheckCatalogAsync()).Should().Be("Conferidas 50: 0 saíram, 0 voltaram, 50 mudaram.");
+
+        (await factory.HouseByCodeAsync(rock))[Codes[50]].Should().Be(imported[Codes[50]]);
+        (await factory.GetHealthAsync(rock)).OldestCheck.Should().Be(importedAt);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Grupo_sem_nenhuma_legivel_fica_como_estava_e_o_seguinte_e_conferido()
+    {
+        // Dado o primeiro grupo todo ilegível, menos a segunda música, que nem veio
+        using var youtube = new ScriptedYouTube()
+            .Knows([.. Codes[2..50].Append(Codes[0]).Select(code => Video(code) with { Missing = "status" })])
+            .Knows(Video(Codes[50]));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(TwoCalls, "rock");
+        var imported = await factory.GetPlaylistAsync(rock);
+        var importedAt = factory.Time.GetUtcNow();
+        factory.Time.Advance(TimeSpan.FromHours(1));
+
+        // Quando o catálogo é conferido, então só a do segundo grupo entra na conta
+        (await factory.CheckCatalogAsync()).Should().Be("Conferida 1: 0 saíram, 0 voltaram, 1 mudou.");
+
+        // E nada muda no primeiro, nem a que não veio: dessa resposta não se conclui nada
+        (await factory.GetPlaylistAsync(rock)).Should().Equal([.. imported.Take(50), imported[50] with { Duration = TimeSpan.FromMinutes(4) }]);
+        (await factory.GetHealthAsync(rock)).OldestCheck.Should().Be(importedAt);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-04")]
+    public async Task Item_sem_id_e_falha_e_ninguem_do_grupo_sai_do_ar()
+    {
+        // Dado três músicas, e a resposta com a do meio sem id: não dá para saber de quem é o item
+        using var youtube = new ScriptedYouTube().Knows(Video(Codes[0]), Video(Codes[1]) with { Missing = "id" }, Video(Codes[2]));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(
+            CatalogShortcuts.Sheet([.. Codes[..3].Select(code => $"Música {code};Canal;clipe;{code};3:00;sim")]), "rock");
         var imported = await factory.GetPlaylistAsync(rock);
         var health = await factory.GetHealthAsync(rock);
         factory.Time.Advance(TimeSpan.FromHours(1));
@@ -91,4 +155,6 @@ public sealed class CheckUnreadableTests(PostgresFixture db)
         await factory.CheckCatalogAsync();
         (await factory.GetPlaylistAsync(rock)).Should().Equal(song with { Title = "Título Novo", Artist = "Canal Novo" });
     }
+
+    private static FakeVideo Video(string code) => new(code, $"Música {code}") { Channel = "Canal", Duration = "PT4M" };
 }
