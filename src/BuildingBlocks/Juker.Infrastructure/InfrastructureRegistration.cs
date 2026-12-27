@@ -5,6 +5,7 @@ using Juker.Infrastructure.Common;
 using Juker.Infrastructure.Jobs;
 using Juker.Infrastructure.Outbox;
 using Juker.Infrastructure.Pipeline;
+using Juker.Infrastructure.Telemetry;
 using Juker.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,6 +54,7 @@ public static class InfrastructureRegistration
 
         s.TryAddSingleton<AdminCommandRunner>();
         s.TryAddSingleton<DatabaseUpdater>();
+        s.TryAddSingleton<DailyJobAlerts>();
         s.TryAddSingleton<DailyJobRunner>();
         if (c.GetValue("DailyJobs:Enabled", defaultValue: true))
         {

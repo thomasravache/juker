@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0036]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md"]
+touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md", "tests/Juker.IntegrationTests/Cli/AdminProcessTests.cs", "deploy/comum.bash", "tests/Juker.IntegrationTests/Package/PackageFilesTests.cs", ".gitleaks.toml"]
 adrs: [ADR-0010, ADR-0018, ADR-0025]
 external: []
 size: M
@@ -275,19 +275,37 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 11/14: unit_venues exit 0 (verde: duration: 2s 300ms); unit_sessions exit 0 (verde: duration: 473ms); unit_catalog exit 0 (verde: duration: 1s 406ms); unit_queue exit 0 (verde: duration: 4s 701ms); unit_playback exit 0 (verde: duration: 2s 132ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 0 (verde: duration: 4m 15s 724ms); e2e exit 0 (verde: duration: 6m 42s 538ms); arquitetura exit 0 (verde: duration: 3s 592ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)) — 54664c1 | 2026-12-26 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:55.52); suítes afetadas 11/14: unit_venues exit 0 (duration: 2s 632ms); unit_sessions exit 0 (duration: 485ms); unit_catalog exit 0 (duration: 1s 345ms); unit_queue exit 0 (duration: 5s 256ms); unit_playback exit 0 (duration: 2s 187ms); unit_kit exit 0 (duration: 1s 654ms); it_produto exit 0 (duration: 4s 685ms); pacote exit 0 (duration: 4m 20s 742ms); e2e exit 0 (duration: 6m 42s 725ms); arquitetura exit 0 (duration: 3s 553ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); lint exit 0 () — d352474 | 2026-12-27 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 714ms) — d352474 | 2026-12-27 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 4d34a60 (nenhum blocker ou major; ACH-01 a ACH-09 minor) — e448980 | 2026-12-27 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:50.54); test exit 0 (duration: 7m 07s 403ms); test_integration exit 0 (duration: 6m 29s 495ms); test_e2e exit 0 (duration: 6m 43s 923ms); arch_test exit 0 (duration: 4s 114ms); security_scan exit 0 ([90m1:36AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — bd9d46b | 2026-12-27 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G5 FAIL 2026-12-27 — build exit 0 (Time Elapsed 00:00:52.79); test exit 0 (duration: 7m 06s 403ms); test_integration exit 0 (duration: 6m 30s 701ms); test_e2e exit 0 (duration: 6m 42s 420ms); arch_test exit 0 (duration: 4s 218ms); security_scan exit 1 ([90m1:11AM[0m [33mWRN[0m [1mleaks found: 2[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 549548f
+- G5 PASS 2026-12-27 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T03:13:37Z | review | minor | teste-faltando | VenueNight.cs:35: nenhum teste falha se a pausa deixar de zerar a conta do silêncio. | teste:tests/Juker.BuildingBlocks.UnitTests/Telemetry/VenueAlertsTests.cs | Pausa_zera_a_conta_do_silencio, em 0333de5: falhou com a linha retirada (manual) | 2027-06-25 |
+| ACH-02 | 2026-12-27T03:13:38Z | review | minor | teste-faltando | RequestObservation.cs: nenhum teste passa pelo ramo em que a própria página de erro falha e a resposta 500 ainda não começou. | teste:tests/Juker.IntegrationTests/Alerts/ServerAlertsTests.cs | Erro_conta_tambem_quando_a_propria_pagina_de_erro_quebra, em 0333de5: falhou sem a soma no catch (manual) | 2027-06-25 |
+| ACH-03 | 2026-12-27T03:13:38Z | review | minor | queda-fora-do-redator | Program.cs:54 e :77: exceção na subida sai no stderr em texto de várias linhas, sem JSON e sem redator, com o IP do banco. Contradiz a seção 6 (Log). | teste:tests/Juker.IntegrationTests/Cli/AdminProcessTests.cs | Com_o_banco_fora_do_ar_o_servidor_so_escreve_JSON_sem_o_IP_e_sem_a_senha: vermelho em 24a4337, verde em ca349cf (manual) | 2027-06-25 |
+| ACH-04 | 2026-12-27T03:13:38Z | review | minor | relogio-para-tras | ServerErrorAlerts.cs:51-57: se o relógio volta, um erro com hora futura trava a limpeza da fila, e os erros de horas diferentes somam um aviso falso. | teste:tests/Juker.BuildingBlocks.UnitTests/Telemetry/ServerErrorAlertsTests.cs | Erro_de_antes_de_o_relogio_voltar_1_hora_nao_segura_os_outros_na_conta_de_5_min: vermelho em 24a4337, verde em ca349cf (manual) | 2027-06-25 |
+| ACH-05 | 2026-12-27T03:13:38Z | review | minor | redator-lacuna | LogRedactor.cs:115 e :125: IPv6 encostado em letra (2001:db8::7x) não é trocado, e o gerador do UT-04 não cola letra no endereço. Nenhuma linha do Juker escreve assim. |  |  |  |
+| ACH-06 | 2026-12-27T03:13:38Z | review | minor | redator-esconde-demais | LogRedactor.cs:47 e :79-82: valor curto de campo com nome de segredo (TokenCount=1) é trocado na linha inteira; versão com quatro partes parece IPv4. Nenhum log do Juker tem campo assim. |  |  |  |
+| ACH-07 | 2026-12-27T03:13:38Z | review | minor | spec-desatualizada | Seção 6, Minutos: a volta conta desde o começo do primeiro problema avisado, mas só o começo mais antigo entre os avisados cumpre a INV-01. O código usa o mais antigo; a frase pede emenda. |  |  |  |
+| ACH-08 | 2026-12-27T03:41:23Z | review | minor | queda-fora-do-redator | Configuração inválida lida antes de montar o host (Juker:TrustedProxies, DailyJobs:Enabled) sai em texto comum, com o valor digitado; não é segredo. A revisão sugere aceitar e dizer na seção 6 que o JSON vale a partir do host montado. |  |  |  |
+| ACH-09 | 2026-12-27T04:12:30Z | ci | minor | falso-segredo-no-teste | O security_scan do G5 parou em dois valores inventados dos testes (AlertInbox.cs:22, em ed26bb7, e ConsolePrivacyTests.cs:181, em b0f8b7f). Nenhum segredo de verdade. | lint:.gitleaks.toml | exceção por arquivo e texto exatos em 4d34a60, com as regras padrão mantidas; revisada (manual) | 2027-06-25 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

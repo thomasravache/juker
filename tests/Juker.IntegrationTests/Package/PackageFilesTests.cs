@@ -16,6 +16,7 @@ public sealed partial class PackageFilesTests
     private static readonly string[] Variables =
     [
         "JUKER_DOMAIN", "JUKER_CONTACT", "JUKER_DB_PASSWORD", "JUKER_IMAGE", "JUKER_PUBLIC_URL", "YOUTUBE_API_KEY",
+        "JUKER_ALERTS_URL",
         "JUKER_HTTP_PORT", "JUKER_HTTPS_PORT", "JUKER_SUBNET_V4", "JUKER_SUBNET_V6",
     ];
 
@@ -61,11 +62,28 @@ public sealed partial class PackageFilesTests
         // E nenhum segredo preenchido
         values["JUKER_DB_PASSWORD"].Should().BeEmpty();
         values["YOUTUBE_API_KEY"].Should().BeEmpty();
+        values["JUKER_ALERTS_URL"].Should().BeEmpty();
 
         // E o Git só esconde o que é de quem instalou
         (await IsIgnoredAsync("deploy/.env")).Should().BeTrue();
         (await IsIgnoredAsync("deploy/copias/x.dump")).Should().BeTrue();
         (await IsIgnoredAsync("deploy/.env.exemplo")).Should().BeFalse();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0035:UT-01")]
+    public void Endereco_dos_avisos_chega_so_ao_Juker_e_o_exemplo_diz_que_ele_e_segredo()
+    {
+        // O serviço juker vem primeiro, e o próximo é o postgres
+        var services = ReadDeploy("compose.yaml").Split("\n  postgres:\n");
+        services.Should().HaveCount(2);
+        AlertsAddress().Count(services[0]).Should().Be(1, "o Juker recebe o endereço do .env, vazio se ninguém o preencheu");
+        services[1].Should().NotContain("JUKER_ALERTS_URL");
+
+        var example = File.ReadAllLines(Repository("deploy", ".env.exemplo"));
+        var line = Array.IndexOf(example, "JUKER_ALERTS_URL=");
+        line.Should().BePositive("o exemplo traz a variável, vazia");
+        example[line - 1].Should().StartWith("# ").And.Contain("segredo");
     }
 
     [Fact]
@@ -134,6 +152,10 @@ public sealed partial class PackageFilesTests
     // ${NOME} e ${NOME:?texto} no compose.yaml; {$NOME} no Caddyfile. $${NOME} no compose.yaml é texto, não variável.
     [GeneratedRegex(@"(?<!\$)(\$\{|\{\$)(?<name>[A-Z][A-Z0-9_]*)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex UsedVariables();
+
+    [GeneratedRegex(
+        """^\s+Alerts__WebhookUrl:\s*"?\$\{JUKER_ALERTS_URL:-\}"?\s*$""", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AlertsAddress();
 
     [GeneratedRegex(@"\bluz\b|\benergia\b", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PowerCut();

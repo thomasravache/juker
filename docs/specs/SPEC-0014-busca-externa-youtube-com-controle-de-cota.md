@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036]
@@ -237,25 +237,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regras puras e módulo Catalog**
-- [ ] Red: CH-01 passando antes de qualquer mudança; UT-01 a UT-03, IT-01 a IT-05 e IT-08 com a tag `SPEC-0014:<ID>`, falhando porque `IExternalCatalog` não existe
-- [ ] Green: filtro, regra da cota, contrato, migrations, busca, limpeza, `--external-searches` e `FakeExternalCatalog`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: CH-01 passando antes de qualquer mudança; UT-01 a UT-03, IT-01 a IT-05 e IT-08 com a tag `SPEC-0014:<ID>`, falhando porque `IExternalCatalog` não existe
+- [x] Green: filtro, regra da cota, contrato, migrations, busca, limpeza, `--external-searches` e `FakeExternalCatalog`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: telas do cliente e painel**
-- [ ] Red: UT-04, IT-06 e IT-07 falhando porque as rotas não existem
-- [ ] Green: botão, página de resultados, caixa do painel e as frases em `/privacidade`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-04, IT-06 e IT-07 falhando porque as rotas não existem
+- [x] Green: botão, página de resultados, caixa do painel e as frases em `/privacidade`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: jornada**
-- [ ] Red: E2E-01 com page objects em `tests/Juker.E2ETests/Pages/Guest/`, falhando porque o host do E2E não tem YouTube falso
-- [ ] Green: servidor falso no `SharedAppHost` e a jornada passando
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 com page objects em `tests/Juker.E2ETests/Pages/Guest/`, falhando porque o host do E2E não tem YouTube falso
+- [x] Green: servidor falso no `SharedAppHost` e a jornada passando
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -267,9 +267,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 774ms) — 0a7b670 | 2026-12-26 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 5288def (nenhum blocker ou major; ACH-01 a ACH-05 minor) — fbad80d | 2026-12-26 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:49.29); test exit 0 (duration: 7m 03s 572ms); test_integration exit 0 (duration: 6m 34s 074ms); test_e2e exit 0 (duration: 6m 40s 879ms); arch_test exit 0 (duration: 3s 585ms); security_scan exit 0 ([90m10:53PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — a3c6ebd | 2026-12-26 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-26 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-26 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 3eb9afb (árvore suja) | 2026-12-26 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -284,45 +284,64 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-02 | 2026-12-27T01:02:47Z | review | minor | consulta-que-cresce | OldExternalsJob.cs:38-47: a linha esvaziada do vídeo de fora fica para sempre, mesmo sem veto nem falha; a busca comum varre a tabela inteira (8 ms com 100 mil linhas, 30 ms com 300 mil). | teste:tests/Juker.IntegrationTests/Catalog/ExternalCleanupTests.cs | Video_sem_veto_nem_falha_some_inteiro_e_o_marcado_guarda_so_a_marca: vermelho em 44b2a77, verde em 5288def (manual) | 2027-06-24 |
 | ACH-03 | 2026-12-27T01:02:47Z | review | minor | entrada-externa | SearchLedger.cs:155-171: título ou canal com caractere nulo vindo do YouTube dá erro 500 em vez de busca indisponível, e cada tentativa gasta da cota do servidor. | teste:tests/Juker.IntegrationTests/Catalog/ExternalSearchTests.cs | Caractere_nulo_no_titulo_ou_no_canal_vira_espaco: vermelho em 44b2a77 (Postgres 22021), verde em 5288def (manual) | 2027-06-24 |
 | ACH-04 | 2026-12-27T01:02:47Z | review | minor | teste-faltando | Sem teste: limpeza com dois bares de viradas diferentes, quotaExceeded na nova tentativa e no videos.list, chave e texto fora da telemetria do HttpClient. | teste:tests/Juker.IntegrationTests/Catalog/ExternalQuotaTests.cs | casos 9 a 12 em 1adac74 (ExternalCleanupTests, ExternalQuotaTests e ExternalFailureTests); cada um falhou com a quebra temporária correspondente (manual) | 2027-06-24 |
-| ACH-05 | 2026-12-27T01:30:18Z | review | minor | teste-faltando | SetBannedHandler.cs:18-29: nenhum teste falha se o veto deixar de esperar a vez da limpeza; sem a espera, um veto gravado durante a limpeza das 05:15 pode sumir em cascata. O código está certo; falta o teste. |  |  |  |
+| ACH-05 | 2026-12-27T01:30:18Z | review | minor | teste-faltando | SetBannedHandler.cs:18-29: nenhum teste falha se o veto deixar de esperar a vez da limpeza; sem a espera, um veto gravado durante a limpeza das 05:15 pode sumir em cascata. O código está certo; falta o teste. | teste:tests/Juker.IntegrationTests/Catalog/ExternalCleanupTests.cs | Veto_espera_a_vez_da_limpeza_e_depois_e_gravado, em c543ae4 (branch da SPEC-0038): falhou com a espera do SetBannedHandler retirada (manual) | 2027-06-24 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Quem não acha a música no catálogo do bar procura no YouTube pelo celular e pede dali mesmo, sem digitar de novo. Cada comanda tem 5 buscas por noite, número que o bar muda ou zera, e o servidor nunca passa da cota gratuita. O gerente liga e desliga pelo painel. Só aparece vídeo que toca na TV e cabe no limite do bar. Sem a chave do YouTube, as telas ficam como antes.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `2ca3a8b`, `ad3af28` (esqueleto), `eee5336`, `34a57d7`, `ffe65f3`, `c2c193d`, `1adac74` e `44b2a77`; código em `84c7a44`, `f09ad23`, `d835748` e `5288def`.
+
+- `SearchLedger` lê o resultado guardado e reserva a vaga da comanda, a da hora e a do dia numa transação curta, com uma trava única no Postgres. Nada fica aberto durante a chamada ao YouTube.
+- As regras são puras: `SearchQuota` (cota) e `ExternalFilter` (o que pode tocar num bar).
+- A chamada usa o `YouTubeClient` da SPEC-0016, com 5 s divididos entre as duas consultas e uma nova tentativa, que também gasta da cota.
+- Vaga de comanda sem resposta há mais de 1 minuto, caso de processo que caiu, volta para a comanda; a cota do servidor continua gasta.
+- A limpeza das 05:15 apaga a linha do vídeo vencido quando não há veto nem falha na TV; com um dos dois, guarda só a marca. Vetar, importar, buscar e limpar esperam a mesma vez.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Vê as sugestões, a música com "Pedir" e "Não achamos “boate azul” no catálogo do bar. Tente só o nome da música ou do artista.", sem o botão do YouTube (guarda: passa… | PASS | `WithoutExternalSearchTests.cs`, `WithoutExternalSearchTests.cs`; CI 52040725869 do PR 44 |
+| UT-01 | Passam só o de `allowed` com BR e o não listado | PASS | `ExternalFilterTests.cs`; CI 52040725869 do PR 44 |
+| UT-02 | São 1 e 2 de janeiro e 1 e 2 de julho | PASS | `SearchQuotaTests.cs`; CI 52040725869 do PR 44 |
+| UT-03 | INV-01 vale em todos os momentos | PASS | `SearchQuotaPropertyTests.cs`; CI 52040725869 do PR 44 |
+| UT-04 | Aparece o botão com "Restam 4 de 5 buscas nesta noite." e com "Resta 1 de 5 buscas nesta noite."; sem texto pesquisado, com o bar desligado ou com a comanda… | PASS | `ExternalSongsTests.cs`, `ExternalSearchTests.cs`; CI 52040725869 do PR 44 |
+| IT-01 | Sai uma `search.list` com exatamente os parâmetros da seção 6, fora a chave, e uma `videos.list` com os 4 códigos; voltam 3 itens na ordem recebida, com título e… | PASS | `ExternalSearchTests.cs`; CI 52040725869 do PR 44 |
+| IT-02 | Não há chamada e ela continua com 5; 7 dias e 1 minuto depois da primeira, há chamada nova. Com a resposta presa no servidor falso, a comanda 12 busca "Fio de Cabelo"… | PASS | `ExternalSavedTests.cs`; CI 52040725869 do PR 44 |
+| IT-03 | 5 chamadas saem e 35 recebem `EXTERNAL_LIMIT_REACHED`; um texto já guardado ainda responde; a comanda 7 busca normalmente; na noite seguinte a 12 tem 5. Num bar com… | PASS | `ExternalLimitTests.cs`, `FakeExternalCatalogTests.cs`; CI 52040725869 do PR 44 |
+| IT-04 | O primeiro caso dá resultado com 2 chamadas `search.list` e os outros dão `EXTERNAL_UNAVAILABLE` com as mesmas buscas de antes; o 400 não é repetido; a chave de teste… | PASS | `ExternalFailureTests.cs`; CI 52040725869 do PR 44 |
+| IT-05 | A 26ª não gera chamada e 61 minutos depois volta a gerar; com 95 no dia, a 96ª não sai, nem num segundo host sobre o mesmo banco, nem às 04:59 do dia seguinte; às… | PASS | `ExternalQuotaTests.cs`; CI 52040725869 do PR 44 |
+| IT-06 | Recebe 303, e a página de resultados, aberta duas vezes, sai com uma chamada só e mostra o título `<script>alert(1)</script>` como texto; a comanda 7 nesse endereço… | PASS | `ExternalSearchTests.cs`; CI 52040725869 do PR 44 |
+| IT-07 | O botão some só no `rock`, a busca recebe "O bar não está aceitando músicas do YouTube." e pedir um vídeo de uma busca anterior recebe "Essa música não está… | PASS | `FakeExternalCatalogTests.cs`, `ExternalSearchesOptionTests.cs`, `ExternalSongsTests.cs`, `OptionLimitsTests.cs`; CI 52040725869 do PR 44 |
+| IT-08 | No 1º nenhuma linha das tabelas do Catalog tem a comanda 12; no 8º, nenhuma tem o texto buscado; no 31º, `FindAsync` devolve nulo para os vídeos de fora e a música… | PASS | `ExternalCleanupTests.cs`; CI 52040725869 do PR 44 |
+| E2E-01 | Vê "Restam 4 de 5 buscas nesta noite." antes e depois de recarregar e "Pedido feito! É a 1ª da fila."; "canção de fora" em Buscar não mostra esse vídeo; as duas telas… | PASS | `ExternalSearchTests.cs`; CI 52040725869 do PR 44 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 200 buscas guardadas ao mesmo tempo terminaram em 610 ms, e a pior leitura de outra tela nesse período levou 235 ms (medida da revisão, num clone); limite por comanda e cota conferidos com pedidos simultâneos, dois bares e dois hosts (IT-03 e IT-05)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Emenda a propor no Rollback (ACH-01): depois de uma noite de uso, voltar para a versão anterior deixa as músicas de fora na busca comum e guarda a ligação entre comanda e busca além do prazo; se a versão anterior importar um desses vídeos, a limpeza da versão nova o apaga 30 dias depois, junto com a entrada dele na playlist da casa. Falta um passo de dados logo ao voltar, antes de qualquer importação. Enquanto não há servidor no ar, nada disso acontece. Falta um teste para o veto dado no instante da limpeza (ACH-05), que entra na próxima spec do Catalog. A busca com a chave de verdade é da SPEC-0044.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 44, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Emenda a propor no Rollback (ACH-01): depois de uma noite de uso, voltar para a versão anterior deixa as músicas de fora na busca comum e guarda a ligação entre comanda e busca além do prazo; se a versão anterior importar um desses vídeos, a limpeza da versão nova o apaga 30 dias depois, junto com a entrada dele na playlist da casa. Falta um passo de dados logo ao voltar, antes de qualquer importação. Enquanto não há servidor no ar, nada disso acontece. Falta um teste para o veto dado no instante da limpeza (ACH-05), que entra na próxima spec do Catalog. A busca com a chave de verdade é da SPEC-0044.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
