@@ -11,7 +11,7 @@ internal sealed class Player : ITenantScoped
 
     public VenueId VenueId { get; private set; }
 
-    /// <summary>O hash do código da TV conectada; nulo se nunca houve uma. O da anterior é substituído.</summary>
+    /// <summary>O hash do código da TV conectada; nulo se não há nenhuma. O da anterior é substituído.</summary>
     public byte[]? TokenHash { get; private set; }
 
     public DateTimeOffset? ExpiresAt { get; private set; }
@@ -38,6 +38,13 @@ internal sealed class Player : ITenantScoped
     {
         TokenHash = tokenHash;
         ExpiresAt = expiresAt;
+    }
+
+    /// <summary>O código deixa de valer. A pausa e o ponto da música ficam para a próxima TV.</summary>
+    public void Disconnect()
+    {
+        TokenHash = null;
+        ExpiresAt = null;
     }
 
     public PlayerState ToState() => new()
