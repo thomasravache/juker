@@ -10,6 +10,7 @@ internal sealed class NightRun
     private readonly List<NightRequest> _waiting = [];
     private readonly List<NightStart> _starts = [];
     private readonly Dictionary<int, int> _waitingSince = [];
+    private readonly Dictionary<int, int> _scores = [];
     private DateTimeOffset _clock = new(2030, 1, 1, 20, 0, 0, TimeSpan.Zero);
     private int _requests;
 
@@ -22,6 +23,7 @@ internal sealed class NightRun
         _waiting = [.. other._waiting];
         _starts = [.. other._starts];
         _waitingSince = new Dictionary<int, int>(other._waitingSince);
+        _scores = new Dictionary<int, int>(other._scores);
         _clock = other._clock;
         _requests = other._requests;
     }
@@ -43,6 +45,9 @@ internal sealed class NightRun
     /// <summary>Quantas músicas já tinham começado quando a comanda passou a esperar, sem parar desde então.</summary>
     public int WaitingSince(int comanda) => _waitingSince[comanda];
 
+    /// <summary>Os votos a favor menos os votos contra do pedido.</summary>
+    public int ScoreOf(NightRequest request) => _scores.GetValueOrDefault(request.Number);
+
     /// <summary>Faz o passo e diz se ele mudou alguma coisa.</summary>
     public bool Do(NightStep step)
     {
@@ -50,8 +55,10 @@ internal sealed class NightRun
         return step.Action switch
         {
             NightAction.Request => Request(step.Comanda),
-            NightAction.Leave => Leave(step.Comanda),
+            NightAction.Leave => Leave(step),
             NightAction.Next => Finish(step.End) | StartNext(),
+            NightAction.Vote => Vote(step),
+            NightAction.Block => Block(step.Comanda),
             _ => Finish(step.End),
         };
     }
@@ -73,17 +80,27 @@ internal sealed class NightRun
         return true;
     }
 
-    private bool Leave(int comanda)
+    private bool Leave(NightStep step) => Find(step) is { } request && _waiting.Remove(request);
+
+    private bool Vote(NightStep step)
     {
-        var index = _waiting.FindIndex(request => request.Comanda == comanda);
-        if (index < 0)
+        if (Find(step) is not { } request || ScoreOf(request) == step.Score)
         {
             return false;
         }
 
-        _waiting.RemoveAt(index);
+        _scores[request.Number] = step.Score;
         return true;
     }
+
+    private bool Block(int comanda)
+    {
+        var isPlaying = IsPlaying && _starts[^1].Comanda == comanda;
+        return _waiting.RemoveAll(request => request.Comanda == comanda) > 0 | (isPlaying && Finish(NightEnd.Skipped));
+    }
+
+    private NightRequest? Find(NightStep step) =>
+        _waiting.Where(request => request.Comanda == step.Comanda).Take(step.Place + 1).LastOrDefault();
 
     private bool Finish(NightEnd end)
     {

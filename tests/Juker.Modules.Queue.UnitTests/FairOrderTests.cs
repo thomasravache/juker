@@ -20,6 +20,7 @@ public sealed class FairOrderTests
     [InlineData("7 21:00", "7 21:01", "7 21:01")]
     [InlineData("7 21:00", "7 21:01, 40 21:10", "40 21:10, 7 21:01")]
     [Trait("Spec", "SPEC-0018:UT-01")]
+    [Trait("Spec", "SPEC-0019:CH-01")]
     public void Os_cinco_exemplos_da_spec_dao_a_ordem_certa(string starts, string waiting, string expected) =>
         Sort(starts, waiting).Should().Be(expected);
 
