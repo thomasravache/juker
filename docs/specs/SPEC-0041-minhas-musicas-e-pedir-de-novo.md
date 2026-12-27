@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0024, SPEC-0036]
@@ -183,26 +183,26 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: a lista do aparelho**
-- [ ] Red: IT-01 e IT-02 com a tag `SPEC-0041:<ID>`, falhando porque `ListByDeviceAsync` não existe
-- [ ] Green: a leitura no módulo Queue e o membro novo no dublê
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 e IT-02 com a tag `SPEC-0041:<ID>`, falhando porque `ListByDeviceAsync` não existe
+- [x] Green: a leitura no módulo Queue e o membro novo no dublê
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: página e botão**
-- [ ] CH-01: pôr a tag `SPEC-0041:CH-01` no teste que já existe e vê-lo passar antes da mudança
-- [ ] Red: UT-01, IT-03, IT-04 e IT-05 falhando pelo motivo certo
-- [ ] Green: página "Minhas", navegação com três itens e campo `origem`
-- [ ] Refactor e validação (G2/G3)
+- [x] CH-01: pôr a tag `SPEC-0041:CH-01` no teste que já existe e vê-lo passar antes da mudança
+- [x] Red: UT-01, IT-03, IT-04 e IT-05 falhando pelo motivo certo
+- [x] Green: página "Minhas", navegação com três itens e campo `origem`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: jornada**
-- [ ] Red: E2E-01 com o page object de "Minhas", falhando no primeiro passo que falta
-- [ ] Green: ajustes de foco, contraste e largura até passar
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: E2E-01 com o page object de "Minhas", falhando no primeiro passo que falta
+- [x] Green: ajustes de foco, contraste e largura até passar
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -214,9 +214,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 773ms) — b6b0f01 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em b6b0f01 (nenhum achado em aberto) — 79863f6 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:52.72); test exit 0 (duration: 7m 13s 654ms); test_integration exit 0 (duration: 6m 46s 460ms); test_e2e exit 0 (duration: 6m 46s 978ms); arch_test exit 0 (duration: 3s 710ms); security_scan exit 0 ([90m7:07AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0c9a590 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 68c1b40 (árvore suja) | 2026-12-27 |
 
 ### Histórico de reprovações
 - G1 FAIL 2026-12-27 — verify G1: PASS; suítes afetadas 6/14: unit_queue exit 0 (verde: duration: 4s 544ms); web exit 0 (verde: duration: 10s 827ms); it_produto exit 0 (verde: duration: 4s 739ms); e2e exit 0 (verde: duration: 6m 46s 115ms); arquitetura exit 0 (verde: duration: 4s 702ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)); HEAD já verde: rode com --at 8884be3 (último commit red) — ec5b475
@@ -240,39 +240,53 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O cliente ganhou a aba "Minhas", com as músicas que aquele celular pediu no bar nos últimos 30 dias, até 50, uma linha por música. "Pedir de novo" põe a música na fila sem procurar outra vez, com os mesmos limites de um pedido comum. A recusa aparece na própria "Minhas". Cada aparelho vê só o que ele mesmo pediu.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `a2e8c83`, `e9a5e75`, `02d4a4b`, `8884be3` e `b6b0f01`; esqueleto em `d9cefbc`; código em `96e58e0` e `e87f9c4`.
+
+- `ListByDeviceAsync` faz uma consulta só: fica o pedido mais novo de cada música, com ordem e limite no banco. O bar e o aparelho vêm sempre da sessão.
+- A página reusa os componentes de Buscar, e o formulário é o mesmo do pedido, com o campo `origem`.
+- Sem índice novo e sem migration: a consulta leva cerca de 2 ms com 12 mil pedidos, a página não se atualiza sozinha, e a limpeza de 30 dias limita a tabela.
+- Emenda de texto no CH-01: a citação de um teste da SPEC-0024 fazia o verificador cobrar um teste que não existe (IMP-01).
+
+A primeira CI do PR 47 reprovou a cobertura das linhas novas (60%, mínimo 80%): nenhum teste usava a lista do aparelho no `FakeQueue`. O teste entrou em `b6b0f01` (ACH-03).
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | A resposta é 422 com a mesma busca e o texto do módulo (guarda: passa antes da mudança). O teste já existe (o do pedido recusado, na SPEC-0024) e ganha também a tag… | PASS | `RequestTests.cs`; CI 52092537411 do PR 47 |
+| UT-01 | As livres têm "Pedir de novo" com o nome acessível "Pedir de novo “{título}”", as outras duas mostram "Na fila" e "Tocando agora" sem botão, e o selo é o do tipo… | PASS | `MySongsPageTests.cs`; CI 52092537411 do PR 47 |
+| IT-01 | Traz A, com o título novo, e B. Dado sete músicas, uma em cada situação (esperando, tocando, tocada, pulada, falhou, tirada pelo bar e tirada pela própria pessoa),… | PASS | `ModuleFakesTests.cs`, `DeviceSongsTests.cs`; CI 52092537411 do PR 47 |
+| IT-02 | A lista traz só o de 29 dias. O pedido do aparelho B, também da comanda 12, e o pedido de A no bar `samba` não aparecem; B recebe só o dele | PASS | `ModuleFakesTests.cs`, `DeviceSongsTests.cs`; CI 52092537411 do PR 47 |
+| IT-03 | Vê só as próprias três, da mais nova para a mais antiga, com "Pedir de novo", "Na fila" e "Tocando agora", o título como texto, a faixa "O bar pausou os pedidos por… | PASS | `MySongsTests.cs`; CI 52092537411 do PR 47 |
+| IT-04 | Recebe dois 303 `/b/rock/fila?novo={id}` com o mesmo id, e a fila tem um pedido. Quando o pedido é recusado (pedidos pausados, comanda bloqueada, música vetada,… | PASS | `MySongsTests.cs`; CI 52092537411 do PR 47 |
+| IT-05 | As respostas são 303 `/b/rock`, 303 `/b/rock` e 200 | PASS | `MySongsTests.cs`; CI 52092537411 do PR 47 |
+| E2E-01 | Vê "Você ainda não pediu nada aqui." Ela pede "Evidências", a TV toca e avisa o fim; em "Minhas", "Pedir de novo" mostra, na própria página, "Essa música já passou… | PASS | `MySongsTests.cs`; CI 52092537411 do PR 47 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — lista de no máximo 50 músicas (IT-01 e IT-03); 2,1 ms no Postgres com 12 mil pedidos e um aparelho com mil (medida da revisão, num clone); sem rolagem lateral em 320, 390 e 430 px (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Música de fora que já saiu do catálogo continua na lista com o botão, e pedir responde "Não achamos essa música.", como o contrato diz. A jornada em iPhone (WebKit) não roda nesta máquina.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 47, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Música de fora que já saiu do catálogo continua na lista com o botão, e pedir responde "Não achamos essa música.", como o contrato diz. A jornada em iPhone (WebKit) não roda nesta máquina.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
