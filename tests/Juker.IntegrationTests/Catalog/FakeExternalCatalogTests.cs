@@ -154,6 +154,30 @@ public sealed class FakeExternalCatalogTests(PostgresFixture db)
         }
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task O_duble_nao_marca_para_quem_entrou_numa_noite_que_ja_acabou()
+    {
+        await using var factory = HostWithFakes();
+        var external = (FakeExternalCatalog)factory.Services.GetRequiredService<IExternalCatalog>();
+        var catalog = (FakeCatalog)factory.Services.GetRequiredService<ICatalogModule>();
+        var late = Song with { MediaId = Guid.NewGuid(), ExternalId = "estudio0002" };
+        catalog.Add(Song);
+        catalog.Add(late);
+        external.SetResults("Boate Azul", Song, late);
+        var twelve = Guest(Rock, 12);
+        await external.SearchAsync(twelve, "Boate Azul", karaoke: true, Ct);
+
+        // Às 05:59 a noite dela ainda vale; às 06:00, não
+        factory.Time.Advance(new TimeSpan(20, 59, 0));
+        await external.MarkKaraokeAsync(twelve, Song.MediaId, Ct);
+        factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await external.MarkKaraokeAsync(twelve, late.MediaId, Ct);
+
+        (await catalog.FindAsync(Rock.Id, Song.MediaId, Ct))!.Kind.Should().Be(MediaKind.Karaoke);
+        (await catalog.FindAsync(Rock.Id, late.MediaId, Ct))!.Kind.Should().Be(MediaKind.Other);
+    }
+
     private static MediaItem Song { get; } = new()
     {
         MediaId = Guid.NewGuid(),

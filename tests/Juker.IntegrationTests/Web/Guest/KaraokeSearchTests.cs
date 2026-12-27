@@ -1,6 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Catalog;
+using Juker.IntegrationTests.Queue;
 using Juker.Modules.Catalog.Contracts;
 using Juker.TestKit;
 using Xunit;
@@ -185,6 +186,29 @@ public sealed class KaraokeSearchTests(PostgresFixture db)
         // E a dona da busca consegue
         await RequestAsync(owner, songs[0], KaraokePhone.SearchIn(address));
         (await KindInQueueAsync(site, songs[0])).Should().Be(MediaKind.Karaoke);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task A_marca_vem_antes_do_pedido_e_fica_tambem_quando_ele_e_recusado()
+    {
+        // Dado um vídeo que a comanda 7 achou numa busca normal e já pediu
+        using var youtube = new ScriptedYouTube().Finds("Evidências", First).Finds("Evidências karaokê", First);
+        await using var site = await GuestSite.OpenAsync(db, factory => factory.UseYouTube(youtube));
+        using var other = await site.EnterAsync(7);
+        using var phone = await site.EnterAsync(12);
+        var plain = await other.SearchYouTubeAsync("Evidências");
+        var song = (await other.GetAsync(plain)).ShouldBeOk().ValuesOf("mediaId").Should().ContainSingle().Subject;
+        await RequestAsync(other, song, KaraokePhone.SearchIn(plain));
+        (await KindsAsync(site, [song])).Should().Equal(MediaKind.Other);
+
+        // Quando a 12 pede o mesmo de uma busca de karaokê, então a fila recusa, e o vídeo já é Karaokê
+        await phone.SetKaraokeAsync(on: true);
+        var karaoke = await phone.SearchYouTubeAsync("Evidências");
+        var refused = await phone.SendAsync("/b/rock/pedidos", ("mediaId", song), ("busca", KaraokePhone.SearchIn(karaoke)));
+        refused.ShouldRefuse(QueueErrors.RequestedByOther.Message);
+        (await site.QueueAsync()).Next.Should().ContainSingle();
+        (await KindsAsync(site, [song])).Should().Equal(MediaKind.Karaoke);
     }
 
     private static async Task RequestAsync(GuestPhone phone, string song, string search)

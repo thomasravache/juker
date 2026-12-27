@@ -189,6 +189,25 @@ public sealed class KaraokeModeTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0017:IT-01")]
+    public async Task Com_o_endereco_em_maiusculas_o_modo_vale_no_endereco_do_bar()
+    {
+        // O navegador diferencia maiúscula no caminho do cookie: com /b/ROCK, ele não voltaria em /b/rock
+        await using var site = await OpenAsync();
+        using var phone = await site.EnterAsync(12);
+
+        var on = (await phone.SendAsync("/b/ROCK/karaoke", ("ligado", 1), ("q", "evidencias"))).ShouldGoTo("/b/rock/buscar?q=evidencias");
+        on.Cookies.Should().ContainSingle().Which.Path.ToString().Should().Be("/b/rock");
+        (await phone.OpenSearchAsync(karaoke: true, "evidencias")).Songs.Should().ContainSingle();
+
+        // E desligar por ele apaga o mesmo cookie
+        var off = (await phone.SendAsync("/b/ROCK/karaoke", ("ligado", 0))).ShouldGoTo("/b/rock/buscar");
+        off.Cookies.Should().ContainSingle().Which.Path.ToString().Should().Be("/b/rock");
+        phone.Cookie(KaraokePhone.Cookie, "/b/rock/buscar").Should().BeNull();
+        await phone.OpenSearchAsync(karaoke: false);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-01")]
     public async Task Cada_bar_tem_o_modo_dele_no_mesmo_navegador()
     {
         await using var site = await OpenAsync();

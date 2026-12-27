@@ -204,6 +204,69 @@ public sealed class ExternalKaraokeTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task Quem_entrou_numa_noite_que_ja_acabou_nao_marca_nada()
+    {
+        // Dado dois vídeos de uma busca de karaokê da comanda 12
+        using var youtube = new ScriptedYouTube().Finds(
+            "Evidências karaokê", new FakeVideo("cantar00001", "Evidências para cantar"), new FakeVideo("cantar00002", "Evidências playback"));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var guest = await factory.GuestAsync(rock, 12);
+        var found = await factory.FindOutsideAsync(rock, 12, "Evidências", karaoke: true);
+
+        // Às 05:59 a noite dela ainda é esta, e a marca vale
+        factory.Time.Advance(new TimeSpan(20, 59, 0));
+        await factory.MarkKaraokeAsync(guest, found.Items[0].MediaId);
+        (await factory.FindSongAsync(rock, found.Items[0].MediaId))!.Kind.Should().Be(MediaKind.Karaoke);
+
+        // Às 06:00 já não é, mesmo com a busca ainda guardada
+        factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await factory.MarkKaraokeAsync(guest, found.Items[1].MediaId);
+        (await factory.FindSongAsync(rock, found.Items[1].MediaId))!.Kind.Should().Be(MediaKind.Other);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
+    public async Task Marca_espera_a_vez_da_importacao_e_nao_muda_o_que_ela_acabou_de_importar()
+    {
+        // Dado dois vídeos de uma busca de karaokê, e a trava das músicas na mão de outra conexão
+        var (first, second) = (new FakeVideo("cantar00001", "Evidências para cantar"), new FakeVideo("cantar00002", "Evidências playback"));
+        using var youtube = new ScriptedYouTube().Finds("Evidências karaokê", first, second);
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        var guest = await factory.GuestAsync(rock, 12);
+        var songs = (await factory.FindOutsideAsync(rock, 12, "Evidências", karaoke: true)).Items.Select(item => item.MediaId).ToList();
+        await using var holder = await SongsLock.TakeAsync(factory);
+
+        // Quando o segundo é importado como "outro" e, com a importação na fila, a comanda marca os dois
+        var import = factory.ImportAsync(CatalogShortcuts.Sheet($"Evidências;Banda;outro;{second.Id};3:25;"));
+        await holder.ShouldHoldAsync(import);
+        var marks = songs.Select(song => factory.MarkKaraokeAsync(guest, song)).ToArray();
+
+        // Então as marcas também esperam, sem mudar nada
+        await holder.ShouldHoldAsync([import, .. marks]);
+        (await KindsAsync()).Should().Equal(MediaKind.Other, MediaKind.Other);
+
+        // E, na vez delas, só muda o que continua de fora
+        await holder.ReleaseAsync();
+        await import;
+        await Task.WhenAll(marks);
+        (await KindsAsync()).Should().Equal(MediaKind.Karaoke, MediaKind.Other);
+
+        async Task<List<MediaKind>> KindsAsync()
+        {
+            List<MediaKind> kinds = [];
+            foreach (var song in songs)
+            {
+                kinds.Add((await factory.FindSongAsync(rock, song))!.Kind);
+            }
+
+            return kinds;
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:IT-04")]
     public async Task Consulta_nova_ao_YouTube_nao_desfaz_a_marca()
     {
         var song = new FakeVideo("cantar00001", "Evidências para cantar");

@@ -1,6 +1,8 @@
 using AngleSharp.Dom;
 using AwesomeAssertions;
+using Bunit;
 using Juker.Modules.Catalog.Contracts;
+using Juker.Web.Components;
 using Juker.Web.Guest;
 using Xunit;
 
@@ -26,6 +28,10 @@ public sealed class KaraokeTests : GuestTestContext
     [InlineData("(Ao Vivo)", "(Ao Vivo)")]
     [InlineData("[2019] (Ao Vivo)", "[2019] (Ao Vivo)")]
     [InlineData("(Ao Vivo) Evidências", "Evidências")]
+    [InlineData("(Ao [Vivo) Final", "Final")]
+    [InlineData("Evidências) Final", "Evidências) Final")]
+    [InlineData("Evidências] Final", "Evidências] Final")]
+    [InlineData("Evidências (Ao Vivo)) Final", "Evidências ) Final")]
     [InlineData("Tempo   Perdido", "Tempo Perdido")]
     [InlineData("  Tempo Perdido  ", "Tempo Perdido")]
     [InlineData("\"Doce\" & <b>Menina</b>", "\"Doce\" & <b>Menina</b>")]
@@ -43,6 +49,22 @@ public sealed class KaraokeTests : GuestTestContext
 
         // Só há o que tirar: vale o título inteiro, com o mesmo corte
         TextToSing($"({letters})").Should().Be($"({letters[..79]}");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:UT-01")]
+    public void O_corte_em_80_nao_parte_um_emoji()
+    {
+        // O emoji ocupa duas posições do texto
+        const string Emoji = "🎵";
+        var letters = new string('a', 79);
+
+        // Ele cairia metade dentro e metade fora do corte: sai inteiro
+        TextToSing(letters + Emoji).Should().Be(letters);
+        TextToSing($"{letters}{Emoji} e o resto").Should().Be(letters);
+
+        // E o que cabe até a posição 80 fica inteiro
+        TextToSing($"{letters[..78]}{Emoji} e o resto").Should().Be(letters[..78] + Emoji);
     }
 
     [Theory]
@@ -116,6 +138,29 @@ public sealed class KaraokeTests : GuestTestContext
             form.QuerySelectorAll("input:not([type='hidden'])").Should().BeEmpty();
             screen.ShownOf([Mode, "Buscar música ou artista"]).Should().Equal(Mode, "Buscar música ou artista");
         }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0017:UT-03")]
+    public void Ligado_o_botao_ganha_um_sinal_que_se_ve_sem_cor_e_o_nome_continua_o_mesmo()
+    {
+        var sign = Render<Icon>(parameters => parameters.Add(icon => icon.Name, "check")).Find("svg").InnerHtml.Trim();
+        var off = ModeOf(DrawSearchIn(karaoke: false, Night.Quiet, query: null, searchesLeft: null));
+        var on = ModeOf(DrawSearchIn(karaoke: true, Night.Quiet, query: null, searchesLeft: null));
+
+        // O sinal é um desenho a mais dentro do botão, e não só uma classe
+        DrawingsIn(off).Should().NotContain(sign);
+        DrawingsIn(on).Should().Equal(DrawingsIn(off).Append(sign));
+
+        // Quem ouve a tela sabe o estado pelo aria-checked: nenhum desenho entra no nome do botão
+        foreach (var button in new[] { off, on })
+        {
+            GuestScreen.NameOf(button).Should().Be(Mode);
+            button.HasAttribute("aria-labelledby").Should().BeFalse();
+            button.QuerySelectorAll("svg").Should().OnlyContain(drawing => drawing.GetAttribute("aria-hidden") == "true");
+        }
+
+        static List<string> DrawingsIn(IElement button) => [.. button.QuerySelectorAll("svg").Select(drawing => drawing.InnerHtml.Trim())];
     }
 
     [Theory]
