@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [integracao, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-09-30
 parent: SPEC-0037
 depends_on: [SPEC-0036]
@@ -250,25 +250,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regra dos avisos e redator**
-- [ ] Red: UT-01 a UT-05 com a tag `SPEC-0008:<ID>`, falhando pelo motivo certo
-- [ ] Green: máquina de estados, redator e formatador em `Juker.Infrastructure.Telemetry`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 a UT-05 com a tag `SPEC-0008:<ID>`, falhando pelo motivo certo
+- [x] Green: máquina de estados, redator e formatador em `Juker.Infrastructure.Telemetry`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: leitura e envio**
-- [ ] Red: IT-01, IT-02, IT-04, IT-05, IT-08 e IT-09 falhando pelo motivo certo
-- [ ] Green: `IConnectedVenues`, monitor, laço, envio, `test-alert` e a linha dele em `docs/piloto.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01, IT-02, IT-04, IT-05, IT-08 e IT-09 falhando pelo motivo certo
+- [x] Green: `IConnectedVenues`, monitor, laço, envio, `test-alert` e a linha dele em `docs/piloto.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: servidor, log e pacote**
-- [ ] Red: IT-03, IT-06 e IT-07 falhando pelo motivo certo
-- [ ] Green: contagem de respostas 500, resultado da tarefa diária, escopo da requisição, níveis do log, `deploy/compose.yaml` e `deploy/.env.exemplo`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-03, IT-06 e IT-07 falhando pelo motivo certo
+- [x] Green: contagem de respostas 500, resultado da tarefa diária, escopo da requisição, níveis do log, `deploy/compose.yaml` e `deploy/.env.exemplo`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -280,9 +280,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 714ms) — d352474 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 4d34a60 (nenhum blocker ou major; ACH-01 a ACH-09 minor) — e448980 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:50.54); test exit 0 (duration: 7m 07s 403ms); test_integration exit 0 (duration: 6m 29s 495ms); test_e2e exit 0 (duration: 6m 43s 923ms); arch_test exit 0 (duration: 4s 114ms); security_scan exit 0 ([90m1:36AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — bd9d46b | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 439c91c (árvore suja) | 2026-12-27 |
 
 ### Histórico de reprovações
 - G5 FAIL 2026-12-27 — build exit 0 (Time Elapsed 00:00:52.79); test exit 0 (duration: 7m 06s 403ms); test_integration exit 0 (duration: 6m 30s 701ms); test_e2e exit 0 (duration: 6m 42s 420ms); arch_test exit 0 (duration: 4s 218ms); security_scan exit 1 ([90m1:11AM[0m [33mWRN[0m [1mleaks found: 2[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 549548f
@@ -311,38 +311,58 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Quem cuida do Juker recebe uma mensagem quando a TV do bar fica 5 min sem sinal, a música para por 2 min, os vídeos falham, o servidor responde com erro ou uma tarefa diária falha, e outra quando tudo volta ao normal, com o tempo que durou. Cada problema avisa uma vez só, e fechar a casa pelo botão "Pausar pedidos" não avisa. `juker admin test-alert` confere o endereço dos avisos na hora. O log do servidor virou uma linha JSON por registro, sem segredo nem endereço de rede.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `995cd04` (esqueleto), `e6739bc`, `ed26bb7`, `c0e89d4`, `57f8629`, `b0f8b7f`, `0333de5` e `24a4337`; código em `0471fc5`, `197b08e`, `624091b`, `1058136` e `ca349cf`; exceção da busca por segredos em `4d34a60`.
+
+- As regras são puras, em `Juker.Infrastructure/Telemetry`: `VenueAlerts`, `ServerErrorAlerts` e `DailyJobAlerts`. A leitura e o envio ficam em `src/Juker.Host/Alerts`.
+- Cada leitura fecha o banco antes de enviar. Um bar com erro não atrapalha os outros, e o envio desiste em 10 s.
+- O cliente dos avisos não segue redirecionamento e não deixa rastro do endereço em log nem em trace.
+- O redator age no único formatador do console. Se uma expressão estoura 1 s, a linha sai toda oculta.
+- Queda na subida, como banco fora do ar, também vira uma linha JSON, e o processo termina com 1.
+- O endereço entra por `JUKER_ALERTS_URL`, no `.env` do pacote.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Sai exatamente isto: TV calada desde 22:00:00 → nada às 22:04:30, "TV do Bar do Rock sem sinal há 5 min." às 22:05:00 e "Voltou ao normal no Bar do Rock (8 min)." às… | PASS | `VenueAlertsTests.cs`; CI 52057691669 do PR 45 |
+| UT-02 | INV-01 vale em todas | PASS | `VenueAlertsPropertyTests.cs`; CI 52057691669 do PR 45 |
+| UT-03 | Os primeiros viram `[oculto]`, inclusive dentro da mensagem e da exceção, e os outros saem iguais | PASS | `LogRedactorTests.cs`; CI 52057691669 do PR 45 |
+| UT-04 | INV-02 vale em todos | PASS | `LogRedactorPropertyTests.cs`; CI 52057691669 do PR 45 |
+| UT-05 | Saem duas linhas, cada uma um JSON válido com os campos da seção 6, e a segunda não tem `requestId`, `venueId`, `data` nem `exception` | PASS | `JsonLogFormatterTests.cs`; CI 52057691669 do PR 45 |
+| IT-01 | O destino recebe exatamente duas mensagens, `{ "text": "TV do Bar do Rock sem sinal há 5 min." }` às 09:05 e `{ "text": "Voltou ao normal no Bar do Rock (8 min)." }`… | PASS | `TvSignalTests.cs`; CI 52057691669 do PR 45 |
+| IT-02 | O texto, a saída e o número de chamadas são os da seção 6 (1, 2, 2, 2, 0 e 0), o segundo destino não recebe nada e nenhum texto mostra o endereço | PASS | `TestAlertCommandTests.cs`; CI 52057691669 do PR 45 |
+| IT-03 | Nenhuma linha contém o endereço de rede, os valores dos cookies, a senha, o passe ou a chave; os 4 dígitos do código não são o valor de nenhum campo de `data` nem uma… | PASS | `ConsolePrivacyTests.cs`, `AdminProcessTests.cs`; CI 52057691669 do PR 45 |
+| IT-04 | Saem três mensagens: "Bar do Rock em silêncio há 2 min.", "Os vídeos estão falhando no Bar do Rock." e "Voltou ao normal no Bar do Rock (2 min)." | PASS | `SilenceTests.cs`; CI 52057691669 do PR 45 |
+| IT-05 | A única mensagem é a de TV sem sinal do quarto, às 05:55 | PASS | `NightLimitsTests.cs`; CI 52057691669 do PR 45 |
+| IT-06 | Nada sai; com a 11ª, sai "O Juker respondeu com erro 11 vezes em 5 min."; mais um erro às 09:04 não gera outra; às 09:08:59 nada e às 09:09:00 sai "O Juker voltou a… | PASS | `ServerErrorAlertsTests.cs`, `ServerAlertsTests.cs`; CI 52057691669 do PR 45 |
+| IT-07 | Saem "A tarefa diária prova falhou.", nada e "A tarefa diária prova voltou a funcionar." | PASS | `ServerAlertsTests.cs`; CI 52057691669 do PR 45 |
+| IT-08 | GET `/b/rock` e a batida da TV de outro bar respondem 200 com o envio ainda esperando; depois de duas vezes 5 s no relógio falso, a leitura termina, o destino recebeu… | PASS | `SlowInboxTests.cs`; CI 52057691669 do PR 45 |
+| IT-09 | O aviso chega sem ninguém chamar `CheckAsync`; com `Alerts:WebhookUrl` vazio, o host sobe e nada é chamado; com `http://avisos.exemplo/x`, o host sobe e o log tem a… | PASS | `LoopTests.cs`; CI 52057691669 do PR 45 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — com um destino que não responde, a página do bar e a batida da TV responderam 200 enquanto o envio esperava (IT-08); 400 mil caracteres feitos para atrapalhar passaram pelo redator em menos de 200 ms por texto (medida da revisão, num clone)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — O primeiro G5 parou na busca por segredos por causa de dois valores inventados dos testes; a exceção vale só para esses dois textos exatos, cada um no seu arquivo, e foi revisada (ACH-09). Emendas a propor na seção 6: a volta conta desde o começo mais antigo entre os problemas avisados (ACH-07), e o JSON vale a partir do host montado, porque configuração inválida lida antes disso sai em texto comum, sem segredo (ACH-08). À espera de aceite da pessoa: IPv6 colado em letra não é trocado (ACH-05), e valor curto num campo com nome de segredo é trocado na linha inteira (ACH-06); nenhum log do Juker cai nesses casos. Número de versão com quatro partes parece IPv4 e sai oculto. Sem teste automático: o mínimo de 1 min na volta quando o relógio anda para trás com o aviso aberto. O teste com um destino de verdade é da SPEC-0006.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 45, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+O primeiro G5 parou na busca por segredos por causa de dois valores inventados dos testes; a exceção vale só para esses dois textos exatos, cada um no seu arquivo, e foi revisada (ACH-09). Emendas a propor na seção 6: a volta conta desde o começo mais antigo entre os problemas avisados (ACH-07), e o JSON vale a partir do host montado, porque configuração inválida lida antes disso sai em texto comum, sem segredo (ACH-08). À espera de aceite da pessoa: IPv6 colado em letra não é trocado (ACH-05), e valor curto num campo com nome de segredo é trocado na linha inteira (ACH-06); nenhum log do Juker cai nesses casos. Número de versão com quatro partes parece IPv4 e sai oculto. Sem teste automático: o mínimo de 1 min na volta quando o relógio anda para trás com o aviso aberto. O teste com um destino de verdade é da SPEC-0006.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
