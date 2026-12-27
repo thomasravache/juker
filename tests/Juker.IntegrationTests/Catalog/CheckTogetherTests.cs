@@ -70,6 +70,29 @@ public sealed class CheckTogetherTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0038:IT-03")]
+    public async Task Conferencia_espera_a_vez_da_importacao_e_depois_e_gravada()
+    {
+        // Dado uma música que mudou de duração, e a trava das músicas na mão de outra conexão, como a de uma importação
+        using var youtube = new ScriptedYouTube().Knows(new FakeVideo("confereJ001", "Evidências") { Channel = "Canal", Duration = "PT5M" });
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Canal;clipe;confereJ001;4:00;"));
+        var song = await factory.SearchByTitleAsync(rock, "Evidências");
+        await using var import = await SongsLock.TakeAsync(factory);
+
+        // Quando o catálogo é conferido, então a gravação fica na espera, sem mudar nada
+        var check = factory.CheckCatalogAsync();
+        await import.ShouldHoldAsync(check);
+        (await factory.FindSongAsync(rock, song.MediaId)).Should().Be(song);
+
+        // E, quando a outra conexão acaba, ela é gravada
+        await import.ReleaseAsync();
+        (await check).Should().Be("Conferida 1: 0 saíram, 0 voltaram, 1 mudou.");
+        (await factory.FindSongAsync(rock, song.MediaId)).Should().Be(song with { Duration = TimeSpan.FromMinutes(5) });
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0038:IT-04")]
     public async Task Tarefa_e_comando_ao_mesmo_tempo_nao_dobram_a_conta()
     {

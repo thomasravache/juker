@@ -176,6 +176,16 @@ public sealed class SongCheckTests
             .Should().ContainSingle().Which.ExternalId.Should().Be("mudou");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Video_repetido_na_resposta_conta_uma_vez_so()
+    {
+        var group = SongCheck.Apply([Playing], [Renewed, Renewed], Now);
+
+        group.Songs.Should().ContainSingle().Which.Should().Be(With(Playing, Renewed));
+        group.Count.Should().Be(Changed);
+    }
+
     private static void ShouldBecome(CheckedSong song, ListedVideo? video, CheckedSong expected, CheckCount count)
     {
         var group = SongCheck.Apply([song], video is null ? [] : [video], Now);

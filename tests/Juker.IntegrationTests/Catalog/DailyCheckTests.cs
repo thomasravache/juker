@@ -59,6 +59,28 @@ public sealed class DailyCheckTests(PostgresFixture db)
         await ShouldBeOffAsync(factory, rock, imported, "confereC001", "confereE001", "confereF001");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-01")]
+    public async Task Importar_de_novo_esquece_o_ultimo_titulo_e_o_ultimo_canal()
+    {
+        // Dado uma música conferida, com o título e o artista iguais aos do YouTube
+        var sheet = CatalogShortcuts.Sheet("Evidências;Canal;clipe;confereK001;4:00;sim");
+        using var youtube = new ScriptedYouTube().Knows(new FakeVideo("confereK001", "Evidências") { Channel = "Canal", Duration = "PT4M" });
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(sheet, "rock");
+        await factory.CheckCatalogAsync();
+        var imported = await factory.HouseByCodeAsync(rock);
+
+        // Quando a mesma planilha é importada de novo, e só depois o YouTube muda o título e o canal
+        await factory.ImportAsync(sheet, "rock");
+        youtube.Knows(new FakeVideo("confereK001", "Evidências (Clipe Oficial)") { Channel = "Outro Canal", Duration = "PT4M" });
+
+        // Então a planilha diferente do YouTube é correção, e fica
+        (await factory.CheckCatalogAsync()).Should().Be("Conferida 1: 0 saíram, 0 voltaram, 0 mudaram.");
+        (await factory.HouseByCodeAsync(rock)).Should().Equal(imported);
+    }
+
     // Fora da busca, e ainda dá para achá-la pelo ID, com os dados que tinha.
     private static async Task ShouldBeOffAsync(
         JukerApiFactory factory, VenueInfo venue, IReadOnlyDictionary<string, MediaItem> imported, params string[] codes)
