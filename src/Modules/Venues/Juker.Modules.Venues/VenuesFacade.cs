@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0047): GetTermsAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Features.FindVenue;
@@ -28,4 +29,10 @@ internal sealed class VenuesFacade(
 
     public async Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
         await saveSettings.Handle(new SaveSettingsCommand(staff, settings), cancellationToken).ConfigureAwait(false);
+
+    public Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+    // Esqueleto (SPEC-0047): ainda não grava nada. Não lança porque o preparo dos testes que já existem aceita os termos.
+    public Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success());
 }

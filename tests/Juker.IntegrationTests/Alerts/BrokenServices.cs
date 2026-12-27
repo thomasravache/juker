@@ -35,6 +35,11 @@ internal sealed class BrokenServices
 
         public Task<Result> UpdateAsync(StaffIdentity staff, VenueSettings settings, CancellationToken cancellationToken) =>
             Inner.UpdateAsync(staff, settings, cancellationToken);
+
+        public Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken) => Inner.GetTermsAsync(venue, cancellationToken);
+
+        public Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken) =>
+            Inner.AcceptTermsAsync(staff, version, cancellationToken);
     }
 
     private sealed class BrokenStatus(BrokenServices broken, IPlaybackModule inner) : IPlaybackModule

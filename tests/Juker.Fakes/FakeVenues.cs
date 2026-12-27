@@ -1,3 +1,4 @@
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0047): os termos ganham o comportamento junto com os testes
 using System.Collections.Concurrent;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
@@ -54,4 +55,9 @@ public sealed class FakeVenues : IVenuesModule
         });
         return Result.Success();
     }
+
+    public Task<VenueTerms> GetTermsAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+    public Task<Result> AcceptTermsAsync(StaffIdentity staff, int version, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }
