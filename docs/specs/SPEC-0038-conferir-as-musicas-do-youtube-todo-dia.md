@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0014]
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Admin/**", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.TestKit/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeCatalog.cs"]
+touches: ["src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Admin/**", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "tests/Juker.TestKit/**", "tests/Juker.TestKit.E2E/**", "tests/Juker.Fakes/FakeCatalog.cs", "tests/Juker.IntegrationTests/Playback/FlakyCatalog.cs", "docs/testing.md"]
 adrs: [ADR-0007, ADR-0024]
 external: []
 size: M

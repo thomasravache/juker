@@ -11,7 +11,7 @@ parent: SPEC-0037
 depends_on: [SPEC-0036]
 consumes_contract: []
 contract_version: 2
-touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md", "tests/Juker.IntegrationTests/Cli/AdminProcessTests.cs"]
+touches: ["src/Juker.Host/Alerts/**", "src/Juker.Host/Program.cs", "src/Juker.Host/appsettings.json", "src/BuildingBlocks/Juker.Infrastructure/Telemetry/**", "src/BuildingBlocks/Juker.Infrastructure/Jobs/**", "src/BuildingBlocks/Juker.Infrastructure/InfrastructureRegistration.cs", "src/Modules/Playback/Juker.Modules.Playback/**", "tests/Juker.BuildingBlocks.UnitTests/Telemetry/**", "tests/Juker.IntegrationTests/Alerts/**", "deploy/compose.yaml", "deploy/.env.exemplo", "docs/piloto.md", "tests/Juker.IntegrationTests/Cli/AdminProcessTests.cs", "deploy/comum.bash", "tests/Juker.IntegrationTests/Package/PackageFilesTests.cs"]
 adrs: [ADR-0010, ADR-0018, ADR-0025]
 external: []
 size: M
@@ -275,7 +275,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 11/14: unit_venues exit 0 (verde: duration: 2s 300ms); unit_sessions exit 0 (verde: duration: 473ms); unit_catalog exit 0 (verde: duration: 1s 406ms); unit_queue exit 0 (verde: duration: 4s 701ms); unit_playback exit 0 (verde: duration: 2s 132ms); unit_kit exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 0 (verde: duration: 4m 15s 724ms); e2e exit 0 (verde: duration: 6m 42s 538ms); arquitetura exit 0 (verde: duration: 3s 592ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 16 aviso(s)) — 54664c1 | 2026-12-26 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
