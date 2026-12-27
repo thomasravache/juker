@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, integracao, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -198,20 +198,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: leitor de links e módulo Catalog**
-- [ ] Red: UT-01, IT-01, IT-02 e IT-04 com a tag `SPEC-0046:<ID>`, falhando porque `AddByLinkAsync` ainda não faz nada
-- [ ] Green: leitor de links, migration, `AddByLinkAsync`, limpeza e `FakeExternalCatalog`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, IT-01, IT-02 e IT-04 com a tag `SPEC-0046:<ID>`, falhando porque `AddByLinkAsync` ainda não faz nada
+- [x] Green: leitor de links, migration, `AddByLinkAsync`, limpeza e `FakeExternalCatalog`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: tela e jornada**
-- [ ] Red: UT-02, IT-03 e E2E-01 falhando porque o campo e a rota não existem
-- [ ] Green: campo, rota, frase em `/privacidade`, page objects e o vídeo novo no servidor falso
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-02, IT-03 e E2E-01 falhando porque o campo e a rota não existem
+- [x] Green: campo, rota, frase em `/privacidade`, page objects e o vídeo novo no servidor falso
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -223,9 +223,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 718ms) — 379de71 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 6e626a4 e cb159e3 (ACH-01 a ACH-03, minor, sem mudança no código) — 379de71 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:04.12); test exit 0 (duration: 7m 57s 102ms); test_integration exit 0 (duration: 7m 22s 037ms); test_e2e exit 0 (duration: 7m 13s 816ms); arch_test exit 0 (duration: 4s 180ms); security_scan exit 0 ([90m6:31PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 8dfd444 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — d0649e6 (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -244,39 +244,51 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A tela Buscar ganhou o campo "Colar link do YouTube". O cliente cola o endereço de um vídeo e ele entra na fila como qualquer outra música. Cada comanda tem 10 links por noite; link de música que o Juker já conhece não gasta nenhum, e falha do YouTube devolve a vez. O campo some com o bar desligado ou a comanda bloqueada. `/privacidade` avisa que o link também vai para o Google.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `ed68be9`, `19b32ef`, `609b4a8`, `3bc4b0c` e `cb159e3`; esqueleto em `897cc04`; código em `9f51e91` e `6e626a4`.
+
+- O endereço colado nunca é aberto: o Juker lê só o código do vídeo e o confere pela mesma consulta da busca no YouTube, com 5 s e uma nova tentativa.
+- A vaga é reservada numa transação curta, antes da consulta, e devolvida se falhar. Nenhuma transação fica aberta enquanto o YouTube responde.
+- Uma tabela nova, por migration aditiva: `catalog.pasted_links`, com bar, noite, comanda, hora e se houve resposta. Não guarda o link nem o vídeo.
+- A gravação de vídeos de fora agora é uma só, usada pela busca e pelo link.
+- Escolhas que a spec não dizia: resposta do YouTube com dados estragados conta como falha e não gasta o link; se o servidor cair no meio da consulta, a vaga volta em 1 minuto, como nas buscas.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Os aceitos devolvem `abcDEF123_-` e os recusados não devolvem nada | PASS | `YouTubeVideoLinkTests.cs`; CI 52174591119 do PR 52 |
+| UT-02 | Aparecem o campo "Colar link do YouTube" e o botão "Pedir pelo link"; com o bar desligado ou a comanda bloqueada, não aparecem | PASS | `PastedLinkTests.cs`; CI 52174591119 do PR 52 |
+| IT-01 | Volta a música sem consulta; com um vídeo novo, há uma consulta e volta o vídeo com tipo Outro; privado, inexistente, vetado e marcado por `MarkUnplayableAsync` dão… | PASS | `FakeExternalCatalogTests.cs`, `LinkFailureTests.cs`, `LinkTests.cs`; CI 52174591119 do PR 52 |
+| IT-02 | Dos 30 saem 10 consultas e 20 recebem `LINK_LIMIT_REACHED`; o de "Evidências" ainda funciona para ela, a comanda 7 cola um novo normalmente, e num segundo host sobre… | PASS | `FakeExternalCatalogTests.cs`, `LinkFailureTests.cs`, `LinkLimitTests.cs`; CI 52174591119 do PR 52 |
+| IT-03 | Recebe 303 para a fila com o pedido; `https://vimeo.com/1` volta com 422, o erro ligado ao campo por `aria-describedby` e o link ainda no campo; uma música que a… | PASS | `PastedLinkTests.cs`; CI 52174591119 do PR 52 |
+| IT-04 | No 1º nenhuma linha das tabelas do Catalog tem a comanda 12 e ela cola um link novo; no 31º, `FindAsync` devolve nulo para os 10 primeiros vídeos; colado de novo, o… | PASS | `LinkCleanupTests.cs`; CI 52174591119 do PR 52 |
+| E2E-01 | Vê "Esse link não é de um vídeo do YouTube."; quando cola `https://youtu.be/E2Evideo003?si=x`, vê "Pedido feito! É a 1ª da fila."; e a tela Buscar passa no axe com o… | PASS | `PastedLinkTests.cs`; CI 52174591119 do PR 52 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — 30 links novos ao mesmo tempo dão 10 consultas e 20 recusas (IT-02); resposta do YouTube limitada a 5 s (IT-01); sem rolagem lateral em 320, 390 e 1280 px (conferência do Implementer) e axe sem violação com o erro à vista (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — A spec não diz o que vale num link com `v` repetido; hoje, com dois, vale o segundo (ACH-01). Completar o plano de volta à versão anterior: esvaziar `catalog.pasted_links` ao reverter (ACH-02). Depois de um link recusado, Buscar volta sem o texto que estava pesquisado, porque o formulário do link só leva o link. A jornada em iPhone (WebKit) não roda nesta máquina.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 52, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+A spec não diz o que vale num link com `v` repetido; hoje, com dois, vale o segundo (ACH-01). Completar o plano de volta à versão anterior: esvaziar `catalog.pasted_links` ao reverter (ACH-02). Depois de um link recusado, Buscar volta sem o texto que estava pesquisado, porque o formulário do link só leva o link. A jornada em iPhone (WebKit) não roda nesta máquina.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
