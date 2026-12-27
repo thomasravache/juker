@@ -6,15 +6,18 @@ using Xunit;
 namespace Juker.IntegrationTests.Web.Guest;
 
 /// <summary>
-/// O navegador do celular de uma pessoa: guarda, devolve e apaga cookies como ele, e deixa o teste vê-los e trocá-los. Não
-/// segue redirecionamento.
+/// O navegador do celular de uma pessoa: guarda, devolve e apaga cookies como ele, cada um só no caminho dele, e deixa o teste
+/// vê-los e trocá-los. Não segue redirecionamento.
 /// </summary>
 internal sealed class GuestPhone(HttpClient http, TimeProvider time) : IDisposable
 {
     public const string SessionCookie = "__Host-juker-cliente";
     public const string DeviceCookie = "__Host-juker-aparelho";
 
-    private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
+    private const string Everywhere = "/";
+
+    // O mesmo nome em dois caminhos são dois cookies.
+    private readonly Dictionary<(string Name, string Path), string> _cookies = [];
 
     /// <summary>O código de sessão guardado, ou nulo.</summary>
     public string? Session => Cookie(SessionCookie);
@@ -29,15 +32,19 @@ internal sealed class GuestPhone(HttpClient http, TimeProvider time) : IDisposab
         }
     }
 
-    public string? Cookie(string name) => _cookies.GetValueOrDefault(name);
+    /// <summary>O valor do cookie que vai com os pedidos a este endereço, ou nulo.</summary>
+    public string? Cookie(string name, string address = Everywhere) => _cookies
+        .Where(cookie => string.Equals(cookie.Key.Name, name, StringComparison.Ordinal) && IsSentTo(address, cookie.Key.Path))
+        .Select(cookie => cookie.Value)
+        .FirstOrDefault();
 
     /// <summary>Troca o valor de um cookie; nulo o apaga.</summary>
-    public void SetCookie(string name, string? value)
+    public void SetCookie(string name, string? value, string path = Everywhere)
     {
-        _cookies.Remove(name);
+        _cookies.Remove((name, path));
         if (value is not null)
         {
-            _cookies[name] = value;
+            _cookies[(name, path)] = value;
         }
     }
 
@@ -63,9 +70,10 @@ internal sealed class GuestPhone(HttpClient http, TimeProvider time) : IDisposab
     private async Task<GuestPage> AskAsync(HttpMethod method, string path, HttpContent? form)
     {
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = form };
-        if (_cookies.Count > 0)
+        var cookies = _cookies.Where(cookie => IsSentTo(path.Split('?')[0], cookie.Key.Path)).Select(cookie => $"{cookie.Key.Name}={cookie.Value}").ToList();
+        if (cookies.Count > 0)
         {
-            request.Headers.Add(HeaderNames.Cookie, string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
+            request.Headers.Add(HeaderNames.Cookie, string.Join("; ", cookies));
         }
 
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
@@ -73,9 +81,14 @@ internal sealed class GuestPhone(HttpClient http, TimeProvider time) : IDisposab
         foreach (var cookie in page.Cookies)
         {
             var isOver = cookie.MaxAge <= TimeSpan.Zero || cookie.Expires <= time.GetUtcNow();
-            SetCookie(cookie.Name.ToString(), isOver ? null : cookie.Value.ToString());
+            SetCookie(cookie.Name.ToString(), isOver ? null : cookie.Value.ToString(), cookie.Path.HasValue ? cookie.Path.ToString() : Everywhere);
         }
 
         return page;
     }
+
+    // A regra do navegador (RFC 6265, 5.1.4): "/b/rock" vale em "/b/rock/fila", e não em "/b/rock2" nem em "/b/ROCK".
+    private static bool IsSentTo(string address, string path) =>
+        address.StartsWith(path, StringComparison.Ordinal)
+        && (address.Length == path.Length || path.EndsWith('/') || address[path.Length] == '/');
 }

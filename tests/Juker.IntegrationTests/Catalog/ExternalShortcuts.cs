@@ -33,24 +33,33 @@ internal static class ExternalShortcuts
     }
 
     public static Task<Result<ExternalResults>> SearchOutsideAsync(
-        this JukerApiFactory factory, GuestIdentity guest, string text, CancellationToken? cancellationToken = null) =>
-        factory.CallAsync((external, ct) => external.SearchAsync(guest, text, karaoke: false, cancellationToken ?? ct));
+        this JukerApiFactory factory, GuestIdentity guest, string text, CancellationToken? cancellationToken = null, bool karaoke = false) =>
+        factory.CallAsync((external, ct) => external.SearchAsync(guest, text, karaoke, cancellationToken ?? ct));
 
     /// <summary>Uma busca de um aparelho novo desta comanda.</summary>
     public static async Task<Result<ExternalResults>> SearchOutsideAsync(
-        this JukerApiFactory factory, VenueInfo venue, int comanda, string text) =>
-        await factory.SearchOutsideAsync(await factory.GuestAsync(venue, comanda), text);
+        this JukerApiFactory factory, VenueInfo venue, int comanda, string text, bool karaoke = false) =>
+        await factory.SearchOutsideAsync(await factory.GuestAsync(venue, comanda), text, karaoke: karaoke);
 
     /// <summary>Uma busca que tem de dar certo.</summary>
-    public static async Task<ExternalResults> FindOutsideAsync(this JukerApiFactory factory, VenueInfo venue, int comanda, string text)
+    public static async Task<ExternalResults> FindOutsideAsync(
+        this JukerApiFactory factory, VenueInfo venue, int comanda, string text, bool karaoke = false)
     {
-        var result = await factory.SearchOutsideAsync(venue, comanda, text);
+        var result = await factory.SearchOutsideAsync(venue, comanda, text, karaoke);
         result.Error.Should().BeNull("a comanda {0} tem de conseguir buscar {1}", comanda, text);
         return result.Value;
     }
 
     public static Task<ExternalResults?> FindSearchAsync(this JukerApiFactory factory, GuestIdentity guest, Guid searchId) =>
         factory.CallAsync((external, ct) => external.FindSearchAsync(guest, searchId, ct));
+
+    /// <summary>A comanda pediu esta música, que uma busca de karaokê trouxe.</summary>
+    public static Task MarkKaraokeAsync(this JukerApiFactory factory, GuestIdentity guest, Guid mediaId) =>
+        factory.CallAsync(async (external, ct) =>
+        {
+            await external.MarkKaraokeAsync(guest, mediaId, ct);
+            return true;
+        });
 
     public static async Task<int> CountSearchesLeftAsync(this JukerApiFactory factory, VenueInfo venue, int comanda)
     {

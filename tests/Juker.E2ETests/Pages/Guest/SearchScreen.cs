@@ -17,6 +17,13 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     /// <summary>O botão do fim da tela, que leva a busca para fora do catálogo (SPEC-0014).</summary>
     public ILocator SearchOutsideButton => Button("Não achou? Procurar no YouTube");
 
+    /// <summary>O botão que liga e desliga o Modo karaokê (SPEC-0017).</summary>
+    public ILocator KaraokeMode => Page.GetByRole(AriaRole.Switch, new() { Name = "Modo karaokê" });
+
+    /// <summary>O "Cantar esta" de um clipe, que o leitor de tela pode ouvir com o título junto.</summary>
+    public ILocator SingButton(string title, string artist) =>
+        SongOf(title, artist).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cantar esta" });
+
     /// <summary>Volta para Buscar pela navegação de baixo.</summary>
     public Task OpenAsync() => OpenTabAsync("Buscar");
 
@@ -26,6 +33,9 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
         await Field.FillAsync(text);
         await ReplacePageAsync(() => Button("Buscar").ClickAsync());
     }
+
+    /// <summary>Toca em "Cantar esta" neste clipe e espera a página que vier.</summary>
+    public Task SingAsync(string title, string artist) => SendAsync(SingButton(title, artist));
 
     /// <summary>Leva a busca para fora do catálogo e espera a página que vier.</summary>
     public async Task<ExternalResultsScreen> SearchOutsideAsync()

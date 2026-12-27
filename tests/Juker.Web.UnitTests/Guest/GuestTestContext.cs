@@ -42,6 +42,22 @@ public abstract class GuestTestContext : BunitContext
             .Add(page => page.Query, query)
             .Add(page => page.SearchesLeft, searchesLeft)));
 
+    /// <summary>Buscar com o Modo karaokê ligado ou desligado neste aparelho.</summary>
+    /// <param name="searchesLeft">Quantas buscas a comanda ainda tem, ou nulo se o bar não aceita músicas de fora.</param>
+    private protected GuestScreen DrawSearchIn(bool karaoke, GuestModel model, string? query, int? searchesLeft, params MediaItem[] songs) =>
+        GuestScreen.Of(Render<SearchPage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Songs, songs)
+            .Add(page => page.Query, query)
+            .Add(page => page.SearchesLeft, searchesLeft)
+            .Add(page => page.Karaoke, karaoke)));
+
+    /// <summary>O que uma busca fora do catálogo trouxe.</summary>
+    private protected GuestScreen DrawResults(GuestModel model, ExternalResults results) =>
+        GuestScreen.Of(Render<ExternalResultsPage>(parameters => parameters
+            .Add(page => page.Model, model)
+            .Add(page => page.Results, results)));
+
     /// <summary>A tela Minhas, com o que este aparelho já pediu.</summary>
     private protected GuestScreen DrawMySongs(GuestModel model, string? error, params MediaItem[] songs) =>
         GuestScreen.Of(Render<MySongsPage>(parameters => parameters
