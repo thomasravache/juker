@@ -289,6 +289,18 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-27T03:13:37Z | review | minor | teste-faltando | VenueNight.cs:35: nenhum teste falha se a pausa deixar de zerar a conta do silêncio. |  |  |  |
+| ACH-02 | 2026-12-27T03:13:38Z | review | minor | teste-faltando | RequestObservation.cs: nenhum teste passa pelo ramo em que a própria página de erro falha e a resposta 500 ainda não começou. |  |  |  |
+| ACH-03 | 2026-12-27T03:13:38Z | review | minor | queda-fora-do-redator | Program.cs:54 e :77: exceção na subida sai no stderr em texto de várias linhas, sem JSON e sem redator, com o IP do banco. Contradiz a seção 6 (Log). |  |  |  |
+| ACH-04 | 2026-12-27T03:13:38Z | review | minor | relogio-para-tras | ServerErrorAlerts.cs:51-57: se o relógio volta, um erro com hora futura trava a limpeza da fila, e os erros de horas diferentes somam um aviso falso. |  |  |  |
+| ACH-05 | 2026-12-27T03:13:38Z | review | minor | redator-lacuna | LogRedactor.cs:115 e :125: IPv6 encostado em letra (2001:db8::7x) não é trocado, e o gerador do UT-04 não cola letra no endereço. Nenhuma linha do Juker escreve assim. |  |  |  |
+| ACH-06 | 2026-12-27T03:13:38Z | review | minor | redator-esconde-demais | LogRedactor.cs:47 e :79-82: valor curto de campo com nome de segredo (TokenCount=1) é trocado na linha inteira; versão com quatro partes parece IPv4. Nenhum log do Juker tem campo assim. |  |  |  |
+| ACH-07 | 2026-12-27T03:13:38Z | review | minor | spec-desatualizada | Seção 6, Minutos: a volta conta desde o começo do primeiro problema avisado, mas só o começo mais antigo entre os avisados cumpre a INV-01. O código usa o mais antigo; a frase pede emenda. |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
