@@ -23,6 +23,7 @@ services:
       # O Juker só acredita no endereço do cliente que vem desta rede, a do Caddy.
       Juker__TrustedProxies: "${JUKER_SUBNET_V4:-172.30.0.0/24},${JUKER_SUBNET_V6:-fd00:6a75::/64}"
       YouTube__ApiKey: "${YOUTUBE_API_KEY:-}"
+      Alerts__WebhookUrl: "${JUKER_ALERTS_URL:-}"
     depends_on:
       postgres:
         condition: service_healthy
