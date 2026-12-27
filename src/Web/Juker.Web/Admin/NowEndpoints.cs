@@ -182,8 +182,9 @@ internal sealed class NowEndpoints : IWebEndpoints
         var venue = VenueOf(http);
         var info = await modules.Venues.FindAsync(venue, http.RequestAborted).ConfigureAwait(false);
         var model = await modules.ReadAsync(venue, http.Request.Host, http.RequestAborted).ConfigureAwait(false);
+        var health = await modules.Catalog.GetHealthAsync(venue, http.RequestAborted).ConfigureAwait(false);
         return new RazorComponentResult<NowPage>(
-            new { VenueName = info!.Name, Model = model, Error = error, Comanda = comanda, Banned = banned })
+            new { VenueName = info!.Name, Model = model, Error = error, Comanda = comanda, Banned = banned, health.OldestCheck })
         {
             StatusCode = status,
         };

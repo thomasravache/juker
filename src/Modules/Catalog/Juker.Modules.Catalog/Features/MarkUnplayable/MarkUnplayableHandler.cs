@@ -11,7 +11,11 @@ internal sealed class MarkUnplayableHandler(CatalogDbContext db) : ICommandHandl
     {
         var changed = await db.Media
             .Where(media => media.Id == command.MediaId && media.Available)
-            .ExecuteUpdateAsync(media => media.SetProperty(marked => marked.Available, false), ct)
+            .ExecuteUpdateAsync(
+                media => media
+                    .SetProperty(marked => marked.Available, false)
+                    .SetProperty(marked => marked.TvFailures, marked => marked.TvFailures + 1),
+                ct)
             .ConfigureAwait(false);
         return Result<bool>.Success(changed > 0);
     }

@@ -1,0 +1,24 @@
+[
+  {
+    "Title": "YouTube inventado - o vídeo que falha na TV está bom",
+    "Request": {
+      "Methods": ["GET"],
+      "Path": {"Matchers": [{"Name": "ExactMatcher", "Pattern": "/check-tv/youtube/v3/videos"}]},
+      "Params": [
+        {"Name": "part", "Matchers": [{"Name": "ExactMatcher", "Pattern": "snippet,contentDetails,status"}]},
+        {"Name": "id", "Matchers": [{"Name": "ExactMatcher", "Pattern": "confereG001"}]},
+        {"Name": "key", "Matchers": [{"Name": "ExactMatcher", "Pattern": "chave-de-teste"}]}
+      ]
+    },
+    "Response": {
+      "StatusCode": 200,
+      "Headers": {"Content-Type": "application/json; charset=UTF-8"},
+      "BodyAsJson": {
+        "kind": "youtube#videoListResponse",
+        "items": [
+          {"kind": "youtube#video", "id": "confereG001", "snippet": {"title": "Tente Outra Vez", "channelTitle": "Canal do Raul", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT4M20S", "contentRating": {}}, "status": {"privacyStatus": "public", "embeddable": true, "madeForKids": false}}
+        ]
+      }
+    }
+  }
+]

@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Juker.Modules.Catalog.Infrastructure.Videos;
 
-/// <summary>Registro do cliente que lê e procura os vídeos e das opções dele, sem dizer ao módulo qual é a fonte (ADR-0007).</summary>
+/// <summary>Registro do cliente que lê, procura e confere os vídeos e das opções dele, sem dizer ao módulo qual é a fonte (ADR-0007).</summary>
 public static class VideosRegistration
 {
     private static readonly Uri DefaultBaseUrl = new("https://www.googleapis.com/youtube/v3/");
@@ -28,6 +28,7 @@ public static class VideosRegistration
         services.AddHttpClient<YouTubeClient>(http => http.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
         services.AddTransient<IVideoLists, YouTubeVideoLists>();
         services.AddTransient<IVideoSearch, YouTubeVideoSearch>();
+        services.AddTransient<IVideoCheck, YouTubeVideoCheck>();
         return services;
     }
 }

@@ -42,7 +42,19 @@ internal sealed class Media
     /// <summary>A hora da última importação ou, na de fora, da última vez que o fornecedor deu os dados.</summary>
     public DateTimeOffset ImportedAt { get; private set; }
 
-    /// <summary>Recebe os dados da planilha e volta a tocar, se estava fora do ar.</summary>
+    /// <summary>A hora em que o fornecedor deu os dados pela última vez; importar conta como conferência.</summary>
+    public DateTimeOffset CheckedAt { get; private set; }
+
+    /// <summary>O último título que o fornecedor deu à importada, ou nulo se ele ainda não respondeu desde a importação.</summary>
+    public string? LastTitle { get; private set; }
+
+    /// <summary>O último canal que o fornecedor deu à importada, ou nulo como em <see cref="LastTitle"/>.</summary>
+    public string? LastChannel { get; private set; }
+
+    /// <summary>Quantas vezes a TV a tirou do ar desde a última importação.</summary>
+    public int TvFailures { get; private set; }
+
+    /// <summary>Recebe os dados da planilha e volta a tocar, se estava fora do ar. A conferência recomeça do zero.</summary>
     public void Import(string title, string artist, MediaKind kind, TimeSpan duration, DateTimeOffset now)
     {
         Title = title;
@@ -52,6 +64,10 @@ internal sealed class Media
         Available = true;
         IsExternal = false;
         ImportedAt = now;
+        CheckedAt = now;
+        LastTitle = null;
+        LastChannel = null;
+        TvFailures = 0;
     }
 
     /// <summary>A música que uma busca trouxe e o banco ainda não tem.</summary>
@@ -72,5 +88,32 @@ internal sealed class Media
         Artist = channel;
         Duration = duration;
         ImportedAt = now;
+        CheckedAt = now;
+    }
+
+    /// <summary>A música como a conferência a vê.</summary>
+    public CheckedSong ToCheck() => new()
+    {
+        ExternalId = ExternalId,
+        Title = Title,
+        Artist = Artist,
+        Duration = Duration,
+        Available = Available,
+        TvFailures = TvFailures,
+        CheckedAt = CheckedAt,
+        LastTitle = LastTitle,
+        LastChannel = LastChannel,
+    };
+
+    /// <summary>Fica como a conferência a deixou. Quem conta as falhas na TV é a TV.</summary>
+    public void Check(CheckedSong song)
+    {
+        Title = song.Title;
+        Artist = song.Artist;
+        Duration = song.Duration;
+        Available = song.Available;
+        CheckedAt = song.CheckedAt;
+        LastTitle = song.LastTitle;
+        LastChannel = song.LastChannel;
     }
 }

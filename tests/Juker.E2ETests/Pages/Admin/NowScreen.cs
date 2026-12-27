@@ -22,6 +22,10 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
 
     public ILocator BlockField => Page.GetByLabel("Bloquear comanda nº", new() { Exact = true });
 
+    /// <summary>O aviso de que o catálogo está sem conferência (SPEC-0038).</summary>
+    public ILocator CatalogWarning =>
+        Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "que o catálogo não é conferido no YouTube", Visible = true });
+
     /// <summary>O pedido desta música, na fila.</summary>
     public ILocator RowOf(string title) => Waiting.Filter(new() { HasText = title });
 
@@ -34,6 +38,10 @@ internal sealed class NowScreen(IPage page) : PageObject(page)
         var options = new LocatorGetByRoleOptions { Name = name, Exact = true };
         return (part ?? Page.Locator("body")).GetByRole(AriaRole.Button, options);
     }
+
+    /// <summary>Os 4 números do código da TV que a tela mostra.</summary>
+    public async Task<string> ReadTvCodeAsync() =>
+        string.Concat((await Page.GetByText("Código da TV:").InnerTextAsync()).Where(char.IsAsciiDigit));
 
     /// <summary>Marca a página aberta e adianta o relógio do navegador até o trecho perguntar de novo.</summary>
     public async Task WaitForNewsAsync()

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml;
 using Juker.Modules.Catalog.Domain;
 
@@ -7,6 +8,7 @@ namespace Juker.Modules.Catalog.Infrastructure.YouTube;
 public static class YouTubeVideos
 {
     private const string Brazil = "BR";
+    private const string ListKind = "youtube#videoListResponse";
 
     /// <summary>Os vídeos da resposta, na ordem dela, ou nulo se o texto não é o JSON esperado.</summary>
     public static IReadOnlyList<ListedVideo>? Read(string json)
@@ -28,6 +30,43 @@ public static class YouTubeVideos
         }
 
         return videos;
+    }
+
+    /// <summary>
+    /// A resposta para quem conclui que o que não veio saiu do ar, ou nulo se o texto não é o JSON esperado. Ela tem de dizer que
+    /// é uma lista de vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio. Cada item é lido sozinho: o que tem os
+    /// dados estragados não derruba os outros, mas sem o código não dá para saber qual é.
+    /// </summary>
+    public static CheckAnswer? ReadCheck(string json)
+    {
+        if (YouTubeJson.Read<CheckResponse>(json) is not { Kind: ListKind } response)
+        {
+            return null;
+        }
+
+        var videos = new List<ListedVideo>();
+        var unreadable = new List<string>();
+        foreach (var element in response.Items ?? [])
+        {
+            if (YouTubeJson.Read<ItemCode>(element) is not { Id: { Length: > 0 } id })
+            {
+                return null;
+            }
+
+            // Sem uma das partes, os campos dela pareceriam reprovação.
+            if (YouTubeJson.Read<Item>(element) is { ContentDetails: not null, Status: not null } item
+                && ToVideo(item) is { } video
+                && !string.IsNullOrWhiteSpace(video.Title))
+            {
+                videos.Add(video);
+            }
+            else
+            {
+                unreadable.Add(id);
+            }
+        }
+
+        return new CheckAnswer(videos, unreadable);
     }
 
     private static ListedVideo? ToVideo(Item? item)
@@ -79,6 +118,10 @@ public static class YouTubeVideos
     }
 
     private sealed record Response(IReadOnlyList<Item?>? Items);
+
+    private sealed record CheckResponse(string? Kind, IReadOnlyList<JsonElement>? Items);
+
+    private sealed record ItemCode(string? Id);
 
     private sealed record Item(string? Id, Snippet? Snippet, ContentDetails? ContentDetails, Status? Status);
 

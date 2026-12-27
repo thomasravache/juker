@@ -23,6 +23,10 @@
     </Notice>
   </div>
 }
+@if (DaysUnchecked is { } days)
+{
+  <Notice Kind="NoticeKind.Warning">Faz @days dias que o catálogo não é conferido no YouTube. Avise quem instalou o Juker.</Notice>
+}
 
 <LiveRegion Url="/admin/trecho" EverySeconds="3"><NowFragment Model="@Model" /></LiveRegion>
 
@@ -50,6 +54,12 @@
 
   /// <summary>A música do aviso com "Desfazer", ou nulo. Quem a passa já conferiu que ela está fora deste bar.</summary>
   [Parameter] public MediaItem? Banned { get; set; }
+
+  /// <summary>A conferência mais antiga entre as músicas importadas, ou nulo se não há nenhuma.</summary>
+  [Parameter] public DateTimeOffset? OldestCheck { get; set; }
+
+  // Os dias completos, só quando já passou de 7: ainda dá tempo de resolver antes dos 30 da regra do YouTube (ADR-0024).
+  private int? DaysUnchecked => Model.At - OldestCheck is { } age && age > TimeSpan.FromDays(7) ? age.Days : null;
 
   private static string QuestionOf(string comanda) => $"Bloquear a comanda {comanda} até o fim da noite?";
 }

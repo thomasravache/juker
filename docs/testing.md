@@ -302,7 +302,7 @@ venues.Add(new VenueInfo(venue, "rock", "Bar do Rock"), new VenueRules { Comanda
 | `FakeVenues` | `IVenuesModule` | `Add(venue, rules)`; repetir o bar troca as regras |
 | `FakeStaffAccounts` | `IStaffAccounts` | `Add(staff, userName, password)` |
 | `FakeSessions` | `ISessionsModule` | `Open(guest)` devolve o código de sessão |
-| `FakeCatalog` | `ICatalogModule` | `Add(media)` e `SetHousePlaylist(venue, videoIds)` |
+| `FakeCatalog` | `ICatalogModule` | `Add(media)`, `SetHousePlaylist(venue, videoIds)` e `SetOldestCheck(date)` |
 | `FakeExternalCatalog` | `IExternalCatalog` | `SetResults(text, items)`; `IsConfigured` e `IsAvailable` tiram a chave e o fornecedor |
 | `FakeQueue` | `IQueueModule` | pelo próprio contrato (`AddAsync`, `StartAsync`…) |
 | `FakeComandaBlocks` | `IComandaBlocks` | pelo próprio contrato |
@@ -393,6 +393,8 @@ O relógio do **servidor** começa às 20:00 de São Paulo: logo depois de `/hea
 até as próximas 20:00, e dali em diante ele anda junto com o real. Só o "agora" anda; os temporizadores do servidor
 seguem o tempo real, então adiantar o relógio não dispara tarefa diária. Com `JUKER_E2E_BASE_URL`, nenhum relógio é
 adiantado.
+
+O YouTube falso do host também é um só. `app.IsVideoQuotaOver = true` faz tudo responder 403 `quotaExceeded`; desligue num `finally`.
 
 O teste que chama `StopHostAsync()` sobe o host de novo no `DisposeAsync`, mesmo quando falha: as outras classes usam o mesmo. O
 `StartHostAsync()` devolve o host pronto, no mesmo endereço e na hora de teste, que a queda apagaria. Até ele voltar, deixe as páginas
