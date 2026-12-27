@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Juker.E2ETests.Pages.Admin;
 using Juker.E2ETests.Pages.Guest;
 using Juker.TestKit.E2E;
@@ -19,6 +20,9 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
     private const string First = "Modinha do Resumo";
     private const string Second = "Valsa do Resumo";
     private const string Placed = "Pedido feito! É a 1ª da fila.";
+
+    // O texto mais comprido que a busca guarda, na letra mais larga e sem espaço onde quebrar a linha
+    private static readonly string Longest = new('w', 80);
 
     [Fact]
     [Trait("Spec", "SPEC-0039:E2E-01")]
@@ -40,6 +44,8 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
         await entry.EnterAsync();
         await search.SearchAsync("zzzz");
         await Expect(search.Songs).ToHaveCountAsync(0);
+        await search.SearchAsync(Longest);
+        await Expect(search.Songs).ToHaveCountAsync(0);
         await RequestAndPlayAsync(First);
         await app.Control.AdvanceClockAsync(TimeSpan.FromSeconds(30));
         await RequestAndPlayAsync(Second);
@@ -55,7 +61,7 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
         await Expect(night.ValueOf("Tocadas")).ToHaveTextAsync("2");
         await Expect(night.ValueOf("Maior silêncio")).ToHaveTextAsync(SomeTime());
         await Expect(night.TopSongs).ToContainTextAsync([First, Second]);
-        await Expect(night.Misses).ToContainTextAsync(["zzzz"]);
+        await Expect(night.Misses).ToContainTextAsync([Longest, "zzzz"]);
 
         await ShouldFitAsync(page, night);
 
@@ -91,11 +97,16 @@ public sealed partial class NightSummaryTests(AspireAppFixture app, PlaywrightFi
     private async Task ShouldFitAsync(IPage page, NightScreen night)
     {
         await playwright.AssertNoA11yViolationsAsync(page);
-        (await night.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "a página cabe no celular");
-        (await night.ColumnsAsync()).Should().Be(1);
+        var onPhone = (Overflow: await night.OverflowAsync(), Columns: await night.ColumnsAsync());
         await page.SetViewportSizeAsync(1280, 800);
-        (await night.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "a página cabe no computador");
-        (await night.ColumnsAsync()).Should().Be(2);
+        var onComputer = (Overflow: await night.OverflowAsync(), Columns: await night.ColumnsAsync());
+
+        // As duas larguras juntas: a que não cabe não esconde a outra
+        using var bothWidths = new AssertionScope();
+        onPhone.Overflow.Should().BeLessThanOrEqualTo(0, "a página cabe no celular");
+        onPhone.Columns.Should().Be(1);
+        onComputer.Overflow.Should().BeLessThanOrEqualTo(0, "a página cabe no computador");
+        onComputer.Columns.Should().Be(2);
     }
 
     /// <summary>Cria o bar, as duas músicas e a Ana, e devolve a senha dela.</summary>
