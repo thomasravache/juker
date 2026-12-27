@@ -70,7 +70,7 @@ main {
   margin-top: 1.5rem;
 }
 
-/* Buscar e Fila */
+/* Buscar, Fila e Minhas */
 
 .guest-head {
   display: flex;
@@ -141,7 +141,8 @@ main {
   font-weight: 600;
 }
 
-.searches-left {
+.searches-left,
+.my-songs-note {
   color: var(--color-text-soft);
   font-size: 0.875rem;
   line-height: 1.25rem;

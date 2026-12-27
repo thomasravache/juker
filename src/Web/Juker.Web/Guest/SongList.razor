@@ -20,6 +20,9 @@
 
   [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
 
+  /// <summary>Se o aparelho já pediu estas músicas: o botão vira "Pedir de novo", com o título no nome.</summary>
+  [Parameter] public bool Again { get; set; }
+
   /// <summary>Os campos escondidos que cada "Pedir" leva além da música: por eles, a recusa volta para a mesma tela.</summary>
   [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -38,7 +41,7 @@
         <form method="post" action="@($"/b/{Model.Venue.Slug}/pedidos")">
           <input type="hidden" name="mediaId" value="@song.MediaId" />
           @ChildContent
-          <Button Once="true" id="@($"pedir-{song.MediaId}")">Pedir</Button>
+          <Button Once="true" id="@($"pedir-{song.MediaId}")" aria-label="@(Again ? $"Pedir de novo “{song.Title}”" : null)">@(Again ? "Pedir de novo" : "Pedir")</Button>
         </form>
       }
     </text>;

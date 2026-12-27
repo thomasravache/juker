@@ -4,7 +4,7 @@ namespace Juker.Web.Guest;
 
 /// <summary>Os campos dos formulários do cliente, como chegaram. Campo a mais fica de fora, e o que falta é nulo.</summary>
 /// <remarks>Lido à mão porque o <c>[FromForm]</c> responde 400 ao envio sem campo nenhum, antes de a ação poder recusar.</remarks>
-internal sealed record GuestForm(string? Comanda, string? Code, string? MediaId, string? Query, string? SearchId)
+internal sealed record GuestForm(string? Comanda, string? Code, string? MediaId, string? Query, string? SearchId, string? Origin)
 {
     /// <summary>O ASP.NET chama este método para dar à rota o parâmetro deste tipo.</summary>
     public static async ValueTask<GuestForm> BindAsync(HttpContext http)
@@ -12,7 +12,7 @@ internal sealed record GuestForm(string? Comanda, string? Code, string? MediaId,
         ArgumentNullException.ThrowIfNull(http);
 
         var form = http.Request.HasFormContentType ? await ReadAsync(http).ConfigureAwait(false) : FormCollection.Empty;
-        return new GuestForm(form["comanda"], form["codigo"], form["mediaId"], form["q"], form["busca"]);
+        return new GuestForm(form["comanda"], form["codigo"], form["mediaId"], form["q"], form["busca"], form["origem"]);
     }
 
     /// <summary>Formulário que não dá para ler é erro de quem mandou: 400, como o ASP.NET já responde, e não defeito nosso.</summary>
