@@ -17,6 +17,7 @@ builder.Host.UseDefaultServiceProvider((context, options) =>
 });
 
 builder.AddServiceDefaults();
+builder.AddJukerLog();
 
 // Postgres do AppHost (connection string "juker"); inclui o health check usado por /health/ready.
 builder.AddNpgsqlDataSource("juker");
@@ -52,6 +53,7 @@ if (AdminCli.IsRequested(args))
 
 await app.PrepareDatabaseAsync().ConfigureAwait(false);
 
+app.UseRequestObservation();
 app.UseJukerErrors();
 if (e2e)
 {
