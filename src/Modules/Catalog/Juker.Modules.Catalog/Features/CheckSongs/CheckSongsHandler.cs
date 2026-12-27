@@ -60,16 +60,19 @@ internal sealed class CheckSongsHandler(CatalogDbContext db, IVideoCheck videos,
         foreach (var asked in calls)
         {
             // Sem transação aberta: ninguém espera a trava das músicas enquanto o fornecedor não responde.
-            var answer = await videos.ReadAsync(asked.Select(song => song.ExternalId), ct).ConfigureAwait(false);
-            if (answer.IsFailure)
+            var codes = asked.Select(song => song.ExternalId).ToList();
+            var read = await videos.ReadAsync(codes, ct).ConfigureAwait(false);
+            if (read.IsFailure)
             {
-                return Result<CheckCount>.Failure(answer.Error!);
+                return Result<CheckCount>.Failure(read.Error!);
             }
 
+            var answer = read.Value.For(codes);
+
             // Só os códigos que nós pedimos vão para o log.
-            unreadable.AddRange(asked.Select(song => song.ExternalId).Intersect(answer.Value.Unreadable, StringComparer.Ordinal));
-            isAnswered |= answer.Value.IsUsable;
-            total = total.Add(await SaveAsync(asked, answer.Value, ct).ConfigureAwait(false));
+            unreadable.AddRange(codes.Intersect(answer.Unreadable, StringComparer.Ordinal));
+            isAnswered |= answer.IsUsable;
+            total = total.Add(await SaveAsync(asked, answer, ct).ConfigureAwait(false));
         }
 
         return isAnswered ? Result<CheckCount>.Success(total) : Result<CheckCount>.Failure(videos.NoAnswer);
@@ -93,8 +96,8 @@ internal sealed class CheckSongsHandler(CatalogDbContext db, IVideoCheck videos,
                 .ToDictionaryAsync(media => media.ExternalId, StringComparer.Ordinal, ct)
                 .ConfigureAwait(false);
 
-            var unchanged = asked.Where(song => current.GetValueOrDefault(song.ExternalId)?.ToCheck() == song).ToList();
-            var group = SongCheck.Apply(unchanged, answer, time.GetUtcNow());
+            var group = SongCheck.Apply(
+                asked, answer, time.GetUtcNow(), isCurrent: song => current.GetValueOrDefault(song.ExternalId)?.ToCheck() == song);
             foreach (var song in group.Songs)
             {
                 current[song.ExternalId].Check(song);

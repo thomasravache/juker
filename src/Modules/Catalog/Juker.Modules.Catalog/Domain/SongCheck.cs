@@ -12,13 +12,19 @@ public static class SongCheck
     /// As músicas como ficam depois da resposta, menos as que não dá para conferir: a do vídeo ilegível e, na resposta que não
     /// serve, todas. Essas ficam como estavam e fora da conta.
     /// </summary>
-    public static CheckedGroup Apply(IReadOnlyCollection<CheckedSong> songs, CheckAnswer answer, DateTimeOffset now)
+    /// <param name="songs">Todas as músicas pedidas nesta chamada: é por elas que se sabe se a resposta serve.</param>
+    /// <param name="isCurrent">Se a música ainda está como foi pedida. A que não está também fica de fora.</param>
+    public static CheckedGroup Apply(
+        IReadOnlyCollection<CheckedSong> songs, CheckAnswer answer, DateTimeOffset now, Func<CheckedSong, bool>? isCurrent = null)
     {
         ArgumentNullException.ThrowIfNull(songs);
         ArgumentNullException.ThrowIfNull(answer);
 
-        var readable = songs.Where(song => answer.IsUsable && !answer.Unreadable.Contains(song.ExternalId, StringComparer.Ordinal));
-        return Apply([.. readable], answer.Videos, now);
+        var ours = answer.For(songs.Select(song => song.ExternalId));
+        var checkable = songs.Where(song => ours.IsUsable
+            && !ours.Unreadable.Contains(song.ExternalId, StringComparer.Ordinal)
+            && isCurrent?.Invoke(song) != false);
+        return Apply([.. checkable], ours.Videos, now);
     }
 
     /// <summary>As músicas como ficam depois da resposta. Vídeo que ninguém pediu é ignorado, e o que não veio saiu do ar.</summary>
@@ -78,7 +84,13 @@ public static class SongCheck
             end = next;
         }
 
-        return text[..end];
+        if (end > 0)
+        {
+            return text[..end];
+        }
+
+        // O primeiro símbolo sozinho não cabe: ele se parte, mas nunca no meio de um par substituto, que o banco recusa.
+        return text[..(char.IsHighSurrogate(text[Media.MaxTextLength - 1]) ? Media.MaxTextLength - 1 : Media.MaxTextLength)];
     }
 
     // Texto diferente do último que o fornecedor deu foi corrigido por uma pessoa. Sem último, o mostrado fica: ou é igual ao

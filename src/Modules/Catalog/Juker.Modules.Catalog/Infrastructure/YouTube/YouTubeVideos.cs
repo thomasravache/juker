@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml;
 using Juker.Modules.Catalog.Domain;
 
@@ -33,27 +34,29 @@ public static class YouTubeVideos
 
     /// <summary>
     /// A resposta para quem conclui que o que não veio saiu do ar, ou nulo se o texto não é o JSON esperado. Ela tem de dizer que
-    /// é uma lista de vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio. O vídeo com os dados estragados não
-    /// derruba os outros, mas sem o código não dá para saber qual é.
+    /// é uma lista de vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio. Cada item é lido sozinho: o que tem os
+    /// dados estragados não derruba os outros, mas sem o código não dá para saber qual é.
     /// </summary>
     public static CheckAnswer? ReadCheck(string json)
     {
-        if (YouTubeJson.Read<Response>(json) is not { Kind: ListKind } response)
+        if (YouTubeJson.Read<CheckResponse>(json) is not { Kind: ListKind } response)
         {
             return null;
         }
 
         var videos = new List<ListedVideo>();
         var unreadable = new List<string>();
-        foreach (var item in response.Items ?? [])
+        foreach (var element in response.Items ?? [])
         {
-            if (item is not { Id: { Length: > 0 } id })
+            if (YouTubeJson.Read<ItemCode>(element) is not { Id: { Length: > 0 } id })
             {
                 return null;
             }
 
             // Sem uma das partes, os campos dela pareceriam reprovação.
-            if (item is { ContentDetails: not null, Status: not null } && ToVideo(item) is { } video && !string.IsNullOrWhiteSpace(video.Title))
+            if (YouTubeJson.Read<Item>(element) is { ContentDetails: not null, Status: not null } item
+                && ToVideo(item) is { } video
+                && !string.IsNullOrWhiteSpace(video.Title))
             {
                 videos.Add(video);
             }
@@ -114,7 +117,11 @@ public static class YouTubeVideos
         }
     }
 
-    private sealed record Response(string? Kind, IReadOnlyList<Item?>? Items);
+    private sealed record Response(IReadOnlyList<Item?>? Items);
+
+    private sealed record CheckResponse(string? Kind, IReadOnlyList<JsonElement>? Items);
+
+    private sealed record ItemCode(string? Id);
 
     private sealed record Item(string? Id, Snippet? Snippet, ContentDetails? ContentDetails, Status? Status);
 
