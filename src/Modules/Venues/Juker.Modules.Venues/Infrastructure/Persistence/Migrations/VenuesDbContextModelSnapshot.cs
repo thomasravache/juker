@@ -98,6 +98,32 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                     b.ToTable("staff", "venues");
                 });
 
+            modelBuilder.Entity("Juker.Modules.Venues.Domain.TermsAcceptance", b =>
+                {
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<string>("AcceptedBy")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("accepted_by");
+
+                    b.HasKey("VenueId", "Version")
+                        .HasName("pk_terms_acceptances");
+
+                    b.ToTable("terms_acceptances", "venues");
+                });
+
             modelBuilder.Entity("Juker.Modules.Venues.Domain.Venue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -144,6 +170,16 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_staff_venues_venue_id");
+                });
+
+            modelBuilder.Entity("Juker.Modules.Venues.Domain.TermsAcceptance", b =>
+                {
+                    b.HasOne("Juker.Modules.Venues.Domain.Venue", null)
+                        .WithMany()
+                        .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_terms_acceptances_venues_venue_id");
                 });
 
             modelBuilder.Entity("Juker.Modules.Venues.Domain.Venue", b =>
