@@ -312,6 +312,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | ACH-01 | 2026-12-27T15:37:59Z | review | minor | consulta-sem-indice | ListVotesAgainstHandler: a consulta dos 5 últimos que saíram não diz FinishedAt != null, e o índice parcial não serve: varre a tabela a cada 3 s por painel (1,5 ms com 9.150 pedidos; 0,08 ms com a condição) |  |  |  |
 | ACH-02 | 2026-12-27T15:37:59Z | review | minor | rollback-incompleto | Seção 8: voltar à versão anterior depois da virada não basta. Ela não conhece o motivo VotedOut, e a tela Minhas e o resumo daquela noite falhariam por até 30 dias. O plano precisa mandar trocar VotedOut por Removed no banco ao reverter |  |  |  |
+| ACH-03 | 2026-12-27T16:05:47Z | review | minor | teste-incompleto | VotedOutLogTests confere bar, pedido e a falta de quem votou, mas não o saldo que a seção 8 pede na linha. O código escreve o saldo certo |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
