@@ -3,6 +3,8 @@ using Juker.IntegrationTests.Venues;
 using Juker.Modules.Catalog.Contracts;
 using Juker.TestKit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
 
@@ -64,5 +66,40 @@ public sealed class CheckMigrationTests(PostgresFixture db)
         // Sem falha na TV nem último título guardados: a que estava fora volta, e o título da planilha é correção
         (await factory.FindSongAsync(rock, garcom))!.Playable.Should().BeTrue();
         (await factory.FindSongAsync(rock, evidencias))!.Title.Should().Be("Evidências");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0038:IT-05")]
+    public async Task Musica_gravada_pela_versao_anterior_nasce_conferida_agora()
+    {
+        // Dado o banco já atualizado
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new JukerApiFactory(db);
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await using var database = NpgsqlDataSource.Create(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!);
+
+        // Quando a versão anterior, que não conhece as colunas novas, grava uma música
+        var before = await ReadClockAsync(database, ct);
+        await using (var command = database.CreateCommand(
+            """
+            INSERT INTO catalog.media (id, external_id, title, artist, kind, duration, available, is_external, imported_at)
+            VALUES ($1, 'confereJ001', 'Evidências', 'Canal', 'Clip', '4 minutes', true, false, now())
+            """))
+        {
+            command.Parameters.AddWithValue(Guid.NewGuid());
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        // Então a conferência dela é a hora da gravação, pelo relógio do banco: quem a preenche é ele
+        var after = await ReadClockAsync(database, ct);
+        (await factory.GetHealthAsync(rock)).OldestCheck.Should().BeOnOrAfter(before).And.BeOnOrBefore(after);
+    }
+
+    private static async Task<DateTimeOffset> ReadClockAsync(NpgsqlDataSource database, CancellationToken ct)
+    {
+        await using var command = database.CreateCommand("SELECT clock_timestamp()");
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return await reader.GetFieldValueAsync<DateTimeOffset>(0, ct);
     }
 }

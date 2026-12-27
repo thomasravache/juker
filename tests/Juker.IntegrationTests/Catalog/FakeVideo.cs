@@ -13,6 +13,9 @@ internal sealed record FakeVideo(string Id, string Title)
 
     public bool IsEmbeddable { get; init; } = true;
 
+    /// <summary>O que falta no item do <c>videos.list</c>, como <c>status</c> ou <c>snippet.title</c>; nulo se não falta nada.</summary>
+    public string? Missing { get; init; }
+
     /// <summary>O item do <c>search.list</c>: o título dele vem com entidades HTML e por isso não serve.</summary>
     public JsonObject ToFound() => new()
     {
@@ -30,7 +33,7 @@ internal sealed record FakeVideo(string Id, string Title)
             details["duration"] = Duration;
         }
 
-        return new JsonObject
+        var item = new JsonObject
         {
             ["kind"] = "youtube#video",
             ["id"] = Id,
@@ -38,5 +41,11 @@ internal sealed record FakeVideo(string Id, string Title)
             ["contentDetails"] = details,
             ["status"] = new JsonObject { ["privacyStatus"] = "public", ["embeddable"] = IsEmbeddable, ["madeForKids"] = false },
         };
+        if (Missing?.Split('.') is { } path)
+        {
+            path[..^1].Aggregate(item, (part, name) => part[name]!.AsObject()).Remove(path[^1]);
+        }
+
+        return item;
     }
 }
