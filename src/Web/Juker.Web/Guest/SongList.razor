@@ -1,0 +1,54 @@
+@using Juker.Modules.Catalog.Contracts
+@* As músicas que uma tela oferece: cada uma é um li, com o SongRow e o que dá para fazer com ela. *@
+<ul class="songs">
+  @foreach (var song in Songs)
+  {
+    <li>
+      <MediaRow Media="@song">
+        @if (KindOf(song.Kind) is { } kind)
+        {
+          <Badge>@kind</Badge>
+        }
+        @ActionFor(song)
+      </MediaRow>
+    </li>
+  }
+</ul>
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
+
+  /// <summary>Os campos escondidos que cada "Pedir" leva além da música: por eles, a recusa volta para a mesma tela.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private RenderFragment ActionFor(MediaItem song) =>
+    @<text>
+      @if (Model.Queue.Now?.Media.MediaId == song.MediaId)
+      {
+        <span class="song-state">Tocando agora</span>
+      }
+      else if (Model.Queue.Next.Any(item => item.Media.MediaId == song.MediaId))
+      {
+        <span class="song-state">Na fila</span>
+      }
+      else if (!Model.IsBlocked)
+      {
+        <form method="post" action="@($"/b/{Model.Venue.Slug}/pedidos")">
+          <input type="hidden" name="mediaId" value="@song.MediaId" />
+          @ChildContent
+          <Button Once="true" id="@($"pedir-{song.MediaId}")">Pedir</Button>
+        </form>
+      }
+    </text>;
+
+  private static string? KindOf(MediaKind kind) => kind switch
+  {
+    MediaKind.Clip => "Clipe",
+    MediaKind.Karaoke => "Karaokê",
+    MediaKind.Lyric => "Letra",
+    MediaKind.Live => "Ao vivo",
+    _ => null,
+  };
+}

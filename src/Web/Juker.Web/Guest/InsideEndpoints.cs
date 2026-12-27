@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Guest;
 
 /// <summary>
-/// Buscar, pedir, acompanhar a fila e sair (SPEC-0024). O bar, a comanda e o aparelho são sempre os da sessão. Deu certo, 303;
+/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024). O bar, a comanda e o aparelho são sempre os da sessão. Deu certo, 303;
 /// a regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
@@ -26,6 +26,8 @@ internal sealed class InsideEndpoints : IWebEndpoints
     {
         var guest = routes.MapGroup("/b/{slug}").RequireAuthorization(AccessPolicies.Guest);
         guest.MapGet("/buscar", SearchAsync);
+        guest.MapPost("/youtube", SearchOutsideAsync);
+        guest.MapGet("/youtube/{searchId:guid}", OpenResultsAsync);
         guest.MapPost("/pedidos", RequestAsync);
         guest.MapGet("/fila", OpenQueueAsync);
         guest.MapGet("/fila/trecho", ReadFragmentAsync);
@@ -35,6 +37,31 @@ internal sealed class InsideEndpoints : IWebEndpoints
 
     private static Task<IResult> SearchAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "q")] string? query) =>
         SearchPageAsync(http, modules, StatusCodes.Status200OK, query);
+
+    private static async Task<IResult> SearchOutsideAsync(
+        HttpContext http, [AsParameters] GuestModules modules, GuestForm form, CancellationToken ct)
+    {
+        var searched = await modules.Externals.SearchAsync(GuestOf(http), form.Query ?? "", ct).ConfigureAwait(false);
+        if (searched.IsFailure)
+        {
+            var status = searched.Error!.Type is ErrorType.TooManyRequests
+                ? StatusCodes.Status429TooManyRequests
+                : StatusCodes.Status422UnprocessableEntity;
+            return await SearchPageAsync(http, modules, status, form.Query, searched.Error.Message).ConfigureAwait(false);
+        }
+
+        // Sem código, o texto era curto demais e nada foi procurado.
+        var results = searched.Value;
+        return http.SeeOther(results.SearchId == Guid.Empty
+            ? $"{AddressOf(http)}/buscar?q={Uri.EscapeDataString(results.Text)}"
+            : $"{AddressOf(http)}/youtube/{results.SearchId}");
+    }
+
+    private static async Task<IResult> OpenResultsAsync(
+        HttpContext http, [AsParameters] GuestModules modules, [FromRoute] Guid searchId, CancellationToken ct) =>
+        await modules.Externals.FindSearchAsync(GuestOf(http), searchId, ct).ConfigureAwait(false) is { } results
+            ? await ResultsPageAsync(http, modules, StatusCodes.Status200OK, results).ConfigureAwait(false)
+            : http.SeeOther($"{AddressOf(http)}/buscar");
 
     private static async Task<IResult> RequestAsync(HttpContext http, [AsParameters] GuestModules modules, GuestForm form, CancellationToken ct)
     {
@@ -48,8 +75,12 @@ internal sealed class InsideEndpoints : IWebEndpoints
             ? http.SeeOther($"{AddressOf(http)}/fila?novo={added.Value.RequestId}")
             : await RefuseAsync(added.Error!.Message).ConfigureAwait(false);
 
-        Task<IResult> RefuseAsync(string error) =>
-            SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error);
+        // Pedida da página de uma busca no YouTube, a música recusada volta para ela.
+        async Task<IResult> RefuseAsync(string error) =>
+            IdOf(form.SearchId) is { } searchId
+            && await modules.Externals.FindSearchAsync(GuestOf(http), searchId, ct).ConfigureAwait(false) is { } results
+                ? await ResultsPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, results, error).ConfigureAwait(false)
+                : await SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error).ConfigureAwait(false);
     }
 
     private static Task<IResult> OpenQueueAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added) =>
@@ -94,7 +125,24 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var songs = text is null
             ? await SuggestAsync(modules.Catalog, model, http.RequestAborted).ConfigureAwait(false)
             : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaokeOnly: false, http.RequestAborted).ConfigureAwait(false);
-        return new RazorComponentResult<SearchPage>(new { Model = model, Songs = songs, Query = text, Error = error }) { StatusCode = status };
+        var left = text is null ? null : await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
+        return new RazorComponentResult<SearchPage>(new { Model = model, Songs = songs, Query = text, Error = error, SearchesLeft = left })
+        {
+            StatusCode = status,
+        };
+    }
+
+    // Nulo esconde o botão do YouTube.
+    private static async Task<int?> CountSearchesLeftAsync(IExternalCatalog externals, GuestModel model, CancellationToken ct) =>
+        !model.IsBlocked && await externals.IsEnabledAsync(model.Venue.Id, ct).ConfigureAwait(false)
+            ? await externals.CountSearchesLeftAsync(model.Guest, ct).ConfigureAwait(false)
+            : null;
+
+    private static async Task<IResult> ResultsPageAsync(
+        HttpContext http, GuestModules modules, int status, ExternalResults results, string? error = null)
+    {
+        var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
+        return new RazorComponentResult<ExternalResultsPage>(new { Model = model, Results = results, Error = error }) { StatusCode = status };
     }
 
     // A playlist da casa traz também as que passam do limite de duração, e o pedido delas seria recusado.

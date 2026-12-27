@@ -34,6 +34,7 @@ internal sealed class NowEndpoints : IWebEndpoints
         admin.MapPost("/pausar", PauseAsync);
         admin.MapPost("/continuar", ResumeAsync);
         admin.MapPost("/pedidos", SetAcceptingAsync);
+        admin.MapPost("/youtube", SetExternalSongsAsync);
         admin.MapPost("/fila/{id:guid}/remover", RemoveAsync);
         admin.MapPost("/vetar", BanAsync);
         admin.MapPost("/vetar/desfazer", UndoBanAsync);
@@ -82,6 +83,17 @@ internal sealed class NowEndpoints : IWebEndpoints
         if (form.Accepting is "0" or "1")
         {
             await queue.SetAcceptingRequestsAsync(VenueOf(http), form.Accepting is "1", ct).ConfigureAwait(false);
+        }
+
+        return http.SeeOther(Address);
+    }
+
+    private static async Task<IResult> SetExternalSongsAsync(
+        HttpContext http, [FromServices] IExternalCatalog externals, NowForm form, CancellationToken ct)
+    {
+        if (form.Accepting is "0" or "1")
+        {
+            await externals.SetEnabledAsync(VenueOf(http), form.Accepting is "1", ct).ConfigureAwait(false);
         }
 
         return http.SeeOther(Address);
