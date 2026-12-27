@@ -51,28 +51,36 @@ if (AdminCli.IsRequested(args))
     return await AdminCli.RunAsync(app, args).ConfigureAwait(false);
 }
 
-await app.PrepareDatabaseAsync().ConfigureAwait(false);
-
-app.UseRequestObservation();
-app.UseJukerErrors();
-if (e2e)
+var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(FatalError).FullName!);
+try
 {
-    app.UseTestRoutesGuard();
+    await app.PrepareDatabaseAsync().ConfigureAwait(false);
+
+    app.UseRequestObservation();
+    app.UseJukerErrors();
+    if (e2e)
+    {
+        app.UseTestRoutesGuard();
+    }
+
+    app.UseJukerSecurity();
+
+    app.MapStaticAssets().AllowAnonymous().KeepFontsForAYear();
+    app.MapDefaultEndpoints();
+    app.MapDiagnosticsEndpoints(app.Environment);
+    app.MapJukerModules();
+
+    if (e2e)
+    {
+        app.MapTestEndpoints();
+    }
+
+    app.MapJukerWeb();
+
+    await app.RunAsync().ConfigureAwait(false);
+    return 0;
 }
-
-app.UseJukerSecurity();
-
-app.MapStaticAssets().AllowAnonymous().KeepFontsForAYear();
-app.MapDefaultEndpoints();
-app.MapDiagnosticsEndpoints(app.Environment);
-app.MapJukerModules();
-
-if (e2e)
+catch (Exception exception) when (FatalError.IsOwnProcess)
 {
-    app.MapTestEndpoints();
+    return await FatalError.StopAsync(app, logger, exception).ConfigureAwait(false);
 }
-
-app.MapJukerWeb();
-
-await app.RunAsync().ConfigureAwait(false);
-return 0;
