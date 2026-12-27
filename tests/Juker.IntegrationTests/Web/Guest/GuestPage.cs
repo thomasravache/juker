@@ -74,6 +74,20 @@ internal sealed partial class GuestPage
             .Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value)),
     ];
 
+    /// <summary>
+    /// O texto que o <c>aria-describedby</c> do campo com este nome cita, ou nulo se ele não cita nada. Cada citado tem de existir.
+    /// </summary>
+    public string? DescriptionOf(string field)
+    {
+        var input = Input().Matches(Html).Select(input => input.Value)
+            .Should().ContainSingle(input => AttributeOf(input, "name") == field, "a página tem um campo {0}", field).Subject;
+        return AttributeOf(input, "aria-describedby") is { Length: > 0 } ids
+            ? string.Join(' ', ids.Split(' ').Select(id => Paragraph().Matches(Html).Select(text => text.Value)
+                .Where(text => string.Equals(AttributeOf(text[..(text.IndexOf('>', StringComparison.Ordinal) + 1)], "id"), id, StringComparison.Ordinal))
+                .Should().ContainSingle("o campo cita {0}", id).Which).Select(TextOf))
+            : null;
+    }
+
     /// <summary>O que o formulário envia neste campo, sem JavaScript: só os ligados contam.</summary>
     public IReadOnlyList<string> SentIn(string field) =>
     [
@@ -200,6 +214,9 @@ internal sealed partial class GuestPage
         RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
         matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Alert();
+
+    [GeneratedRegex("<p\\b.*?</p>", RegexOptions.Singleline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Paragraph();
 
     [GeneratedRegex("<input\\b[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Input();

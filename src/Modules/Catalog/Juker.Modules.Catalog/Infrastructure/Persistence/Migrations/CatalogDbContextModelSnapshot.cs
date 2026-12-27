@@ -230,6 +230,41 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                     b.ToTable("missed_searches", "catalog");
                 });
 
+            modelBuilder.Entity("Juker.Modules.Catalog.Domain.PastedLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Comanda")
+                        .HasColumnType("integer")
+                        .HasColumnName("comanda");
+
+                    b.Property<bool>("IsAnswered")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_answered");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date")
+                        .HasColumnName("night");
+
+                    b.Property<DateTimeOffset>("PastedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pasted_at");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pasted_links");
+
+                    b.HasIndex("VenueId", "Night", "Comanda")
+                        .HasDatabaseName("ix_pasted_links_venue_id_night_comanda");
+
+                    b.ToTable("pasted_links", "catalog");
+                });
+
             modelBuilder.Entity("Juker.Modules.Catalog.Domain.SavedResult", b =>
                 {
                     b.Property<string>("Key")

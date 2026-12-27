@@ -16,9 +16,9 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Guest;
 
 /// <summary>
-/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024), votar (SPEC-0019) e pedir de novo (SPEC-0041). O bar,
-/// a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie do aparelho (SPEC-0017). Deu certo, 303; a
-/// regra recusou, 422 com a mesma tela e o texto do erro.
+/// Buscar, também no YouTube (SPEC-0014), pedir, também por um link (SPEC-0046), acompanhar a fila e sair (SPEC-0024), votar
+/// (SPEC-0019) e pedir de novo (SPEC-0041). O bar, a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie
+/// do aparelho (SPEC-0017). Deu certo, 303; a regra recusou, 422, ou 429 no limite da comanda, com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
 {
@@ -35,6 +35,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
         guest.MapPost("/youtube", SearchOutsideAsync);
         guest.MapGet("/youtube/{searchId:guid}", OpenResultsAsync);
         guest.MapPost("/pedidos", RequestAsync);
+        guest.MapPost("/link", RequestByLinkAsync);
         guest.MapGet("/fila", OpenQueueAsync);
         guest.MapGet("/fila/trecho", ReadFragmentAsync);
         guest.MapGet("/minhas", OpenMySongsAsync);
@@ -74,10 +75,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var searched = await modules.Externals.SearchAsync(guest, form.Query ?? "", IsKaraokeOn(http, modules, rules), ct).ConfigureAwait(false);
         if (searched.IsFailure)
         {
-            var status = searched.Error!.Type is ErrorType.TooManyRequests
-                ? StatusCodes.Status429TooManyRequests
-                : StatusCodes.Status422UnprocessableEntity;
-            return await SearchPageAsync(http, modules, status, form.Query, searched.Error.Message).ConfigureAwait(false);
+            return await SearchPageAsync(http, modules, StatusOf(searched.Error!), form.Query, searched.Error!.Message).ConfigureAwait(false);
         }
 
         // Sem código, o texto era curto demais e nada foi procurado.
@@ -126,6 +124,28 @@ internal sealed class InsideEndpoints : IWebEndpoints
                     ? await ResultsPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, results, error).ConfigureAwait(false)
                     : await SearchPageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, form.Query, error).ConfigureAwait(false);
         }
+    }
+
+    private static async Task<IResult> RequestByLinkAsync(
+        HttpContext http, [AsParameters] GuestModules modules, GuestForm form, CancellationToken ct)
+    {
+        var guest = GuestOf(http);
+        var link = form.Link ?? "";
+        var found = await modules.Externals.AddByLinkAsync(guest, link, ct).ConfigureAwait(false);
+        if (found.IsFailure)
+        {
+            return await RefuseAsync(found.Error!).ConfigureAwait(false);
+        }
+
+        var added = await modules.Queue.AddAsync(guest, found.Value.MediaId, ct).ConfigureAwait(false);
+        return added.IsSuccess
+            ? http.SeeOther($"{AddressOf(http)}/fila?novo={added.Value.RequestId}")
+            : await RefuseAsync(added.Error!).ConfigureAwait(false);
+
+        // Só o link que não vale é erro do campo; os outros ficam no alto da tela.
+        Task<IResult> RefuseAsync(Error error) => error.Type is ErrorType.Validation
+            ? SearchPageAsync(http, modules, StatusOf(error), query: null, link: link, linkError: error.Message)
+            : SearchPageAsync(http, modules, StatusOf(error), query: null, error.Message, link);
     }
 
     private static Task<IResult> OpenQueueAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added) =>
@@ -180,7 +200,12 @@ internal sealed class InsideEndpoints : IWebEndpoints
         return http.SeeOther(AddressOf(http));
     }
 
-    private static async Task<IResult> SearchPageAsync(HttpContext http, GuestModules modules, int status, string? query, string? error = null)
+    private static int StatusOf(Error error) => error.Type is ErrorType.TooManyRequests
+        ? StatusCodes.Status429TooManyRequests
+        : StatusCodes.Status422UnprocessableEntity;
+
+    private static async Task<IResult> SearchPageAsync(
+        HttpContext http, GuestModules modules, int status, string? query, string? error = null, string? link = null, string? linkError = null)
     {
         var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
         var text = query?.Trim() is { Length: >= MinQuery } typed ? typed : null;
@@ -188,9 +213,19 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var songs = text is null
             ? await SuggestAsync(modules.Catalog, model, karaoke, http.RequestAborted).ConfigureAwait(false)
             : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, http.RequestAborted).ConfigureAwait(false);
-        var left = text is null ? null : await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
+        var left = await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
         return new RazorComponentResult<SearchPage>(
-            new { Model = model, Songs = songs, Query = text, Error = error, SearchesLeft = left, Karaoke = karaoke })
+            new
+            {
+                Model = model,
+                Songs = songs,
+                Query = text,
+                Error = error,
+                SearchesLeft = left,
+                Karaoke = karaoke,
+                Link = link,
+                LinkError = linkError,
+            })
         {
             StatusCode = status,
         };
@@ -199,7 +234,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private static bool IsKaraokeOn(HttpContext http, GuestModules modules, VenueRules rules) =>
         KaraokeCookie.IsOn(http, rules.NightOf(modules.Time.GetUtcNow()));
 
-    // Nulo esconde o botão do YouTube.
+    // Nulo esconde o botão do YouTube e o campo do link.
     private static async Task<int?> CountSearchesLeftAsync(IExternalCatalog externals, GuestModel model, CancellationToken ct) =>
         !model.IsBlocked && await externals.IsEnabledAsync(model.Venue.Id, ct).ConfigureAwait(false)
             ? await externals.CountSearchesLeftAsync(model.Guest, ct).ConfigureAwait(false)

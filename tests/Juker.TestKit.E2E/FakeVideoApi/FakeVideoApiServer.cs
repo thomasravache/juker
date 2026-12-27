@@ -8,7 +8,7 @@ namespace Juker.TestKit.E2E.FakeVideoApi;
 
 /// <summary>
 /// A API de vídeos no papel da de verdade, para o host E2E (SPEC-0014): qualquer texto acha os mesmos dois vídeos, e a
-/// conferência do catálogo conhece mais um (SPEC-0038). Escuta só nesta máquina e vive enquanto o AppHost da execução estiver de pé.
+/// consulta pelo código conhece mais dois: o da conferência do catálogo (SPEC-0038) e o do link colado (SPEC-0046). Escuta só nesta máquina e vive enquanto o AppHost da execução estiver de pé.
 /// </summary>
 internal sealed class FakeVideoApiServer : IAsyncDisposable
 {
@@ -24,7 +24,7 @@ internal sealed class FakeVideoApiServer : IAsyncDisposable
         ("E2Evideo002", "Canção de Fora Dois", "PT4M10S"),
     ];
 
-    private static readonly (string Id, string Title, string Duration)[] Known = [.. Found, ("E2Efica0001", "Continua no Ar", "PT3M10S")];
+    private static readonly (string Id, string Title, string Duration)[] Known = [.. Found, ("E2Efica0001", "Continua no Ar", "PT3M10S"), ("E2Evideo003", "Canção de Fora Três", "PT4M39S")];
 
     private readonly WebApplication _app;
     private volatile bool _isQuotaOver;

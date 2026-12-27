@@ -17,6 +17,9 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     /// <summary>O botão do fim da tela, que leva a busca para fora do catálogo (SPEC-0014).</summary>
     public ILocator SearchOutsideButton => Button("Não achou? Procurar no YouTube");
 
+    /// <summary>O campo do fim da tela, onde se cola um link (SPEC-0046).</summary>
+    public ILocator LinkField => Page.GetByLabel("Colar link do YouTube", new() { Exact = true });
+
     /// <summary>O botão que liga e desliga o Modo karaokê (SPEC-0017).</summary>
     public ILocator KaraokeMode => Page.GetByRole(AriaRole.Switch, new() { Name = "Modo karaokê" });
 
@@ -42,6 +45,13 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     {
         await SendAsync(SearchOutsideButton);
         return new ExternalResultsScreen(Page);
+    }
+
+    /// <summary>Cola este link, toca em "Pedir pelo link" e espera a página que vier.</summary>
+    public async Task RequestByLinkAsync(string link)
+    {
+        await LinkField.FillAsync(link);
+        await SendAsync(Button("Pedir pelo link"));
     }
 
     /// <summary>Toca em "Pedir" nesta música e espera a página que vier.</summary>

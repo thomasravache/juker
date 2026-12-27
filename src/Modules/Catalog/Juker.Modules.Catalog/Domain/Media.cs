@@ -7,6 +7,9 @@ internal sealed class Media
 {
     public const int MaxTextLength = 200;
 
+    /// <summary>Por quanto tempo os dados da música de fora servem sem nova consulta (ADR-0024).</summary>
+    public static readonly TimeSpan ExternalValidity = TimeSpan.FromDays(30);
+
     private Media()
     {
     }
@@ -34,7 +37,7 @@ internal sealed class Media
     public bool Available { get; private set; }
 
     /// <summary>
-    /// Se veio de uma busca fora do catálogo e ninguém a importou. Só quem buscou a vê, e ela vence. A que tem veto ou falha
+    /// Se veio de uma busca fora do catálogo ou de um link e ninguém a importou. Só quem buscou ou colou a vê, e ela vence. A que tem veto ou falha
     /// na TV fica só com a marca: sem os dados, a duração é zero e ela não existe para as leituras.
     /// </summary>
     public bool IsExternal { get; private set; }
@@ -70,12 +73,12 @@ internal sealed class Media
         TvFailures = 0;
     }
 
-    /// <summary>A música que uma busca trouxe e o banco ainda não tem.</summary>
+    /// <summary>A música que uma busca ou um link trouxe e o banco ainda não tem.</summary>
     public static Media FromSearch(Guid id, string externalId) =>
         new(id, externalId) { Kind = MediaKind.Other, Available = true, IsExternal = true };
 
     /// <summary>
-    /// Recebe os dados que a busca trouxe. A importada fica com os da planilha, e a que falhou na TV continua fora do ar.
+    /// Recebe os dados que a busca ou o link trouxe. A importada fica com os da planilha, e a que falhou na TV continua fora do ar.
     /// </summary>
     public void Refresh(string title, string channel, TimeSpan duration, DateTimeOffset now)
     {
