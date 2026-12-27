@@ -31,4 +31,7 @@ internal sealed class PanelSession : ITenantScoped
 
     /// <summary>Neste instante a sessão já não vale.</summary>
     public DateTimeOffset ExpiresAt { get; private set; }
+
+    /// <summary>A sessão continua valendo com a senha que a pessoa acabou de trocar por ela.</summary>
+    public void KeepAfterChange(StaffMember person) => PasswordId = person.PasswordId;
 }
