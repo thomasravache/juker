@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [integracao, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0014]
@@ -217,25 +217,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regra da conferência**
-- [ ] Red: CH-01 passando antes de qualquer mudança; UT-01 a UT-04 e UT-06 com a tag `SPEC-0038:<ID>`, falhando porque a escolha, a regra e a frase não existem
-- [ ] Green: as três funções puras
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: CH-01 passando antes de qualquer mudança; UT-01 a UT-04 e UT-06 com a tag `SPEC-0038:<ID>`, falhando porque a escolha, a regra e a frase não existem
+- [x] Green: as três funções puras
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: tarefa, comando e contrato**
-- [ ] Red: IT-01 a IT-05 e as gravações, falhando porque a tarefa, `check-catalog` e `GetHealthAsync` não existem
-- [ ] Green: migration, conferência em grupos de 50, tarefa diária, comando, contagem de falhas na TV e `FakeCatalog`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 a IT-05 e as gravações, falhando porque a tarefa, `check-catalog` e `GetHealthAsync` não existem
+- [x] Green: migration, conferência em grupos de 50, tarefa diária, comando, contagem de falhas na TV e `FakeCatalog`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: painel e jornada**
-- [ ] Red: UT-05, IT-06 e E2E-01 falhando porque o aviso não existe
-- [ ] Green: aviso em "Agora", vídeo novo e interruptor de cota no YouTube falso dos E2E
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-05, IT-06 e E2E-01 falhando porque o aviso não existe
+- [x] Green: aviso em "Agora", vídeo novo e interruptor de cota no YouTube falso dos E2E
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -247,9 +247,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 752ms) — 1082f62 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em f2cd8b3 (nenhum blocker ou major em aberto; ACH-02 a ACH-10 minor); depois só testes, em 1e31ba7 — 4212e50 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:52.77); test exit 0 (duration: 7m 03s 959ms); test_integration exit 0 (duration: 6m 29s 376ms); test_e2e exit 0 (duration: 6m 44s 763ms); arch_test exit 0 (duration: 3s 808ms); security_scan exit 0 ([90m3:49AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 47ddfa4 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — a4a4965 (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -275,39 +275,57 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O Juker confere as músicas do catálogo no YouTube todo dia. Vídeo removido, privado ou impróprio sai do ar antes de falhar na TV, volta quando o YouTube diz que está bom, e título, artista e duração acompanham o YouTube, menos o que foi corrigido na planilha. `juker admin check-catalog` faz a conferência na hora e diz quantas saíram, voltaram e mudaram. Se o catálogo ficar mais de 7 dias sem conferência, o painel avisa.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `20f1126`, `c543ae4`, `462c9d4`, `8575d22`, `0567c01`, `5d7ca54`, `ee4c61d`, `ea1f668`, `ac7c0bd`, `f7793ba`, `b198f2a`, `38acdd7` e `1e31ba7`; código em `2b8820f`, `871b559`, `ad660e0`, `1bfc013`, `f2bd5de` e `f2cd8b3`.
+
+- As regras são puras, em `Domain/`: `CheckTurn` (a vez), `SongCheck` (o que muda) e `CheckAnswer` (se a resposta serve).
+- A tarefa diária e o comando usam o mesmo handler. A chamada ao YouTube não segura transação, e cada grupo de 50 é gravado com a trava das importações, só nas músicas que não mudaram no meio.
+- Decisão DEC-01: vídeo com dados ilegíveis fica sem conferir e fora das contas, e os outros seguem. Se nenhum grupo trouxe vídeo pedido e legível, é falha, e ninguém sai do ar.
+- A migration `DailyCheck` só soma colunas; a hora da conferência nasce igual à da importação.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | A busca ainda acha a primeira e não acha a segunda (guarda: passa antes da mudança) | PASS | `CheckWithoutKeyTests.cs`; CI 52078944628 do PR 46 |
+| UT-01 | A tarefa leva A, D, E, C e o comando leva A, D, E, C, B; com 10.050 músicas de 25 horas, saem 200 grupos de 50, e as 50 que sobraram vêm primeiro na vez seguinte | PASS | `CheckTurnTests.cs`; CI 52078944628 do PR 46 |
+| UT-02 | Estado, dados e conta são os da linha, a de 12 min continua tocando e o vídeo a mais não aparece em lugar nenhum | PASS | `CheckAnswerTests.cs`, `SongCheckTests.cs`; CI 52078944628 do PR 46 |
+| UT-03 | Sai "Conferidas 312: 5 saíram, 1 voltou, 4 mudaram.", "Conferida 1: 1 saiu, 0 voltaram, 0 mudaram." e "Conferidas 0: 0 saíram, 0 voltaram, 0 mudaram." | PASS | `CheckSummaryTests.cs`; CI 52078944628 do PR 46 |
+| UT-04 | INV-01 vale | PASS | `SongCheckPropertyTests.cs`; CI 52078944628 do PR 46 |
+| UT-05 | Só o segundo e o terceiro mostram o texto, com "Faz 7 dias" e "Faz 45 dias", num elemento com `role="status"` | PASS | `CatalogWarningTests.cs`; CI 52078944628 do PR 46 |
+| UT-06 | Dado o título "Evidências" e o artista "Ao Vivo" mostrados, quando o YouTube responde "Evidências (Ao Vivo)" e "Ao Vivo", então: sem último guardado, o título fica e… | PASS | `CorrectedTextTests.cs`; CI 52078944628 do PR 46 |
+| IT-01 | Nada é perguntado; no dia seguinte vêm as seis boas, e nada muda, nem o título de A. No terceiro dia B vem com título "Nome Novo", canal e duração novos, C não vem, D… | PASS | `CheckAnswerTests.cs`, `CheckUnreadableTests.cs`, `DailyCheckTests.cs`; CI 52078944628 do PR 46 |
+| IT-02 | Ela volta a tocar; tirada de novo, continua fora depois de mais duas tarefas; importada outra vez, toca, e depois de uma falha volta no dia seguinte | PASS | `CheckTogetherTests.cs`, `TvFailureCheckTests.cs`; CI 52078944628 do PR 46 |
+| IT-03 | Dado 51 músicas, de `confereH001` a `confereH051`, importadas há 1 dia, quando a tarefa roda três vezes (agora, 24 horas depois e mais 10 horas depois), então: na… | PASS | `CheckTogetherTests.cs`, `CheckUnreadableTests.cs`, `InterruptedCheckTests.cs`; CI 52078944628 do PR 46 |
+| IT-04 | Sai com 1 e "Falta a chave do YouTube (YouTube:ApiKey)."; quando roda seis vezes no segundo e as respostas são, nesta ordem, 403 `quotaExceeded`, 403 `forbidden`,… | PASS | `CheckCommandTests.cs`, `CheckTogetherTests.cs`, `CheckUnreadableTests.cs`; CI 52078944628 do PR 46 |
+| IT-05 | Ela continua vetada no Rock e toca no Samba, com o mesmo tipo e no mesmo lugar; `GetHealthAsync` dá 6 e 5 no Rock, 6 e 4 no Samba, com `OldestCheck` igual à hora do… | PASS | `CatalogHealthTests.cs`, `CheckMigrationTests.cs`; CI 52078944628 do PR 46 |
+| IT-06 | `/admin` mostra "Faz 8 dias que o catálogo não é conferido no YouTube. Avise quem instalou o Juker.", e `/admin/trecho` não; depois que `check-catalog` roda, com o… | PASS | `CatalogWarningTests.cs`; CI 52078944628 do PR 46 |
+| E2E-01 | Vê "Faz {n} dias que o catálogo não é conferido no YouTube. Avise quem instalou o Juker.", com {n} de 8 ou mais, e o axe não acha violação; quando o YouTube falso… | PASS | `CatalogCheckTests.cs`; CI 52078944628 do PR 46 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — teto de 200 chamadas por conferência com 10.050 músicas (UT-01); falha do YouTube, falta de chave e de cota não mudam o catálogo (IT-03, IT-04 e CH-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, à espera de aceite). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 46, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar, até a TV falhar nele (ACH-09, à espera de aceite). Um vídeo ilegível por mais de 7 dias faz o painel avisar, mesmo com os outros em dia; o log mostra o código dele. Reimportar por uma versão antiga do Juker não zera as falhas na TV. A conferência com o YouTube de verdade é da SPEC-0044.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
