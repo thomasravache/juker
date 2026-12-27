@@ -57,7 +57,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     public IQueryable<MediaItem> CatalogItems => ToItems(Media.Where(media => !media.IsExternal));
 
     /// <summary>
-    /// Espera a vez até o fim da transação: importação, resposta de busca, veto e limpeza não disputam as mesmas músicas.
+    /// Espera a vez até o fim da transação: importação, resposta de busca, conferência, veto e limpeza não disputam as mesmas músicas.
     /// </summary>
     public Task WaitForOtherImportsAsync(CancellationToken ct) =>
         Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({ImportLockKey})", ct);
@@ -92,6 +92,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             media.HasIndex(entity => entity.ExternalId).IsUnique();
             media.Property(entity => entity.Title).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.Artist).HasMaxLength(Domain.Media.MaxTextLength);
+            media.Property(entity => entity.LastTitle).HasMaxLength(Domain.Media.MaxTextLength);
+            media.Property(entity => entity.LastChannel).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.Kind).HasConversion<string>().HasMaxLength(20);
         });
 

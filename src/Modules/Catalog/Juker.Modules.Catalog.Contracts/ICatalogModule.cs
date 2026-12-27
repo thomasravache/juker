@@ -1,4 +1,3 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0038): GetHealthAsync lança NotImplementedException até a implementação
 using Juker.SharedKernel;
 
 namespace Juker.Modules.Catalog.Contracts;
@@ -21,6 +20,5 @@ public interface ICatalogModule
     Task SetBannedAsync(VenueId venue, Guid mediaId, bool banned, CancellationToken cancellationToken);
 
     /// <summary>A situação das músicas importadas, vista por este bar.</summary>
-    /// <remarks>O corpo é só do esqueleto (SPEC-0038): sai na implementação, e aí toda classe da interface tem o seu.</remarks>
-    Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+    Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken);
 }

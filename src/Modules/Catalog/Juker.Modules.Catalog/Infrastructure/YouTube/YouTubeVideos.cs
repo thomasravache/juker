@@ -7,15 +7,23 @@ namespace Juker.Modules.Catalog.Infrastructure.YouTube;
 public static class YouTubeVideos
 {
     private const string Brazil = "BR";
+    private const string ListKind = "youtube#videoListResponse";
 
     /// <summary>Os vídeos da resposta, na ordem dela, ou nulo se o texto não é o JSON esperado.</summary>
     public static IReadOnlyList<ListedVideo>? Read(string json)
     {
-        if (YouTubeJson.Read<Response>(json)?.Items is not { } items)
-        {
-            return null;
-        }
+        return YouTubeJson.Read<Response>(json)?.Items is { } items ? ToVideos(items) : null;
+    }
 
+    /// <summary>
+    /// Como <see cref="Read"/>, para quem conclui que saiu do ar o que não veio: a resposta tem de dizer que é uma lista de
+    /// vídeos, e só então a falta de <c>items</c> quer dizer que nenhum veio.
+    /// </summary>
+    public static IReadOnlyList<ListedVideo>? ReadWithMissing(string json) =>
+        YouTubeJson.Read<Response>(json) is { Kind: ListKind } response ? ToVideos(response.Items ?? []) : null;
+
+    private static List<ListedVideo>? ToVideos(IReadOnlyList<Item?> items)
+    {
         var videos = new List<ListedVideo>(items.Count);
         foreach (var item in items)
         {
@@ -78,7 +86,7 @@ public static class YouTubeVideos
         }
     }
 
-    private sealed record Response(IReadOnlyList<Item?>? Items);
+    private sealed record Response(string? Kind, IReadOnlyList<Item?>? Items);
 
     private sealed record Item(string? Id, Snippet? Snippet, ContentDetails? ContentDetails, Status? Status);
 
