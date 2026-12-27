@@ -22,7 +22,8 @@ public sealed partial class AdminProcessTests(PostgresFixture db)
 
         // Então a ajuda sai no stdout, e a linha do banco conferido, com quantas migrations aplicou, só no stderr
         result.ExitCode.Should().Be(0, "o comando não abre a porta. Erros:\n{0}", result.Error);
-        result.Output.Should().Contain("--help").And.NotMatchRegex(DatabaseCheckedLine()).And.NotContain("info: ");
+        result.Output.Should().Contain("--help").And.NotMatchRegex(DatabaseCheckedLine())
+            .And.NotContain("info: ").And.NotContain("\"level\":");
         result.Error.Should().MatchRegex(DatabaseCheckedLine());
     }
 
@@ -70,7 +71,14 @@ public sealed partial class AdminProcessTests(PostgresFixture db)
         result.Output.Should().NotContain(password);
     }
 
-    // A frase é livre: a linha da mensagem (recuada, depois da linha da categoria) fala de migrations e diz que foram 0.
-    [GeneratedRegex(@"^\s+(?=.*migra)(?=.*\b0\b).+$", RegexOptions.IgnoreCase | RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
+    // A frase é livre: a mensagem fala de migrations e diz que foram 0. No log em texto ela é a linha recuada, depois da linha
+    // da categoria; no log em JSON é só o valor de "message", para o 0 não vir da hora, de "data" nem de outro campo.
+    [GeneratedRegex(
+        """
+        ^[ \t]+(?=.*migra)(?=.*\b0\b).+$
+        |^\{[^{}\r\n]*"message":[ ]*"(?=(?:[^"\\\r\n]|\\.)*migra)(?=(?:[^"\\\r\n]|\\.)*\b0\b)
+        """,
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1000)]
     private static partial Regex DatabaseCheckedLine();
 }
