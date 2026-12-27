@@ -5,6 +5,17 @@
 <PageTitle>Buscar · Juker</PageTitle>
 <GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
+  <form method="post" action="@($"/b/{Model.Venue.Slug}/karaoke")">
+    <input type="hidden" name="ligado" value="@(Karaoke ? "0" : "1")" />
+    <input type="hidden" name="q" value="@Query" />
+    <Button Kind="@(Karaoke ? ButtonKind.Primary : ButtonKind.Plain)" Icon="mic" Once="true" role="switch" aria-checked="@(Karaoke ? "true" : "false")" id="modo-karaoke">
+      Modo karaokê
+      @if (Karaoke)
+      {
+        <Icon Name="check" />
+      }
+    </Button>
+  </form>
   <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
     <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
     <Button id="buscar">Buscar</Button>
@@ -23,6 +34,10 @@
   {
     @List
   }
+  else if (Karaoke)
+  {
+    <p>Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê.</p>
+  }
   else
   {
     <p>Não achamos “@Query” no catálogo do bar. Tente só o nome da música ou do artista.</p>
@@ -31,7 +46,7 @@
   {
     <form method="post" action="@($"/b/{Model.Venue.Slug}/youtube")">
       <input type="hidden" name="q" value="@Query" />
-      <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">Não achou? Procurar no YouTube</Button>
+      <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">@(Karaoke ? "Procurar karaokê no YouTube" : "Não achou? Procurar no YouTube")</Button>
       <SearchesLeftText Left="@left" Limit="@Model.Rules.ExternalSearchesPerComanda" />
     </form>
   }
@@ -56,5 +71,5 @@
   [Parameter] public bool Karaoke { get; set; }
 
   private RenderFragment List =>
-    @<SongList Model="@Model" Songs="@Songs"><input type="hidden" name="q" value="@Query" /></SongList>;
+    @<SongList Model="@Model" Songs="@Songs" CanSing="@(!Karaoke)"><input type="hidden" name="q" value="@Query" /></SongList>;
 }
