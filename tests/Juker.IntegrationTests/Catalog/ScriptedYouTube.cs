@@ -29,8 +29,7 @@ internal sealed class ScriptedYouTube : IDisposable
     private readonly ConcurrentDictionary<string, FakeVideo[]> _found = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, FakeVideo> _videos = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<(HttpStatusCode Status, string Body)>> _failures = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _released = new(0);
-    private volatile bool _holding;
+    private volatile TaskCompletionSource? _gate;
     private int _lastVideo;
 
     public ScriptedYouTube()
@@ -72,21 +71,16 @@ internal sealed class ScriptedYouTube : IDisposable
     /// <summary>O corpo do erro 403 com este motivo.</summary>
     public static string ErrorBody(string reason) => $$"""{ "error": { "code": 403, "errors": [{ "reason": "{{reason}}" }] } }""";
 
-    /// <summary>Daqui em diante, cada resposta só sai com um <see cref="Release"/>.</summary>
-    public void Hold() => _holding = true;
+    /// <summary>Daqui em diante, nenhuma resposta sai até o <see cref="Release"/>.</summary>
+    public void Hold() => _gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Solta as respostas presas, e as próximas saem na hora.</summary>
-    public void Release()
-    {
-        _holding = false;
-        _released.Release(100);
-    }
+    public void Release() => Open(next: null);
 
-    public void Dispose()
-    {
-        _server.Dispose();
-        _released.Dispose();
-    }
+    /// <summary>Solta as respostas presas, e as próximas ficam presas.</summary>
+    public void ReleaseAndHold() => Open(new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+    public void Dispose() => _server.Dispose();
 
     // O mesmo cuidado do FakeHttpServer: ao subir, o WireMock troca a codificação do Console e pode parar junto com um host
     // que escreve no log. Escritor definido por SetOut e SetError fica de fora disso.
@@ -109,6 +103,14 @@ internal sealed class ScriptedYouTube : IDisposable
 
     private static ResponseMessage Items(IEnumerable<JsonObject> items) =>
         Json(HttpStatusCode.OK, new JsonObject { ["nextPageToken"] = "CBQQAA", ["items"] = new JsonArray([.. items]) }.ToJsonString());
+
+    // A trava nova entra antes de a velha abrir: a chamada que vem logo depois da solta já pega a certa.
+    private void Open(TaskCompletionSource? next)
+    {
+        var held = _gate;
+        _gate = next;
+        held?.TrySetResult();
+    }
 
     private ScriptedYouTube Fails(string operation, HttpStatusCode status, string body)
     {
@@ -152,9 +154,9 @@ internal sealed class ScriptedYouTube : IDisposable
     private void RecordRequests(object app) => ((IApplicationBuilder)app).Use(async (context, next) =>
     {
         _requests.Enqueue(new Uri(context.Request.GetEncodedUrl()));
-        if (_holding)
+        if (_gate is { } gate)
         {
-            await _released.WaitAsync(context.RequestAborted);
+            await gate.Task.WaitAsync(context.RequestAborted);
         }
 
         await next(context);
