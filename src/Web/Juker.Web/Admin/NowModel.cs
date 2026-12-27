@@ -23,6 +23,9 @@ public sealed record NowModel
 
     public required QueueSnapshot Queue { get; init; }
 
+    /// <summary>Quem votou contra o que espera e contra o que saiu pelos votos.</summary>
+    public IReadOnlyList<VotesAgainst> VotesAgainst { get; init; } = [];
+
     /// <summary>As comandas bloqueadas, em ordem crescente.</summary>
     public required IReadOnlyList<int> BlockedComandas { get; init; }
 

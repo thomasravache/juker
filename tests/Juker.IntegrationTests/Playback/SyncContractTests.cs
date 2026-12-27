@@ -39,6 +39,7 @@ public sealed class SyncContractTests(PostgresFixture db)
             Kind(song, "title").Should().Be(JsonValueKind.String);
             Kind(song, "artist").Should().Be(JsonValueKind.String);
             Kind(song, "comanda").Should().Be(JsonValueKind.Number);
+            Kind(song, "score").Should().Be(JsonValueKind.Number);
         });
         playing.GetProperty("reserve").EnumerateArray().ToList().Should().ContainSingle().Which.Should().Match<JsonElement>(song =>
             ReserveFields.All(name => Kind(song, name) == JsonValueKind.String));

@@ -70,13 +70,15 @@ main > .band {
 }
 
 .now,
-.now-main {
+.now-main,
+.now-queue {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
-.now {
+.now,
+.now-queue {
   gap: 1.5rem;
 }
 
@@ -181,7 +183,17 @@ main > .band {
   color: var(--color-on-primary);
 }
 
+/* Quem votou contra pode ser muita gente: tem a linha inteira. */
+.against {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 .queue ol,
+.voted-out ul,
 .blocked ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -199,6 +211,21 @@ main > .band {
   padding: 0.5rem 0.75rem;
   border-radius: 12px;
   background: var(--color-surface-2);
+}
+
+.voted-out li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.voted-out .song-title {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
 
 .blocked-number {
@@ -286,7 +313,7 @@ main > .band {
     align-items: start;
   }
 
-  .queue {
+  .now-queue {
     grid-row: 1 / span 2;
     grid-column: 2;
   }

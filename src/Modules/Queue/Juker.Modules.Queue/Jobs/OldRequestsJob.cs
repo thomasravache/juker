@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Juker.Modules.Queue.Jobs;
 
-/// <summary>Apaga os pedidos, também os da casa, e os bloqueios criados há mais de 30 dias, de todos os bares.</summary>
+/// <summary>Apaga os pedidos, também os da casa, com os votos neles, e os bloqueios criados há mais de 30 dias, de todos os bares.</summary>
 internal sealed class OldRequestsJob(QueueDbContext db, TimeProvider time, ILogger<OldRequestsJob> logger) : IDailyJob
 {
     private static readonly Action<ILogger, int, int, Exception?> LogDeleted = LoggerMessage.Define<int, int>(

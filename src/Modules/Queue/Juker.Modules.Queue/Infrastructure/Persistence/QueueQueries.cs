@@ -15,6 +15,18 @@ internal static class QueueQueries
         .Where(request => request.StartedAt == null && request.FinishedAt == null && request.Night == night)
         .OrderBy(request => request.Sequence);
 
+    /// <summary>Cada pedido com o saldo de votos dele, na mesma consulta e na mesma ordem.</summary>
+    public static IQueryable<ScoredRequest> WithScores(this IQueryable<SongRequest> requests, QueueDbContext db) =>
+        requests.Select(request => new ScoredRequest(
+            request, db.Votes.Where(vote => vote.RequestId == request.Id).Sum(vote => vote.Value)));
+
+    /// <summary>Os votos que a comanda deu nos pedidos que esperam nesta noite.</summary>
+    public static IQueryable<Vote> VotesInWaiting(this QueueDbContext db, DateOnly night, int comanda)
+    {
+        var waiting = db.Requests.Waiting(night).Select(request => request.Id);
+        return db.Votes.Where(vote => vote.Comanda == comanda && waiting.Contains(vote.RequestId));
+    }
+
     /// <summary>Os começos desta noite que contam para a ordem justa, na ordem em que foram gravados.</summary>
     public static IQueryable<ComandaMoment> FairStarts(this IQueryable<SongRequest> requests, DateOnly night) => requests
         .Where(request => request.StartOrder != null && request.Night == night

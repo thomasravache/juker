@@ -27,6 +27,9 @@ internal sealed class BlockComandaHandler(QueueDbContext db, VenueNight venueNig
                 db.Blocks.Add(new ComandaBlock(command.Venue, comanda, moment));
             }
 
+            // Os saldos mudam na hora, e nenhuma música sai por isso: bloqueio não é voto.
+            await db.VotesInWaiting(moment.Night, comanda).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+
             var ofComanda = db.Requests.Where(request => request.Comanda == comanda);
             var waiting = await ofComanda.Waiting(moment.Night).ToListAsync(ct).ConfigureAwait(false);
             waiting.ForEach(request => request.Finish(FinishReason.Removed, moment));

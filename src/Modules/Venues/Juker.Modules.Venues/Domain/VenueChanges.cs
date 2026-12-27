@@ -18,4 +18,6 @@ internal sealed record VenueChanges
     public TimeOnly? NightCutoff { get; init; }
 
     public int? ExternalSearches { get; init; }
+
+    public int? VotesToRemove { get; init; }
 }

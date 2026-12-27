@@ -1,4 +1,6 @@
+using System.Globalization;
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
@@ -14,7 +16,7 @@ using Microsoft.AspNetCore.Routing;
 namespace Juker.Web.Guest;
 
 /// <summary>
-/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024), e pedir de novo (SPEC-0041). O bar,
+/// Buscar, também no YouTube (SPEC-0014), pedir, acompanhar a fila e sair (SPEC-0024), votar (SPEC-0019) e pedir de novo (SPEC-0041). O bar,
 /// a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie do aparelho (SPEC-0017). Deu certo, 303; a
 /// regra recusou, 422 com a mesma tela e o texto do erro.
 /// </summary>
@@ -23,6 +25,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private const int MinQuery = 2;
     private const int MaxSuggestions = 20;
     private const string SongNotFound = "Não achamos essa música.";
+    private const string InvalidVote = "Voto inválido.";
 
     public void Map(IEndpointRouteBuilder routes)
     {
@@ -36,6 +39,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
         guest.MapGet("/fila/trecho", ReadFragmentAsync);
         guest.MapGet("/minhas", OpenMySongsAsync);
         guest.MapPost("/pedidos/{id:guid}/remover", RemoveAsync);
+        guest.MapPost("/pedidos/{id:guid}/voto", VoteAsync);
         guest.MapPost("/sair", LeaveAsync);
     }
 
@@ -130,10 +134,8 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private static async Task<IResult> ReadFragmentAsync(
         HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "novo")] string? added, CancellationToken ct)
     {
-        var guest = GuestOf(http);
-        var model = await modules.ReadAsync(guest, ct).ConfigureAwait(false);
-        var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, ct).ConfigureAwait(false);
-        return new RazorComponentResult<QueueFragment>(new { Model = model, Finished = finished, NewRequest = IdOf(added) });
+        var (model, finished, votes) = await ReadQueueAsync(GuestOf(http), modules, ct).ConfigureAwait(false);
+        return new RazorComponentResult<QueueFragment>(new { Model = model, Finished = finished, Votes = votes, NewRequest = IdOf(added) });
     }
 
     private static Task<IResult> OpenMySongsAsync(HttpContext http, [AsParameters] GuestModules modules) =>
@@ -145,6 +147,22 @@ internal sealed class InsideEndpoints : IWebEndpoints
         return removed.IsSuccess
             ? http.SeeOther($"{AddressOf(http)}/fila")
             : await QueuePageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, removed.Error!.Message).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> VoteAsync(
+        HttpContext http, [AsParameters] GuestModules modules, [FromRoute] Guid id, GuestForm form, CancellationToken ct)
+    {
+        if (!int.TryParse(form.Vote, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value))
+        {
+            return await RefuseAsync(InvalidVote).ConfigureAwait(false);
+        }
+
+        var voted = await modules.Queue.VoteAsync(GuestOf(http), id, value, ct).ConfigureAwait(false);
+        return voted.IsSuccess
+            ? http.SeeOther($"{AddressOf(http)}/fila#pedido-{id}")
+            : await RefuseAsync(voted.Error!.Message).ConfigureAwait(false);
+
+        Task<IResult> RefuseAsync(string error) => QueuePageAsync(http, modules, StatusCodes.Status422UnprocessableEntity, error);
     }
 
     private static async Task<IResult> LeaveAsync(HttpContext http, [AsParameters] GuestModules modules, CancellationToken ct)
@@ -210,13 +228,21 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private static async Task<IResult> QueuePageAsync(
         HttpContext http, GuestModules modules, int status, string? error = null, Guid? added = null)
     {
-        var guest = GuestOf(http);
-        var model = await modules.ReadAsync(guest, http.RequestAborted).ConfigureAwait(false);
-        var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, http.RequestAborted).ConfigureAwait(false);
-        return new RazorComponentResult<QueuePage>(new { Model = model, Finished = finished, NewRequest = added, Error = error })
+        var (model, finished, votes) = await ReadQueueAsync(GuestOf(http), modules, http.RequestAborted).ConfigureAwait(false);
+        return new RazorComponentResult<QueuePage>(
+            new { Model = model, Finished = finished, Votes = votes, NewRequest = added, Error = error })
         {
             StatusCode = status,
         };
+    }
+
+    private static async Task<(GuestModel Model, IReadOnlyList<FinishedItem> Finished, IReadOnlyDictionary<Guid, int> Votes)> ReadQueueAsync(
+        GuestIdentity guest, GuestModules modules, CancellationToken ct)
+    {
+        var model = await modules.ReadAsync(guest, ct).ConfigureAwait(false);
+        var finished = await modules.Queue.ListFinishedAsync(guest, QueueFragment.MaxFinished, ct).ConfigureAwait(false);
+        var votes = await modules.Queue.ListVotesAsync(guest, ct).ConfigureAwait(false);
+        return (model, finished, votes);
     }
 
     private static async Task<IResult> MySongsPageAsync(HttpContext http, GuestModules modules, int status, string? error = null)

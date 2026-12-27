@@ -29,7 +29,7 @@
  *
  * @typedef {{ requestId: string, provider: string, externalId: string, title: string, artist: string, kind: string,
  *   comanda: number | null, startAt: number }} CurrentSong
- * @typedef {{ title: string, artist: string, comanda: number | null }} NextSong
+ * @typedef {{ title: string, artist: string, comanda: number | null, score: number }} NextSong
  * @typedef {{ provider: string, externalId: string, title: string, artist: string }} ReserveSong
  * @typedef {{ venue: string, now: CurrentSong | null, next: NextSong[], paused: boolean, accepting: boolean, retryIn: number | null,
  *   code: string, address: string, qrUrl: string, reserve: ReserveSong[], version: string }} Answer

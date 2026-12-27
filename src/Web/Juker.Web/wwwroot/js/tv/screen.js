@@ -64,6 +64,8 @@ export class TvScreen {
       row.hidden = song === undefined;
       if (song !== undefined) {
         writeSong(row, song);
+        write(row, 'score', song.score > 0 ? `+${song.score}` : `−${-song.score}`);
+        toggle(row, 'votes', song.score !== 0);
       }
     });
   }

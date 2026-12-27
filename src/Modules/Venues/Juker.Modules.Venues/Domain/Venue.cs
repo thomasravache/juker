@@ -38,6 +38,7 @@ internal sealed class Venue
             RepeatWindow = changes.RepeatWindow ?? Rules.RepeatWindow,
             NightCutoff = changes.NightCutoff ?? Rules.NightCutoff,
             ExternalSearchesPerComanda = changes.ExternalSearches ?? Rules.ExternalSearchesPerComanda,
+            VotesToRemove = changes.VotesToRemove ?? Rules.VotesToRemove,
         };
     }
 }

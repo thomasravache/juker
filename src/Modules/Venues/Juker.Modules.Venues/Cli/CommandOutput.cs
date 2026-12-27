@@ -36,6 +36,7 @@ public static class CommandOutput
               Espera para repetir uma música: {rules.RepeatWindow.TotalMinutes} min
               Virada da noite: {rules.NightCutoff:HH:mm}
               Buscas no YouTube por comanda: {rules.ExternalSearchesPerComanda}
+              Votos contra que tiram a música da fila: {rules.VotesToRemove}{(rules.VotesToRemove == 0 ? " (desligado)" : "")}
 
             Link do cliente: {publicUrl}/b/{venue.Slug}
             Equipe: {team}

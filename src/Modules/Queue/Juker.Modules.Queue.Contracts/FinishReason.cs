@@ -7,4 +7,7 @@ public enum FinishReason
     Skipped,
     Removed,
     Failed,
+
+    /// <summary>Saiu pelos votos do salão.</summary>
+    VotedOut,
 }
