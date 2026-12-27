@@ -61,6 +61,20 @@ public sealed class SongCheckTests
         ShouldBecome(Playing, video, With(Playing, video) with { Available = false }, Left);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("\"P0D\"")]
+    [Trait("Spec", "SPEC-0038:UT-02")]
+    public void Sem_duracao_sai_do_ar_com_a_duracao_que_tinha(string? duration)
+    {
+        var video = Read("contentDetails.duration", duration);
+        var updated = With(Playing, video with { Duration = Playing.Duration }) with { Available = false };
+
+        // O título e o canal novos valem do mesmo jeito, também para a que já estava fora
+        ShouldBecome(Playing, video, updated, Left);
+        ShouldBecome(Playing with { Available = false }, video, updated, Changed);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0038:UT-02")]
     public void A_que_tocava_e_nao_veio_sai_com_os_dados_que_tinha() =>
@@ -182,7 +196,7 @@ public sealed class SongCheckTests
     };
 
     // O vídeo reprovado vem com título, canal e duração novos, que também valem.
-    private static ListedVideo Read(string field, string value)
+    private static ListedVideo Read(string field, string? value)
     {
         Action<JsonObject>[] changes =
         [

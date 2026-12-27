@@ -77,6 +77,9 @@ internal sealed class ScriptedYouTube : IDisposable
     /// <summary>A próxima resposta de <c>videos</c> é esta falha.</summary>
     public ScriptedYouTube FailsVideos(HttpStatusCode status, string body = "") => Fails(VideosOperation, status, body);
 
+    /// <summary>A próxima resposta de <c>videos</c> dá certo, com este corpo.</summary>
+    public ScriptedYouTube AnswersVideos(string body) => Fails(VideosOperation, HttpStatusCode.OK, body);
+
     /// <summary>O corpo do erro 403 com este motivo.</summary>
     public static string ErrorBody(string reason) => $$"""{ "error": { "code": 403, "errors": [{ "reason": "{{reason}}" }] } }""";
 

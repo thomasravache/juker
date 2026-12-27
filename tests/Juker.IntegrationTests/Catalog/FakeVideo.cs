@@ -8,8 +8,8 @@ internal sealed record FakeVideo(string Id, string Title)
 {
     public string Channel { get; init; } = "Canal de Fora";
 
-    /// <summary>A duração como o YouTube a escreve.</summary>
-    public string Duration { get; init; } = "PT3M25S";
+    /// <summary>A duração como o YouTube a escreve, ou nulo para o vídeo vir sem ela.</summary>
+    public string? Duration { get; init; } = "PT3M25S";
 
     public bool IsEmbeddable { get; init; } = true;
 
@@ -22,12 +22,21 @@ internal sealed record FakeVideo(string Id, string Title)
     };
 
     /// <summary>O item do <c>videos.list</c>.</summary>
-    public JsonObject ToListed() => new()
+    public JsonObject ToListed()
     {
-        ["kind"] = "youtube#video",
-        ["id"] = Id,
-        ["snippet"] = new JsonObject { ["title"] = Title, ["channelTitle"] = Channel, ["liveBroadcastContent"] = "none" },
-        ["contentDetails"] = new JsonObject { ["duration"] = Duration, ["contentRating"] = new JsonObject() },
-        ["status"] = new JsonObject { ["privacyStatus"] = "public", ["embeddable"] = IsEmbeddable, ["madeForKids"] = false },
-    };
+        var details = new JsonObject { ["contentRating"] = new JsonObject() };
+        if (Duration is not null)
+        {
+            details["duration"] = Duration;
+        }
+
+        return new JsonObject
+        {
+            ["kind"] = "youtube#video",
+            ["id"] = Id,
+            ["snippet"] = new JsonObject { ["title"] = Title, ["channelTitle"] = Channel, ["liveBroadcastContent"] = "none" },
+            ["contentDetails"] = details,
+            ["status"] = new JsonObject { ["privacyStatus"] = "public", ["embeddable"] = IsEmbeddable, ["madeForKids"] = false },
+        };
+    }
 }

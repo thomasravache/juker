@@ -2,9 +2,6 @@ using AwesomeAssertions;
 using Juker.IntegrationTests.BuildingBlocks;
 using Juker.IntegrationTests.Venues;
 using Juker.TestKit;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Xunit;
 
 namespace Juker.IntegrationTests.Catalog;
@@ -16,9 +13,6 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
     // Um número que não aparece por acaso em outra coluna: nem duração, nem posição, nem hora.
     private const int Comanda = 287;
     private const string Text = "Zabumba Perdida";
-
-    // O número da trava que importação, resposta de busca, veto e limpeza dividem no banco (CatalogDbContext).
-    private const long SharedLock = 150_015;
 
     private static readonly FakeVideo Banned = new("vetado00001", "Forró Vetado") { Channel = "Canal do Triângulo" };
     private static readonly FakeVideo Broken = new("quebrado002", "Forró Quebrado");
@@ -164,48 +158,22 @@ public sealed class ExternalCleanupTests(PostgresFixture db)
     public async Task Veto_espera_a_vez_da_limpeza_e_depois_e_gravado()
     {
         // Dado uma música que toca no bar, e a trava das músicas na mão de outra conexão, como a da limpeza
-        var ct = TestContext.Current.CancellationToken;
         await using var factory = new JukerApiFactory(db);
         var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
         await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Banda;clipe;catalogo001;4:38;sim"), "rock");
         var song = await factory.SearchByTitleAsync(rock, "Evidências");
-        await using var other = NpgsqlDataSource.Create(
-            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!);
-        await using var cleanup = await other.OpenConnectionAsync(ct);
-        await using var transaction = await cleanup.BeginTransactionAsync(ct);
-        await using (var take = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({SharedLock})", cleanup, transaction))
-        {
-            await take.ExecuteNonQueryAsync(ct);
-        }
+        await using var cleanup = await SongsLock.TakeAsync(factory);
 
         // Quando a equipe veta, então o veto fica na espera, sem mudar nada
         var ban = factory.SetBannedAsync(rock, song.MediaId, banned: true);
-        await Eventually.UntilAsync(
-            "o veto espera a trava ou acaba",
-            async () => ban.IsCompleted || await IsAnyoneWaitingAsync(other, ct),
-            TimeSpan.FromSeconds(30),
-            ct);
-        ban.IsCompleted.Should().BeFalse("o veto espera quem está com a trava");
+        await cleanup.ShouldHoldAsync(ban);
         (await factory.FindSongAsync(rock, song.MediaId))!.Playable.Should().BeTrue();
 
         // E, quando a outra conexão acaba, ele é gravado
-        await transaction.CommitAsync(ct);
+        await cleanup.ReleaseAsync();
         await ban;
         (await factory.FindSongAsync(rock, song.MediaId))!.Playable.Should().BeFalse();
         (await factory.PlaylistTitlesAsync(rock)).Should().BeEmpty();
-    }
-
-    // Alguém, neste banco, na fila da trava.
-    private static async Task<bool> IsAnyoneWaitingAsync(NpgsqlDataSource database, CancellationToken ct)
-    {
-        await using var command = database.CreateCommand(
-            """
-            SELECT EXISTS (
-                SELECT 1 FROM pg_locks
-                WHERE locktype = 'advisory' AND NOT granted
-                    AND database = (SELECT oid FROM pg_database WHERE datname = current_database()))
-            """);
-        return (bool)(await command.ExecuteScalarAsync(ct))!;
     }
 
     // Duas vezes: a tarefa diária pode repetir sem efeito dobrado.
