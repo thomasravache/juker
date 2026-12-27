@@ -1,6 +1,6 @@
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0046): AddByLinkAsync lança NotImplementedException até a implementação
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Catalog.Features.AddByLink;
 using Juker.Modules.Catalog.Features.CountSearchesLeft;
 using Juker.Modules.Catalog.Features.FindOutsideSearch;
 using Juker.Modules.Catalog.Features.MarkKaraoke;
@@ -23,7 +23,8 @@ internal sealed class ExternalCatalog(
     IQueryHandler<CountSearchesLeftQuery, int> countLeft,
     ICommandHandler<SearchOutsideCommand, ExternalResults> search,
     IQueryHandler<FindOutsideSearchQuery, ExternalResults?> find,
-    ICommandHandler<MarkKaraokeCommand, bool> markKaraoke) : IExternalCatalog
+    ICommandHandler<MarkKaraokeCommand, bool> markKaraoke,
+    ICommandHandler<AddByLinkCommand, MediaItem> addByLink) : IExternalCatalog
 {
     public bool IsConfigured => externals.IsConfigured;
 
@@ -72,6 +73,12 @@ internal sealed class ExternalCatalog(
         return markKaraoke.Handle(new MarkKaraokeCommand(guest, mediaId), cancellationToken);
     }
 
-    public Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+        ArgumentNullException.ThrowIfNull(link);
+
+        tenant.Use(guest.Venue);
+        return addByLink.Handle(new AddByLinkCommand(guest, link), cancellationToken);
+    }
 }

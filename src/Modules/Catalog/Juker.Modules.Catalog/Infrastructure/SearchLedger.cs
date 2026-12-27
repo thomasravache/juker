@@ -11,7 +11,8 @@ namespace Juker.Modules.Catalog.Infrastructure;
 /// As vagas e os resultados das buscas fora do catálogo. Cada passo é uma transação curta, e nenhuma fica aberta enquanto o
 /// fornecedor responde.
 /// </summary>
-internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader reader, IIdGenerator ids, TimeProvider time)
+internal sealed class SearchLedger(
+    CatalogDbContext db, ExternalResultsReader reader, ExternalVideos externals, IIdGenerator ids, TimeProvider time)
 {
     /// <summary>
     /// Acha o resultado guardado ou reserva, de uma vez, a vaga da comanda, a da hora e a do dia. Uma por vez no servidor
@@ -96,7 +97,7 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
             // A mesma vez da importação: duas buscas, ou uma busca e uma planilha, podem trazer o mesmo vídeo novo.
             await db.WaitForOtherImportsAsync(ct).ConfigureAwait(false);
             var now = time.GetUtcNow();
-            var mediaIds = await SaveVideosAsync(videos, now, ct).ConfigureAwait(false);
+            var mediaIds = await externals.PutAsync(videos, now, ct).ConfigureAwait(false);
 
             var saved = await db.SavedResultsOfAllVenues.SingleOrDefaultAsync(result => result.Key == search.Key, ct).ConfigureAwait(false);
             if (saved is null)
@@ -152,28 +153,5 @@ internal sealed class SearchLedger(CatalogDbContext db, ExternalResultsReader re
         var sent = new SentSearch(ids.NewId(), venue, now);
         db.SentSearches.Add(sent);
         return sent;
-    }
-
-    private async Task<Guid[]> SaveVideosAsync(IReadOnlyList<ListedVideo> videos, DateTimeOffset now, CancellationToken ct)
-    {
-        var codes = videos.Select(video => video.Id).ToList();
-        var known = await db.Media
-            .Where(media => codes.Contains(media.ExternalId))
-            .ToDictionaryAsync(media => media.ExternalId, StringComparer.Ordinal, ct)
-            .ConfigureAwait(false);
-        var mediaIds = new List<Guid>(videos.Count);
-        foreach (var video in videos)
-        {
-            if (!known.TryGetValue(video.Id, out var media))
-            {
-                media = Media.FromSearch(ids.NewId(), video.Id);
-                db.Media.Add(media);
-            }
-
-            media.Refresh(video.Title, video.Channel, video.Duration!.Value, now);
-            mediaIds.Add(media.Id);
-        }
-
-        return [.. mediaIds];
     }
 }

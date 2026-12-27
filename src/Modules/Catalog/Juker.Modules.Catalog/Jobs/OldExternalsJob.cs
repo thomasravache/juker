@@ -8,13 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Juker.Modules.Catalog.Jobs;
 
 /// <summary>
-/// Apaga o que veio de fora do catálogo e venceu, de todos os bares: quem buscou, quando a noite acaba; o resultado, com mais
+/// Apaga o que veio de fora do catálogo e venceu, de todos os bares: quem buscou ou colou um link, quando a noite acaba; o resultado, com mais
 /// de 7 dias; e o vídeo, com mais de 30 sem consulta (ADR-0024).
 /// </summary>
 internal sealed class OldExternalsJob(CatalogDbContext db, IVenuesModule venues, TimeProvider time) : IDailyJob
 {
-    private static readonly TimeSpan VideoRetention = TimeSpan.FromDays(30);
-
     public string Name => "buscas e músicas de fora do catálogo";
 
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -35,7 +33,7 @@ internal sealed class OldExternalsJob(CatalogDbContext db, IVenuesModule venues,
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        await DeleteOldVideosAsync(now - VideoRetention, cancellationToken).ConfigureAwait(false);
+        await DeleteOldVideosAsync(now - Media.ExternalValidity, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task DeleteOldVideosAsync(DateTimeOffset oldest, CancellationToken ct)
@@ -68,16 +66,20 @@ internal sealed class OldExternalsJob(CatalogDbContext db, IVenuesModule venues,
     // A noite vira na hora de cada bar.
     private async Task DeleteEndedNightsAsync(DateTimeOffset now, CancellationToken ct)
     {
-        var withSearches = await db.ExternalSearchesOfAllVenues
+        var used = await db.ExternalSearchesOfAllVenues
             .Select(search => search.VenueId)
-            .Distinct()
+            .Union(db.PastedLinksOfAllVenues.Select(link => link.VenueId))
             .ToListAsync(ct)
             .ConfigureAwait(false);
-        foreach (var venue in withSearches)
+        foreach (var venue in used)
         {
             var tonight = (await venues.GetRulesAsync(venue, ct).ConfigureAwait(false)).NightOf(now);
             await db.ExternalSearchesOfAllVenues
                 .Where(search => search.VenueId == venue && search.Night < tonight)
+                .ExecuteDeleteAsync(ct)
+                .ConfigureAwait(false);
+            await db.PastedLinksOfAllVenues
+                .Where(link => link.VenueId == venue && link.Night < tonight)
                 .ExecuteDeleteAsync(ct)
                 .ConfigureAwait(false);
         }

@@ -10,8 +10,8 @@ namespace Juker.Modules.Catalog.Infrastructure;
 /// <summary>O que a comanda vê das buscas dela.</summary>
 internal sealed class ExternalResultsReader(CatalogDbContext db, TimeProvider time)
 {
-    // Bem mais que os 5 s da chamada: a vaga que passou disso é de um processo que caiu no meio, e volta para a comanda.
-    private static readonly TimeSpan OnAirLimit = TimeSpan.FromMinutes(1);
+    /// <summary>Bem mais que os 5 s da chamada: a vaga que passou disso é de um processo que caiu no meio, e volta para a comanda.</summary>
+    public static readonly TimeSpan OnAirLimit = TimeSpan.FromMinutes(1);
 
     /// <summary>As buscas que contam no limite da comanda nesta noite: as respondidas e as que estão no ar.</summary>
     public Task<int> CountUsedAsync(GuestIdentity guest, CancellationToken ct)
