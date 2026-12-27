@@ -118,6 +118,14 @@ public sealed class FakeSessions(TimeProvider time, IServiceScopeFactory scopes)
         return Task.CompletedTask;
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
+    public Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
+
     private void CloseSessions(Func<GuestIdentity, bool> match)
     {
         foreach (var token in _sessions.Where(session => match(session.Value)).Select(session => session.Key).ToList())

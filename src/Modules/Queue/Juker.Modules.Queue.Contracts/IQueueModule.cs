@@ -38,4 +38,13 @@ public interface IQueueModule
 
     /// <summary>Encerra a que toca. Se requestId não é ela, nada muda e devolve falso.</summary>
     Task<bool> FinishAsync(VenueId venue, Guid requestId, FinishReason reason, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// O resumo de uma noite; nula é a noite em que ele abre: de manhã, até as 12:00, a que acabou, e no resto do dia a atual. Noite
+    /// sem nada, ou fora da faixa, vem com tudo zero.
+    /// </summary>
+    Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken);
+
+    /// <summary>Apaga os pedidos e o bloqueio da comanda naquela noite; devolve quantos pedidos apagou.</summary>
+    Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken);
 }

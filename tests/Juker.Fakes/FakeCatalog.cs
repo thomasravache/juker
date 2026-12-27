@@ -13,6 +13,7 @@ public sealed class FakeCatalog : ICatalogModule
     private readonly List<MediaItem> _media = [];
     private readonly Dictionary<VenueId, string[]> _housePlaylists = [];
     private readonly HashSet<(VenueId Venue, Guid MediaId)> _banned = [];
+    private readonly Dictionary<(VenueId Venue, DateOnly Night), SearchMiss[]> _searchMisses = [];
     private DateTimeOffset? _oldestCheck;
 
     /// <summary>Acrescenta uma música, que vale para todos os bares. Repetir o <c>MediaId</c> troca os dados dela.</summary>
@@ -48,6 +49,15 @@ public sealed class FakeCatalog : ICatalogModule
         lock (_lock)
         {
             _oldestCheck = oldestCheck;
+        }
+    }
+
+    /// <summary>Define o que o bar procurou e não achou nesta noite, na ordem em que a lista vem. A busca do dublê não conta nada.</summary>
+    public void SetSearchMisses(VenueId venue, DateOnly night, params SearchMiss[] misses)
+    {
+        lock (_lock)
+        {
+            _searchMisses[(venue, night)] = [.. misses];
         }
     }
 
@@ -135,6 +145,15 @@ public sealed class FakeCatalog : ICatalogModule
         {
             var unplayable = _media.Count(media => !InVenue(venue, media).Playable);
             return Task.FromResult(new CatalogHealth(_media.Count, unplayable, _oldestCheck));
+        }
+    }
+
+    public Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(
+        VenueId venue, DateOnly night, int limit, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlyList<SearchMiss>>([.. _searchMisses.GetValueOrDefault((venue, night), []).Take(limit)]);
         }
     }
 

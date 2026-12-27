@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
@@ -21,6 +22,14 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
     // Uma operação por vez, também enquanto pergunta a outro módulo: dois StartAsync juntos começam uma música só.
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<VenueId, VenueQueue> _queues = [];
+    private readonly ConcurrentDictionary<(VenueId Venue, DateOnly Night), NightSummary> _summaries = [];
+
+    /// <summary>Define o resumo da noite dele neste bar. O dublê não conta nada sozinho.</summary>
+    public void SetNightSummary(VenueId venue, NightSummary summary)
+    {
+        ArgumentNullException.ThrowIfNull(summary);
+        _summaries[(venue, summary.Night)] = summary;
+    }
 
     public Task<QueueSnapshot> GetAsync(VenueId venue, CancellationToken cancellationToken) =>
         WithQueueAsync(venue, queue => new QueueSnapshot(queue.Now, queue.Next(), queue.PausedAt is null), cancellationToken);
@@ -196,6 +205,35 @@ public sealed class FakeQueue(TimeProvider time, IServiceScopeFactory scopes) : 
             },
             cancellationToken);
     }
+
+    /// <summary>O resumo preparado, ou tudo zero. Sem dizer a noite, vale a atual: abrir na que acabou é regra da SPEC-0039.</summary>
+    public async Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken)
+    {
+        var last = (await scopes.GetRulesAsync(venue, cancellationToken)).NightOf(time.GetUtcNow());
+        var wanted = night ?? last;
+        return _summaries.GetValueOrDefault((venue, wanted)) ?? new NightSummary
+        {
+            Night = wanted,
+            FirstNight = last.AddDays(-29),
+            LastNight = last,
+            ComandasRequesting = 0,
+            Requests = 0,
+            Played = 0,
+            Skipped = 0,
+            RemovedByVenue = 0,
+            Failed = 0,
+            HouseSongs = 0,
+            LongestSilence = TimeSpan.Zero,
+            TotalSilence = TimeSpan.Zero,
+            StalledTime = TimeSpan.Zero,
+            TopSongs = [],
+        };
+    }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
 
     public void Dispose() => _gate.Dispose();
 

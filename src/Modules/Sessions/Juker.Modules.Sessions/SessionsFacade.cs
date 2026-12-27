@@ -46,4 +46,12 @@ internal sealed class SessionsFacade(
         tenant.Use(venue);
         return reset.Handle(new ResetVenueCommand(venue), cancellationToken);
     }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
+    public Task<int> CountComandasAsync(VenueId venue, DateOnly night, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
 }

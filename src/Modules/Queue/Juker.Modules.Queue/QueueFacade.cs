@@ -103,4 +103,12 @@ internal sealed class QueueFacade(
         tenant.Use(venue);
         return (await finish.Handle(new FinishCurrentCommand(venue, requestId, reason), cancellationToken).ConfigureAwait(false)).Value;
     }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0039): lança NotImplementedException até a implementação
+    public Task<NightSummary> GetNightSummaryAsync(VenueId venue, DateOnly? night, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<int> ForgetAsync(VenueId venue, DateOnly night, int comanda, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
 }
