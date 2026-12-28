@@ -98,6 +98,20 @@ public sealed partial class CloudInitTests
             .Should().Contain("750").And.Contain("juker");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0006:UT-01")]
+    public void Copia_espera_o_Postgres_quando_o_servidor_acaba_de_ligar()
+    {
+        // Com Persistent=true, a cópia perdida roda assim que o servidor liga, antes de o banco se recuperar
+        var service = Unit(Load(ReadFile()), "juker-copia.service");
+        var wait = service.Should()
+            .ContainSingle(line => line.StartsWith("ExecStartPre=", StringComparison.Ordinal), "o banco precisa estar pronto antes da cópia").Subject;
+
+        wait.Should().StartWith("ExecStartPre=-", "se a espera falhar, a cópia roda mesmo assim, e é ela que avisa");
+        wait.Should().Contain("docker compose").And.Contain(PackageFolder);
+        wait.Split(' ').Should().Contain(["up", "--wait", "--no-recreate"]).And.EndWith("postgres", "só o banco sobe");
+    }
+
     private static string ReadFile()
     {
         var path = RepositoryPaths.Combine("deploy", "servidor", "cloud-init.yaml");
