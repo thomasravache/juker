@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario, integracao]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0042
 depends_on: [SPEC-0008, SPEC-0036]
