@@ -24,7 +24,7 @@ São 15 minutos de preparo e 1 hora de teste. Você não precisa saber programar
 4. Anote o número da versão que aparece ali. Ele vai para o documento de respostas.
 5. Instale o Python 3, o programa que faz o papel de servidor. No Windows, abra a Microsoft Store e instale o "Python Install Manager" ou o "Python 3.x". No Linux, ele quase sempre já vem instalado.
 6. Separe uma conta Google usada só na TV, com o YouTube Premium completo. O Premium Lite não serve: ele mostra propaganda.
-7. Copie a pasta `tools/teste-tv` para o computador da TV. Pode ser por pendrive.
+7. Copie a pasta `tools/teste-tv` para a Área de Trabalho do computador da TV, ou use-a direto no pendrive. Não a copie para a pasta pessoal (a que tem o seu nome de usuário): ali o teste cria outra pasta chamada `teste-tv`, que guarda o login da conta.
 8. Abra a pasta copiada. Devem aparecer os arquivos `LEIA-ME.md` e `teste-tv.html`.
 
 ## 2. Como abrir o terminal na pasta certa
@@ -197,8 +197,9 @@ O vídeo que não toca é o `9Lxm0iSnKNc`. O dono dele não deixa tocar fora do 
 4. Em cada linha "Medida", escreva o que você anotou. A tabela de baixo diz onde achar cada número.
 5. Na última linha do documento, escreva só uma das duas frases: `Seguir com o YouTube` ou `Parar e rever o ADR-0024`. O ADR-0024 é o documento em que o projeto escolheu o YouTube.
 6. Não escreva mais nada depois dessa frase. Comentários vão em "Observações".
-7. Entregue os três registros a quem cuida do projeto. Não os coloque na pasta do projeto.
-8. Quando não houver mais rodada para repetir, feche o Chrome e apague a pasta `teste-tv` da sua **pasta pessoal** (a que tem o seu nome de usuário). Ela guarda o login da conta. Selecione a pasta e aperte Shift+Delete, para ela não ficar na lixeira.
+7. Entregue todos os registros baixados a quem cuida do projeto. Não os coloque na pasta do projeto.
+8. Quando não houver mais rodada para repetir, feche o Chrome e abra a sua **pasta pessoal** (a que tem o seu nome de usuário). A pasta `teste-tv` que está ali guarda o login da conta: dentro dela aparecem `perfil-controle` e `perfil-premium`.
+9. Selecione essa pasta `teste-tv` e aperte Shift+Delete, para ela não ficar na lixeira. A outra `teste-tv`, da Área de Trabalho ou do pendrive, só tem a página e este roteiro: não guarda login e pode ficar.
 
 Se preferir, conte as respostas ao agente, e ele preenche o documento. O que você não responder fica vazio.
 "Seguir com o YouTube" só vale se as seis respostas aprovarem. "Parar e rever o ADR-0024" vale com qualquer resposta.
@@ -210,7 +211,7 @@ Se preferir, conte as respostas ao agente, e ele preenche o documento. O que voc
 | 3. A conta chegou ao player? | sim | "login no player (logged_in)", no placar da premium |
 | 4. Algum vídeo que devia tocar foi recusado? | não | "tocaram" e "erros", no placar da premium |
 | 5. A troca de música é limpa? | sim | "início lento (suspeita)", no placar da premium e da contínua |
-| 6. Tocou 1 h sem travar? | sim | "travadas", no placar; a maior é o maior número nas linhas `destravou` do registro |
+| 6. Tocou 1 h sem travar? | sim | "travadas", no placar da contínua; a maior é o maior número de segundos nas linhas `destravou` do registro `log-continua.txt`. Para responder "sim", a tela também não pode ter apagado em nenhuma das três rodadas |
 
 **Se uma resposta reprovou:** corrija a causa pela tabela de baixo e repita só aquela rodada, uma vez. Se o servidor estiver fechado, use o comando 1 antes. Vale o segundo resultado. Na medida, escreva os dois.
 
@@ -222,5 +223,7 @@ Se preferir, conte as respostas ao agente, e ele preenche o documento. O que voc
 | aviso vermelho de página aberta por IP (um endereço feito de números) | troque o número por `localhost`; por número, o YouTube recusa quase todo vídeo |
 | propaganda na rodada premium ou contínua, ou `logged_in` igual a 0 | confira a conta, o plano e a permissão de cookies (parte 4, passos 8 a 13) e repita a rodada |
 | a rodada contínua pede um clique | havia janela do Chrome aberta: feche todas e use o comando 5 de novo |
-| um vídeo da lista saiu do ar | no comando 5, troque o código dele em `lista=` pelo código de outro vídeo e repita a rodada |
+| um vídeo da rodada contínua saiu do ar | no comando 5, troque o código dele em `lista=` pelo código de outro vídeo (o que vem depois de `v=` no endereço dele no YouTube) e repita a rodada |
+| um vídeo da rodada premium saiu do ar (não vale para o `9Lxm0iSnKNc`) | termine a rodada e baixe o registro com **E**. Depois, na barra de endereço do Chrome, acrescente no fim `&lista=` e o código de outro vídeo, aperte Enter e clique em Iniciar: a página toca só esse vídeo, que conta no lugar do que saiu do ar. No fim, aperte **E** de novo |
+| no Windows, um aviso de que o sistema não encontrou o caminho do Chrome | ele pode estar em outra pasta: nos comandos 2 a 5, troque o começo, `"C:\Program Files\Google\Chrome\Application\chrome.exe"`, por `"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"`, com as aspas |
 | a tecla não conta no placar | clique na coluna da direita da página e aperte de novo |
