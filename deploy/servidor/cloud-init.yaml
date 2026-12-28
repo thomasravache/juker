@@ -46,6 +46,8 @@ write_files:
       [Service]
       Type=oneshot
       User=juker
+      # Com o servidor recém-ligado, espera o banco se recuperar. Se não der, a cópia roda assim mesmo e é ela que avisa.
+      ExecStartPre=-/usr/bin/docker compose --project-directory /opt/juker/deploy up -d --wait --no-recreate postgres
       ExecStart=/opt/juker/deploy/servidor/copia-diaria.sh
 
   - path: /etc/systemd/system/juker-copia.timer
