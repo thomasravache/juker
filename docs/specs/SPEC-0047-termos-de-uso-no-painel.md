@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, dados-usuario]
-status: in-progress
+status: implemented
 created: 2026-12-24
 parent: SPEC-0037
 depends_on: [SPEC-0040]
@@ -183,20 +183,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: aceite e trava**
-- [ ] Red: IT-01 e IT-02 com a tag `SPEC-0047:<ID>`, falhando porque a rota e a trava não existem
-- [ ] Green: migration, `GetTermsAsync`, `AcceptTermsAsync`, a trava no grupo de rotas do painel, as rotas com o formulário e o link em "Ajustes"; os testes que já existem, inclusive os E2E, entram com os termos aceitos
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 e IT-02 com a tag `SPEC-0047:<ID>`, falhando porque a rota e a trava não existem
+- [x] Green: migration, `GetTermsAsync`, `AcceptTermsAsync`, a trava no grupo de rotas do painel, as rotas com o formulário e o link em "Ajustes"; os testes que já existem, inclusive os E2E, entram com os termos aceitos
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: página e jornada**
-- [ ] Red: UT-01 e E2E-01 falhando pelo motivo certo
-- [ ] Green: texto inteiro da página, o aviso de quem aceitou e page object, sem violação do axe
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01 e E2E-01 falhando pelo motivo certo
+- [x] Green: texto inteiro da página, o aviso de quem aceitou e page object, sem violação do axe
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -208,9 +208,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 154ms) — 873c5a2 | 2026-12-27 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em d10a382 e b92edbd (ACH-01, minor, melhoria sem mudança no código) — 873c5a2 | 2026-12-27 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:59.72); test exit 0 (duration: 7m 53s 529ms); test_integration exit 0 (duration: 7m 31s 151ms); test_e2e exit 0 (duration: 7m 23s 032ms); arch_test exit 0 (duration: 3s 838ms); security_scan exit 0 ([90m8:34PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 75ba962 | 2026-12-27 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-27 |
+| G6 Deploy | N/A | não há ambiente no ar; o deploy é a SPEC-0006 | 2026-12-27 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 419f27d (árvore suja) | 2026-12-27 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -227,39 +227,48 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+O painel só abre depois que alguém da equipe aceita os termos de uso do Juker. A página `/admin/termos` mostra o texto da versão 1, a caixa e o botão de aceitar; depois do aceite, mostra quem aceitou e quando. Um aceite vale para o bar inteiro, e uma versão nova do texto pede outro. A TV, a fila e o celular do cliente funcionam sem o aceite. Ajustes tem no pé o link "Termos de uso".
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `1b6ddd8` (preparo dos testes antigos) e `cb384a4`, `5ec13cf` e `b92edbd`; esqueleto em `a77ef2d`; código em `5a615d2`, `aeba5da` e `d10a382`.
+
+- A trava fica num lugar só: o grupo de rotas do painel. Rota nova já nasce fechada. Ficam de fora apenas entrar, sair e a página dos termos.
+- Custa uma consulta pela chave primária por requisição do painel.
+- Uma tabela nova, por migration aditiva: `venues.terms_acceptances`, com bar, versão, nome de quem aceitou e hora. Com dois aceites ao mesmo tempo, fica o primeiro e ninguém recebe erro.
+- Cada aceite deixa uma linha de log com o bar, o identificador de quem aceitou e a versão, sem o nome.
+- Painel que já estava aberto vai sozinho para a página dos termos se faltar o aceite.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Traz o texto da versão 1 palavra por palavra, o link dos Termos do YouTube, a caixa, os botões e `versao=1`; quando aceita por Ana em 01/01/2030 09:00 de São Paulo,… | PASS | `TermsPageTests.cs`; CI 52188917177 do PR 53 |
+| IT-01 | Todas respondem 303 `/admin/termos` e nada muda; a batida da TV e um pedido do cliente funcionam, e outra TV se conecta; depois do aceite, POST `/admin/pular` pula a… | PASS | `VenueTermsTests.cs`, `FragmentCostTests.cs`, `TermsGateTests.cs`; CI 52188917177 do PR 53 |
+| IT-02 | As duas respostas são 303 `/admin/entrar` e nada é gravado. Quando Ana manda o formulário sem a caixa, com `versao=0`, com `versao=abc` e depois certo, este com… | PASS | `FakeTermsTests.cs`, `VenueTermsTests.cs`, `TermsTests.cs`; CI 52188917177 do PR 53 |
+| E2E-01 | Vê "Antes de começar"; tocando em "Aceitar e abrir o painel" sem marcar a caixa, vê "Marque a caixa para continuar."; marcando, chega ao painel, e Beto, no tablet,… | PASS | `TermsTests.cs`; CI 52188917177 do PR 53 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
-- [ ] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — A trava faz no máximo uma consulta por requisição, além da leitura da sessão (IT-01); sem rolagem lateral em 320, 390 e 1280 px (conferência do Implementer) e axe sem violação (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — documentação nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Depois do aceite, a página dos termos não tem link de volta para Ajustes: quem chega por lá volta pelo botão do navegador. O contrato não prevê o link. Numa aba antiga de um bar que já aceitou, o envio recusado mostra quem aceitou, sem dizer o motivo da recusa.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Tokens visuais vindos do design system do Stitch (projeto 8904741919458823023), sem cores/fontes avulsas
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 53, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Depois do aceite, a página dos termos não tem link de volta para Ajustes: quem chega por lá volta pelo botão do navegador. O contrato não prevê o link. Numa aba antiga de um bar que já aceitou, o envio recusado mostra quem aceitou, sem dizer o motivo da recusa.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->

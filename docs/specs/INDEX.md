@@ -1,12 +1,12 @@
 # Índice de Specs
 
-> Gerado por `spec_graph.py index` em 2026-12-26 — não edite manualmente.
+> Gerado por `spec_graph.py index` em 2026-12-27 — não edite manualmente.
 
 ## Saúde
 
-- Validação (G0): **0 erro(s), 15 aviso(s)** — rode `spec_graph.py validate`
-- Specs: approved 13, implemented 27, deprecated 4
-- Impedimentos: **0 aberto(s)**, 9 resolvido(s)
+- Validação (G0): **0 erro(s), 19 aviso(s)** — rode `spec_graph.py validate`
+- Specs: approved 3, implemented 37, deprecated 4
+- Impedimentos: **0 aberto(s)**, 10 resolvido(s)
 
 ## Cobertura de Pilares
 
@@ -31,23 +31,13 @@ Perfil: **padrao**
 
 **Em andamento:** —  
 **Paradas por impedimento:** —  
-**Próximo lote:** SPEC-0008, SPEC-0014
+**Próximo lote:** SPEC-0006, SPEC-0043
 
 | Onda | Spec | Título | Tier/Tam. | Status | Prontidão | Observação |
 |---|---|---|---|---|---|---|
-| 1 | SPEC-0008 | Saber antes do dono do bar | full/M | approved | ✅ pronta |  |
-| 1 | SPEC-0014 | Buscar no YouTube | full/M | approved | ✅ pronta |  |
-| 2 | SPEC-0006 | Servidor, domínio e segredos | full/M | approved | ⛔ aguarda implementação de SPEC-0008 |  |
-| 2 | SPEC-0017 | Modo karaokê | full/M | approved | ⛔ aguarda implementação de SPEC-0014 |  |
-| 3 | SPEC-0038 | Conferir as músicas do YouTube todo dia | full/M | approved | ⛔ aguarda implementação de SPEC-0014 | saiu da onda 2: arquivos em comum com SPEC-0017 |
-| 3 | SPEC-0041 | Minhas músicas e pedir de novo | full/M | approved | ✅ pronta | saiu da onda 1: arquivos em comum com SPEC-0014; saiu da onda 2: arquivos em comum com SPEC-0017 |
-| 4 | SPEC-0039 | Resumo da noite e pedido para apagar dados | full/M | approved | ⛔ aguarda implementação de SPEC-0038 |  |
-| 4 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | approved | ✅ pronta | saiu da onda 1: max_parallel=2; saiu da onda 2: max_parallel=2; saiu da onda 3: max_parallel=2 |
-| 5 | SPEC-0019 | Votos | full/M | approved | ⛔ aguarda implementação de SPEC-0039 |  |
-| 5 | SPEC-0044 | Chave do YouTube e catálogo de verdade | lite/S | approved | ⛔ aguarda implementação de SPEC-0043 |  |
-| 6 | SPEC-0040 | Ajustes no painel | full/M | approved | ⛔ aguarda implementação de SPEC-0019 |  |
-| 7 | SPEC-0046 | Colar o link do YouTube | full/M | approved | ⛔ aguarda implementação de SPEC-0014 | saiu da onda 2: arquivos em comum com SPEC-0017; saiu da onda 3: arquivos em comum com SPEC-0038, SPEC-0041; saiu da onda 4: arquivos em comum com SPEC-0039; saiu da onda 5: arquivos em comum com SPEC-0019; saiu da onda 6: arquivos em comum com SPEC-0040 |
-| 8 | SPEC-0047 | Termos de uso no painel | full/M | approved | ⛔ aguarda implementação de SPEC-0040 | saiu da onda 7: arquivos em comum com SPEC-0046 |
+| 1 | SPEC-0006 | Servidor, domínio e segredos | full/M | approved | ✅ pronta |  |
+| 1 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | approved | ✅ pronta |  |
+| 2 | SPEC-0044 | Chave do YouTube e catálogo de verdade | lite/S | approved | ⛔ aguarda implementação de SPEC-0043 |  |
 
 ## Épicos
 
@@ -55,7 +45,7 @@ Perfil: **padrao**
 |---|---|---|---|
 | SPEC-0001 | Fundação do Juker | deprecated | 8/8 implementadas |
 | SPEC-0010 | Primeira noite: o Juker num bar de verdade | implemented | 19/19 implementadas |
-| SPEC-0037 | Logo depois da primeira noite | approved | 0/10 implementadas |
+| SPEC-0037 | Logo depois da primeira noite | implemented | 10/10 implementadas |
 | SPEC-0042 | Depende de você: YouTube, chave e servidor | approved | 0/3 implementadas |
 
 ## Grafo de Dependências
@@ -65,23 +55,10 @@ Seta contínua: depende da implementação. Seta tracejada: consome contrato.
 ```mermaid
 flowchart LR
   subgraph E0010["SPEC-0010 · Primeira noite: o Juker num bar de verdade"]
-    S0016["SPEC-0016<br/>Montar o catálogo a partir do YouTube"]:::implemented
-    S0021["SPEC-0021<br/>Tela da TV"]:::implemented
-    S0023["SPEC-0023<br/>Painel do gerente"]:::implemented
-    S0024["SPEC-0024<br/>Telas do cliente"]:::implemented
     S0036["SPEC-0036<br/>Ensaio geral"]:::implemented
   end
   subgraph E0037["SPEC-0037 · Logo depois da primeira noite"]
-    S0008["SPEC-0008<br/>Saber antes do dono do bar"]:::approved
-    S0014["SPEC-0014<br/>Buscar no YouTube"]:::approved
-    S0017["SPEC-0017<br/>Modo karaokê"]:::approved
-    S0019["SPEC-0019<br/>Votos"]:::approved
-    S0038["SPEC-0038<br/>Conferir as músicas do YouTube todo dia"]:::approved
-    S0039["SPEC-0039<br/>Resumo da noite e pedido para apagar da…"]:::approved
-    S0040["SPEC-0040<br/>Ajustes no painel"]:::approved
-    S0041["SPEC-0041<br/>Minhas músicas e pedir de novo"]:::approved
-    S0046["SPEC-0046<br/>Colar o link do YouTube"]:::approved
-    S0047["SPEC-0047<br/>Termos de uso no painel"]:::approved
+    S0008["SPEC-0008<br/>Saber antes do dono do bar"]:::implemented
   end
   subgraph E0042["SPEC-0042 · Depende de você: YouTube, chave e servidor"]
     S0006["SPEC-0006<br/>Servidor, domínio e segredos"]:::approved
@@ -91,26 +68,8 @@ flowchart LR
   S0008 --> S0006
   S0036 --> S0006
   S0036 --> S0008
-  S0016 --> S0014
-  S0023 --> S0014
-  S0024 --> S0014
-  S0036 --> S0014
-  S0014 --> S0017
-  S0021 --> S0019
-  S0039 --> S0019
-  S0016 --> S0036
-  S0021 --> S0036
-  S0023 --> S0036
-  S0024 --> S0036
-  S0014 --> S0038
-  S0038 --> S0039
-  S0019 --> S0040
-  S0024 --> S0041
-  S0036 --> S0041
   S0036 --> S0044
   S0043 --> S0044
-  S0014 --> S0046
-  S0040 --> S0047
   classDef proposed fill:#fef3c7,stroke:#d97706,color:#111
   classDef approved fill:#dbeafe,stroke:#2563eb,color:#111
   classDef inprogress fill:#ede9fe,stroke:#7c3aed,color:#111
@@ -129,18 +88,18 @@ flowchart LR
 | [SPEC-0005](SPEC-0005-pipeline-de-ci.md) | Pipeline de CI | full | foundation | implemented | 2026-09-30 | SPEC-0001 | SPEC-0002, SPEC-0027, SPEC-0025 | SPEC-0003@2, SPEC-0025@3 |
 | [SPEC-0006](SPEC-0006-ambientes-iac-segredos-migrations-e-backup.md) | Servidor, domínio e segredos | full | foundation | approved | 2026-09-30 | SPEC-0042 | SPEC-0008, SPEC-0036 | — |
 | [SPEC-0007](SPEC-0007-walking-skeleton-pagina-do-bar-e-tv.md) | Base das telas | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0009 | — |
-| [SPEC-0008](SPEC-0008-observabilidade-basica.md) | Saber antes do dono do bar | full | foundation | approved | 2026-09-30 | SPEC-0037 | SPEC-0036 | — |
+| [SPEC-0008](SPEC-0008-observabilidade-basica.md) | Saber antes do dono do bar | full | foundation | implemented | 2026-09-30 | SPEC-0037 | SPEC-0036 | — |
 | [SPEC-0009](SPEC-0009-seguranca-basica-e-autorizacao.md) | Segurança básica e sessões | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0032, SPEC-0033 | — |
 | [SPEC-0010](SPEC-0010-mvp-jukebox-colaborativa.md) | Primeira noite: o Juker num bar de verdade | epic | feature | implemented | 2026-09-30 | — | — | — |
 | [SPEC-0011](SPEC-0011-bar-configuracoes-da-noite-e-termos.md) | Bar, regras da noite e equipe | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
 | [SPEC-0012](SPEC-0012-tempo-real-por-bar.md) | Tempo real por bar | full | feature | deprecated | 2026-09-30 | SPEC-0010 | SPEC-0008, SPEC-0009 | — |
 | [SPEC-0013](SPEC-0013-entrada-do-cliente-com-comanda-e-pin.md) | Entrada com comanda e código da TV | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
-| [SPEC-0014](SPEC-0014-busca-externa-youtube-com-controle-de-cota.md) | Buscar no YouTube | full | feature | approved | 2026-09-30 | SPEC-0037 | SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036 | — |
+| [SPEC-0014](SPEC-0014-busca-externa-youtube-com-controle-de-cota.md) | Buscar no YouTube | full | feature | implemented | 2026-09-30 | SPEC-0037 | SPEC-0016, SPEC-0023, SPEC-0024, SPEC-0036 | — |
 | [SPEC-0015](SPEC-0015-catalogo-e-busca-local.md) | Catálogo: importar e buscar | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0011, SPEC-0032, SPEC-0034 | — |
 | [SPEC-0016](SPEC-0016-manutencao-do-catalogo.md) | Montar o catálogo a partir do YouTube | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0015 | — |
-| [SPEC-0017](SPEC-0017-modo-karaoke.md) | Modo karaokê | full | feature | approved | 2026-09-30 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0017](SPEC-0017-modo-karaoke.md) | Modo karaokê | full | feature | implemented | 2026-09-30 | SPEC-0037 | SPEC-0014 | — |
 | [SPEC-0018](SPEC-0018-fila-justa.md) | Fila justa e bloqueio de comanda | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0032, SPEC-0034 | — |
-| [SPEC-0019](SPEC-0019-votos-e-auto-remocao.md) | Votos | full | feature | approved | 2026-09-30 | SPEC-0037 | SPEC-0021, SPEC-0039 | — |
+| [SPEC-0019](SPEC-0019-votos-e-auto-remocao.md) | Votos | full | feature | implemented | 2026-09-30 | SPEC-0037 | SPEC-0021, SPEC-0039 | — |
 | [SPEC-0020](SPEC-0020-reproducao-e-controle-do-player.md) | Reprodução e TV conectada | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0009, SPEC-0034 | — |
 | [SPEC-0021](SPEC-0021-tela-da-tv.md) | Tela da TV | full | feature | implemented | 2026-09-30 | SPEC-0010 | SPEC-0007, SPEC-0011, SPEC-0013, SPEC-0015, SPEC-0018, SPEC-0020, SPEC-0045 | — |
 | [SPEC-0022](SPEC-0022-bloqueio-de-comanda-e-modo-ouvinte.md) | Bloqueio de comanda e modo ouvinte | full | feature | deprecated | 2026-09-30 | SPEC-0010 | SPEC-0013, SPEC-0018 | — |
@@ -158,17 +117,17 @@ flowchart LR
 | [SPEC-0034](SPEC-0034-comandos-banco-atualizado-e-tarefas-diarias.md) | Comandos, banco atualizado e tarefas diárias | full | foundation | implemented | 2026-12-24 | SPEC-0010 | SPEC-0032, SPEC-0033 | — |
 | [SPEC-0035](SPEC-0035-pacote-de-execucao.md) | Pacote de execução | full | foundation | implemented | 2026-12-24 | SPEC-0010 | SPEC-0007, SPEC-0034 | — |
 | [SPEC-0036](SPEC-0036-ensaio-geral.md) | Ensaio geral | full | feature | implemented | 2026-12-24 | SPEC-0010 | SPEC-0016, SPEC-0021, SPEC-0023, SPEC-0024, SPEC-0035 | — |
-| [SPEC-0037](SPEC-0037-logo-depois-da-primeira-noite.md) | Logo depois da primeira noite | epic | feature | approved | 2026-12-24 | — | — | — |
-| [SPEC-0038](SPEC-0038-conferir-as-musicas-do-youtube-todo-dia.md) | Conferir as músicas do YouTube todo dia | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
-| [SPEC-0039](SPEC-0039-resumo-da-noite-e-pedido-para-apagar-dados.md) | Resumo da noite e pedido para apagar dados | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0038 | — |
-| [SPEC-0040](SPEC-0040-ajustes-no-painel.md) | Ajustes no painel | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0019 | — |
-| [SPEC-0041](SPEC-0041-minhas-musicas-e-pedir-de-novo.md) | Minhas músicas e pedir de novo | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0024, SPEC-0036 | — |
+| [SPEC-0037](SPEC-0037-logo-depois-da-primeira-noite.md) | Logo depois da primeira noite | epic | feature | implemented | 2026-12-24 | — | — | — |
+| [SPEC-0038](SPEC-0038-conferir-as-musicas-do-youtube-todo-dia.md) | Conferir as músicas do YouTube todo dia | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0039](SPEC-0039-resumo-da-noite-e-pedido-para-apagar-dados.md) | Resumo da noite e pedido para apagar dados | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0038 | — |
+| [SPEC-0040](SPEC-0040-ajustes-no-painel.md) | Ajustes no painel | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0019 | — |
+| [SPEC-0041](SPEC-0041-minhas-musicas-e-pedir-de-novo.md) | Minhas músicas e pedir de novo | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0024, SPEC-0036 | — |
 | [SPEC-0042](SPEC-0042-depende-de-voce-youtube-chave-e-servidor.md) | Depende de você: YouTube, chave e servidor | epic | feature | approved | 2026-12-24 | — | — | — |
 | [SPEC-0043](SPEC-0043-testar-o-youtube-na-tv-do-bar.md) | Testar o YouTube na TV do bar | lite | feature | approved | 2026-12-24 | SPEC-0042 | — | — |
 | [SPEC-0044](SPEC-0044-chave-do-youtube-e-catalogo-de-verdade.md) | Chave do YouTube e catálogo de verdade | lite | feature | approved | 2026-12-24 | SPEC-0042 | SPEC-0036, SPEC-0043 | — |
 | [SPEC-0045](SPEC-0045-decisao-da-tv.md) | Decisão da TV | full | feature | implemented | 2026-12-24 | SPEC-0010 | SPEC-0007, SPEC-0020 | — |
-| [SPEC-0046](SPEC-0046-colar-o-link-do-youtube.md) | Colar o link do YouTube | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
-| [SPEC-0047](SPEC-0047-termos-de-uso-no-painel.md) | Termos de uso no painel | full | feature | approved | 2026-12-24 | SPEC-0037 | SPEC-0040 | — |
+| [SPEC-0046](SPEC-0046-colar-o-link-do-youtube.md) | Colar o link do YouTube | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0014 | — |
+| [SPEC-0047](SPEC-0047-termos-de-uso-no-painel.md) | Termos de uso no painel | full | feature | implemented | 2026-12-24 | SPEC-0037 | SPEC-0040 | — |
 | [SPEC-0048](SPEC-0048-trecho-ao-vivo-e-formularios.md) | Trecho ao vivo e formulários | full | feature | implemented | 2026-12-24 | SPEC-0010 | SPEC-0007 | — |
 
 ## ADRs
