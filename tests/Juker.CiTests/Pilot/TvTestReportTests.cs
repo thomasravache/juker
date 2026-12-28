@@ -66,6 +66,8 @@ public sealed class TvTestReportTests
         { "Resposta: sim\nMedida (valor de logged_in)", "Resposta:\nMedida (valor de logged_in)", ["pergunta 3", "Resposta:"] },
         { "Resposta: não\nMedida (propagandas", "Resposta: talvez\nMedida (propagandas", ["pergunta 2", "Resposta:"] },
         { "a maior delas): uma, de 4 s", "a maior delas):", ["pergunta 6", "Medida"] },
+        { "Medida (segundos até o som): 8", "Medida (segundos até o som)", ["pergunta 1", "Medida"] },
+        { "Resposta: sim\nMedida (valor de logged_in)", "Resposta: sim\nResposta: não\nMedida (valor de logged_in)", ["pergunta 3"] },
     };
 
     /// <summary>Cada pergunta com a resposta que aprova, a que reprova e o começo da medida dela.</summary>
@@ -116,6 +118,19 @@ public sealed class TvTestReportTests
         var start = Answers.IndexOf("## 5.", StringComparison.Ordinal);
         var end = Answers.IndexOf("## 6.", StringComparison.Ordinal);
         var answers = Answers.Remove(start, end - start);
+
+        ShouldPointOnlyTo(TvTestReport.Problems(Document(answers, GoOn)), "pergunta 5");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0043:UT-01")]
+    public void Pergunta_que_aparece_duas_vezes_e_apontada()
+    {
+        // Dado o documento com a pergunta 5 repetida, a segunda vez com a resposta que reprova
+        var start = Answers.IndexOf("## 5.", StringComparison.Ordinal);
+        var end = Answers.IndexOf("## 6.", StringComparison.Ordinal);
+        var repeated = ReplaceOnce(Answers[start..end], "Resposta: sim", "Resposta: não");
+        var answers = Answers.Insert(end, repeated);
 
         ShouldPointOnlyTo(TvTestReport.Problems(Document(answers, GoOn)), "pergunta 5");
     }
