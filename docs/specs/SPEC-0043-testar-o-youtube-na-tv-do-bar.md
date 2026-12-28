@@ -190,6 +190,17 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-28T17:11:57Z | review | minor | leitor-permissivo | TvTestReport.cs:42 e :76: o leitor olha só a primeira Resposta: da pergunta; resposta repetida ou pergunta duplicada passa com Seguir com o YouTube |  |  |  |
+| ACH-02 | 2026-12-28T17:11:58Z | review | minor | leitor-permissivo | TvTestReport.cs:77: linha Medida sem dois-pontos e sem valor é aceita |  |  |  |
+| ACH-03 | 2026-12-28T17:11:58Z | review | minor | roteiro-incompleto | LEIA-ME.md:225: não diz o que fazer se um vídeo da rodada premium sair do ar |  |  |  |
+| ACH-04 | 2026-12-28T17:11:59Z | review | minor | roteiro-incompleto | LEIA-ME.md:27 e :201: a pasta copiada pode ficar no mesmo lugar da pasta teste-tv dos perfis, e o passo de apagar levaria a página junto |  |  |  |
+| ACH-05 | 2026-12-28T17:12:00Z | review | minor | roteiro-incompleto | LEIA-ME.md:213: a medida da pergunta 6 não diz de qual rodada |  |  |  |
+| ACH-06 | 2026-12-28T17:12:01Z | review | minor | roteiro-incompleto | LEIA-ME.md:99-119: Chrome instalado só para o usuário fica em outra pasta no Windows, e a tabela de problemas não diz |  |  |  |
+
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
 
