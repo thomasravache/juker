@@ -31,16 +31,24 @@ internal static class TvTestReport
         for (var number = 1; number <= ApprovingAnswers.Length; number++)
         {
             var question = $"pergunta {number}";
-            var start = lines.FindIndex(line => line.StartsWith($"## {number}.", StringComparison.Ordinal));
-            if (start < 0)
+            var heading = $"## {number}.";
+            var times = lines.Count(line => line.StartsWith(heading, StringComparison.Ordinal));
+            if (times != 1)
             {
-                problems.Add($"{question}: não está no documento.");
+                problems.Add(times == 0 ? $"{question}: não está no documento." : $"{question}: aparece mais de uma vez; deixe só uma.");
                 continue;
             }
 
-            var section = lines.Skip(start + 1).TakeWhile(line => !IsHeading(line)).ToList();
+            var section = lines.SkipWhile(line => !line.StartsWith(heading, StringComparison.Ordinal))
+                .Skip(1)
+                .TakeWhile(line => !IsHeading(line))
+                .ToList();
             var answer = ValueOf(section, "Resposta:");
-            if (answer is not ("sim" or "não"))
+            if (section.Count(line => line.StartsWith("Resposta:", StringComparison.Ordinal)) > 1)
+            {
+                problems.Add($"{question}: tem mais de uma linha \"Resposta:\"; deixe só uma.");
+            }
+            else if (answer is not ("sim" or "não"))
             {
                 problems.Add($"{question}: depois de \"Resposta:\" escreva só sim ou não.");
             }
@@ -70,10 +78,11 @@ internal static class TvTestReport
 
     private static bool IsHeading(string line) => line.StartsWith("## ", StringComparison.Ordinal);
 
-    /// <summary>O texto depois dos dois-pontos na linha que começa com <paramref name="start"/>; vazio se ela não existe.</summary>
+    /// <summary>O texto depois dos dois-pontos na linha que começa com <paramref name="start"/>; vazio se falta a linha ou os dois-pontos.</summary>
     private static string ValueOf(List<string> lines, string start)
     {
         var line = lines.Find(candidate => candidate.StartsWith(start, StringComparison.Ordinal)) ?? string.Empty;
-        return line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim();
+        var colon = line.IndexOf(':', StringComparison.Ordinal);
+        return colon < 0 ? string.Empty : line[(colon + 1)..].Trim();
     }
 }
