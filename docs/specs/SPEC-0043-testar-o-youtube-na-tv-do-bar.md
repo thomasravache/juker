@@ -189,13 +189,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+| IMP-01 | 2026-12-28 | G2 | externo | Falta o teste de uma hora na TV do bar, que só a pessoa pode fazer pelo tools/teste-tv/LEIA-ME.md, e as respostas em docs/piloto/teste-da-tv.md. O IT-01 fica vermelho até lá. | A página, o roteiro e o documento em branco estão prontos e revisados (95fbbd3) | thomas |  |  |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-28T17:11:57Z | review | minor | leitor-permissivo | TvTestReport.cs:42 e :76: o leitor olha só a primeira Resposta: da pergunta; resposta repetida ou pergunta duplicada passa com Seguir com o YouTube |  |  |  |
-| ACH-02 | 2026-12-28T17:11:58Z | review | minor | leitor-permissivo | TvTestReport.cs:77: linha Medida sem dois-pontos e sem valor é aceita |  |  |  |
+| ACH-01 | 2026-12-28T17:11:57Z | review | minor | leitor-permissivo | TvTestReport.cs:42 e :76: o leitor olha só a primeira Resposta: da pergunta; resposta repetida ou pergunta duplicada passa com Seguir com o YouTube | teste:tests/Juker.CiTests/Pilot/TvTestReportTests.cs | casos de resposta repetida e pergunta duplicada: vermelhos em 5bb58ae, verdes em 4787a89; o revisor repetiu com o leitor antigo (manual) | 2027-06-26 |
+| ACH-02 | 2026-12-28T17:11:58Z | review | minor | leitor-permissivo | TvTestReport.cs:77: linha Medida sem dois-pontos e sem valor é aceita | teste:tests/Juker.CiTests/Pilot/TvTestReportTests.cs | caso da medida sem dois-pontos: vermelho em 5bb58ae, verde em 4787a89; o revisor repetiu com o leitor antigo (manual) | 2027-06-26 |
 | ACH-03 | 2026-12-28T17:11:58Z | review | minor | roteiro-incompleto | LEIA-ME.md:225: não diz o que fazer se um vídeo da rodada premium sair do ar |  |  |  |
 | ACH-04 | 2026-12-28T17:11:59Z | review | minor | roteiro-incompleto | LEIA-ME.md:27 e :201: a pasta copiada pode ficar no mesmo lugar da pasta teste-tv dos perfis, e o passo de apagar levaria a página junto |  |  |  |
 | ACH-05 | 2026-12-28T17:12:00Z | review | minor | roteiro-incompleto | LEIA-ME.md:213: a medida da pergunta 6 não diz de qual rodada |  |  |  |
