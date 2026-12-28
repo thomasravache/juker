@@ -20,7 +20,8 @@
 	}
 
 	log {
-		exclude http.log.error
+		# O acesso só vai para o registro dele, mesmo o de quem pede um nome que não é o do site.
+		exclude http.log.error http.log.access
 		import sem_cliente
 	}
 
@@ -45,6 +46,35 @@
 }
 
 {$JUKER_DOMAIN} {
+	# O registro de acesso que a lei manda guardar por 6 meses: só a hora, o endereço e a porta da conexão. O resto sai daqui.
+	log acesso {
+		output file /registros/acesso.log {
+			roll_size 5MiB
+			# Sem estes dois, o Caddy guardaria 10 pedaços por 90 dias.
+			roll_keep 10000
+			roll_keep_for 184d
+		}
+		format filter {
+			wrap json {
+				time_format rfc3339
+			}
+			request>client_ip delete
+			request>proto delete
+			request>method delete
+			request>host delete
+			request>uri delete
+			request>headers delete
+			request>transfer_encoding delete
+			request>tls delete
+			bytes_read delete
+			user_id delete
+			duration delete
+			size delete
+			status delete
+			resp_headers delete
+		}
+	}
+
 	encode zstd gzip {
 		# O padrão, 512, deixaria de fora a página inicial.
 		minimum_length 256
