@@ -215,6 +215,8 @@ Se preferir, conte as respostas ao agente, e ele preenche o documento. O que voc
 
 **Se uma resposta reprovou:** corrija a causa pela tabela de baixo e repita só aquela rodada, uma vez. Se o servidor estiver fechado, use o comando 1 antes. Vale o segundo resultado. Na medida, escreva os dois.
 
+Antes de repetir, anote os números do placar: ele recomeça do zero. O registro novo sai com um número no nome, como `log-premium (1).txt`. Vale o arquivo com o número maior.
+
 ## Quando algo dá errado
 
 | O que aparece | O que fazer |
@@ -224,6 +226,20 @@ Se preferir, conte as respostas ao agente, e ele preenche o documento. O que voc
 | propaganda na rodada premium ou contínua, ou `logged_in` igual a 0 | confira a conta, o plano e a permissão de cookies (parte 4, passos 8 a 13) e repita a rodada |
 | a rodada contínua pede um clique | havia janela do Chrome aberta: feche todas e use o comando 5 de novo |
 | um vídeo da rodada contínua saiu do ar | no comando 5, troque o código dele em `lista=` pelo código de outro vídeo (o que vem depois de `v=` no endereço dele no YouTube) e repita a rodada |
-| um vídeo da rodada premium saiu do ar (não vale para o `9Lxm0iSnKNc`) | termine a rodada e baixe o registro com **E**. Depois, na barra de endereço do Chrome, acrescente no fim `&lista=` e o código de outro vídeo, aperte Enter e clique em Iniciar: a página toca só esse vídeo, que conta no lugar do que saiu do ar. No fim, aperte **E** de novo |
+| um vídeo da rodada premium saiu do ar (não vale para o `9Lxm0iSnKNc`) | siga os passos de [Vídeo fora do ar na rodada premium](#vídeo-fora-do-ar-na-rodada-premium) |
 | no Windows, um aviso de que o sistema não encontrou o caminho do Chrome | ele pode estar em outra pasta: nos comandos 2 a 5, troque o começo, `"C:\Program Files\Google\Chrome\Application\chrome.exe"`, por `"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"`, com as aspas |
 | a tecla não conta no placar | clique na coluna da direita da página e aperte de novo |
+
+### Vídeo fora do ar na rodada premium
+
+Aqui você testa só um vídeo substituto, que conta no lugar do que saiu do ar.
+
+1. Espere a rodada terminar e aperte **E** para baixar o registro.
+2. Anote os números do placar. Ele recomeça do zero no passo 5.
+3. Escolha outro vídeo no YouTube e copie o código dele: o que vem depois de `v=` no endereço.
+4. Na página de teste, clique na barra de endereço do Chrome e aperte a tecla **End**. O cursor vai para o fim do endereço. Sem isso, o que você digitar apaga o endereço.
+5. Escreva `&lista=` e, sem espaço, o código do vídeo. Aperte Enter. A página abre de novo, com o placar zerado.
+6. Clique em "Iniciar (clique uma vez)". Deve tocar só esse vídeo.
+7. Espere aparecer "Rodada completa" e aperte **E** de novo. O registro novo sai com um número no nome, como `log-premium (1).txt`. Entregue os dois.
+
+Se o substituto também não tocar, escolha outro e troque o código que já está depois de `&lista=`. Não acrescente um segundo `&lista=`.
