@@ -86,6 +86,16 @@ public sealed class TvTestReportTests
         TvTestReport.Problems(Document(Answers, GoOn)).Should().BeEmpty();
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0043:UT-01")]
+    public void Documento_salvo_no_Windows_com_espaco_no_fim_das_linhas_nao_tem_problema()
+    {
+        // Dado o mesmo documento preenchido, com fim de linha CRLF e um espaço sobrando em cada linha
+        var document = Document(Answers, GoOn).Replace("\n", " \r\n", StringComparison.Ordinal);
+
+        TvTestReport.Problems(document).Should().BeEmpty();
+    }
+
     [Theory]
     [MemberData(nameof(WrongParts))]
     [Trait("Spec", "SPEC-0043:UT-01")]
