@@ -291,6 +291,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | IMP-01 | 2026-09-30 | G1 | externo | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real | Spec adiada na onda 2 por decisão do fundador (2026-09-30) | thomas (provisionar a infraestrutura e cadastrar os segredos) | Emenda v2 — o servidor sai do caminho das outras specs: a SPEC-0006 fica no épico SPEC-0042, por último, e o ensaio completo roda nesta máquina (SPEC-0036) | 2026-12-24 |
 | IMP-02 | 2026-12-28 | G2 | spec | Dois trechos aprovados não batem com o pacote de hoje. (1) Seção 6, publicar.sh, passo 4: a lista do que vai para o servidor não tem o comum.bash, criado em 26/12 e usado por atualizar.sh, copia.sh e restaurar.sh; sem ele nada roda no servidor. (2) Seção 7.1: diz que os testes da SPEC-0035 continuam sem mudança, mas o volume registros, pedido na seção 6, muda a lista de volumes que o ComposeFileTests confere. Emenda proposta: incluir comum.bash na lista e dizer que esse teste ganha o volume registros. | O Test-writer aceitou o comum.bash no IT-01 e pôs o volume no ComposeFileTests; o código segue na branch, e o merge espera a resposta | thomas |  |  |
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-28T17:58:43Z | review | major | copia-antes-do-banco | cloud-init.yaml:44-49 e :58: com Persistent=true a cópia roda assim que o servidor liga; depois de uma queda o Postgres ainda se recupera, a cópia falha (3 de 3), avisa e o dia fica sem cópia |  |  |  |
+| ACH-02 | 2026-12-28T17:58:43Z | review | minor | mensagem-imprecisa | publicar.sh:45 e :57: quando a imagem não chega, o texto diz que nada foi trocado, mas compose.yaml, Caddyfile e scripts já foram; o roteiro precisa mandar publicar de novo antes de abrir o bar |  |  |  |
+| ACH-03 | 2026-12-28T17:58:43Z | review | minor | roteiro-incompleto | operations.md:48: não fala do firewall do próprio provedor, que pode vir com a porta 443 fechada |  |  |  |
+| ACH-04 | 2026-12-28T17:58:43Z | review | minor | doc-contraditoria | .env.exemplo:11: diz para não mudar a senha do banco depois, e o roteiro ensina a trocar |  |  |  |
+| ACH-05 | 2026-12-28T17:58:44Z | review | minor | comentario-errado | Caddyfile:23: o comentário diz que o pedido com outro nome vai para o registro; não vai para nenhum |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
