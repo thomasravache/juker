@@ -276,8 +276,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: it_produto exit 0 (verde: duration: 4s 823ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 40s 680ms); e2e exit 0 (verde: duration: 7m 27s 266ms); arquitetura exit 0 (verde: duration: 3s 927ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)) — 6b3649f | 2026-12-28 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:00.30); suítes afetadas 7/14: it_produto exit 0 (duration: 4s 824ms); pacote exit 0 (duration: 5m 35s 073ms); harness exit 0 (duration: 1m 43s 867ms); e2e exit 0 (duration: 7m 21s 405ms); arquitetura exit 0 (duration: 4s 294ms); ci exit 0 (duration: 625ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 21 aviso(s)); lint exit 0 () — 8a3c223 | 2026-12-28 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 142ms) — 8a3c223 | 2026-12-28 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
