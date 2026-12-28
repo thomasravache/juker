@@ -275,7 +275,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: it_produto exit 0 (verde: duration: 4s 823ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 40s 680ms); e2e exit 0 (verde: duration: 7m 27s 266ms); arquitetura exit 0 (verde: duration: 3s 927ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)) — 6b3649f | 2026-12-28 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
@@ -289,6 +289,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 | IMP-01 | 2026-09-30 | G1 | externo | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real | Spec adiada na onda 2 por decisão do fundador (2026-09-30) | thomas (provisionar a infraestrutura e cadastrar os segredos) | Emenda v2 — o servidor sai do caminho das outras specs: a SPEC-0006 fica no épico SPEC-0042, por último, e o ensaio completo roda nesta máquina (SPEC-0036) | 2026-12-24 |
+| IMP-02 | 2026-12-28 | G2 | spec | Dois trechos aprovados não batem com o pacote de hoje. (1) Seção 6, publicar.sh, passo 4: a lista do que vai para o servidor não tem o comum.bash, criado em 26/12 e usado por atualizar.sh, copia.sh e restaurar.sh; sem ele nada roda no servidor. (2) Seção 7.1: diz que os testes da SPEC-0035 continuam sem mudança, mas o volume registros, pedido na seção 6, muda a lista de volumes que o ComposeFileTests confere. Emenda proposta: incluir comum.bash na lista e dizer que esse teste ganha o volume registros. | O Test-writer aceitou o comum.bash no IT-01 e pôs o volume no ComposeFileTests; o código segue na branch, e o merge espera a resposta | thomas |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
