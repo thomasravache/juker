@@ -152,7 +152,8 @@ public sealed partial class EdgeTests : IAsyncLifetime
         leaked.Should().BeEmpty("nada no log diz quem era o cliente:\n{0}", string.Join('\n', log.Split('\n').Where(line => line.Contains("/grande/", StringComparison.Ordinal))));
     }
 
-    private static bool Mentions(string log, string address) =>
+    /// <summary>Se o log tem este endereço, e não só um que começa ou acaba igual.</summary>
+    internal static bool Mentions(string log, string address) =>
         Regex.IsMatch(log, $@"(?<![\d.]){Regex.Escape(address)}(?!\d)", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private async Task StartWithEchoAsync(CancellationToken cancellationToken)
