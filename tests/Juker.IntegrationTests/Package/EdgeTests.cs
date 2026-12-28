@@ -152,6 +152,41 @@ public sealed partial class EdgeTests : IAsyncLifetime
         leaked.Should().BeEmpty("nada no log diz quem era o cliente:\n{0}", string.Join('\n', log.Split('\n').Where(line => line.Contains("/grande/", StringComparison.Ordinal))));
     }
 
+    [Fact(Timeout = 600_000)]
+    [Trait("Spec", "SPEC-0006:IT-05")]
+    public async Task Acesso_que_pede_outro_nome_nao_aparece_no_log_do_conteiner()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string OtherSite = "outro.exemplo";
+
+        // Dado o pacote com o eco. O HttpClient usaria o outro nome também no TLS, que o Caddy recusa: por isso o curl
+        await StartWithEchoAsync(cancellationToken);
+
+        // Quando alguém pede outro nome pela porta do site
+        var other = await ChildProcess.RunAsync(
+            "curl",
+            ["--silent", "--show-error", "--insecure", "--ipv4", "--noproxy", "*", "--header", $"Host: {OtherSite}", $"{_package.PublicUrl}/b/rock?comanda=12"],
+            _package.Folder.Elsewhere,
+            cancellationToken);
+        other.ExitCode.Should().Be(0, "o Caddy precisa atender. Tela:\n{0}", other.Screen);
+        other.Output.Should().BeEmpty("o pedido não chega ao Juker");
+
+        // E depois acontece um erro que o log mostra: quando ele está lá, o que veio antes também estaria
+        using var client = _package.CreateClient();
+        var cut = async () => await client.SendAsync(Request(HttpMethod.Get, "/cortada"), cancellationToken);
+        await cut.Should().ThrowAsync<HttpRequestException>("a resposta não chega inteira");
+        var log = "";
+        var logged = await BarPackage.WaitUntilAsync(
+            async () => (log = await _package.ComposeAsync(cancellationToken, "logs", "--no-log-prefix", "caddy"))
+                .Contains("aborting with incomplete response", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(10),
+            cancellationToken);
+        logged.Should().BeTrue("o erro da resposta cortada precisa estar no log do Caddy:\n{0}", log);
+
+        // Então o acesso não está no log do contêiner
+        log.Should().NotContainAny(OtherSite, "comanda", "handled request");
+    }
+
     /// <summary>Se o log tem este endereço, e não só um que começa ou acaba igual.</summary>
     internal static bool Mentions(string log, string address) =>
         Regex.IsMatch(log, $@"(?<![\d.]){Regex.Escape(address)}(?!\d)", RegexOptions.None, TimeSpan.FromSeconds(1));

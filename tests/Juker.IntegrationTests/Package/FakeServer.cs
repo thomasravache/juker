@@ -15,7 +15,7 @@ internal sealed class FakeServer : IDisposable
     public const string Destination = "juker@servidor.invalid";
 
     // Como o ssh de verdade, junta os argumentos num comando só. No corte, passa metade da imagem, que entra no docker load, ou da
-    // cópia, a única resposta grande.
+    // cópia, a única resposta grande. No corte dos arquivos, passa metade de tudo o que é mandado.
     private const string FakeSsh = """
         #!/usr/bin/env bash
         source "$0.servidor"
@@ -49,7 +49,7 @@ internal sealed class FakeServer : IDisposable
 
         tudo="$(mktemp "$casa/.corte-XXXXXX")"
         trap 'rm -f -- "$tudo"' EXIT
-        if [[ "$comando" == *"docker load"* ]]; then
+        if [[ "$modo" == CutFiles || "$comando" == *"docker load"* ]]; then
           cat > "$tudo"
           head -c "$(($(stat -c %s "$tudo") / 2))" "$tudo" | no_servidor
           exit
@@ -71,6 +71,12 @@ internal sealed class FakeServer : IDisposable
 
         """;
 
+    private const string DockerWithEveryImage = """
+        #!/usr/bin/env bash
+        exit 0
+
+        """;
+
     private const string RecordingDocker = """
         #!/usr/bin/env bash
         printf '%s\n' "$*" >> "$0.chamadas"
@@ -81,6 +87,7 @@ internal sealed class FakeServer : IDisposable
         """;
 
     private readonly string _root = Directory.CreateTempSubdirectory("juker-servidor-").FullName;
+    private readonly string _bin;
     private readonly string _ssh;
     private readonly string _docker;
 
@@ -89,11 +96,12 @@ internal sealed class FakeServer : IDisposable
     {
         Deploy = package?.Deploy ?? Folder("servidor", "deploy");
         MachineHome = Folder("casa-desta-maquina");
-        var bin = Folder("bin");
+        Home = Folder("servidor", "casa");
+        _bin = Folder("bin");
         var serverBin = Folder("servidor", "bin");
-        _ssh = Executable(bin, "ssh", FakeSsh);
-        Executable(bin, "scp", Blocked);
-        Executable(bin, "sftp", Blocked);
+        _ssh = Executable(_bin, "ssh", FakeSsh);
+        Executable(_bin, "scp", Blocked);
+        Executable(_bin, "sftp", Blocked);
         _docker = Executable(serverBin, "docker", RecordingDocker);
         if (package is null)
         {
@@ -102,7 +110,7 @@ internal sealed class FakeServer : IDisposable
 
         File.WriteAllLines(
             $"{_ssh}.servidor",
-            [$"pasta='{Deploy}'", $"casa='{Folder("servidor", "casa")}'", $"programas='{serverBin}'", $"projeto='{package?.Project}'"]);
+            [$"pasta='{Deploy}'", $"casa='{Home}'", $"programas='{serverBin}'", $"projeto='{package?.Project}'"]);
         Connection = ConnectionMode.Normal;
     }
 
@@ -114,6 +122,9 @@ internal sealed class FakeServer : IDisposable
     /// <summary>A pasta pessoal de quem roda os scripts nesta máquina.</summary>
     public string MachineHome { get; }
 
+    /// <summary>A pasta pessoal do <c>juker</c> no servidor, onde os comandos do <c>ssh</c> começam.</summary>
+    public string Home { get; }
+
     public ConnectionMode Connection
     {
         set => File.WriteAllText($"{_ssh}.modo", value.ToString());
@@ -124,6 +135,11 @@ internal sealed class FakeServer : IDisposable
 
     /// <summary>O que o servidor pediu ao <c>docker</c> dele, na ordem.</summary>
     public string[] DockerCalls => Lines($"{_docker}.chamadas");
+
+    /// <summary>
+    /// O <c>docker</c> desta máquina passa a dizer que tem qualquer imagem, até a de nome impossível: assim, quem recusa é o script.
+    /// </summary>
+    public void PretendEveryImageIsHere() => Executable(_bin, "docker", DockerWithEveryImage);
 
     /// <summary>Roda, a partir do pacote desta máquina, um script de <c>servidor/</c>.</summary>
     public async Task<ScriptResult> RunAsync(

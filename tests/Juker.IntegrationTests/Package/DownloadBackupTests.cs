@@ -14,6 +14,8 @@ namespace Juker.IntegrationTests.Package;
 public sealed class DownloadBackupTests : IDisposable
 {
     private const string Script = "baixar-copia.sh";
+    private const string Usage = "Uso: ./servidor/baixar-copia.sh juker@juker.meubar.com.br [pasta]";
+    private const string Intruder = "invadida";
 
     private const UnixFileMode OnlyOwnerFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const UnixFileMode OnlyOwnerFolder = OnlyOwnerFile | UnixFileMode.UserExecute;
@@ -87,9 +89,45 @@ public sealed class DownloadBackupTests : IDisposable
     [Trait("Spec", "SPEC-0006:IT-04")]
     public async Task Sem_destino_mostra_o_uso()
     {
-        await ShouldFailAsync([], "Uso: ./servidor/baixar-copia.sh juker@juker.meubar.com.br [pasta]");
+        await ShouldFailAsync([], Usage);
 
         _server.Destinations.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("-oProxyCommand=x@h")]
+    [InlineData("juker@h;id")]
+    [Trait("Spec", "SPEC-0006:IT-04")]
+    public async Task Destino_que_viraria_opcao_do_ssh_ou_comando_e_recusado(string destination)
+    {
+        await AddToServerAsync(BackupName(daysAgo: 1), TimeProvider.System.GetUtcNow());
+
+        await ShouldFailAsync([destination, _folder], Usage);
+
+        _server.Destinations.Should().BeEmpty("o ssh nem é chamado");
+    }
+
+    [Theory]
+    [InlineData($"juker-$(touch {Intruder}).dump")]
+    [InlineData($"juker-';touch {Intruder};'.dump")]
+    [Trait("Spec", "SPEC-0006:IT-04")]
+    public async Task Nome_estranho_vindo_do_servidor_nao_vira_comando_nem_arquivo_aqui(string name)
+    {
+        // Dado um servidor invadido, em que o nome da cópia mais nova é um comando
+        await AddToServerAsync(name, TimeProvider.System.GetUtcNow());
+
+        var before = await SnapshotAsync();
+
+        var result = await _server.RunAsync(_machine, Script, [FakeServer.Destination, _folder], Cancellation);
+
+        // Então o comando, que deixaria um arquivo na pasta em que rodasse, daqui ou do servidor, não roda
+        _server.Destinations.Should().NotBeEmpty();
+        string[] places = [_machine.Deploy, _machine.Elsewhere, _server.MachineHome, _server.Home, _server.Deploy];
+        places.SelectMany(FakeServer.FilesOf).Select(Path.GetFileName).Should().NotContain(Intruder);
+
+        // E nada é guardado aqui
+        (await SnapshotAsync()).Should().Equal(before);
+        result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
     }
 
     [Fact]
@@ -160,7 +198,7 @@ public sealed class DownloadBackupTests : IDisposable
         var entries = new List<string>();
         foreach (var file in FakeServer.FilesOf(_folder))
         {
-            entries.Add($"{file}: {await File.ReadAllTextAsync(Path.Combine(_folder, file), Cancellation)}");
+            entries.Add($"{file}: {Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(_folder, file), Cancellation)))}");
         }
 
         return [.. entries];

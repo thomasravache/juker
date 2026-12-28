@@ -13,6 +13,8 @@ public sealed class PublishScriptTests : IAsyncLifetime
 {
     private const string Script = "publicar.sh";
     private const string Yes = "PUBLICAR\n";
+    private const string Usage = "Uso: ./servidor/publicar.sh juker@juker.meubar.com.br [imagem]";
+    private const string NotTested = "Rode ./atualizar.sh antes: a imagem que vai para o servidor é a que já funcionou nesta máquina.";
     private const string SecretOfThisMachine = "chave-desta-maquina";
 
     private const string ServerEnv = "JUKER_DOMAIN=juker.internal\nJUKER_DB_PASSWORD=ficticia\nJUKER_IMAGE=juker:antes\n";
@@ -43,19 +45,71 @@ public sealed class PublishScriptTests : IAsyncLifetime
     [Fact]
     [Trait("Spec", "SPEC-0006:IT-01")]
     public Task Sem_destino_mostra_o_uso() =>
-        ShouldRefuseAsync([], Yes, "Uso: ./servidor/publicar.sh juker@juker.meubar.com.br [imagem]");
+        ShouldRefuseAsync([], Yes, Usage);
 
     [Fact]
     [Trait("Spec", "SPEC-0006:IT-01")]
-    public Task Sem_imagem_no_comando_nem_no_env_manda_testar_nesta_maquina_antes() => ShouldRefuseAsync(
-        [FakeServer.Destination],
-        Yes,
-        "Rode ./atualizar.sh antes: a imagem que vai para o servidor é a que já funcionou nesta máquina.");
+    public Task Sem_imagem_no_comando_nem_no_env_manda_testar_nesta_maquina_antes() =>
+        ShouldRefuseAsync([FakeServer.Destination], Yes, NotTested);
 
     [Fact]
     [Trait("Spec", "SPEC-0006:IT-01")]
     public Task Imagem_que_nao_existe_nesta_maquina_e_recusada() =>
         ShouldRefuseAsync([FakeServer.Destination, "juker:nao-existe"], Yes, "A imagem juker:nao-existe não está nesta máquina.");
+
+    [Theory]
+    [InlineData("-oProxyCommand=x@h")]
+    [InlineData("juker@h;id")]
+    [Trait("Spec", "SPEC-0006:IT-01")]
+    public async Task Destino_que_viraria_opcao_do_ssh_ou_comando_e_recusado(string destination) =>
+        await ShouldRefuseAsync([destination, await ImageAsync()], Yes, Usage);
+
+    [Theory]
+    [InlineData("x;id")]
+    [InlineData("--help")]
+    [Trait("Spec", "SPEC-0006:IT-01")]
+    public Task Imagem_que_viraria_comando_do_servidor_e_recusada(string image)
+    {
+        _server.PretendEveryImageIsHere();
+        return ShouldRefuseAsync([FakeServer.Destination, image], Yes, $"A imagem {image} não está nesta máquina.");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0006:IT-01")]
+    public async Task Imagem_do_env_que_uma_atualizacao_cortada_deixou_nao_e_publicada()
+    {
+        // Dado um .env com a imagem que ainda não tinha sido aprovada quando a luz acabou
+        _machine.Folder.SetVariable("JUKER_IMAGE", await ImageAsync());
+        await File.WriteAllTextAsync(Path.Combine(_machine.Folder.Deploy, ".versao-anterior"), "juker:antes\n", Cancellation);
+
+        await ShouldRefuseAsync([FakeServer.Destination], Yes, NotTested);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0006:IT-01")]
+    public async Task Imagem_do_env_nao_e_publicada_no_meio_de_uma_atualizacao()
+    {
+        // Dado o atualizar.sh desta máquina parado no meio
+        using var machine = new SimulatedPackage();
+        await machine.PutOnAirAsync("juker:boa", Cancellation);
+        _server.PretendEveryImageIsHere();
+        var stop = machine.StopAt("*pg_dump*");
+
+        // Quando alguém publica sem dizer a imagem
+        ScriptResult? refused = null;
+        var update = await machine.RunAsync("atualizar.sh", ["juker:nova"], Cancellation, async _ =>
+        {
+            await machine.ArrivedAsync(stop, Cancellation);
+            refused = await _server.RunAsync(machine.Folder, Script, [FakeServer.Destination], Cancellation, Yes);
+            SimulatedPackage.Release(stop);
+        });
+
+        // Então nada sai daqui, e a atualização termina
+        refused!.Error.Should().Contain("Outro comando do Juker está rodando nesta pasta. Espere ele terminar e tente de novo.");
+        refused.ExitCode.Should().Be(1);
+        _server.Destinations.Should().BeEmpty("o ssh nem é chamado");
+        update.ExitCode.Should().Be(0, "a atualização continua. Tela:\n{0}", update.Screen);
+    }
 
     [Theory]
     [InlineData("sim\n")]
@@ -128,6 +182,32 @@ public sealed class PublishScriptTests : IAsyncLifetime
 
     [Fact]
     [Trait("Spec", "SPEC-0006:IT-01")]
+    public async Task Arquivos_cortados_no_caminho_nao_trocam_nenhum_do_servidor()
+    {
+        // Dado um servidor com .env e os arquivos da versão de antes, e uma conexão que cai no meio dos novos
+        await File.WriteAllTextAsync(_server.EnvFile, ServerEnv, Cancellation);
+        foreach (var file in FakeServer.FilesOf(_machine.Folder.Deploy).Where(IsPublished))
+        {
+            var path = Path.Combine(_server.Deploy, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, $"{file} de antes", Cancellation);
+        }
+
+        var before = await ServerContentAsync();
+        _server.Connection = ConnectionMode.CutFiles;
+
+        var result = await PublishAsync(await ImageAsync());
+
+        // Então nada muda lá: um script pela metade deixaria o servidor sem como copiar nem atualizar
+        result.Error.Should().Contain($"Não consegui falar com {FakeServer.Destination}. Nada foi publicado.");
+        result.ExitCode.Should().Be(1);
+        ShouldHaveCalledOnlyTheServer();
+        (await ServerContentAsync()).Should().Equal(before);
+        _server.DockerCalls.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0006:IT-01")]
     public async Task Imagem_cortada_no_caminho_nao_troca_nada_no_servidor()
     {
         // Dado um servidor com .env e uma conexão que cai no meio da imagem
@@ -168,6 +248,17 @@ public sealed class PublishScriptTests : IAsyncLifetime
 
     // Uma imagem pequena que está nesta máquina. Ela nunca sobe.
     private async Task<string> ImageAsync() => await _machine.TagAsync(await _machine.CaddyImageAsync(Cancellation), Cancellation);
+
+    private async Task<string[]> ServerContentAsync()
+    {
+        var entries = new List<string>();
+        foreach (var file in _server.Files())
+        {
+            entries.Add($"{file}: {await File.ReadAllTextAsync(Path.Combine(_server.Deploy, file), Cancellation)}");
+        }
+
+        return [.. entries];
+    }
 
     private Task<ScriptResult> PublishAsync(string image) =>
         _server.RunAsync(_machine.Folder, Script, [FakeServer.Destination, image], Cancellation, Yes);

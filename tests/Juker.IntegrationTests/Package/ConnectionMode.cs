@@ -10,4 +10,7 @@ internal enum ConnectionMode
 
     /// <summary>Só metade da imagem ou da cópia passa, e o resto funciona.</summary>
     Cut,
+
+    /// <summary>Só metade do que é mandado ao servidor passa, a começar pelos arquivos do pacote.</summary>
+    CutFiles,
 }
