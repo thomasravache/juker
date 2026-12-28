@@ -47,7 +47,8 @@ Só crie o servidor depois que `docs/piloto/teste-da-tv.md` terminar com a decis
 4. Copie tudo o que apareceu, de `#cloud-config` até a última linha.
 5. No site, peça um servidor novo: Ubuntu 24.04 LTS ou LTS mais novo, processador x86-64 (não ARM), 2 processadores, 4 GB de memória e 40 GB de disco, de preferência em São Paulo.
 6. Cole o texto no campo "cloud-init" ou "user data". Sem isso, o servidor nasce sem o Juker poder entrar: se esqueceu, apague-o e crie outro.
-7. Crie o servidor e anote o endereço IPv4 dele e, se houver, o IPv6.
+7. O provedor tem um firewall próprio, no site? Libere nele também as portas 22, 80 e 443, em TCP. Sem a 22 você não entra no servidor; sem a 80 e a 443, o site não abre.
+8. Crie o servidor e anote o endereço IPv4 dele e, se houver, o IPv6.
 
 **A primeira entrada.** Espere uns 5 minutos. No lugar de `203.0.113.10`, ponha o IPv4 do servidor.
 
@@ -154,7 +155,8 @@ Só com o bar fechado, e com a `main` verde no CI.
 3. Abra `https://localhost` e confira o que mudou.
 4. Rode `./servidor/publicar.sh juker@juker.meubar.com.br` e digite `PUBLICAR`. Deve terminar em `O Juker está no ar em https://juker.meubar.com.br`.
 
-O servidor copia os dados antes de trocar a versão e volta sozinho para a anterior se a nova não funcionar. Se a conexão cair no meio, publique de novo.
+O servidor copia os dados antes de trocar a versão e volta sozinho para a anterior se a nova não funcionar.
+Se a publicação parar no meio, publique de novo antes de abrir o bar: os arquivos do pacote podem já ter mudado no servidor, mesmo com a versão antiga no ar.
 
 **Voltar para a versão anterior**, no servidor:
 

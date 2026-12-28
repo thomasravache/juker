@@ -20,7 +20,8 @@
 	}
 
 	log {
-		# O acesso só vai para o registro dele, mesmo o de quem pede um nome que não é o do site.
+		# O acesso só vai para o registro dele. O pedido com outro nome não vai para registro nenhum: o Caddy responde vazio,
+		# e ele não chega ao Juker.
 		exclude http.log.error http.log.access
 		import sem_cliente
 	}
