@@ -295,7 +295,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-28T17:58:43Z | review | major | copia-antes-do-banco | cloud-init.yaml:44-49 e :58: com Persistent=true a cópia roda assim que o servidor liga; depois de uma queda o Postgres ainda se recupera, a cópia falha (3 de 3), avisa e o dia fica sem cópia |  |  |  |
+| ACH-01 | 2026-12-28T17:58:43Z | review | major | copia-antes-do-banco | cloud-init.yaml:44-49 e :58: com Persistent=true a cópia roda assim que o servidor liga; depois de uma queda o Postgres ainda se recupera, a cópia falha (3 de 3), avisa e o dia fica sem cópia | teste:tests/Juker.CiTests/Server/CloudInitTests.cs | Copia_espera_o_Postgres_quando_o_servidor_acaba_de_ligar: vermelho em 02da248, verde em a2e1783; o revisor repetiu a queda num serviço oneshot: 3 falhas em 3 antes, 3 acertos em 3 depois (manual) | 2027-06-26 |
 | ACH-02 | 2026-12-28T17:58:43Z | review | minor | mensagem-imprecisa | publicar.sh:45 e :57: quando a imagem não chega, o texto diz que nada foi trocado, mas compose.yaml, Caddyfile e scripts já foram; o roteiro precisa mandar publicar de novo antes de abrir o bar |  |  |  |
 | ACH-03 | 2026-12-28T17:58:43Z | review | minor | roteiro-incompleto | operations.md:48: não fala do firewall do próprio provedor, que pode vir com a porta 443 fechada |  |  |  |
 | ACH-04 | 2026-12-28T17:58:43Z | review | minor | doc-contraditoria | .env.exemplo:11: diz para não mudar a senha do banco depois, e o roteiro ensina a trocar |  |  |  |
