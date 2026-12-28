@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Teste do player na TV</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;color:#eee;font:16px/1.35 system-ui,sans-serif}
+  #tela{display:grid;grid-template-columns:3fr 1fr;height:100vh;overflow:hidden}
+  #video{position:relative;background:#000}
+  #video iframe,#player{width:100%;height:100%;border:0}
+  #lado{padding:12px;overflow:hidden;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #placar b{font-size:26px}
+  #aviso{color:#ff8a80;font-weight:700}
+  #log{flex:1;overflow-y:auto;overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.35 ui-monospace,monospace;color:#bbb}
+  button{font-size:18px;padding:12px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="tela">
+  <div id="video"><div id="player"></div></div>
+  <div id="lado">
+    <div id="aviso"></div>
+    <button id="iniciar">Iniciar (clique uma vez)</button>
+    <div id="agora"></div>
+    <div id="placar"></div>
+    <div>Teclas: <b>A</b> vi anúncio, <b>T</b> travou, <b>S</b> sem som, <b>N</b> próximo, <b>1</b> ou <b>0</b> valor de <code>logged_in</code>, <b>E</b> baixar o registro</div>
+    <div id="log"></div>
+  </div>
+</div>
+<script>
+// Uso: http://localhost:8080/teste-tv.html?rodada=premium&seg=45
+//   rodada = rótulo do registro (controle, premium, continua)
+//   seg    = segundos por vídeo; 0 = vídeo inteiro
+//   lista  = ids separados por vírgula (opcional)
+//   auto   = 1 inicia sem clique (testa o autoplay com som)
+//   voltas = quantas vezes repetir a lista
+const q = new URLSearchParams(location.search);
+const RODADA = q.get('rodada') || 'sem-rotulo';
+const SEG = Number(q.get('seg') ?? 45);
+const VOLTAS = Number(q.get('voltas') ?? 1);
+const PADRAO = [
+  // 8 clipes ou gravações oficiais (embed permitido em 2026-12-24)
+  'hFCjGiawJi4','5NNi4JIwsCo','fJ9rUzIMcZQ','Zi_XLOBDo_Y','kDhptBT_-VI','hTWKbfoikeg','8JdC1NmhTVU','eVTXPUF4Oz4',
+  // 4 karaokês de canais brasileiros (embed permitido em 2026-12-24)
+  'tfhwXKd1W_o','8Qqof-Re98s','ywWn3EYn3ho','fElH7Z5uqN8',
+  // 1 que o dono NÃO deixa incorporar: tem de dar erro 101 ou 150 e a fila tem de seguir
+  '9Lxm0iSnKNc'
+];
+const LISTA = (q.get('lista') || PADRAO.join(',')).split(',').filter(Boolean);
+const FILA = Array.from({length: VOLTAS}, () => LISTA).flat();
+
+const $ = id => document.getElementById(id);
+const linhas = [], r = {tocou:0, anuncio:0, suspeita:0, travou:0, segTravado:0, erro:{}, semSom:0, autoplayBloqueado:0, relogio:0, login:'não conferido'};
+let player, i = -1, t0 = 0, comecou = false, ultPos = 0, parado = 0, avancando = false, tFim = 0, ultTick = Date.now(), errosSeguidos = 0, encerrada = false;
+
+function log(tipo, extra = '') {
+  const l = [new Date().toISOString(), RODADA, i + 1, FILA[i] || '-', tipo, extra].join(';');
+  linhas.push(l); $('log').textContent = linhas.slice(-60).join('\n'); $('log').scrollTop = 1e9;
+  try { localStorage.setItem('teste-tv-' + RODADA, linhas.join('\n')); } catch {}
+  placar(); console.log('TESTE ' + l);
+}
+function placar() {
+  $('placar').innerHTML = `tocaram <b>${r.tocou}</b> / ${FILA.length}<br>anúncios vistos <b>${r.anuncio}</b><br>login no player (logged_in) <b>${r.login}</b><br>início lento (suspeita) ${r.suspeita}<br>travadas <b>${r.travou}</b> (${r.segTravado}s)<br>erros ${JSON.stringify(r.erro)}<br>autoplay bloqueado ${r.autoplayBloqueado}<br>saltos de relógio ${r.relogio}`;
+}
+function proximo(motivo) {
+  if (encerrada || avancando) return; avancando = true;
+  if (i >= 0) log('fim', motivo);
+  i++;
+  if (i >= FILA.length) { encerrada = true; log('RODADA_COMPLETA', JSON.stringify(r)); $('agora').textContent = 'Rodada completa. Aperte E para baixar o registro.'; return; }
+  comecou = false; ultPos = 0; parado = 0; tFim = 0; t0 = Date.now();
+  $('agora').textContent = `Vídeo ${i + 1} de ${FILA.length}: ${FILA[i]}`;
+  log('carregar');
+  player.loadVideoById(FILA[i]);
+  setTimeout(() => { avancando = false; }, 300);
+}
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    host: 'https://www.youtube.com', width: '100%', height: '100%',
+    playerVars: {autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin},
+    events: {
+      onReady: () => { log('player_pronto', navigator.userAgent); if (q.get('auto') === '1') iniciar(); },
+      onStateChange: e => { log('estado', e.data); if (e.data === YT.PlayerState.ENDED) proximo('terminou'); },
+      onError: e => {
+        r.erro[e.data] = (r.erro[e.data] || 0) + 1; errosSeguidos++; log('ERRO', e.data);
+        if (e.data === 153 || errosSeguidos >= 4) {
+          encerrada = true; log('PARADO', 'erro de configuração ou 4 falhas seguidas');
+          $('agora').textContent = 'Parou: ' + (e.data === 153 ? 'erro de configuração (153)' : '4 vídeos falharam seguidos') + '. Aperte E para baixar o registro.'; return;
+        }
+        setTimeout(() => proximo('erro ' + e.data), 2000);
+      },
+      onAutoplayBlocked: () => { r.autoplayBloqueado++; log('AUTOPLAY_BLOQUEADO'); }
+    }
+  });
+};
+async function iniciar() {
+  $('iniciar').style.display = 'none';
+  try { const w = await navigator.wakeLock.request('screen'); w.onrelease = () => log('wakelock_solto'); log('wakelock_ok'); } catch (e) { log('wakelock_falhou', e.name); }
+  proximo('inicio');
+}
+setInterval(() => {
+  const agora = Date.now(), salto = agora - ultTick; ultTick = agora;
+  if (salto > 5000) { r.relogio++; log('SALTO_DE_RELOGIO', Math.round(salto / 1000) + 's (máquina suspensa ou aba congelada)'); }
+  if (encerrada || !player || !player.getPlayerState || i < 0 || i >= FILA.length || avancando) return;
+  const est = player.getPlayerState(), pos = player.getCurrentTime() || 0;
+  if (!comecou && est === 1 && pos > 0.3) {
+    comecou = true; errosSeguidos = 0; r.tocou++; tFim = SEG > 0 ? agora + SEG * 1000 : 0;
+    const demora = (agora - t0) / 1000;
+    log('comecou', demora.toFixed(1) + 's mudo=' + player.isMuted() + ' vol=' + player.getVolume() + ' dur=' + Math.round(player.getDuration()));
+    if (demora > 5) { r.suspeita++; log('INICIO_LENTO', 'anúncio ou rede? confira na tela'); }
+  } else if (comecou && (est === 1 || est === 3)) {
+    if (Math.abs(pos - ultPos) < 0.05) { parado++; if (parado === 3) { r.travou++; log('TRAVOU', 'pos=' + pos.toFixed(1)); } if (parado >= 3) r.segTravado++; }
+    else { if (parado >= 3) log('destravou', parado + 's'); parado = 0; }
+  } else if (!comecou && agora - t0 > 60000) { log('NAO_COMECOU_EM_60S', 'estado ' + est); proximo('não começou'); }
+  ultPos = pos;
+  if (tFim && agora > tFim) proximo('segmento de ' + SEG + 's');
+  placar();
+}, 1000);
+document.addEventListener('visibilitychange', () => log('visibilidade', document.visibilityState));
+addEventListener('offline', () => log('REDE_CAIU')); addEventListener('online', () => log('rede_voltou'));
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a') { r.anuncio++; log('ANUNCIO_VISTO'); }
+  if (k === 't') { r.travou++; log('TRAVADA_VISTA'); }
+  if (k === 's') { r.semSom++; log('SEM_SOM'); }
+  if (k === '1' || k === '0') { r.login = k; log('LOGIN_NO_PLAYER', 'logged_in=' + k); }
+  if (k === 'n') proximo('tecla N');
+  if (k === 'e') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([linhas.join('\n')], {type: 'text/plain'})); a.download = 'log-' + RODADA + '.txt'; a.click(); }
+});
+$('iniciar').onclick = iniciar;
+setTimeout(() => { if (!linhas.length) { $('agora').innerHTML = '<b>O player não respondeu em 15 s.</b> ' + (location.protocol === 'file:' ? 'Você abriu o arquivo direto; abra por http://localhost.' : 'Veja se a tela mostra erro 153 e confira a rede.'); log('PLAYER_NAO_RESPONDEU', location.protocol); } }, 15000);
+if (/^[\d.]+$|^\[/.test(location.hostname)) { $('aviso').textContent = 'Página aberta por IP: o YouTube recusa muita música com erro 150. Troque o endereço por http://localhost.'; log('ENDERECO_POR_IP', location.hostname); }
+const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+placar();
+</script>
+</body>
+</html>
