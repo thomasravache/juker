@@ -23,6 +23,9 @@ public sealed class SearchMissTests(PostgresFixture db)
     private const int MostTexts = 1_000;
     private const int Everything = 5_000;
 
+    /// <summary>Quem escreve no log quantos textos a limpeza apagou.</summary>
+    private const string CleanupCategory = "Juker.Modules.Catalog.Jobs.OldMissedSearchesJob";
+
     private static readonly DateOnly Night = new(2030, 1, 1);
 
     [Fact]
@@ -183,7 +186,9 @@ public sealed class SearchMissTests(PostgresFixture db)
         (await CountRowsAsync(factory, "xote na borda")).Should().Be(1);
 
         // E o log diz que saíram 3 textos e, na segunda vez, nenhum
-        logs.Records.Where(record => record.Level == LogLevel.Information && record.Message.Contains("texto", StringComparison.OrdinalIgnoreCase))
+        logs.Records
+            .Where(record => string.Equals(record.Category, CleanupCategory, StringComparison.Ordinal))
+            .Where(record => record.Level == LogLevel.Information && record.Message.Contains("texto", StringComparison.OrdinalIgnoreCase))
             .Select(record => Regex.Match(record.Message, @"\d+", RegexOptions.None, TimeSpan.FromSeconds(1)).Value)
             .Should().Equal("3", "0");
     }
