@@ -528,12 +528,13 @@ Com `JUKER_E2E_BASE_URL` definido, o `AspireAppFixture` não sobe o AppHost: `Ho
 lança `InvalidOperationException` (não existe `/_test/*` fora do `E2E`). Rode só os `Smoke`:
 
 ```bash
-JUKER_E2E_BASE_URL=https://staging.<domínio> \
+JUKER_E2E_BASE_URL=https://<domínio> \
   dotnet test --project tests/Juker.E2ETests -c Release --filter-trait "Category=Smoke"
 ```
 
-Um teste `Smoke` só usa `HostUrl` (e as credenciais do bar `juker-smoke`, ADR-0013 regra 12), nunca `Control`. Sem a
-variável, os mesmos `Smoke` rodam contra o AppHost local.
+Um teste `Smoke` só usa `HostUrl`, nunca `Control`, e só lê páginas públicas, sem entrar em bar nenhum: hoje, `/` e
+`/privacidade`. O `/health/ready` não serve, porque o pacote o fecha para quem vem de fora. Sem a variável, os mesmos `Smoke`
+rodam contra o AppHost local.
 
 ### Ensaio geral
 
