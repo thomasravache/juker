@@ -82,7 +82,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 169ms) — 492eab8 | 2026-12-29 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente ad9a4a33f96f5dc74): APPROVED em 492eab8 — 492eab8 | 2026-12-29 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:02.07); test exit 0 (duration: 9m 56s 780ms); test_integration exit 0 (duration: 9m 33s 414ms); test_e2e exit 0 (duration: 7m 29s 317ms); arch_test exit 0 (duration: 4s 840ms); security_scan exit 0 ([90m5:30AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e2df8fe | 2026-12-29 |
-| H2 Integração aprovada | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-29 |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
@@ -99,7 +99,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2026-12-29T07:33:58Z | review | minor | segredo-em-tostring | Mais três tipos mostram segredo no texto: SyncReply.Code, NowModel.TvCode e AlertAddress.Value (o endereço dos avisos). Nenhum log os escreve hoje; ficam fora dos quatro tipos desta spec |  |  |  |
+| ACH-01 | 2026-12-29T07:33:58Z | review | minor | segredo-em-tostring | Mais três tipos mostram segredo no texto: SyncReply.Code, NowModel.TvCode e AlertAddress.Value (o endereço dos avisos). Nenhum log os escreve hoje; ficam fora dos quatro tipos desta spec | spec:SPEC-0052 | SPEC-0052, proposta (manual) | — |
 
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
