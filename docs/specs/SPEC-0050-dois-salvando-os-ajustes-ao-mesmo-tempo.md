@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: none
-status: approved
+status: in-progress
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0040]
