@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-12-29
 parent:
 depends_on: [SPEC-0049, SPEC-0051]
@@ -77,14 +77,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 7. Checklist de Implementação
 **Fase 1: os quatro acertos**
-- [ ] Red: escrever UT-01, IT-01, IT-02, IT-03 e E2E-01 com a tag `SPEC-0052:<ID>`, ajustar os quatro testes existentes citados no plano e confirmar que os novos falham pelo motivo certo
-- [ ] Green: `ToString` dos três tipos, `QueuePageAsync` sem o erro igual à faixa e `GET /tv/entrar`, seguindo o padrão de referência
-- [ ] Validar: build, testes e arquitetura (G2 e G3)
+- [x] Red: escrever UT-01, IT-01, IT-02, IT-03 e E2E-01 com a tag `SPEC-0052:<ID>`, ajustar os quatro testes existentes citados no plano e confirmar que os novos falham pelo motivo certo
+- [x] Green: `ToString` dos três tipos, `QueuePageAsync` sem o erro igual à faixa e `GET /tv/entrar`, seguindo o padrão de referência
+- [x] Validar: build, testes e arquitetura (G2 e G3)
 
 **Fase 2: integração e entrega**
-- [ ] Review independente (G4)
-- [ ] Integração com a CI verde (G5) e H2
-- [ ] Relatório de Entrega (G7); CHANGELOG no PR de versão
+- [x] Review independente (G4)
+- [x] Integração com a CI verde (G5) e H2
+- [x] Relatório de Entrega (G7); CHANGELOG no PR de versão
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
@@ -96,9 +96,9 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 936ms) — ba84fd0 | 2026-12-29 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 1b672b2, nenhum achado — 3286f13 | 2026-12-29 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:57.21); test exit 0 (duration: 10m 29s 800ms); test_integration exit 0 (duration: 9m 36s 006ms); test_e2e exit 0 (duration: 7m 33s 406ms); arch_test exit 0 (duration: 4s 524ms); security_scan exit 0 ([90m6:17PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — f7244a4 | 2026-12-29 |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-29 |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2026-12-29 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 4edf03b (árvore suja) | 2026-12-29 |
 
 ## 9. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -110,28 +110,45 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
 
 ### O que foi entregue
+- No celular, a comanda bloqueada que toca em "Sair" ou vota lê o motivo uma vez só, e ele não se repete quando a Fila se atualiza.
+- `/tv/entrar` aberto pelo endereço leva à tela da TV, em vez de dar erro.
+- O código da TV e o endereço dos avisos não aparecem quando `SyncReply`, `NowModel` ou `AlertAddress` viram texto.
+- O teste da limpeza das buscas conta só as linhas de log da própria limpeza.
 
 ### Como foi feito
+Testes em `7f0fe21` e `4117698`; código em `1b672b2`.
+
+- `QueuePageAsync` tira o erro quando a comanda está bloqueada e ele é igual ao texto da faixa. A resposta continua 422, e outro erro continua aparecendo.
+- O que a SPEC-0049 fez para esconder a faixa repetida ficou igual: ainda serve em Buscar e Minhas.
+- `GET /tv/entrar` usa o `MapAction` da SPEC-0049, num grupo aberto a todos.
+- Os três tipos ganharam um `ToString` com só o nome, como `StaffSession`. O JSON da TV não mudou.
 
 ### Prova de Correção
-<!-- type fix: teste de regressão falhou antes (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+Em `4117698`, antes do código, UT-01, IT-01, IT-02, IT-03 e E2E-01 falharam: o texto mostrava o código e o endereço, o aviso vinha como erro, `/tv/entrar` dava 405 e o celular mostrava 2 avisos em vez de 1. Em `1b672b2` os cinco passam, e a suíte completa não teve falha.
 
 ### Verificação
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | O código não aparece, e a propriedade continua devolvendo o valor (`SyncReply` por reflexão, como em `SecretsInTextTests`) | PASS | `SecretsInTextTests.cs`, `SecretsInTextTests.cs`; CI 52615834202 do PR 60 |
+| IT-01 | Recebe 422 sem erro da ação, com o aviso uma vez só, dentro do trecho ao vivo, e a sessão continua aberta | PASS | `RequestsPausedTests.cs`; CI 52615834202 do PR 60 |
+| IT-02 | Os dois recebem 303 para `/tv`, sem cookie novo, e a TV continua conectada | PASS | `OpenTvTests.cs`; CI 52615834202 do PR 60 |
+| IT-03 | O endereço não aparece, e a propriedade continua devolvendo o valor (por reflexão: nenhum projeto de unidade enxerga o host) | PASS | `SecretsInTextTests.cs`; CI 52615834202 do PR 60 |
+| E2E-01 | O aviso aparece uma vez só | PASS | `BlockedComandaTests.cs`; CI 52615834202 do PR 60 |
 
 ### Definição de Pronto
-- [ ] Teste de regressão falhou antes e passa depois da correção
-- [ ] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão existente mantido
-- [ ] Disponível no ambiente-alvo via pipeline (G6)
-- [ ] Documentação/CHANGELOG atualizados quando aplicável (G7)
-- [ ] Outras ocorrências registradas como novas specs (ou nenhuma)
+- [x] Teste de regressão falhou antes e passa depois da correção
+- [x] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão existente mantido
+- [x] Disponível no ambiente-alvo via pipeline (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Documentação/CHANGELOG atualizados quando aplicável (G7) — a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Outras ocorrências registradas como novas specs (ou nenhuma) — Nenhuma.
 
 ### Deploy
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 60, com merge commit.
 
 ### Pendências
+Nenhuma.
 
 ## 11. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
