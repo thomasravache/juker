@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:6714cb5af52644d8eae169abf5ae2686bcec0e138a349c8a3c5024560587818d;emendas=1
+approved_contract: sha256:1c4bebfa5d656add4183fdd85a0a5f419e290d6c7bf617e8a853defc20e1e72b;emendas=2
 ---
 
 # SPEC-0019 — Votos
@@ -144,7 +144,7 @@ POST /b/{slug}/pedidos/{id}/voto (valor = 1, 0 ou -1)   política Guest
 - "Já passaram" ganha o texto de `VotedOut`: "Saiu pelos votos do salão."
 - Em `/privacidade`, "O que guardamos" termina com: "Guardamos também os votos da sua comanda. Os outros clientes veem só o saldo de cada música; a equipe do bar vê quem votou contra."
 
-**TV e painel.** "A seguir", na TV, e a fila do painel mostram "Votos: +3" ou "Votos: −2" ao lado da comanda; saldo 0 não aparece.
+**TV e painel.** Ao lado da comanda, a fila do painel mostra "Votos: +3" ou "Votos: −2", e "A seguir", na TV, um ícone de polegar com "+3" ou "−2"; saldo 0 não aparece.
 - TV: cada item de `next`, na resposta de `POST /api/v1/tv/sync` e na `view` do `core.js` (SPEC-0045), ganha o número `score`, como `"score": 3`. Quem escreve o texto é o `screen.js` (SPEC-0021).
 - Painel, no trecho ao vivo: o pedido com voto contra traz "Contra: comandas 20, 21 e 22" (com duas, "Contra: comandas 20 e 21"; com uma, "Contra: comanda 20"). Logo depois da fila, a seção "Saíram pelos votos", com título, comanda que pediu e o mesmo texto; sem nenhum, ela não aparece.
 
@@ -177,7 +177,7 @@ POST /b/{slug}/pedidos/{id}/voto (valor = 1, 0 ou -1)   política Guest
 | Chegaram juntos | 10 comandas contra; 10 aparelhos da mesma comanda a favor | 5 votos aceitos e uma saída; saldo +1 | IT-05 |
 | Apagar | pedidos de 31 e de 29 dias, com votos; `ForgetAsync` da comanda 9 | somem com o pedido; ficam; somem só os que a 9 deu | IT-06 |
 | Opção do comando | sem a opção; 0; 50; 51; `dez` | 5; "0 (desligado)"; 50; recusadas com saída 1 | IT-07 |
-| Saldo na TV | próximas com saldo a favor, 0 e contra | `score` na resposta e na `view`; na tela, "Votos: +1", nada e "Votos: −1" | IT-08, E2E-02 |
+| Saldo na TV | próximas com saldo a favor, 0 e contra | `score` na resposta e na `view`; na tela, o ícone com "+1", nada e o ícone com "−1" | IT-08, E2E-02 |
 | Votos no painel | saldos 3, 0 e −2; votos contra; um pedido que saiu | "Votos: +3", nada e "Votos: −2"; "Contra: …"; "Saíram pelos votos" | UT-05, IT-09 |
 | Voto pela tela | toque em "Curtir" | 303 para a música votada, com o botão apertado | IT-09, E2E-01 |
 | Aviso de privacidade | `/privacidade` | traz a frase dos votos | IT-09 |
@@ -231,7 +231,7 @@ POST /b/{slug}/pedidos/{id}/voto (valor = 1, 0 ou -1)   política Guest
 
 ### 7.5 Testes E2E
 - **E2E-01** — Dado um bar criado por comando com o limite padrão, a música da comanda 12 tocando e pedidos da 7 e da 9 esperando nessa ordem, quando a 12, em Chromium, toca em "Curtir" na música da 9, então a da 9 passa para a posição 1, com "+1" e o botão apertado. Quando 9, 3, 4, 5 e 12 tocam em "Não curtir" na música da 7, então ela some da fila da 12, e o celular da 7 mostra "Saiu pelos votos do salão." sem recarregar. Os botões têm 44×44 px ou mais e o axe não acha violação na Fila.
-- **E2E-02** — Dado outro bar, com a página `/tv` aberta em Chromium com o player falso, a comanda 12 tocando e pedidos da 3, da 7 e da 9 esperando nessa ordem, quando a 12 curte o da 9 e não curte o da 3, então "A seguir" passa a mostrar a da 9, com "Votos: +1", a da 7, sem a palavra "Votos", e a da 3, com "Votos: −1", nessa ordem e sem recarregar a página.
+- **E2E-02** — Dado outro bar, com a página `/tv` aberta em Chromium com o player falso, a comanda 12 tocando e pedidos da 3, da 7 e da 9 esperando nessa ordem, quando a 12 curte o da 9 e não curte o da 3, então "A seguir" passa a mostrar a da 9, com o ícone e "+1", a da 7, sem ícone nem saldo, e a da 3, com o ícone e "−1", nessa ordem e sem recarregar a página.
 
 ### 7.6 Outros
 - N/A — sem requisito de carga ou acessibilidade além do axe do E2E-01.
@@ -380,3 +380,4 @@ Completar o plano de volta à versão anterior, numa emenda a aprovar: ao revert
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
 | 2 | 2026-12-24 | O voto age dentro da volta da noite, sem furar a vez; entram VoteAsync, ListVotesAsync, Score, VotedOut e --votes-to-remove (0 desliga); a equipe vê quem votou contra; saem o PUT da API, os eventos e o tempo real; votar é um formulário da página da fila | A regra da fila mudou e as telas viraram páginas do servidor | SPEC-0040 | thomas, 2026-12-24 |
+| texto | 2026-12-29 | Na TV, "A seguir" mostra os votos com um ícone de polegar e "+4", sem a palavra "Votos"; celular e painel não mudam | "Votos: +4" cortava o nome do artista (SPEC-0049) | SPEC-0049 | thomas, 2026-12-29 |
