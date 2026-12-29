@@ -60,7 +60,7 @@ public sealed partial class AccessTests(PostgresFixture db)
         (await site.WhoIsAsync(phone.Session))!.Comanda.Should().Be(12);
         foreach (var route in routes.Where(route => route.Method is "GET"))
         {
-            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, song), route);
+            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, song), route, routes);
         }
 
         // E a tela de entrar do outro bar abre como para quem nunca entrou
@@ -81,7 +81,7 @@ public sealed partial class AccessTests(PostgresFixture db)
         routes.Should().NotBeEmpty();
         foreach (var route in routes.Where(route => route.Method is "GET"))
         {
-            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, mine.Media.MediaId), route);
+            ShouldAttend(await CallAsync(phone, route, "rock", mine.RequestId, mine.Media.MediaId), route, routes);
         }
 
         // Quando dá 06:00
@@ -172,11 +172,18 @@ public sealed partial class AccessTests(PostgresFixture db)
         && route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => string.Equals(data.Policy, AccessPolicies.Guest, StringComparison.Ordinal));
 
     // A página de uma busca no YouTube não existe com o código de um pedido: quem está dentro volta para Buscar (SPEC-0014).
-    private static void ShouldAttend(GuestPage page, GuestRoute route)
+    // O endereço de uma ação leva a uma das telas (SPEC-0049).
+    private static void ShouldAttend(GuestPage page, GuestRoute route, List<GuestRoute> routes)
     {
         if (route.Path.StartsWith($"{Area}/youtube/", StringComparison.Ordinal))
         {
             page.ShouldGoTo("/b/rock/buscar");
+            return;
+        }
+
+        if (routes.Contains(route with { Method = "POST" }))
+        {
+            page.Location.Should().BeOneOf("/b/rock/buscar", "/b/rock/fila");
             return;
         }
 

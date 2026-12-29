@@ -80,6 +80,31 @@ internal sealed partial class TvScreen(IPage page) : PageObject(page)
 
     public ILocator SoundButton => Page.GetByRole(AriaRole.Button, new() { Name = SoundBlocked, Exact = true });
 
+    /// <summary>Os desenhos à vista nesta parte da tela.</summary>
+    public static ILocator IconsIn(ILocator part) => part.Locator("svg").Filter(new() { Visible = true });
+
+    /// <summary>
+    /// Se este elemento aparece inteiro: nada em volta o corta, e ele cabe na tela. Do que só tem texto, contam as letras, também
+    /// as que as reticências esconderiam.
+    /// </summary>
+    public static Task<bool> IsWholeAsync(ILocator one) => one.EvaluateAsync<bool>(
+        """
+        element => {
+          const isText = element.childElementCount === 0 && element.textContent.trim() !== '';
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const box = (isText ? range : element).getBoundingClientRect();
+          const fits = limits => box.left >= limits.left - 1 && box.top >= limits.top - 1
+            && box.right <= limits.right + 1 && box.bottom <= limits.bottom + 1;
+          for (let around = isText ? element : element.parentElement; around !== null; around = around.parentElement) {
+            if (getComputedStyle(around).overflow !== 'visible' && !fits(around.getBoundingClientRect())) {
+              return false;
+            }
+          }
+          return box.width > 0 && fits({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+        }
+        """);
+
     /// <summary>O elemento à vista com este texto inteiro.</summary>
     public ILocator Text(string text) => Page.GetByText(text, new() { Exact = true }).Filter(new() { Visible = true });
 

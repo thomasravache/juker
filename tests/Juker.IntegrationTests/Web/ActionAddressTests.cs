@@ -15,9 +15,105 @@ public sealed class ActionAddressTests(PostgresFixture db)
 {
     private const string Search = "/b/rock/buscar";
     private const string Queue = "/b/rock/fila";
+    private const string Panel = "/admin";
     private const string Link = "https://youtu.be/abcDEF123_-";
 
+    private const string Settings = SettingsSteps.Address;
+
+    // A tabela da seção 3: cada ação e a tela dela. O {id} é um pedido que espera.
+    private static readonly (string Action, string Screen)[] GuestActions =
+    [
+        ("/b/rock/karaoke", Search), ("/b/rock/youtube", Search), ("/b/rock/pedidos", Search), ("/b/rock/link", Search),
+        ("/b/rock/pedidos/{id}/remover", Queue), ("/b/rock/pedidos/{id}/voto", Queue), ("/b/rock/sair", Queue),
+    ];
+
+    private static readonly (string Action, string Screen)[] StaffActions =
+    [
+        ("/admin/pular", Panel), ("/admin/pausar", Panel), ("/admin/continuar", Panel), ("/admin/pedidos", Panel), ("/admin/youtube", Panel),
+        ("/admin/fila/{id}/remover", Panel), ("/admin/vetar", Panel), ("/admin/vetar/desfazer", Panel), ("/admin/bloquear", Panel),
+        ("/admin/desbloquear", Panel), ("/admin/recomecar", Panel), ("/admin/sair", Panel),
+        (SettingsSteps.BringBack, Settings), (SettingsSteps.ChangePassword, Settings), (SettingsSteps.Disconnect, Settings),
+    ];
+
     private static readonly FakeVideo Studio = new("abcDEF123_-", "Boate Azul de Fora");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Spec", "SPEC-0049:IT-01")]
+    public async Task Aberto_por_GET_leva_a_tela_da_acao_e_nada_muda(bool paused)
+    {
+        // Dado o bar com a música tocando ou pausada, o que "Pausar" ou "Continuar" mudaria
+        using var youtube = new ScriptedYouTube().Knows(Studio);
+        await using var bar = await OpenAsync(youtube);
+        if (paused)
+        {
+            (await bar.Ana.SendAsync("/admin/pausar")).ShouldGoTo(Panel);
+        }
+
+        (await bar.Phone.GetAsync(Queue)).ShouldBeOk();
+        (await bar.Ana.OpenAsync()).ShouldBeOk();
+        var before = await ReadAsync(bar);
+
+        // Quando o cliente e a Ana abrem cada endereço, sozinho e com os dados que a ação usaria
+        foreach (var (action, screen) in GuestActions)
+        {
+            var own = action.EndsWith("/remover", StringComparison.Ordinal);
+            var path = action.Replace("{id}", $"{(own ? bar.Own : bar.Waiting).RequestId}", StringComparison.Ordinal);
+            foreach (var address in new[] { path, $"{path}?mediaId={bar.Free}&q=evidencias&ligado=1&valor=-1&link={Uri.EscapeDataString(Link)}" })
+            {
+                var page = await bar.Phone.GetAsync(address);
+                page.ShouldGoTo(screen);
+                page.Cookies.Should().BeEmpty("{0} não liga o modo nem encerra a sessão", address);
+            }
+
+            (await ReadAsync(bar)).Should().Equal(before, "abrir {0} não faz a ação", action);
+        }
+
+        foreach (var (action, screen) in StaffActions)
+        {
+            var path = action.Replace("{id}", $"{bar.Waiting.RequestId}", StringComparison.Ordinal);
+            var song = action is "/admin/vetar/desfazer" or SettingsSteps.BringBack ? bar.Banned : bar.Waiting.Media.MediaId;
+            foreach (var address in new[] { path, $"{path}?requestId={bar.Playing.RequestId}&mediaId={song}&comanda=40&aceitar=0" })
+            {
+                (await bar.Ana.GetAsync(address)).ShouldGoTo(screen);
+            }
+
+            (await ReadAsync(bar)).Should().Equal(before, "abrir {0} não faz a ação", action);
+        }
+
+        // Então as sessões e a TV continuam valendo, a senha é a mesma, e nada foi ao YouTube
+        (await bar.Phone.GetAsync(Queue)).ShouldBeOk();
+        (await bar.Ana.OpenAsync()).ShouldBeOk();
+        (await bar.Tv.IdleAsync()).Now!.RequestId.Should().Be(bar.Playing.RequestId);
+        using var again = await bar.Site.EnterAsync();
+        youtube.Operations.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0049:IT-01")]
+    public async Task Sem_sessao_o_endereco_da_acao_responde_o_mesmo_que_a_tela_dela()
+    {
+        using var youtube = new ScriptedYouTube();
+        await using var bar = await OpenAsync(youtube);
+        using var stranger = bar.Site.Phone();
+        using var anonymous = bar.Site.Browser();
+        var before = await ReadAsync(bar);
+
+        foreach (var (action, screen) in GuestActions)
+        {
+            (await stranger.GetAsync(screen)).ShouldGoTo("/b/rock");
+            (await stranger.GetAsync(action.Replace("{id}", $"{bar.Waiting.RequestId}", StringComparison.Ordinal))).ShouldGoTo("/b/rock");
+        }
+
+        foreach (var (action, screen) in StaffActions)
+        {
+            (await anonymous.GetAsync(screen)).ShouldGoTo("/admin/entrar");
+            (await anonymous.GetAsync(action.Replace("{id}", $"{bar.Waiting.RequestId}", StringComparison.Ordinal))).ShouldGoTo("/admin/entrar");
+        }
+
+        (await ReadAsync(bar)).Should().Equal(before);
+    }
 
     [Fact]
     [Trait("Spec", "SPEC-0049:IT-01")]
@@ -91,6 +187,10 @@ public sealed class ActionAddressTests(PostgresFixture db)
         (await ana.SendAsync("/admin/sair")).ShouldGoTo("/admin/entrar");
         (await ana.OpenAsync()).ShouldGoTo("/admin/entrar");
     }
+
+    /// <summary>Tudo o que uma ação muda: o banco inteiro e o que o painel lê dos módulos.</summary>
+    private static async Task<IReadOnlyList<string>> ReadAsync(OpenBar bar) =>
+        [.. await bar.Site.ReadStateAsync(bar.Site.Rock), .. await bar.Site.Factory.ReadDatabaseAsync()];
 
     private static async Task<IEnumerable<string>> WaitingAsync(AdminSite site) =>
         (await site.QueueAsync()).Next.Select(item => item.Media.Title);

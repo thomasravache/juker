@@ -8,11 +8,11 @@ namespace Juker.Web.UnitTests.Components;
 [Trait("Category", "Unit")]
 public sealed class IconTests : BunitContext
 {
-    // A lista fechada da SPEC-0007 (seção 6).
+    // A lista fechada da SPEC-0007 (seção 6), com o polegar da SPEC-0049.
     private static readonly string[] Names =
     [
         "search", "list-music", "music", "mic", "play", "pause", "skip-forward", "trash-2", "ban", "tv", "wifi-off", "volume-x",
-        "log-out", "qr-code", "undo-2", "rotate-ccw", "check", "x", "info", "triangle-alert", "circle-alert", "lock",
+        "log-out", "qr-code", "undo-2", "rotate-ccw", "check", "x", "info", "triangle-alert", "circle-alert", "lock", "thumbs-up",
     ];
 
     [Fact]
