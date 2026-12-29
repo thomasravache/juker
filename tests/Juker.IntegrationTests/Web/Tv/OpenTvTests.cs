@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Juker.IntegrationTests.Web.Tv;
 
-/// <summary>O que <c>GET /tv</c> mostra a cada navegador.</summary>
+/// <summary>O que <c>GET /tv</c> mostra a cada navegador, e o <c>GET /tv/entrar</c>, que só leva a ela.</summary>
 [Trait("Category", "Integration")]
 public sealed class OpenTvTests(PostgresFixture db)
 {
@@ -50,6 +50,37 @@ public sealed class OpenTvTests(PostgresFixture db)
         }
 
         (await site.BeatAsync(current.Token)).Should().NotBeNull();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0052:IT-02")]
+    public async Task O_endereco_de_conectar_aberto_por_GET_so_leva_a_tela_da_TV()
+    {
+        // Dado um navegador sem sessão e outro com a TV conectada
+        await using var site = await TvSite.OpenAsync(db);
+        var tv = await site.ConnectAsync();
+        using var stranger = site.Browser();
+        using var connected = site.Browser().UseSession(AccessPolicies.Tv, tv.Token);
+
+        // Quando os dois abrem o endereço que fica depois de uma senha errada, sozinho e com a senha certa no link
+        foreach (var browser in new[] { stranger, connected })
+        {
+            foreach (var address in new[] { "/tv/entrar", $"/tv/entrar?usuario={TvSite.UserName}&senha={site.Password}" })
+            {
+                using var response = await browser.GetAsync(new Uri(address, UriKind.Relative), TestContext.Current.CancellationToken);
+
+                // Então vão para /tv, sem cookie novo
+                response.StatusCode.Should().Be(HttpStatusCode.SeeOther);
+                response.Headers.Location!.OriginalString.Should().Be("/tv");
+                response.SetCookies().Select(cookie => cookie.Name.ToString()).Should().BeEmpty();
+            }
+        }
+
+        // E nenhuma senha é conferida, e a TV continua conectada
+        site.Attempts.Should().BeEmpty();
+        using var page = await connected.OpenTvAsync();
+        await page.ShouldBeTheScreenAsync();
+        (await site.BeatAsync(tv.Token)).Should().NotBeNull();
     }
 
     [Theory]
