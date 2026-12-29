@@ -14,6 +14,7 @@ public sealed class SecretsInTextTests
 {
     // Palavras à toa, que não são segredo de ninguém.
     private const string Code = "abacaxi";
+    private const string Pass = "jabuticaba";
     private const string Network = "pitanga";
 
     private static readonly VenueId Venue = new(Guid.Empty);
@@ -30,6 +31,37 @@ public sealed class SecretsInTextTests
         using var both = new AssertionScope();
         ShouldNotShow(command, Code, Network);
         type.GetProperty("Attempt")!.GetValue(command).Should().BeSameAs(attempt);
+    }
+
+    [Fact]
+    public void A_sessao_do_cliente_nao_mostra_o_codigo()
+    {
+        var guest = new GuestIdentity(Venue, new DateOnly(2026, 12, 29), 12, Guid.Empty);
+        var session = new GuestSession(guest, Code, DateTimeOffset.UnixEpoch);
+
+        using var both = new AssertionScope();
+        ShouldNotShow(session, Code);
+        (session.Guest, session.Token, session.ExpiresAt).Should().Be((guest, Code, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
+    public void O_codigo_da_TV_nao_mostra_o_codigo_nem_o_passe()
+    {
+        var pin = new VenuePin(Code, Pass, DateTimeOffset.UnixEpoch);
+
+        using var both = new AssertionScope();
+        ShouldNotShow(pin, Code, Pass);
+        (pin.Code, pin.Pass, pin.ExpiresAt).Should().Be((Code, Pass, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
+    public void A_tentativa_de_entrar_nao_mostra_o_codigo_nem_a_rede()
+    {
+        var attempt = new EntryAttempt(Venue, 12, Code, Guid.Empty, Network);
+
+        using var both = new AssertionScope();
+        ShouldNotShow(attempt, Code, Network);
+        (attempt.Venue, attempt.Comanda, attempt.Code, attempt.DeviceId, attempt.Network).Should().Be((Venue, 12, Code, Guid.Empty, Network));
     }
 
     private static void ShouldNotShow(object value, params string[] secrets)
