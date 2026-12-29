@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:960c5e32a423a12620d7f629083d6382748d94381ed6365a942ed45db517fcae;emendas=0
+approved_contract: sha256:9195fe52ea25780eb54b68ec4e866d3379c327155dbbb5f8bd499d773ec8951d;emendas=1
 ---
 
 # SPEC-0038 — Conferir as músicas do YouTube todo dia
@@ -106,7 +106,7 @@ Nos dois casos a ordem é a mesma: primeiro as fora do ar, depois as que tocam; 
 - **Dados atualizados:** a duração é sempre a do YouTube. Título e artista acompanham o título e o canal do YouTube, menos o que uma pessoa corrigiu na planilha. Para saber a diferença, o Juker guarda o último título e o último canal que o YouTube respondeu: texto mostrado igual ao último passa a ser o novo; diferente, foi corrigido e fica. Na primeira conferência depois da importação ainda não há último, e vale a resposta de agora: planilha diferente dela é correção. Título e artista são decididos em separado, e importar de novo esquece os dois últimos.
 - **Falha na TV:** conta uma vez cada vez que `MarkUnplayableAsync` tira do ar uma música que tocava. Assim, a que falhou uma vez volta no dia seguinte, se o YouTube disser que está boa; a que falhou de novo só volta com outra importação, que zera a conta. Sem isso, o mesmo vídeo com defeito falharia toda noite. Na SPEC-0015 só a importação trazia a música de volta; esta regra substitui aquela.
 
-**Chamada:** `GET {YouTube:BaseUrl}videos?part=snippet,contentDetails,status&id={até 50 códigos}`, pelo cliente da SPEC-0016: a chave em `key`, 5 s por chamada e 1 nova tentativa em 5xx ou falha de conexão. Lê `id`, `snippet.title`, `snippet.channelTitle`, `snippet.liveBroadcastContent`, `contentDetails.duration`, `contentDetails.contentRating.ytRating`, `contentDetails.regionRestriction`, `status.privacyStatus`, `status.embeddable` e `status.madeForKids`. Para a conferência, resposta boa é 200 com `kind` igual a `youtube#videoListResponse`; nela, `items` vazio ou ausente quer dizer que nenhum vídeo veio. Qualquer outro 200 é falha: sem essa diferença, uma resposta errada tiraria 50 músicas do ar.
+**Chamada:** `GET {YouTube:BaseUrl}videos?part=snippet,contentDetails,status&id={até 50 códigos}`, pelo cliente da SPEC-0016: a chave em `key`, 5 s por chamada e 1 nova tentativa em 5xx ou falha de conexão. Lê `id`, `snippet.title`, `snippet.channelTitle`, `snippet.liveBroadcastContent`, `contentDetails.duration`, `contentDetails.contentRating.ytRating`, `contentDetails.regionRestriction`, `status.privacyStatus`, `status.embeddable` e `status.madeForKids`. Para a conferência, resposta boa é 200 com `kind` igual a `youtube#videoListResponse`; nela, `items` vazio ou ausente quer dizer que nenhum vídeo veio. Qualquer outro 200 é falha: sem essa diferença, uma resposta errada tiraria 50 músicas do ar. Item sem `id` também é falha. Vídeo que veio com dados ilegíveis fica sem conferir, como estava e fora das contas, e os outros seguem; se nenhum grupo trouxe vídeo pedido e legível, é falha, e ninguém sai do ar.
 
 **Comando:** `juker admin check-catalog`, sem opções. Deu certo: saída 0 e, no stdout, "Conferidas 312: 5 saíram, 1 voltou, 4 mudaram." Só o número 1 pede singular: "Conferida 1: 1 saiu, 0 voltaram, 0 mudaram." Catálogo vazio: nenhuma chamada e "Conferidas 0: 0 saíram, 0 voltaram, 0 mudaram." Falha: saída 1, stdout vazio e, no stderr, o texto da tabela:
 
@@ -331,3 +331,4 @@ Vídeo privado que venha sem a duração fica sem conferir em vez de sair do ar,
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| texto | 2026-12-29 | Vídeo com dados ilegíveis fica sem conferir; nenhuma resposta aproveitável, ou item sem `id`, é falha (DEC-01) | O texto passa a dizer o que o código já faz, na decisão confirmada em 27/12; nenhum comportamento muda | nenhuma | thomas, 2026-12-29 |

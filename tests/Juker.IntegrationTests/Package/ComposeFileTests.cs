@@ -91,7 +91,7 @@ public sealed partial class ComposeFileTests
         // Cada volume está onde o serviço guarda os dados
         juker.TryGetProperty("volumes", out _).Should().BeFalse("o Juker não guarda nada no contêiner");
         Volumes(postgres).Should().Equal("banco:/var/lib/postgresql");
-        Volumes(caddy).Should().BeEquivalentTo("caddy-dados:/data", "caddy-config:/config");
+        Volumes(caddy).Should().BeEquivalentTo("caddy-dados:/data", "caddy-config:/config", "registros:/registros");
 
         // E as imagens são as da tabela, com o Caddy fixado
         juker.GetProperty("image").GetString().Should().Be(Image);

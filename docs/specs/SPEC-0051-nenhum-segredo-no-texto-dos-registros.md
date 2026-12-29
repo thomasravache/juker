@@ -1,0 +1,124 @@
+---
+id: SPEC-0051
+title: Nenhum segredo no texto dos registros
+tier: lite
+type: refactor
+user_facing: false
+security: [acesso]
+status: in-progress
+created: 2026-12-28
+parent:
+depends_on: [SPEC-0040]
+consumes_contract: []
+touches: ["src/Modules/Playback/Juker.Modules.Playback.Contracts/TvSession.cs", "src/Modules/Sessions/Juker.Modules.Sessions.Contracts/**", "tests/Juker.Modules.*.UnitTests/**"]
+adrs: []
+external: []
+size: S
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:87096669464b9987cbc4b63d4b4eb1fbcb903a1da9b7c1eda6806799274ff423;emendas=0
+---
+
+# SPEC-0051 — Nenhum segredo no texto dos registros
+
+
+## 1. Problema
+Quatro tipos mostram um segredo quando viram texto: `TvSession` e `GuestSession`, o código de sessão; `VenuePin`, o código da TV e o passe do QR; `EntryAttempt`, o código digitado e a rede do celular. Hoje nenhuma linha de log os escreve. Uma linha nova, escrita com pressa, escreveria. A SPEC-0040 já corrigiu os da equipe, mas quatro deles ficaram sem teste (ACH-06 e ACH-07).
+
+## 2. Causa Raiz
+Todo `record` do C# ganha um `ToString` que lista todas as propriedades. Os quatro tipos usam esse padrão. `EnterCommand` leva um `EntryAttempt` dentro e mostra o que ele mostrar.
+
+## 3. Mudança Proposta
+Os quatro tipos passam a ter um `ToString` próprio, que devolve só o nome do tipo, como `StaffSession` já faz. Nenhuma propriedade, assinatura ou comportamento muda.
+
+Ganham também o teste que faltava: `StaffSession`, `SavedStaff`, `FindStaffSessionQuery` e `SignOutCommand`.
+
+**Padrão seguido:** `StaffSession.cs` e `tests/Juker.Modules.Venues.UnitTests/SecretsInTextTests.cs`.
+
+**Rollback:** reverter o merge.
+
+**Outras ocorrências:** Nenhuma
+
+### Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | ler no log um código de sessão, o código da TV ou o passe do QR para entrar no lugar de alguém | o texto desses tipos só tem o nome deles; a sessão devolvida continua com o código, que abre a tela | regra do produto | UT-01, UT-02 |
+
+### Propriedades
+Nenhuma — são oito tipos, cada um com o seu caso.
+
+## 4. Plano de Testes (TDD)
+- **CH-01** — Dado `StaffSession`, `SavedStaff`, `FindStaffSessionQuery` e `SignOutCommand` com um segredo inventado, quando viram texto, então o segredo não aparece (já é assim; falta o teste).
+- **UT-01** — Dado `GuestSession`, `VenuePin`, `EntryAttempt` e `EnterCommand` com código, passe e rede inventados, quando viram texto, então nenhum desses valores aparece, e as propriedades continuam devolvendo cada um.
+- **UT-02** — Dado `TvSession` com um código inventado, quando vira texto, então o código não aparece, e `Token` continua devolvendo o código.
+- Integração/E2E: N/A — nenhuma entrada, saída ou tela muda.
+
+## 5. Questões em Aberto
+Nenhuma
+
+## 6. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
+
+## 7. Checklist de Implementação
+**Fase 1: texto sem segredo**
+- [ ] CH-01 verde no código atual, antes da mudança
+- [ ] Red: UT-01 e UT-02 falhando pelo motivo certo
+- [ ] Green: `ToString` próprio nos quatro tipos
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); G6 N/A até haver servidor
+
+## 8. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PASS | validate: 0 erro(s) — 399fa00 | 2026-12-28 |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 9. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 10. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
+
+### O que foi entregue
+
+### Como foi feito
+
+### Prova de Correção
+<!-- type fix: teste de regressão falhou antes (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Teste de regressão falhou antes e passa depois da correção
+- [ ] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão existente mantido
+- [ ] Disponível no ambiente-alvo via pipeline (G6)
+- [ ] Documentação/CHANGELOG atualizados quando aplicável (G7)
+- [ ] Outras ocorrências registradas como novas specs (ou nenhuma)
+
+### Deploy
+
+### Pendências
+
+## 11. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
+| Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|

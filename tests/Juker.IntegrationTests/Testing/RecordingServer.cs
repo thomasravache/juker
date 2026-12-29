@@ -10,11 +10,15 @@ using Microsoft.Extensions.Logging;
 namespace Juker.IntegrationTests.Testing;
 
 /// <summary>
-/// Servidor HTTP local (Kestrel numa porta livre) que faz o papel do ambiente implantado no SPEC-0025:CT-01: responde
-/// <c>/health/ready</c> com 200, qualquer outro caminho com 404, e registra todos os caminhos pedidos.
+/// Servidor HTTP local (Kestrel numa porta livre) que responde como o pacote visto de fora (SPEC-0006:IT-06): as duas páginas
+/// públicas com 200, qualquer outro caminho com 404, até <c>/health/ready</c>. Registra todos os caminhos pedidos.
 /// </summary>
 internal sealed class RecordingServer : IAsyncDisposable
 {
+    private const string Home = "<p>Uma música de cada comanda por rodada. Ninguém paga para passar na frente.</p>";
+    private const string Privacy = "<h1>Aviso de privacidade</h1>";
+    private const string Html = "text/html; charset=utf-8";
+
     private readonly WebApplication _app;
     private readonly ConcurrentQueue<string> _paths;
 
@@ -29,7 +33,9 @@ internal sealed class RecordingServer : IAsyncDisposable
 
     public IReadOnlyList<string> Paths => [.. _paths];
 
-    public static async Task<RecordingServer> StartAsync(CancellationToken cancellationToken)
+    /// <param name="homeStatus">O status da página inicial: 500 faz o papel do ambiente quebrado.</param>
+    /// <param name="cancellationToken">O cancelamento do teste.</param>
+    public static async Task<RecordingServer> StartAsync(int homeStatus, CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -42,7 +48,8 @@ internal sealed class RecordingServer : IAsyncDisposable
             paths.Enqueue(context.Request.Path.Value ?? string.Empty);
             return next(context);
         });
-        app.MapGet("/health/ready", () => Results.Text("Healthy"));
+        app.MapGet("/", () => Results.Text(Home, Html, statusCode: homeStatus));
+        app.MapGet("/privacidade", () => Results.Text(Privacy, Html));
 
         await app.StartAsync(cancellationToken);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();

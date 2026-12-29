@@ -59,11 +59,14 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-dados:/data
       - caddy-config:/config
+      # O registro de acesso, que fica 6 meses fora do banco e das cópias.
+      - registros:/registros
 
 volumes:
   banco:
   caddy-dados:
   caddy-config:
+  registros:
 
 networks:
   default:

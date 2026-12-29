@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:c4dca0d3f4a843bd30b17e0870d3cbb6d2a2b0d2aea48b29ffa5a15806490eff;emendas=0
+approved_contract: sha256:738d8bd3823c2f2ebbf8dbecd29969c4e9c8834b4d86877ed7afdf8c391abe06;emendas=1
 ---
 
 # SPEC-0039 — Resumo da noite e pedido para apagar dados
@@ -156,7 +156,7 @@ São 6 pedidos: 2 tocadas, 1 pulada, 1 tirada pelo bar, 1 que falhou e 1 que a c
 
 **Comando:** `juker admin forget --venue rock --date AAAA-MM-DD --comanda 12`, com as três opções obrigatórias. Apaga os pedidos, o bloqueio e as entradas daquela comanda, naquela noite e naquele bar, e mais nada.
 - Saída 0: "Apagado: 3 pedidos e 1 entrada da comanda 12 em 01/01/2030." Sem pedido nem entrada: "Nada guardado da comanda 12 em 01/01/2030." Só o número 1 pede singular. O bloqueio sai junto e não entra na conta.
-- Saída 1, com o texto no stderr, nada no stdout e nada apagado: bar que não existe, "Não achei esse bar."; data que não existe ou em outro formato, "Data inválida: use AAAA-MM-DD."; noite atual ou futura, "Essa noite ainda não acabou."
+- Saída 1, com o texto no stderr, nada no stdout e nada apagado: bar que não existe, "Não achei esse bar."; data que não existe ou em outro formato, "Data inválida: use AAAA-MM-DD."; noite atual ou futura, "Essa noite ainda não acabou."; `--comanda` que não é número, "Comanda inválida."
 - O resumo daquela noite passa a sair sem a comanda: onde as músicas dela tocaram, aparece silêncio.
 - A ligação da comanda com as buscas no YouTube já some sozinha até um dia depois da noite (SPEC-0014).
 
@@ -380,3 +380,4 @@ Escrever na seção 6, numa emenda a aprovar, o texto "Comanda inválida." (ACH-
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| texto | 2026-12-29 | `forget` com `--comanda` que não é número responde "Comanda inválida." (ACH-03) | O texto passa a dizer o que o código já faz; nenhum comportamento muda | nenhuma | thomas, 2026-12-29 |

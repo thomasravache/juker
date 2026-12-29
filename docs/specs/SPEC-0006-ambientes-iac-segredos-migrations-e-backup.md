@@ -5,12 +5,12 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario, integracao]
-status: approved
+status: in-progress
 created: 2026-09-30
 parent: SPEC-0042
 depends_on: [SPEC-0008, SPEC-0036]
 consumes_contract: []
-contract_version: 2
+contract_version: 3
 touches: ["deploy/**", "docs/operations.md", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.E2ETests/Smoke/**", "tests/Juker.CiTests/Server/**", "tests/Juker.IntegrationTests/Testing/**", "docs/testing.md"]
 adrs: [ADR-0016, ADR-0018, ADR-0022, ADR-0025]
 external: []
@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:9f637fe18c3c2ea56ba4d8b4462b076b10a16ebb5facbbeb045948be6b989330;emendas=2
+approved_contract: sha256:e55a9c4988e11a10164c788c3fe1ad4180f0502192efd902487e2102e312f0c8;emendas=3
 ---
 
 # SPEC-0006 — Servidor, domínio e segredos
@@ -108,7 +108,7 @@ Duas armadilhas: porta publicada pelo Docker não passa pelo `ufw`, então quem 
 1. Sem destino: "Uso: ./servidor/publicar.sh juker@juker.meubar.com.br [imagem]".
 2. Sem imagem no comando, vale a `JUKER_IMAGE` do `.env` desta máquina, que é a que acabou de ser testada aqui. Sem nenhuma das duas: "Rode ./atualizar.sh antes: a imagem que vai para o servidor é a que já funcionou nesta máquina." Imagem que não existe: "A imagem juker:x não está nesta máquina."
 3. Pergunta "Isto põe juker:x no ar em juker@juker.meubar.com.br. Faça só com o bar fechado. Digite PUBLICAR para continuar: ". Qualquer outra resposta: "Nada foi publicado."
-4. Manda para `/opt/juker/deploy`, por SSH, só `compose.yaml`, `Caddyfile`, `.env.exemplo`, os `.sh` e a pasta `servidor/`. É uma lista do que vai, e não do que fica, para nenhum outro arquivo escapar. Falhou: "Não consegui falar com juker@juker.meubar.com.br. Nada foi publicado."
+4. Manda para `/opt/juker/deploy`, por SSH, só `compose.yaml`, `Caddyfile`, `.env.exemplo`, `comum.bash` (as funções que os `.sh` usam), os `.sh` e a pasta `servidor/`. É uma lista do que vai, e não do que fica, para nenhum outro arquivo escapar. Falhou: "Não consegui falar com juker@juker.meubar.com.br. Nada foi publicado."
 5. Sem `.env` no servidor: "Os arquivos chegaram, mas falta o .env no servidor. Entre nele, rode /opt/juker/deploy/preparar.sh e publique de novo."
 6. Manda a imagem com `docker save`, comprimida, direto para o `docker load` de lá. Falhou: "A imagem não chegou inteira. Nada foi trocado no servidor."
 7. Roda `/opt/juker/deploy/atualizar.sh juker:x` no servidor. O que ele diz aparece aqui, e se ele falha este também falha.
@@ -194,7 +194,7 @@ Nenhuma — são arquivos de configuração e scripts, com poucos casos, todos e
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — os testes de pacote da SPEC-0035 já prendem o `compose.yaml` e o `Caddyfile` e continuam verdes sem mudança.
+- N/A — os testes de pacote da SPEC-0035 já prendem o `compose.yaml` e o `Caddyfile`. Só o `ComposeFileTests` (SPEC-0035:IT-02) muda, para conferir também o volume `registros`; os outros continuam verdes sem mudança.
 
 ### 7.2 Testes Unitários
 - **UT-01** — Dado `deploy/servidor/cloud-init.yaml` com uma chave pública de teste no lugar da marca, que aparece uma vez, quando lido como YAML, então a primeira linha é `#cloud-config`; há um usuário só, `juker`, com `lock_passwd` verdadeiro, os dois grupos e a chave; `ssh_pwauth` é falso e `disable_root`, verdadeiro; nenhuma chave do arquivo se chama `passwd`, `plain_text_passwd`, `hashed_passwd`, `password` ou `chpasswd`; os cinco pacotes estão lá; as únicas portas liberadas são 22, 80 e 443, antes de o `ufw` ser ligado; o reinício é às 07:00; o temporizador é ligado e tem as duas linhas da tabela; e o serviço roda como `juker` um script que existe em `deploy/servidor/`.
@@ -275,11 +275,11 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 6b09ee7 | 2026-12-24 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: it_produto exit 0 (verde: duration: 4s 823ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); harness exit 0 (verde: duration: 1m 40s 680ms); e2e exit 0 (verde: duration: 7m 27s 266ms); arquitetura exit 0 (verde: duration: 3s 927ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)) — 6b3649f | 2026-12-28 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:00.30); suítes afetadas 7/14: it_produto exit 0 (duration: 4s 824ms); pacote exit 0 (duration: 5m 35s 073ms); harness exit 0 (duration: 1m 43s 867ms); e2e exit 0 (duration: 7m 21s 405ms); arquitetura exit 0 (duration: 4s 294ms); ci exit 0 (duration: 625ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 21 aviso(s)); lint exit 0 () — 8a3c223 | 2026-12-28 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 142ms) — 8a3c223 | 2026-12-28 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente a0b1144946dd02f06): APPROVED em 2915ad4 — 8a3c223 | 2026-12-28 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.89); test exit 0 (duration: 9m 08s 626ms); test_integration exit 0 (duration: 8m 43s 592ms); test_e2e exit 0 (duration: 7m 25s 831ms); arch_test exit 0 (duration: 4s 025ms); security_scan exit 0 ([90m3:12AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0f1cf0b | 2026-12-29 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -289,6 +289,17 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 | IMP-01 | 2026-09-30 | G1 | externo | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real | Spec adiada na onda 2 por decisão do fundador (2026-09-30) | thomas (provisionar a infraestrutura e cadastrar os segredos) | Emenda v2 — o servidor sai do caminho das outras specs: a SPEC-0006 fica no épico SPEC-0042, por último, e o ensaio completo roda nesta máquina (SPEC-0036) | 2026-12-24 |
+| IMP-02 | 2026-12-28 | G2 | spec | Dois trechos aprovados não batem com o pacote de hoje. (1) Seção 6, publicar.sh, passo 4: a lista do que vai para o servidor não tem o comum.bash, criado em 26/12 e usado por atualizar.sh, copia.sh e restaurar.sh; sem ele nada roda no servidor. (2) Seção 7.1: diz que os testes da SPEC-0035 continuam sem mudança, mas o volume registros, pedido na seção 6, muda a lista de volumes que o ComposeFileTests confere. Emenda proposta: incluir comum.bash na lista e dizer que esse teste ganha o volume registros. | O Test-writer aceitou o comum.bash no IT-01 e pôs o volume no ComposeFileTests; o código segue na branch, e o merge espera a resposta | thomas | Emenda v3 — comum.bash na lista do publicar.sh e volume registros no ComposeFileTests; aprovada por thomas no chat em 2026-12-29 | 2026-12-29 |
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-28T17:58:43Z | review | major | copia-antes-do-banco | cloud-init.yaml:44-49 e :58: com Persistent=true a cópia roda assim que o servidor liga; depois de uma queda o Postgres ainda se recupera, a cópia falha (3 de 3), avisa e o dia fica sem cópia | teste:tests/Juker.CiTests/Server/CloudInitTests.cs | Copia_espera_o_Postgres_quando_o_servidor_acaba_de_ligar: vermelho em 02da248, verde em a2e1783; o revisor repetiu a queda num serviço oneshot: 3 falhas em 3 antes, 3 acertos em 3 depois (manual) | 2027-06-26 |
+| ACH-02 | 2026-12-28T17:58:43Z | review | minor | mensagem-imprecisa | publicar.sh:45 e :57: quando a imagem não chega, o texto diz que nada foi trocado, mas compose.yaml, Caddyfile e scripts já foram; o roteiro precisa mandar publicar de novo antes de abrir o bar |  |  |  |
+| ACH-03 | 2026-12-28T17:58:43Z | review | minor | roteiro-incompleto | operations.md:48: não fala do firewall do próprio provedor, que pode vir com a porta 443 fechada |  |  |  |
+| ACH-04 | 2026-12-28T17:58:43Z | review | minor | doc-contraditoria | .env.exemplo:11: diz para não mudar a senha do banco depois, e o roteiro ensina a trocar |  |  |  |
+| ACH-05 | 2026-12-28T17:58:44Z | review | minor | comentario-errado | Caddyfile:23: o comentário diz que o pedido com outro nome vai para o registro; não vai para nenhum |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
@@ -333,3 +344,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|
 | escopo | 2026-09-30 | Recebe as verificações em ambiente real das SPECs 0007, 0008 e 0009 | CD e ambientes adiados por decisão do fundador; testes locais e CI primeiro | SPEC-0007, SPEC-0008, SPEC-0009 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
 | 2 | 2026-12-24 | Um servidor só com o pacote da SPEC-0035, cópia diária e cópia fora do servidor, verificação de fora e registro de acesso no Caddy por 6 meses, com data, hora, endereço e porta; saem staging, deploy.yml, GHCR e bucket | O piloto é um bar; a infraestrutura estava parada no IMP-01 à espera de contas que deixaram de ser necessárias | nenhuma | thomas, 2026-12-24 |
+| 3 | 2026-12-29 | O `publicar.sh` manda também o `comum.bash`; o `ComposeFileTests` passa a conferir o volume `registros` | O `comum.bash` nasceu em 26/12 e três scripts precisam dele no servidor; o volume é do registro de acesso desta spec (IMP-02) | nenhuma | thomas, 2026-12-29 |
