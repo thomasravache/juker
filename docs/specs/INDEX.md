@@ -5,8 +5,8 @@
 ## Saúde
 
 - Validação (G0): **0 erro(s), 20 aviso(s)** — rode `spec_graph.py validate`
-- Specs: proposed 1, approved 1, in-progress 2, implemented 40, deprecated 4
-- Impedimentos: **2 aberto(s)**, 11 resolvido(s)
+- Specs: approved 1, in-progress 2, implemented 41, deprecated 4
+- Impedimentos: **2 aberto(s)**, 12 resolvido(s)
 
 ## Impedimentos Abertos
 
@@ -45,7 +45,6 @@ Perfil: **padrao**
 | 1 | SPEC-0006 | Servidor, domínio e segredos | full/M | in-progress | 🚧 parada por impedimento: IMP-03 (externo → thomas, 0d) |  |
 | 1 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | in-progress | 🚧 parada por impedimento: IMP-01 (externo → thomas, 1d) |  |
 | 2 | SPEC-0044 | Chave do YouTube e catálogo de verdade | lite/S | approved | ⛔ aguarda implementação de SPEC-0043 |  |
-| 2 | SPEC-0052 | Sobras pequenas das três correções | lite/S | proposed | ⏳ aguardando aprovação (H1) | saiu da onda 1: arquivos em comum com SPEC-0006 |
 
 ## Épicos
 
@@ -62,9 +61,6 @@ Seta contínua: depende da implementação. Seta tracejada: consome contrato.
 
 ```mermaid
 flowchart LR
-  S0049["SPEC-0049<br/>Acertos de tela depois do ensaio"]:::implemented
-  S0051["SPEC-0051<br/>Nenhum segredo no texto dos registros"]:::implemented
-  S0052["SPEC-0052<br/>Sobras pequenas das três correções"]:::proposed
   subgraph E0010["SPEC-0010 · Primeira noite: o Juker num bar de verdade"]
     S0036["SPEC-0036<br/>Ensaio geral"]:::implemented
   end
@@ -81,8 +77,6 @@ flowchart LR
   S0036 --> S0008
   S0036 --> S0044
   S0043 --> S0044
-  S0049 --> S0052
-  S0051 --> S0052
   classDef proposed fill:#fef3c7,stroke:#d97706,color:#111
   classDef approved fill:#dbeafe,stroke:#2563eb,color:#111
   classDef inprogress fill:#ede9fe,stroke:#7c3aed,color:#111
@@ -145,7 +139,7 @@ flowchart LR
 | [SPEC-0049](SPEC-0049-acertos-de-tela-depois-do-ensaio.md) | Acertos de tela depois do ensaio | lite | fix | implemented | 2026-12-28 | — | SPEC-0019, SPEC-0023, SPEC-0024, SPEC-0040, SPEC-0047 | — |
 | [SPEC-0050](SPEC-0050-dois-salvando-os-ajustes-ao-mesmo-tempo.md) | Dois salvando os Ajustes ao mesmo tempo | lite | fix | implemented | 2026-12-28 | — | SPEC-0040 | — |
 | [SPEC-0051](SPEC-0051-nenhum-segredo-no-texto-dos-registros.md) | Nenhum segredo no texto dos registros | lite | refactor | implemented | 2026-12-28 | — | SPEC-0040 | — |
-| [SPEC-0052](SPEC-0052-sobras-pequenas-das-tres-correcoes.md) | Sobras pequenas das três correções | lite | fix | proposed | 2026-12-29 | — | SPEC-0049, SPEC-0051 | — |
+| [SPEC-0052](SPEC-0052-sobras-pequenas-das-tres-correcoes.md) | Sobras pequenas das três correções | lite | fix | implemented | 2026-12-29 | — | SPEC-0049, SPEC-0051 | — |
 
 ## ADRs
 
