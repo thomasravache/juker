@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: [acesso]
-status: proposed
+status: in-progress
 created: 2026-12-29
 parent:
 depends_on: [SPEC-0049, SPEC-0051]
@@ -14,8 +14,10 @@ touches: ["src/Modules/Playback/Juker.Modules.Playback/Features/Sync/SyncReply.c
 adrs: []
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:5fe5f5c48e4a45fbc4b7e62a4782a50d2b8bdc7c08f67daf961496f2d7bc9531;emendas=0
 ---
 
 # SPEC-0052 — Sobras pequenas das três correções
@@ -74,7 +76,15 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
 
 ## 7. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. -->
+**Fase 1: os quatro acertos**
+- [ ] Red: escrever UT-01, IT-01, IT-02, IT-03 e E2E-01 com a tag `SPEC-0052:<ID>`, ajustar os quatro testes existentes citados no plano e confirmar que os novos falham pelo motivo certo
+- [ ] Green: `ToString` dos três tipos, `QueuePageAsync` sem o erro igual à faixa e `GET /tv/entrar`, seguindo o padrão de referência
+- [ ] Validar: build, testes e arquitetura (G2 e G3)
+
+**Fase 2: integração e entrega**
+- [ ] Review independente (G4)
+- [ ] Integração com a CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); CHANGELOG no PR de versão
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
