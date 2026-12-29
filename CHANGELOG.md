@@ -8,10 +8,15 @@ Cada entrada cita a spec de origem (`SPEC-NNNN`); gere-as com `spec_graph.py rep
 
 ## [Unreleased]
 
+### Changed
+- Nenhum segredo no texto dos registros (SPEC-0051)
+
 ### Fixed
 - Teste instável do `dotnet test` aninhado (teste de contrato do TestKit): os testes que rodam a suíte aninhada ficam numa coleção serializada; 10 execuções completas seguidas sem falha (SPEC-0027)
 - Variantes `ConfigureAwait(...).GetAwaiter().GetResult()` de Task/ValueTask também proibidas no build (SPEC-0028)
 - `GetAwaiter().GetResult()` (Task/ValueTask) passa a ser API proibida no build; `/_diag/modules` lista os módulos que o host de fato compôs; nota sobre o hook de pre-commit no `AGENTS.md` (SPEC-0026)
+- Acertos de tela depois do ensaio (SPEC-0049)
+- Dois salvando os Ajustes ao mesmo tempo (SPEC-0050)
 
 ### Added
 - Pipeline de CI no GitHub Actions (`ci.yml`): build, lint, testes unitários, de integração, de arquitetura e E2E (Chromium e WebKit, traces em falha), pacotes vulneráveis e gitleaks, cobertura das linhas alteradas ≥ 80% (diff-cover), job SDD (`validate` + `pr-check`) e imagem no GHCR com a tag do SHA em push na `main`; mutation testing semanal não bloqueante (`mutation.yml`, Stryker.NET); Dependabot agrupado; ferramentas de CI fixadas por hash; guia em `docs/ci.md` (SPEC-0005)
