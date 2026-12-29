@@ -104,6 +104,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+| IMP-01 | 2026-12-29 | G1 | spec | A linha 'Testes existentes que mudam' da seção 4 cita SPEC-0024:IT-09, SPEC-0019:IT-09 e SPEC-0039:IT-05. A ferramenta lê IT-05 e IT-09 como testes desta spec e reprova o G1. Falta trocar esses números pelos nomes das classes, por emenda aprovada pela pessoa; nenhum comportamento ou teste muda. | Lido plan_test_ids e contract_digest em tools/sdd/spec_graph.py: a seção 4 faz parte do texto aprovado, então mudar pede emenda. Não foram criadas tags falsas. | thomas |  |  |
 
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
