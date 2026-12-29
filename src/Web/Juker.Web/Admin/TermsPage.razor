@@ -22,6 +22,7 @@
   @if (Model.Terms.AcceptedAt is { } acceptedAt)
   {
     <Notice>Aceito por @Model.Terms.AcceptedBy em @TimeOf(acceptedAt).</Notice>
+    <Button Kind="ButtonKind.Plain" Href="@SettingsEndpoints.Address">Voltar aos ajustes</Button>
   }
   else
   {

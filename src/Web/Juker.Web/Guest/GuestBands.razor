@@ -1,19 +1,8 @@
-@* As faixas do topo do conteúdo, de Buscar, de Minhas e do trecho da Fila. Podem aparecer juntas, sempre nesta ordem. *@
-@if (Model.IsBlocked)
+@* As faixas do topo do conteúdo, de Buscar, de Minhas e do trecho da Fila. Podem aparecer juntas, sempre nesta ordem.
+   A que diz o mesmo que o erro da ação não aparece: o erro já está logo acima (SPEC-0049). *@
+@foreach (var text in Texts().Where(text => !string.Equals(text, Error, StringComparison.Ordinal)))
 {
-  <Notice Kind="NoticeKind.Warning">@Blocked</Notice>
-}
-@if (!Model.Queue.AcceptingRequests)
-{
-  <Notice Kind="NoticeKind.Warning">O bar pausou os pedidos por enquanto.</Notice>
-}
-@if (Model.Player.Paused)
-{
-  <Notice Kind="NoticeKind.Warning">A música está pausada pelo bar.</Notice>
-}
-@if (!Model.Player.Online)
-{
-  <Notice Kind="NoticeKind.Warning">A TV está sem conexão. A fila continua guardada.</Notice>
+  <Notice Kind="NoticeKind.Warning">@text</Notice>
 }
 
 @code {
@@ -21,5 +10,34 @@
   public const string Blocked =
     "Sua comanda está impedida de pedir músicas nesta noite. Se achar que é um engano, fale com a equipe do bar.";
 
+  /// <summary>O nome com que o <see cref="GuestFrame"/> passa o erro da ação às faixas.</summary>
+  public const string ShownError = nameof(ShownError);
+
   [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O erro que a tela já mostra, ou nulo.</summary>
+  [CascadingParameter(Name = ShownError)] private string? Error { get; set; }
+
+  private IEnumerable<string> Texts()
+  {
+    if (Model.IsBlocked)
+    {
+      yield return Blocked;
+    }
+
+    if (!Model.Queue.AcceptingRequests)
+    {
+      yield return "O bar pausou os pedidos por enquanto.";
+    }
+
+    if (Model.Player.Paused)
+    {
+      yield return "A música está pausada pelo bar.";
+    }
+
+    if (!Model.Player.Online)
+    {
+      yield return "A TV está sem conexão. A fila continua guardada.";
+    }
+  }
 }
