@@ -25,9 +25,9 @@ approved_at:
 ## 1. Problema
 Quatro pontos menores, vistos na revisão das SPEC-0049 e SPEC-0051:
 
-1. **Aviso repetido:** a comanda bloqueada que toca em "Sair" com a Fila aberta lê o aviso do bloqueio uma vez e, uns 4 s depois, lê o mesmo texto duas vezes.
+1. **Aviso repetido:** a comanda bloqueada que toca em "Sair" lê o aviso do bloqueio uma vez na Fila e, uns 4 s depois, lê o mesmo texto duas vezes. Com o voto acontece o mesmo, mais raro: os botões somem na atualização seguinte ao bloqueio.
 2. **Endereço da TV:** depois de uma senha errada, o endereço que fica no navegador é `/tv/entrar`. Aberto de novo, mostra um erro genérico (405) no lugar da tela da TV.
-3. **Segredo em texto:** mais três tipos mostram um segredo quando viram texto: `SyncReply`, o código da TV e o passe do QR; `NowModel`, o código da TV; `AlertAddress`, o endereço que recebe os avisos. Nenhuma linha de log os escreve hoje.
+3. **Segredo em texto:** mais três tipos mostram um segredo quando viram texto: `SyncReply` e `NowModel`, o código da TV; `AlertAddress`, o endereço que recebe os avisos. Nenhuma linha de log os escreve hoje.
 4. **Teste frágil:** um teste da SPEC-0039 conta as linhas de log que têm a palavra "texto". Ele falhou uma vez só porque a pasta do projeto tinha essa palavra no nome.
 
 ## 2. Causa Raiz
@@ -37,8 +37,8 @@ Quatro pontos menores, vistos na revisão das SPEC-0049 e SPEC-0051:
 4. O teste filtra pela mensagem, e não por quem a escreveu.
 
 ## 3. Mudança Proposta
-1. **"Sair" com a comanda bloqueada:** a resposta continua 422 com a tela da Fila, mas sem o erro da ação. A faixa da própria Fila já diz o mesmo texto, uma vez só, e assim continua depois de cada atualização.
-2. **`GET /tv/entrar`:** 303 para `/tv`, aberto a todos como a própria `/tv`, sem fazer nada. Usa o `MapAction` da SPEC-0049.
+1. **Comanda bloqueada que tenta sair ou votar:** a resposta continua 422 com a tela da Fila, mas sem o erro da ação. A faixa da própria Fila já diz o mesmo texto, uma vez só, e assim continua depois de cada atualização. Quem decide é `QueuePageAsync`, um ponto só: tira o erro quando a comanda está bloqueada e ele é igual ao texto da faixa. O leitor de tela passa a ler o aviso como informação, e não como alerta.
+2. **`GET /tv/entrar`:** 303 para `/tv`, aberto a todos como a própria `/tv`, sem fazer nada. Usa o `MapAction` da SPEC-0049, num grupo com `AllowAnonymous`, como em `SignInEndpoints.cs`.
 3. **`SyncReply`, `NowModel` e `AlertAddress`** ganham um `ToString` que devolve só o nome do tipo. A resposta em JSON que a TV recebe não muda.
 4. **Teste da SPEC-0039:** passa a filtrar também pela categoria do log da limpeza.
 
@@ -53,18 +53,19 @@ Quatro pontos menores, vistos na revisão das SPEC-0049 e SPEC-0051:
 ### Casos de Abuso
 | Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
 |---|---|---|---|---|---|
-| AB-01 | acesso | ler no log o código da TV, o passe do QR ou o endereço dos avisos | o texto desses tipos só tem o nome deles | regra do produto | UT-01 |
+| AB-01 | acesso | ler no log o código da TV ou o endereço dos avisos | o texto desses tipos só tem o nome deles | regra do produto | UT-01, IT-03 |
 | AB-02 | acesso | abrir `/tv/entrar` por um link para conectar a TV sem senha | só leva a `/tv`; nenhuma sessão é criada | ADR-0022 | IT-02 |
 
 ### Propriedades
 Nenhuma — são casos únicos, cada um com o seu teste.
 
 ## 4. Plano de Testes (TDD)
-- **UT-01** — Dado `SyncReply`, `NowModel` e `AlertAddress` com código, passe e endereço inventados, quando viram texto, então nenhum desses valores aparece, e as propriedades continuam devolvendo cada um.
-- **IT-01** — Dado uma comanda bloqueada, quando ela envia "Sair", então recebe 422, a sessão continua aberta e o aviso do bloqueio aparece uma vez na página e uma vez no trecho ao vivo.
+- **UT-01** — Dado `SyncReply` e `NowModel` com um código inventado, quando viram texto, então o código não aparece, e a propriedade continua devolvendo o valor (`SyncReply` por reflexão, como em `SecretsInTextTests`).
+- **IT-01** — Dado uma comanda bloqueada, quando ela envia "Sair" e quando envia um voto, então recebe 422 sem erro da ação, com o aviso uma vez só, dentro do trecho ao vivo, e a sessão continua aberta.
 - **IT-02** — Dado um navegador sem sessão e outro com a TV conectada, quando abrem `/tv/entrar` por GET, então os dois recebem 303 para `/tv`, sem cookie novo, e a TV continua conectada.
+- **IT-03** — Dado `AlertAddress` com um endereço inventado, quando vira texto, então o endereço não aparece, e a propriedade continua devolvendo o valor (por reflexão: nenhum projeto de unidade enxerga o host).
 - **E2E-01** — Dado a Fila aberta no celular e a comanda bloqueada em seguida, quando o cliente toca em "Sair" e o trecho ao vivo se atualiza, então o aviso aparece uma vez só.
-- O teste do item 4 é o IT-05 da SPEC-0039, corrigido sem mudar o que ele prova.
+- Testes existentes que mudam: `QueueTests` (SPEC-0024:IT-09), `RequestsPausedTests` no caso de "Sair" (SPEC-0049:IT-02) e `VoteTests` (SPEC-0019:IT-09), que esperam o aviso do bloqueio como erro e passam a esperá-lo na faixa; e `SearchMissTests` (SPEC-0039:IT-05), que ganha o filtro do item 4. O que cada um prova continua igual.
 
 ## 5. Questões em Aberto
 Nenhuma
@@ -79,7 +80,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | validate: 0 erro(s) — 3acc752 (árvore suja) | 2026-12-29 |
+| G0 Spec | PASS | validate: 0 erro(s) — 58eef90 (árvore suja) | 2026-12-29 |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |

@@ -128,13 +128,13 @@ Os testes novos falharam em `4509069` (G1), com 303 no lugar de 422, e passam em
 - [x] Padrão existente mantido
 - [x] Disponível no ambiente-alvo via pipeline (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
 - [x] Documentação/CHANGELOG atualizados quando aplicável (G7) — a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
-- [x] Outras ocorrências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz duas leituras a mais, sem efeito que se perceba (ACH-01).
+- [x] Outras ocorrências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz quatro leituras a mais, duas delas só para desenhar a recusa (ACH-01), sem efeito que se perceba.
 
 ### Deploy
 N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 58, com merge commit.
 
 ### Pendências
-Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz duas leituras a mais, sem efeito que se perceba (ACH-01).
+Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz quatro leituras a mais, duas delas só para desenhar a recusa (ACH-01), sem efeito que se perceba.
 
 ## 11. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
