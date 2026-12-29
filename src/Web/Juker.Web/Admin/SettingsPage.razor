@@ -37,6 +37,7 @@ else
     <section>
       <h2>Regras da noite</h2>
       <form method="post" action="@SettingsEndpoints.Address">
+        <input type="hidden" name="visto" value="@Form.Seen" />
         <Field Name="nome" Label="Nome do bar" Value="@Form.Name" Hint="Aparece na TV e no celular. O endereço da página não muda." Error="@ErrorOf(nameof(VenueSettings.Name))" autocomplete="off" />
         @* A ajuda e o erro são da faixa: ficam no primeiro campo, e o segundo aponta para eles. *@
         <div class="comandas">
@@ -121,7 +122,12 @@ else
   };
 
   // A senha fica no fim da página: sem o motivo também no alto, quem errou não veria por que nada mudou.
-  private string? TopError => Model.Errors.Count > 0 ? "Confira os campos marcados." : Model.PasswordError;
+  private string? TopError => Model switch
+  {
+    { ChangedMeanwhile: true } => "Outra pessoa mudou os ajustes enquanto você editava. Os campos já mostram o que vale agora: refaça a sua mudança e salve.",
+    { Errors.Count: > 0 } => "Confira os campos marcados.",
+    _ => Model.PasswordError,
+  };
 
   private string? RangeError => ErrorOf(nameof(VenueSettings.ComandaMin));
 

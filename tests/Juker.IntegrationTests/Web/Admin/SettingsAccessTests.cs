@@ -32,7 +32,8 @@ public sealed class SettingsAccessTests(PostgresFixture db)
         using var customer = site.Browser();
         customer.Http.UseSession(AccessPolicies.Guest, (await site.EnterAsGuestAsync(12, (await site.PinAsync()).Pass)).Value.Token);
         var before = await site.Factory.ReadSettingsAsync("rock");
-        var actions = InvasionOf(site, zombie.MediaId);
+        using var ana = await site.EnterAsync();
+        var actions = InvasionOf(site, zombie.MediaId, await ana.OpenSettingsAsync());
 
         // Quando quem não é da equipe chama as cinco, então cada uma leva a entrar e nada muda
         foreach (var browser in new[] { anonymous, customer })
@@ -50,10 +51,8 @@ public sealed class SettingsAccessTests(PostgresFixture db)
         (await site.PlayableAsync()).Should().BeEmpty();
         (await site.PlayerAsync()).Connected.Should().BeTrue();
 
-        // E com a sessão da Ana, que entra com a senha de antes, as cinco fazem o que dizem
-        using var ana = await site.EnterAsync();
-        await ana.OpenSettingsAsync();
-        (await ana.SendAsync(SettingsSteps.Address, RenamedTo("Bar Novo"))).ShouldBeSaved();
+        // E com a sessão da Ana, as cinco fazem o que dizem
+        (await ana.SaveAsync(("nome", "Bar Novo"))).ShouldBeSaved();
         (await site.Factory.ReadSettingsAsync("rock")).Should().Be(before with { Name = "Bar Novo" });
         (await ana.SendAsync(SettingsSteps.BringBack, ("mediaId", zombie.MediaId))).ShouldGoTo($"{SettingsSteps.Address}?feito=musica");
         (await site.PlayableAsync()).Should().Equal("Zombie");
@@ -75,12 +74,12 @@ public sealed class SettingsAccessTests(PostgresFixture db)
         using var tv = await site.ConnectTvAsync();
         await tv.IdleAsync();
         using var ana = await site.EnterAsync();
-        await ana.OpenSettingsAsync();
+        var open = await ana.OpenSettingsAsync();
         var before = await site.Factory.ReadSettingsAsync("rock");
 
-        // Quando outro site manda o navegador dela chamar as quatro ações
+        // Quando outro site manda o navegador dela chamar as quatro ações, com tudo o que a página dela mandaria
         ana.Http.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
-        foreach (var (path, fields) in InvasionOf(site, zombie.MediaId))
+        foreach (var (path, fields) in InvasionOf(site, zombie.MediaId, open))
         {
             using var refused = await ana.PostAsync(path, fields);
             refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, "{0} só vale vindo do painel", path);
@@ -141,18 +140,12 @@ public sealed class SettingsAccessTests(PostgresFixture db)
     }
 
     // As quatro ações da página, com campos que mudariam alguma coisa.
-    private static (string Path, (string, object)[] Fields)[] InvasionOf(AdminSite site, Guid bannedMediaId) =>
+    private static (string Path, (string, object)[] Fields)[] InvasionOf(
+        AdminSite site, Guid bannedMediaId, PanelPage open) =>
     [
-        (SettingsSteps.Address, RenamedTo("Bar Invadido")),
+        (SettingsSteps.Address, SettingsSteps.FormOf(open, ("nome", "Bar Invadido"))),
         (SettingsSteps.BringBack, [("mediaId", bannedMediaId)]),
         (SettingsSteps.ChangePassword, [("atual", site.Password)]),
         (SettingsSteps.Disconnect, []),
-    ];
-
-    // As regras de nascença do Rock, com outro nome.
-    private static (string, object)[] RenamedTo(string name) =>
-    [
-        ("nome", name), ("comandaDe", 1), ("comandaAte", 300), ("porComanda", 3), ("minutosMusica", 10), ("minutosRepetir", 60),
-        ("votosTirar", 5), ("buscas", 5),
     ];
 }
