@@ -17,6 +17,9 @@ public sealed class SettingsTests(AspireAppFixture app, PlaywrightFixture playwr
 {
     private const string Artist = "Banda Juker";
     private const int TimeoutMilliseconds = 120_000;
+    private const string Saved = "Ajustes salvos. Já estão valendo.";
+    private const string Changed =
+        "Outra pessoa mudou os ajustes enquanto você editava. Os campos já mostram o que vale agora: refaça a sua mudança e salve.";
 
     // O painel pergunta a cada 3 s, e a TV, a cada 2 s.
     private const float UntilNoticed = 20_000;
@@ -52,7 +55,7 @@ public sealed class SettingsTests(AspireAppFixture app, PlaywrightFixture playwr
         await settings.SaveAsync();
 
         // Então a página confirma
-        await Expect(settings.Shown("Ajustes salvos. Já estão valendo.")).ToBeVisibleAsync();
+        await Expect(settings.Shown(Saved)).ToBeVisibleAsync();
         await Expect(settings.MaxPending).ToHaveValueAsync("2");
         await playwright.AssertNoA11yViolationsAsync(page);
 
@@ -98,6 +101,44 @@ public sealed class SettingsTests(AspireAppFixture app, PlaywrightFixture playwr
         await Expect(settings.Shown("Nenhuma TV conectada.")).ToBeVisibleAsync();
         await Expect(connect.Heading).ToBeVisibleAsync(new() { Timeout = UntilNoticed });
     }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0050:E2E-01")]
+    public async Task Quem_salva_por_cima_de_outra_pessoa_ve_o_aviso_e_o_que_vale_agora_e_salva_de_novo()
+    {
+        // Dado os ajustes abertos no celular e no tablet, com o limite 3
+        var bar = await AdminBar.CreateAsync(app);
+        var phonePage = await playwright.NewAdminPageAsync(mobile: true);
+        var phone = await (await SignInAsync(phonePage, bar)).OpenSettingsAsync();
+        var tablet = await (await SignInAsync(await playwright.NewAdminPageAsync(mobile: false), bar)).OpenSettingsAsync();
+        await Expect(phone.MaxPending).ToHaveValueAsync("3");
+
+        // Quando o tablet salva o limite 2 e, depois, o celular salva outra coisa
+        await tablet.MaxPending.FillAsync("2");
+        await tablet.SaveAsync();
+        await Expect(tablet.Shown(Saved)).ToBeVisibleAsync();
+        await RepeatMinutes(phonePage).FillAsync("45");
+        await phone.SaveAsync();
+
+        // Então o celular mostra o aviso no alto, sem ninguém rolar a tela, e o que vale agora
+        await Expect(phone.Shown(Changed)).ToBeInViewportAsync();
+        await Expect(phone.Shown(Saved)).ToHaveCountAsync(0);
+        await Expect(phone.MaxPending).ToHaveValueAsync("2");
+        await Expect(RepeatMinutes(phonePage)).ToHaveValueAsync("60");
+        (await phone.OverflowAsync()).Should().BeLessThanOrEqualTo(0, "nada passa da largura da tela");
+        await playwright.AssertNoA11yViolationsAsync(phonePage);
+
+        // E, refeita a mudança ali mesmo, o segundo envio vale, com o limite do tablet
+        await RepeatMinutes(phonePage).FillAsync("45");
+        await phone.SaveAsync();
+        await Expect(phone.Shown(Saved)).ToBeVisibleAsync();
+        await Expect(phone.MaxPending).ToHaveValueAsync("2");
+        await Expect(RepeatMinutes(phonePage)).ToHaveValueAsync("45");
+    }
+
+    // O objeto de página fica fora do que a SPEC-0050 toca.
+    private static ILocator RepeatMinutes(IPage page) =>
+        page.GetByLabel("Minutos até a mesma música poder ser pedida de novo", new() { Exact = true });
 
     /// <summary>Em 320 px, as três ações do alto do painel aparecem inteiras, no tamanho do dedo e sem rolagem lateral.</summary>
     private static async Task ShouldFitTheSmallestPhoneAsync(IPage page, NowScreen now)
