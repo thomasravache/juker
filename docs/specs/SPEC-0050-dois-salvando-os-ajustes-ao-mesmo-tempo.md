@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0040]
@@ -65,14 +65,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 7. Checklist de Implementação
 **Fase 1: o resumo das regras mostradas**
-- [ ] Red: UT-01, IT-01 e E2E-01 falhando pelo motivo certo
-- [ ] Green: campo `visto` e a conferência ao salvar
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, IT-01 e E2E-01 falhando pelo motivo certo
+- [x] Green: campo `visto` e a conferência ao salvar
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] Relatório de Entrega (G7); G6 N/A até haver servidor
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] Relatório de Entrega (G7); G6 N/A até haver servidor
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
@@ -85,8 +85,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente ad9a4a33f96f5dc74): APPROVED em 2483ace e f18420e — f18420e | 2026-12-29 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:27.21); test exit 0 (duration: 9m 51s 111ms); test_integration exit 0 (duration: 9m 26s 481ms); test_e2e exit 0 (duration: 7m 24s 226ms); arch_test exit 0 (duration: 4s 358ms); security_scan exit 0 ([90m6:26AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e2df8fe (árvore suja) | 2026-12-29 |
 | H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-29 |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2026-12-29 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — dbda0c0 (árvore suja) | 2026-12-29 |
 
 ## 9. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -103,28 +103,38 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
 
 ### O que foi entregue
+Quem salva os Ajustes por cima de outra pessoa agora é avisado: nada é gravado, e a página mostra as regras que valem naquele momento para a pessoa refazer a mudança. Repetir um envio que já valeu continua dando certo, sem aviso.
 
 ### Como foi feito
+Testes em `36f1f77`, `4509069` e `f18420e`; código em `2483ace`.
+
+- A página leva escondido, no campo `visto`, o SHA-256 das oito regras que mostrou. Ao salvar, o servidor compara com as regras em vigor, antes de conferir os campos.
+- Só mudaram os quatro arquivos `Admin/Settings*`; o módulo e a tabela ficaram como estavam.
 
 ### Prova de Correção
-<!-- type fix: teste de regressão falhou antes (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+Os testes novos falharam em `4509069` (G1), com 303 no lugar de 422, e passam em `f18420e` (G2).
 
 ### Verificação
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Tem o campo escondido `visto`; trocando uma regra por vez, o valor dele muda em cada uma das oito; e com erro de campo ele é o que veio no formulário | PASS | `SettingsSeenTests.cs`; CI 52491047839 do PR 58 |
+| IT-01 | Ana recebe 303 e Beto, 422 com o aviso, o limite 2 no campo e o nome em vigor; nada do Beto foi gravado; ao salvar de novo pela página que recebeu, vale o nome novo… | PASS | `SettingsConflictTests.cs`; CI 52491047839 do PR 58 |
+| E2E-01 | O celular mostra o aviso no alto e o valor do tablet, e o segundo envio dele dá "Ajustes salvos. Já estão valendo." | PASS | `SettingsTests.cs`; CI 52491047839 do PR 58 |
 
 ### Definição de Pronto
-- [ ] Teste de regressão falhou antes e passa depois da correção
-- [ ] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão existente mantido
-- [ ] Disponível no ambiente-alvo via pipeline (G6)
-- [ ] Documentação/CHANGELOG atualizados quando aplicável (G7)
-- [ ] Outras ocorrências registradas como novas specs (ou nenhuma)
+- [x] Teste de regressão falhou antes e passa depois da correção
+- [x] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão existente mantido
+- [x] Disponível no ambiente-alvo via pipeline (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Documentação/CHANGELOG atualizados quando aplicável (G7) — a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Outras ocorrências registradas como novas specs (ou nenhuma) — Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz duas leituras a mais, sem efeito que se perceba (ACH-01).
 
 ### Deploy
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 58, com merge commit.
 
 ### Pendências
+Nenhuma spec nova. Quem estiver com Ajustes aberto durante uma atualização do Juker vê o aviso uma vez se mudar algo. Cada salvamento faz duas leituras a mais, sem efeito que se perceba (ACH-01).
 
 ## 11. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
