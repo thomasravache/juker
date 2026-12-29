@@ -12,6 +12,9 @@ internal static partial class SettingsSteps
     public const string ChangePassword = $"{Address}/senha";
     public const string Disconnect = $"{Address}/tv/desconectar";
 
+    /// <summary>O campo escondido com o resumo das regras que a página mostrou (SPEC-0050).</summary>
+    public const string Seen = "visto";
+
     // Tem um símbolo que o Juker nunca sorteia: não é a senha de ninguém.
     public const string WrongPassword = "0000-0000-0000-0000";
 
@@ -24,13 +27,29 @@ internal static partial class SettingsSteps
 
     public static async Task<PanelPage> OpenSettingsAsync(this PanelClient panel) => (await panel.GetAsync(Address)).ShouldBeOk();
 
-    /// <summary>Salva as regras de nascença com estas mudanças; um campo a mais vai junto.</summary>
-    public static Task<PanelPage> SaveAsync(this PanelClient panel, params (string Name, object Value)[] changes) =>
-        panel.SendAsync(Address, [.. Defaults.ExceptBy(changes.Select(change => change.Name), field => field.Name, StringComparer.Ordinal), .. changes]);
+    /// <summary>Abre a página e salva as regras de nascença com estas mudanças; um campo a mais vai junto.</summary>
+    public static async Task<PanelPage> SaveAsync(this PanelClient panel, params (string Name, object Value)[] changes) =>
+        await panel.SaveFromAsync(
+            await panel.OpenSettingsAsync(),
+            [.. Defaults.ExceptBy(changes.Select(change => change.Name), field => field.Name, StringComparer.Ordinal), .. changes]);
 
-    /// <summary>Salva sem estes campos, como um formulário cortado.</summary>
-    public static Task<PanelPage> SaveWithoutAsync(this PanelClient panel, params string[] missing) =>
-        panel.SendAsync(Address, [.. Defaults.Where(field => !missing.Contains(field.Name, StringComparer.Ordinal))]);
+    /// <summary>Abre a página e salva sem estes campos, como um formulário cortado.</summary>
+    public static async Task<PanelPage> SaveWithoutAsync(this PanelClient panel, params string[] missing) =>
+        await panel.SendAsync(
+            Address,
+            [.. Defaults.Where(field => !missing.Contains(field.Name, StringComparer.Ordinal)), (Seen, (await panel.OpenSettingsAsync()).ValueOf(Seen) ?? "")]);
+
+    /// <summary>Troca estes campos numa página já aberta e a salva: os outros vão como ela os mostra, com o <c>visto</c> dela (SPEC-0050).</summary>
+    public static Task<PanelPage> SaveFromAsync(this PanelClient panel, PanelPage page, params (string Name, object Value)[] changes) =>
+        panel.SendAsync(Address, FormOf(page, changes));
+
+    /// <summary>O formulário das regras como esta página o mandaria, depois destas mudanças.</summary>
+    public static (string Name, object Value)[] FormOf(PanelPage page, params (string Name, object Value)[] changes) =>
+    [
+        .. Defaults.Select(field => field.Name).Append(Seen).Except(changes.Select(change => change.Name), StringComparer.Ordinal)
+            .Select(name => (name, (object)(page.ValueOf(name) ?? ""))),
+        .. changes,
+    ];
 
     public static void ShouldBeSaved(this PanelPage page) => page.ShouldGoTo($"{Address}?feito=ajustes");
 

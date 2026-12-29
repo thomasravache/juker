@@ -77,19 +77,29 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 399fa00 | 2026-12-28 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_venues exit 0 (verde: duration: 2s 426ms); unit_sessions exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 129ms) — 90c40d3 | 2026-12-29 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:58.14); suítes afetadas 6/14: unit_venues exit 0 (duration: 2s 448ms); unit_sessions exit 0 (duration: 463ms); unit_playback exit 0 (duration: 2s 250ms); web exit 0 (duration: 11s 149ms); it_produto exit 0 (duration: 4s 893ms); arquitetura exit 0 (duration: 4s 426ms); lint exit 0 () — 492eab8 | 2026-12-29 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 169ms) — 492eab8 | 2026-12-29 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente ad9a4a33f96f5dc74): APPROVED em 492eab8 — 492eab8 | 2026-12-29 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:02.07); test exit 0 (duration: 9m 56s 780ms); test_integration exit 0 (duration: 9m 33s 414ms); test_e2e exit 0 (duration: 7m 29s 317ms); arch_test exit 0 (duration: 4s 840ms); security_scan exit 0 ([90m5:30AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e2df8fe | 2026-12-29 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G2 FAIL 2026-12-29 — build exit 0 (Time Elapsed 00:00:58.89); suítes afetadas 6/14: unit_venues exit 0 (duration: 2s 416ms); unit_sessions exit 0 (duration: 483ms); unit_playback exit 0 (duration: 2s 315ms); web exit 0 (duration: 11s 793ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (duration: 4s 241ms); lint exit 0 () — 492eab8
+- G2 PASS 2026-12-29 — depois de 1 reprovação(ões)
 
 ## 9. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-29T07:33:58Z | review | minor | segredo-em-tostring | Mais três tipos mostram segredo no texto: SyncReply.Code, NowModel.TvCode e AlertAddress.Value (o endereço dos avisos). Nenhum log os escreve hoje; ficam fora dos quatro tipos desta spec |  |  |  |
 
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->

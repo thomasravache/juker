@@ -31,17 +31,20 @@ internal sealed class InsideEndpoints : IWebEndpoints
     {
         var guest = routes.MapGroup("/b/{slug}").RequireAuthorization(AccessPolicies.Guest);
         guest.MapGet("/buscar", SearchAsync);
-        guest.MapPost("/karaoke", SwitchKaraokeAsync);
-        guest.MapPost("/youtube", SearchOutsideAsync);
+        guest.MapAction("/karaoke", Search, SwitchKaraokeAsync);
+        guest.MapAction("/youtube", Search, SearchOutsideAsync);
         guest.MapGet("/youtube/{searchId:guid}", OpenResultsAsync);
-        guest.MapPost("/pedidos", RequestAsync);
-        guest.MapPost("/link", RequestByLinkAsync);
+        guest.MapAction("/pedidos", Search, RequestAsync);
+        guest.MapAction("/link", Search, RequestByLinkAsync);
         guest.MapGet("/fila", OpenQueueAsync);
         guest.MapGet("/fila/trecho", ReadFragmentAsync);
         guest.MapGet("/minhas", OpenMySongsAsync);
-        guest.MapPost("/pedidos/{id:guid}/remover", RemoveAsync);
-        guest.MapPost("/pedidos/{id:guid}/voto", VoteAsync);
-        guest.MapPost("/sair", LeaveAsync);
+        guest.MapAction("/pedidos/{id:guid}/remover", Queue, RemoveAsync);
+        guest.MapAction("/pedidos/{id:guid}/voto", Queue, VoteAsync);
+        guest.MapAction("/sair", Queue, LeaveAsync);
+
+        static string Search(HttpContext http) => $"{AddressOf(http)}/buscar";
+        static string Queue(HttpContext http) => $"{AddressOf(http)}/fila";
     }
 
     private static Task<IResult> SearchAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "q")] string? query) =>

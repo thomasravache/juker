@@ -56,8 +56,8 @@ main:has(.tv) {
     "head side" 1.5rem
     "video side" minmax(0, 1fr)
     "band side" 6.75rem
-    / 71vw minmax(0, 1fr);
-  gap: 0.5rem 1rem;
+    / 70.5vw minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
   height: 100vh;
   padding: 0.75rem 1rem;
   overflow: hidden;
@@ -203,8 +203,21 @@ main:has(.tv) {
   flex: 1;
 }
 
+/* Artista, comanda e votos cabem inteiros na linha: "Mulher Banda", "Comanda 300" e "+12" deixam uns 15 px (SPEC-0049). */
+.tv-next .tv-detail {
+  gap: 0.3rem;
+}
+
 .tv-votes {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.tv-votes .icon {
+  width: 0.9rem;
+  height: 0.9rem;
 }
 
 /* Embaixo, mesmo sem "A seguir": o QR Code não muda de lugar no meio da música. */
@@ -244,7 +257,7 @@ main:has(.tv) {
 
 .tv[data-screen="empty"] .tv-video {
   position: absolute;
-  width: 71vw;
+  width: 70.5vw;
   height: 40vw;
 }
 

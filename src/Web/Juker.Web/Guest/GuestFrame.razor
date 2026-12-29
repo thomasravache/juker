@@ -14,7 +14,7 @@
   {
     <Notice Kind="NoticeKind.Error">@Error</Notice>
   }
-  @ChildContent
+  <CascadingValue Name="@GuestBands.ShownError" Value="@Error" IsFixed="true">@ChildContent</CascadingValue>
 </div>
 <p class="credit">Vídeos do YouTube</p>
 <nav class="tabs" aria-label="Telas">

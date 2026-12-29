@@ -36,24 +36,24 @@ public sealed class TvLineTests : AdminTestContext
         text.Should().Contain(NoTv).And.Contain("Código da TV: 4821").And.NotContainAny(TvOn, Lost);
     }
 
-    // Minutos completos, nunca menos de 1. Sem a hora da última batida, 1.
+    // Minutos completos, nunca menos de 1, e horas completas depois da primeira (SPEC-0049). Sem a hora da última batida, 1 min.
     [Theory]
-    [InlineData(20, 1)]
-    [InlineData(60, 1)]
-    [InlineData(119, 1)]
-    [InlineData(120, 2)]
-    [InlineData(12 * 60, 12)]
-    [InlineData((12 * 60) + 59, 12)]
-    [InlineData(135 * 60, 135)]
-    [InlineData(null, 1)]
+    [InlineData(20, "1 min")]
+    [InlineData(60, "1 min")]
+    [InlineData(119, "1 min")]
+    [InlineData(120, "2 min")]
+    [InlineData(12 * 60, "12 min")]
+    [InlineData((12 * 60) + 59, "12 min")]
+    [InlineData(135 * 60, "2 h")]
+    [InlineData(null, "1 min")]
     [Trait("Spec", "SPEC-0023:UT-01")]
-    public void TV_calada_diz_ha_quantos_minutos_completos(int? secondsAgo, int minutes)
+    public void TV_calada_diz_ha_quanto_tempo(int? secondsAgo, string time)
     {
         PlayerStatus tv = Bar.TvOn with { Online = false, LastSeenAt = secondsAgo is { } ago ? Bar.At.AddSeconds(-ago) : null };
 
         var text = DrawFragment(Bar.Quiet.WithTv(tv)).Text;
 
-        text.Should().Contain($"{Lost} {minutes} min. Confira a internet do bar e se o computador da TV está ligado.")
+        text.Should().Contain($"{Lost} {time}. Confira a internet do bar e se o computador da TV está ligado.")
             .And.Contain("Código da TV: 4821").And.NotContainAny(TvOn, "Nenhuma TV conectada");
     }
 

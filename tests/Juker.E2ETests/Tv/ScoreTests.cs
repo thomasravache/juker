@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.E2ETests.Pages.Guest;
+using Juker.E2ETests.Pages.Tv;
 using Juker.TestKit.E2E;
 using Microsoft.Playwright;
 using Xunit;
@@ -49,15 +50,24 @@ public sealed class ScoreTests(AspireAppFixture app, PlaywrightFixture browsers)
         tab.Traffic.Problems.Should().BeEmpty();
     }
 
-    private static Task ShouldBeNextAsync(TvTab tab, params (BarSong Song, int Comanda, string? Score)[] expected) =>
-        Assertions.Expect(tab.Screen.Next).ToHaveTextAsync(
+    private static async Task ShouldBeNextAsync(TvTab tab, params (BarSong Song, int Comanda, string? Score)[] expected)
+    {
+        await Assertions.Expect(tab.Screen.Next).ToHaveTextAsync(
             expected.Select(next => Row(next.Song, next.Comanda, next.Score)), new() { UseInnerText = true, Timeout = NewsMilliseconds });
 
-    // O título, a comanda e, ao lado dela, o saldo; sem saldo, a palavra não aparece.
+        // O polegar só aparece ao lado do saldo (SPEC-0049)
+        for (var place = 0; place < expected.Length; place++)
+        {
+            await Assertions.Expect(TvScreen.IconsIn(tab.Screen.Next.Nth(place))).ToHaveCountAsync(expected[place].Score is null ? 0 : 1);
+        }
+    }
+
+    // O título, a comanda e, ao lado dela, o saldo, sem a palavra "Votos"; sem saldo, nem o número.
     private static Regex Row(BarSong song, int comanda, string? score)
     {
-        var votes = score is null ? "(?![\\s\\S]*Votos)" : $"[\\s\\S]*Votos: {Regex.Escape(score)}(?!\\d)";
-        return new Regex($"{Regex.Escape(song.Title)}[\\s\\S]*Comanda {comanda}(?!\\d){votes}", RegexOptions.None, TimeSpan.FromSeconds(1));
+        var votes = score is null ? "(?![\\s\\S]*[+−]\\d)" : $"[\\s\\S]*{Regex.Escape(score)}(?!\\d)";
+        return new Regex(
+            $"{Regex.Escape(song.Title)}[\\s\\S]*Comanda {comanda}(?!\\d)(?![\\s\\S]*Votos){votes}", RegexOptions.None, TimeSpan.FromSeconds(1));
     }
 
     private static async Task<string> ReadCodeAsync(TvTab tab) => (await tab.Screen.SeenAsync())

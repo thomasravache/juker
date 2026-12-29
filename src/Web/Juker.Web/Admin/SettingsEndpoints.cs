@@ -25,9 +25,11 @@ internal sealed class SettingsEndpoints : IPanelEndpoints
         var settings = panel.MapGroup(Address);
         settings.MapGet("", OpenAsync);
         settings.MapPost("", SaveAsync);
-        settings.MapPost("/voltar-a-tocar", BringBackAsync);
-        settings.MapPost("/senha", ChangePasswordAsync);
-        settings.MapPost("/tv/desconectar", DisconnectTvAsync);
+        settings.MapAction("/voltar-a-tocar", Screen, BringBackAsync);
+        settings.MapAction("/senha", Screen, ChangePasswordAsync);
+        settings.MapAction("/tv/desconectar", Screen, DisconnectTvAsync);
+
+        static string Screen(HttpContext http) => Address;
     }
 
     private static async Task<IResult> OpenAsync(
@@ -41,15 +43,24 @@ internal sealed class SettingsEndpoints : IPanelEndpoints
         HttpContext http, [AsParameters] SettingsModules modules, SettingsForm form, CancellationToken ct)
     {
         var staff = StaffOf(http);
-        var saved = await modules.Venues.UpdateAsync(staff, form.ToSettings(), ct).ConfigureAwait(false);
+        var settings = form.ToSettings();
+        var model = await modules.ReadAsync(staff.Venue, ct).ConfigureAwait(false);
+        if (!string.Equals(form.Seen, model.Form.Seen, StringComparison.Ordinal) && !IsInForce(settings, model))
+        {
+            return Page(StatusCodes.Status422UnprocessableEntity, model with { ChangedMeanwhile = true });
+        }
+
+        var saved = await modules.Venues.UpdateAsync(staff, settings, ct).ConfigureAwait(false);
         if (saved.IsSuccess)
         {
             return http.SeeOther($"{Address}?feito=ajustes");
         }
 
-        var model = await modules.ReadAsync(staff.Venue, ct).ConfigureAwait(false);
         return Page(StatusCodes.Status422UnprocessableEntity, model with { Form = form, Errors = saved.Error!.Details! });
     }
+
+    // Dois toques em "Salvar", ou duas pessoas com a mesma mudança: não há o que avisar. O módulo também tira os espaços do nome.
+    private static bool IsInForce(VenueSettings sent, SettingsModel now) => sent with { Name = sent.Name.Trim() } == now.Form.ToSettings();
 
     private static async Task<IResult> BringBackAsync(HttpContext http, [AsParameters] SettingsModules modules, CancellationToken ct)
     {

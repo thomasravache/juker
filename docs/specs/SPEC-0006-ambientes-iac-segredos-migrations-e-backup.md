@@ -280,7 +280,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 142ms) — 8a3c223 | 2026-12-28 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente a0b1144946dd02f06): APPROVED em 2915ad4 — 8a3c223 | 2026-12-28 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:56.89); test exit 0 (duration: 9m 08s 626ms); test_integration exit 0 (duration: 8m 43s 592ms); test_e2e exit 0 (duration: 7m 25s 831ms); arch_test exit 0 (duration: 4s 025ms); security_scan exit 0 ([90m3:12AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 0f1cf0b | 2026-12-29 |
-| H2 Integração aprovada | PENDING | | |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-29 |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
@@ -290,6 +290,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | IMP-01 | 2026-09-30 | G1 | externo | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real | Spec adiada na onda 2 por decisão do fundador (2026-09-30) | thomas (provisionar a infraestrutura e cadastrar os segredos) | Emenda v2 — o servidor sai do caminho das outras specs: a SPEC-0006 fica no épico SPEC-0042, por último, e o ensaio completo roda nesta máquina (SPEC-0036) | 2026-12-24 |
 | IMP-02 | 2026-12-28 | G2 | spec | Dois trechos aprovados não batem com o pacote de hoje. (1) Seção 6, publicar.sh, passo 4: a lista do que vai para o servidor não tem o comum.bash, criado em 26/12 e usado por atualizar.sh, copia.sh e restaurar.sh; sem ele nada roda no servidor. (2) Seção 7.1: diz que os testes da SPEC-0035 continuam sem mudança, mas o volume registros, pedido na seção 6, muda a lista de volumes que o ComposeFileTests confere. Emenda proposta: incluir comum.bash na lista e dizer que esse teste ganha o volume registros. | O Test-writer aceitou o comum.bash no IT-01 e pôs o volume no ComposeFileTests; o código segue na branch, e o merge espera a resposta | thomas | Emenda v3 — comum.bash na lista do publicar.sh e volume registros no ComposeFileTests; aprovada por thomas no chat em 2026-12-29 | 2026-12-29 |
+| IMP-03 | 2026-12-29 | G6 | externo | Falta o servidor de verdade: conta no provedor, VPS, domínio e a decisão da SPEC-0043. A pessoa segue o docs/operations.md, guiada pelo agente na conversa. | Arquivos e roteiro na main (PR 57), provados no pacote desta máquina | thomas |  |  |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->

@@ -103,6 +103,17 @@ public sealed class TermsPageTests : AdminTestContext
         page.Html.Should().NotContain("<script>alert");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0049:UT-02")]
+    public void So_com_aceite_a_pagina_tem_o_link_de_volta_aos_ajustes()
+    {
+        const string Back = "Voltar aos ajustes";
+
+        Draw(new TermsModel(NotAccepted, SaoPaulo)).Text.Should().NotContain(Back);
+        Draw(new TermsModel(ByAna, SaoPaulo)).All("a").Should().ContainSingle(link => Panel.TextOf(link) == Back)
+            .Which.GetAttribute("href").Should().Be("/admin/ajustes");
+    }
+
     private Panel Draw(TermsModel model) => Panel.Of(Render<TermsPage>(parameters => parameters.Add(page => page.Model, model)));
 
     private static void ShouldHaveTheText(Panel page)

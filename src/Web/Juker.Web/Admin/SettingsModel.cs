@@ -12,6 +12,9 @@ public sealed record SettingsModel
     /// <summary>O texto do erro de cada campo, com as chaves de <see cref="VenueSettings.FindErrors"/>. Vazio: nenhum erro.</summary>
     public IReadOnlyDictionary<string, string[]> Errors { get; init; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
 
+    /// <summary>Se nada foi salvo porque as regras mudaram depois que a página foi aberta (SPEC-0050).</summary>
+    public bool ChangedMeanwhile { get; init; }
+
     /// <summary>As músicas vetadas, na ordem da tela.</summary>
     public required IReadOnlyList<MediaItem> Banned { get; init; }
 
