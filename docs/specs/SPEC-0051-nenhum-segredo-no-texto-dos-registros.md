@@ -5,7 +5,7 @@ tier: lite
 type: refactor
 user_facing: false
 security: [acesso]
-status: approved
+status: in-progress
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0040]
