@@ -267,6 +267,12 @@ internal sealed class InsideEndpoints : IWebEndpoints
         HttpContext http, GuestModules modules, int status, string? error = null, Guid? added = null)
     {
         var (model, finished, votes) = await ReadQueueAsync(GuestOf(http), modules, http.RequestAborted).ConfigureAwait(false);
+        if (model.IsBlocked && string.Equals(error, GuestBands.Blocked, StringComparison.Ordinal))
+        {
+            // A faixa do trecho ao vivo já diz o mesmo. Com o erro na página, a atualização seguinte repetiria o texto (SPEC-0052).
+            error = null;
+        }
+
         return new RazorComponentResult<QueuePage>(
             new { Model = model, Finished = finished, Votes = votes, NewRequest = added, Error = error })
         {

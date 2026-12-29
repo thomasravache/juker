@@ -38,4 +38,7 @@ public sealed record NowModel
     /// <summary>O <c>Juker:PublicUrl</c> sem o <c>https://</c> ou, sem a chave, o endereço da requisição.</summary>
     public static string AddressOf(string? publicUrl, HostString requested) =>
         string.IsNullOrWhiteSpace(publicUrl) ? requested.Value ?? "" : new Uri(publicUrl).Authority;
+
+    /// <summary>Só o nome: o código da TV não pode ir para o log.</summary>
+    public override string ToString() => nameof(NowModel);
 }

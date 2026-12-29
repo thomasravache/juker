@@ -27,6 +27,9 @@ internal sealed record SyncReply
 
     public required string Version { get; init; }
 
+    /// <summary>Só o nome: o código da TV não pode ir para o log.</summary>
+    public override string ToString() => nameof(SyncReply);
+
     internal sealed record CurrentSong(
         Guid RequestId, string Provider, string ExternalId, string Title, string Artist, MediaKind Kind, int? Comanda, double StartAt);
 
