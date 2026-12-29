@@ -21,7 +21,7 @@ internal sealed class SignInEndpoints : IWebEndpoints
     {
         routes.MapGet(Address, OpenAsync).AllowAnonymous();
         routes.MapPost(Address, SignInAsync).AllowAnonymous();
-        routes.MapPost("/admin/sair", SignOutAsync).RequireAuthorization(AccessPolicies.Staff);
+        routes.MapGroup("/admin/sair").RequireAuthorization(AccessPolicies.Staff).MapAction("", _ => Panel, SignOutAsync);
     }
 
     private static async Task<IResult> OpenAsync(HttpContext http, [FromServices] IConfiguration configuration)

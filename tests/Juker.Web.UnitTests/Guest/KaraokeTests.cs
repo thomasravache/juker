@@ -38,6 +38,16 @@ public sealed class KaraokeTests : GuestTestContext
     [Trait("Spec", "SPEC-0017:UT-01")]
     public void Cantar_esta_leva_o_titulo_limpo(string title, string expected) => TextToSing(title).Should().Be(expected);
 
+    // Buscar pede duas letras ou números: com menos, o título limpo não procuraria nada.
+    [Theory]
+    [InlineData("É (Ao Vivo)", "É (Ao Vivo)")]
+    [InlineData("(Ao Vivo)", "(Ao Vivo)")]
+    [InlineData("É", "É")]
+    [InlineData("Evidências (Ao Vivo)", "Evidências")]
+    [InlineData("22 (Ao Vivo)", "22")]
+    [Trait("Spec", "SPEC-0049:UT-03")]
+    public void Se_sobra_menos_de_duas_letras_vale_o_titulo_inteiro(string title, string expected) => TextToSing(title).Should().Be(expected);
+
     [Fact]
     [Trait("Spec", "SPEC-0017:UT-01")]
     public void O_titulo_comprido_e_cortado_em_80_letras_depois_de_limpo()

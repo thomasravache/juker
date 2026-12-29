@@ -8,11 +8,14 @@ internal static class KaraokeTitle
     // O mesmo limite do campo de busca.
     private const int MaxLength = 80;
 
-    /// <summary>O título sem o que está entre parênteses ou colchetes. Se não sobra nada, o título inteiro.</summary>
+    // Com menos, Buscar não procura nada.
+    private const int MinLetters = 2;
+
+    /// <summary>O título sem o que está entre parênteses ou colchetes. Se sobram menos de 2 letras ou números, o título inteiro.</summary>
     public static string Of(string title)
     {
-        var words = WithoutBrackets(title).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        return Cut(words.Length == 0 ? title : string.Join(' ', words));
+        var clean = string.Join(' ', WithoutBrackets(title).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return Cut(clean.Count(char.IsLetterOrDigit) < MinLetters ? title : clean);
     }
 
     // Um trecho acaba no sinal que fecha o que o abriu, contando os iguais que se abrem dentro dele; sem ele, vai até o fim.

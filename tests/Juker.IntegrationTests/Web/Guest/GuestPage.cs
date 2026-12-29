@@ -150,7 +150,7 @@ internal sealed partial class GuestPage
     }
 
     /// <summary>A regra recusou o que a pessoa fez dentro do bar: 422 com a página inteira e só este erro.</summary>
-    /// <remarks>Com a comanda bloqueada ou os pedidos pausados, a faixa diz o mesmo texto.</remarks>
+    /// <remarks>A faixa que diz o mesmo texto não conta: quem confere que ele aparece uma vez só é o RequestsPausedTests.</remarks>
     public GuestPage ShouldRefuse(string message)
     {
         Status.Should().Be(HttpStatusCode.UnprocessableEntity);

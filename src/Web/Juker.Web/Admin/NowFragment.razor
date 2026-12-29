@@ -17,7 +17,7 @@
       }
       else
       {
-        <Notice Kind="NoticeKind.Warning">TV sem sinal há @MinutesSince(Player.LastSeenAt) min. Confira a internet do bar e se o computador da TV está ligado.</Notice>
+        <Notice Kind="NoticeKind.Warning">TV sem sinal há @TimeSince(Player.LastSeenAt). Confira a internet do bar e se o computador da TV está ligado.</Notice>
       }
     </div>
 
@@ -25,7 +25,7 @@
     {
       <div class="band">
         <Notice Kind="NoticeKind.Warning">
-          <p>Música pausada há @MinutesSince(Player.PausedAt) min.</p>
+          <p>Música pausada há @TimeSince(Player.PausedAt).</p>
           <ActionForm Action="/admin/continuar" Id="continuar-faixa" Text="Continuar" Icon="play" />
         </Notice>
       </div>
@@ -178,8 +178,13 @@
 
   private PlayerStatus Player => Model.Player;
 
-  // Minutos completos, nunca menos de 1. Sem a hora, 1.
-  private int MinutesSince(DateTimeOffset? since) => Math.Max(1, (int)(Model.At - (since ?? Model.At)).TotalMinutes);
+  // Minutos completos, nunca menos de 1, e horas completas depois da primeira. Sem a hora, 1 min.
+  private string TimeSince(DateTimeOffset? since) => (Model.At - (since ?? Model.At)) switch
+  {
+    { TotalDays: >= 1 } => "mais de 1 dia",
+    { TotalHours: >= 1 } time => $"{time.Hours} h",
+    var time => $"{Math.Max(1, time.Minutes)} min",
+  };
 
   private string HourOf(DateTimeOffset instant)
   {

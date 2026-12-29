@@ -25,9 +25,11 @@ internal sealed class SettingsEndpoints : IPanelEndpoints
         var settings = panel.MapGroup(Address);
         settings.MapGet("", OpenAsync);
         settings.MapPost("", SaveAsync);
-        settings.MapPost("/voltar-a-tocar", BringBackAsync);
-        settings.MapPost("/senha", ChangePasswordAsync);
-        settings.MapPost("/tv/desconectar", DisconnectTvAsync);
+        settings.MapAction("/voltar-a-tocar", Screen, BringBackAsync);
+        settings.MapAction("/senha", Screen, ChangePasswordAsync);
+        settings.MapAction("/tv/desconectar", Screen, DisconnectTvAsync);
+
+        static string Screen(HttpContext http) => Address;
     }
 
     private static async Task<IResult> OpenAsync(

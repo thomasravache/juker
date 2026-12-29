@@ -156,7 +156,7 @@ public sealed class RequestTests(PostgresFixture db)
 
         var refused = await phone.SendAsync("/b/rock/pedidos", ("mediaId", (await IdOfAsync(site, "Tempo Perdido"))!));
 
-        // O texto da faixa é o mesmo da recusa: um é aviso, o outro é erro
+        // O erro fica no lugar da faixa, que diria o mesmo texto (SPEC-0049)
         refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
         refused.Alerts.Should().Contain(QueueErrors.RequestsPaused.Message);
         refused.Rows(GuestTexts.Suggestions).Should().ContainSingle().Which.Should().Contain("Tempo Perdido").And.Contain("Pedir");

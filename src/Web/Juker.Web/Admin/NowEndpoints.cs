@@ -30,17 +30,19 @@ internal sealed class NowEndpoints : IPanelEndpoints
         var admin = panel.MapGroup(Address);
         admin.MapGet("", OpenAsync);
         admin.MapGet("/trecho", ReadFragmentAsync);
-        admin.MapPost("/pular", SkipAsync);
-        admin.MapPost("/pausar", PauseAsync);
-        admin.MapPost("/continuar", ResumeAsync);
-        admin.MapPost("/pedidos", SetAcceptingAsync);
-        admin.MapPost("/youtube", SetExternalSongsAsync);
-        admin.MapPost("/fila/{id:guid}/remover", RemoveAsync);
-        admin.MapPost("/vetar", BanAsync);
-        admin.MapPost("/vetar/desfazer", UndoBanAsync);
-        admin.MapPost("/bloquear", BlockAsync);
-        admin.MapPost("/desbloquear", UnblockAsync);
-        admin.MapPost("/recomecar", StartOverAsync);
+        admin.MapAction("/pular", Screen, SkipAsync);
+        admin.MapAction("/pausar", Screen, PauseAsync);
+        admin.MapAction("/continuar", Screen, ResumeAsync);
+        admin.MapAction("/pedidos", Screen, SetAcceptingAsync);
+        admin.MapAction("/youtube", Screen, SetExternalSongsAsync);
+        admin.MapAction("/fila/{id:guid}/remover", Screen, RemoveAsync);
+        admin.MapAction("/vetar", Screen, BanAsync);
+        admin.MapAction("/vetar/desfazer", Screen, UndoBanAsync);
+        admin.MapAction("/bloquear", Screen, BlockAsync);
+        admin.MapAction("/desbloquear", Screen, UnblockAsync);
+        admin.MapAction("/recomecar", Screen, StartOverAsync);
+
+        static string Screen(HttpContext http) => Address;
     }
 
     private static async Task<IResult> OpenAsync(
