@@ -83,7 +83,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:55.45); suítes afetadas 4/14: web exit 0 (duration: 11s 547ms); it_produto exit 0 (duration: 4s 782ms); e2e exit 0 (duration: 7m 28s 181ms); arquitetura exit 0 (duration: 4s 182ms); lint exit 0 () — f18420e | 2026-12-29 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 842ms) — f18420e | 2026-12-29 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente ad9a4a33f96f5dc74): APPROVED em 2483ace e f18420e — f18420e | 2026-12-29 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:27.21); test exit 0 (duration: 9m 51s 111ms); test_integration exit 0 (duration: 9m 26s 481ms); test_e2e exit 0 (duration: 7m 24s 226ms); arch_test exit 0 (duration: 4s 358ms); security_scan exit 0 ([90m6:26AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — e2df8fe (árvore suja) | 2026-12-29 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
