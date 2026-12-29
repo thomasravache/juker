@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Juker.Modules.Venues.Contracts;
 using Microsoft.AspNetCore.Http;
 
@@ -21,13 +23,19 @@ public sealed record SettingsForm(
     // Fora de todos os limites: o que não é número recebe o erro do próprio campo.
     private const int NotANumber = -1;
 
+    /// <summary>
+    /// O <c>visto</c>: o resumo das regras que a página mostrou ao abrir, para não salvar por cima da mudança de outra pessoa
+    /// (SPEC-0050). Depois de um erro de campo, continua o que veio no formulário.
+    /// </summary>
+    public string? Seen { get; init; }
+
     /// <summary>As regras em vigor.</summary>
     public static SettingsForm Of(VenueInfo venue, VenueRules rules)
     {
         ArgumentNullException.ThrowIfNull(venue);
         ArgumentNullException.ThrowIfNull(rules);
 
-        return new SettingsForm(
+        var form = new SettingsForm(
             venue.Name,
             TextOf(rules.ComandaMin),
             TextOf(rules.ComandaMax),
@@ -36,6 +44,7 @@ public sealed record SettingsForm(
             TextOf(rules.RepeatWindow.TotalMinutes),
             TextOf(rules.VotesToRemove),
             TextOf(rules.ExternalSearchesPerComanda));
+        return form with { Seen = form.Summarize() };
     }
 
     /// <summary>O ASP.NET chama este método para dar à rota o parâmetro deste tipo. Campo a mais fica de fora.</summary>
@@ -52,7 +61,10 @@ public sealed record SettingsForm(
             form["minutosMusica"],
             form["minutosRepetir"],
             form["votosTirar"],
-            form["buscas"]);
+            form["buscas"])
+        {
+            Seen = form["visto"],
+        };
     }
 
     /// <summary>O que foi digitado, para a conferência de <see cref="VenueSettings.FindErrors"/> decidir.</summary>
@@ -67,6 +79,18 @@ public sealed record SettingsForm(
         VotesToRemove = NumberOf(VotesToRemove),
         ExternalSearchesPerComanda = NumberOf(ExternalSearchesPerComanda),
     };
+
+    // Uma regra por linha, com o nome no fim: só ele poderia ter uma quebra de linha.
+    private string Summarize() => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(
+        '\n',
+        ComandaMin,
+        ComandaMax,
+        MaxPendingPerComanda,
+        MaxVideoMinutes,
+        RepeatMinutes,
+        VotesToRemove,
+        ExternalSearchesPerComanda,
+        Name))));
 
     // Só algarismos, como no comando venue.
     private static int NumberOf(string? text) =>
