@@ -92,6 +92,33 @@ public sealed class SettingsConflictTests(PostgresFixture db)
         (now.ExternalSearchesPerComanda, now.MaxPendingPerComanda).Should().Be((9, 3));
     }
 
+    [Fact]
+    public async Task Pagina_velha_com_um_campo_errado_recebe_so_o_aviso_e_as_regras_em_vigor()
+    {
+        // Dado a página que a Ana abriu antes de o Beto salvar
+        await using var site = await AdminSite.OpenAsync(db);
+        var password = await site.Factory.CreateStaffAsync("rock", "beto", "Beto");
+        using var ana = await site.EnterAsync();
+        using var beto = await site.EnterAsync("beto", password);
+        var open = await ana.OpenSettingsAsync();
+        (await beto.SaveAsync(("nome", "Rock Novo"), ("porComanda", 2))).ShouldBeSaved();
+        var before = await site.Factory.ReadSettingsAsync("rock");
+
+        // Quando ela salva por ela um campo errado e um certo
+        var refused = await ana.SaveFromAsync(open, ("porComanda", "abc"), ("minutosMusica", 15));
+
+        // Então lê só o aviso, e a página é a de quem a abre agora
+        ShouldWarn(refused);
+        var now = await ana.OpenSettingsAsync();
+        string[] fields =
+            ["nome", "comandaDe", "comandaAte", "porComanda", "minutosMusica", "minutosRepetir", "votosTirar", "buscas", SettingsSteps.Seen];
+        fields.Select(refused.ValueOf).Should().Equal(fields.Select(now.ValueOf));
+        (refused.ValueOf("nome"), refused.ValueOf("porComanda"), refused.ValueOf("minutosMusica")).Should().Be(("Rock Novo", "2", "10"));
+
+        // E nada do que ela mandou foi gravado
+        (await site.Factory.ReadSettingsAsync("rock")).Should().Be(before);
+    }
+
     /// <summary>422 com a página inteira, só este aviso, no alto, e nenhum campo marcado.</summary>
     private static void ShouldWarn(PanelPage page)
     {
