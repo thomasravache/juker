@@ -110,7 +110,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 791ms) — 30f30eb | 2026-12-29 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.57); suítes afetadas 4/14: web exit 0 (duration: 11s 897ms); it_produto exit 0 (duration: 4s 776ms); e2e exit 0 (duration: 7m 28s 743ms); arquitetura exit 0 (duration: 4s 021ms); lint exit 0 () — 193cbdd | 2026-12-29 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 145ms) — 193cbdd | 2026-12-29 |
-| G4 Review | PENDING | | |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente (subagente ad9a4a33f96f5dc74): APPROVED em 4984c8f e 193cbdd — 193cbdd | 2026-12-29 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
