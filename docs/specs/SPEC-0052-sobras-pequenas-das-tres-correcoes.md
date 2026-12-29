@@ -17,7 +17,7 @@ size: S
 approved_by: thomas
 approved_at: 2026-12-29
 approved_via: chat
-approved_contract: sha256:5fe5f5c48e4a45fbc4b7e62a4782a50d2b8bdc7c08f67daf961496f2d7bc9531;emendas=0
+approved_contract: sha256:8bf02298de20ea2b1da3941be7cc6ddfc2af5ee0bc6eceb7fcc9167ab8a4e8df;emendas=1
 ---
 
 # SPEC-0052 — Sobras pequenas das três correções
@@ -67,7 +67,7 @@ Nenhuma — são casos únicos, cada um com o seu teste.
 - **IT-02** — Dado um navegador sem sessão e outro com a TV conectada, quando abrem `/tv/entrar` por GET, então os dois recebem 303 para `/tv`, sem cookie novo, e a TV continua conectada.
 - **IT-03** — Dado `AlertAddress` com um endereço inventado, quando vira texto, então o endereço não aparece, e a propriedade continua devolvendo o valor (por reflexão: nenhum projeto de unidade enxerga o host).
 - **E2E-01** — Dado a Fila aberta no celular e a comanda bloqueada em seguida, quando o cliente toca em "Sair" e o trecho ao vivo se atualiza, então o aviso aparece uma vez só.
-- Testes existentes que mudam: `QueueTests` (SPEC-0024:IT-09), `RequestsPausedTests` no caso de "Sair" (SPEC-0049:IT-02) e `VoteTests` (SPEC-0019:IT-09), que esperam o aviso do bloqueio como erro e passam a esperá-lo na faixa; e `SearchMissTests` (SPEC-0039:IT-05), que ganha o filtro do item 4. O que cada um prova continua igual.
+- Testes existentes que mudam: `QueueTests`, `RequestsPausedTests` no caso de "Sair" e `VoteTests`, que esperam o aviso do bloqueio como erro e passam a esperá-lo na faixa; e `SearchMissTests`, que ganha o filtro do item 4. O que cada um prova continua igual.
 
 ## 5. Questões em Aberto
 Nenhuma
@@ -104,7 +104,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
-| IMP-01 | 2026-12-29 | G1 | spec | A linha 'Testes existentes que mudam' da seção 4 cita SPEC-0024:IT-09, SPEC-0019:IT-09 e SPEC-0039:IT-05. A ferramenta lê IT-05 e IT-09 como testes desta spec e reprova o G1. Falta trocar esses números pelos nomes das classes, por emenda aprovada pela pessoa; nenhum comportamento ou teste muda. | Lido plan_test_ids e contract_digest em tools/sdd/spec_graph.py: a seção 4 faz parte do texto aprovado, então mudar pede emenda. Não foram criadas tags falsas. | thomas |  |  |
+| IMP-01 | 2026-12-29 | G1 | spec | A linha 'Testes existentes que mudam' da seção 4 cita SPEC-0024:IT-09, SPEC-0019:IT-09 e SPEC-0039:IT-05. A ferramenta lê IT-05 e IT-09 como testes desta spec e reprova o G1. Falta trocar esses números pelos nomes das classes, por emenda aprovada pela pessoa; nenhum comportamento ou teste muda. | Lido plan_test_ids e contract_digest em tools/sdd/spec_graph.py: a seção 4 faz parte do texto aprovado, então mudar pede emenda. Não foram criadas tags falsas. | thomas | Emenda v2 — a linha cita só os nomes das classes; aprovada por thomas em 2026-12-29 | 2026-12-29 |
 
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
@@ -137,3 +137,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
 | Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-29 | A linha "Testes existentes que mudam" da seção 4 cita só os nomes das classes, sem os números de testes de outras specs | A ferramenta lia esses números como testes desta spec e reprovava o G1 (IMP-01). Nenhum comportamento ou teste muda | Nenhuma | thomas, 2026-12-29 |
