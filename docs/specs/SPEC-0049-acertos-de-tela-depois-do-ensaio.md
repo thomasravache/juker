@@ -87,7 +87,20 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
 
 ## 7. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. -->
+**Fase 1: painel, termos, endereços de ação, pausa e "Cantar esta"**
+- [ ] Red: UT-01, UT-02, UT-03, IT-01 e IT-02 falhando pelo motivo certo; testes antigos com os textos novos
+- [ ] Green: `NowFragment`, página dos termos, GET das ações com 303, aviso de pausa uma vez e `KaraokeTitle`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: votos na TV**
+- [ ] Red: E2E-01
+- [ ] Green: ícone `thumbs-up` e saldo em "A seguir"; emenda do texto da TV na SPEC-0019
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); G6 N/A até haver servidor
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->

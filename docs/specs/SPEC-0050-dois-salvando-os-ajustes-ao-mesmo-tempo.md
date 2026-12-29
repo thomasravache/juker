@@ -64,7 +64,15 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
 
 ## 7. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. -->
+**Fase 1: o resumo das regras mostradas**
+- [ ] Red: UT-01, IT-01 e E2E-01 falhando pelo motivo certo
+- [ ] Green: campo `visto` e a conferência ao salvar
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); G6 N/A até haver servidor
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
