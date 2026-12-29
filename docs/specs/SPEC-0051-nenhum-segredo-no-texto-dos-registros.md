@@ -78,13 +78,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 399fa00 | 2026-12-28 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: unit_venues exit 0 (verde: duration: 2s 426ms); unit_sessions exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 129ms) — 90c40d3 | 2026-12-29 |
-| G2 Green | PENDING | | |
+| G2 Green | FAIL | build exit 0 (Time Elapsed 00:00:58.89); suítes afetadas 6/14: unit_venues exit 0 (duration: 2s 416ms); unit_sessions exit 0 (duration: 483ms); unit_playback exit 0 (duration: 2s 315ms); web exit 0 (duration: 11s 793ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (duration: 4s 241ms); lint exit 0 () — 492eab8 | 2026-12-29 |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G2 FAIL 2026-12-29 — build exit 0 (Time Elapsed 00:00:58.89); suítes afetadas 6/14: unit_venues exit 0 (duration: 2s 416ms); unit_sessions exit 0 (duration: 483ms); unit_playback exit 0 (duration: 2s 315ms); web exit 0 (duration: 11s 793ms); it_produto exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (duration: 4s 241ms); lint exit 0 () — 492eab8
 
 ## 9. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
