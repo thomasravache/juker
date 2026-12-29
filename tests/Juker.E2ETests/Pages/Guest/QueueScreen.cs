@@ -73,6 +73,17 @@ internal sealed class QueueScreen(IPage page) : GuestScreen(page)
         await Page.Clock.RunForAsync(EveryMilliseconds);
     }
 
+    /// <summary>
+    /// O mesmo, com o relógio que <see cref="GuestClock.StopClockAsync"/> parou, e espera a resposta entrar no lugar do trecho que
+    /// está na página.
+    /// </summary>
+    public async Task WaitForSwapAsync()
+    {
+        await Page.EvaluateAsync("() => { window.__trecho = document.querySelector('.live-content').firstElementChild; }");
+        await WaitForNewsAsync();
+        await Page.WaitForFunctionAsync("() => !window.__trecho.isConnected");
+    }
+
     /// <summary>A página é a que <see cref="WaitForNewsAsync"/> marcou: nada recarregou.</summary>
     public async Task ShouldNotHaveReloadedAsync() =>
         (await Page.EvaluateAsync<bool>("() => window.__mesmaPagina === true")).Should().BeTrue("a página muda sem recarregar");

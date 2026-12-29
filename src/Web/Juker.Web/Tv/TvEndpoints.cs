@@ -2,6 +2,7 @@ using System.Net;
 using Juker.Modules.Playback.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Juker.Web.Components;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -21,7 +22,7 @@ internal sealed class TvEndpoints : IWebEndpoints
     public void Map(IEndpointRouteBuilder routes)
     {
         routes.MapGet("/tv", OpenAsync).AllowAnonymous();
-        routes.MapPost("/tv/entrar", ConnectAsync).AllowAnonymous();
+        routes.MapGroup("/tv/entrar").AllowAnonymous().MapAction("", _ => "/tv", ConnectAsync);
     }
 
     private static async Task<IResult> OpenAsync(HttpContext http, [FromServices] IConfiguration configuration)

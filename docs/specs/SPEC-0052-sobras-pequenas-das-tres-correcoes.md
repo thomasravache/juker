@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: [acesso]
-status: proposed
+status: in-progress
 created: 2026-12-29
 parent:
 depends_on: [SPEC-0049, SPEC-0051]
@@ -14,8 +14,10 @@ touches: ["src/Modules/Playback/Juker.Modules.Playback/Features/Sync/SyncReply.c
 adrs: []
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:8bf02298de20ea2b1da3941be7cc6ddfc2af5ee0bc6eceb7fcc9167ab8a4e8df;emendas=1
 ---
 
 # SPEC-0052 — Sobras pequenas das três correções
@@ -65,7 +67,7 @@ Nenhuma — são casos únicos, cada um com o seu teste.
 - **IT-02** — Dado um navegador sem sessão e outro com a TV conectada, quando abrem `/tv/entrar` por GET, então os dois recebem 303 para `/tv`, sem cookie novo, e a TV continua conectada.
 - **IT-03** — Dado `AlertAddress` com um endereço inventado, quando vira texto, então o endereço não aparece, e a propriedade continua devolvendo o valor (por reflexão: nenhum projeto de unidade enxerga o host).
 - **E2E-01** — Dado a Fila aberta no celular e a comanda bloqueada em seguida, quando o cliente toca em "Sair" e o trecho ao vivo se atualiza, então o aviso aparece uma vez só.
-- Testes existentes que mudam: `QueueTests` (SPEC-0024:IT-09), `RequestsPausedTests` no caso de "Sair" (SPEC-0049:IT-02) e `VoteTests` (SPEC-0019:IT-09), que esperam o aviso do bloqueio como erro e passam a esperá-lo na faixa; e `SearchMissTests` (SPEC-0039:IT-05), que ganha o filtro do item 4. O que cada um prova continua igual.
+- Testes existentes que mudam: `QueueTests`, `RequestsPausedTests` no caso de "Sair" e `VoteTests`, que esperam o aviso do bloqueio como erro e passam a esperá-lo na faixa; e `SearchMissTests`, que ganha o filtro do item 4. O que cada um prova continua igual.
 
 ## 5. Questões em Aberto
 Nenhuma
@@ -74,18 +76,26 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
 
 ## 7. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. -->
+**Fase 1: os quatro acertos**
+- [ ] Red: escrever UT-01, IT-01, IT-02, IT-03 e E2E-01 com a tag `SPEC-0052:<ID>`, ajustar os quatro testes existentes citados no plano e confirmar que os novos falham pelo motivo certo
+- [ ] Green: `ToString` dos três tipos, `QueuePageAsync` sem o erro igual à faixa e `GET /tv/entrar`, seguindo o padrão de referência
+- [ ] Validar: build, testes e arquitetura (G2 e G3)
+
+**Fase 2: integração e entrega**
+- [ ] Review independente (G4)
+- [ ] Integração com a CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); CHANGELOG no PR de versão
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 58eef90 (árvore suja) | 2026-12-29 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 227ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 21 aviso(s)) — 4117698 | 2026-12-29 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:01:00.88); suítes afetadas 6/14: unit_playback exit 0 (duration: 2s 310ms); web exit 0 (duration: 11s 791ms); it_produto exit 0 (duration: 4s 752ms); e2e exit 0 (duration: 7m 28s 377ms); arquitetura exit 0 (duration: 4s 437ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)); lint exit 0 () — e699546 | 2026-12-29 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 936ms) — ba84fd0 | 2026-12-29 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 1b672b2, nenhum achado — 3286f13 | 2026-12-29 |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:57.21); test exit 0 (duration: 10m 29s 800ms); test_integration exit 0 (duration: 9m 36s 006ms); test_e2e exit 0 (duration: 7m 33s 406ms); arch_test exit 0 (duration: 4s 524ms); security_scan exit 0 ([90m6:17PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — f7244a4 | 2026-12-29 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -94,6 +104,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+| IMP-01 | 2026-12-29 | G1 | spec | A linha 'Testes existentes que mudam' da seção 4 cita SPEC-0024:IT-09, SPEC-0019:IT-09 e SPEC-0039:IT-05. A ferramenta lê IT-05 e IT-09 como testes desta spec e reprova o G1. Falta trocar esses números pelos nomes das classes, por emenda aprovada pela pessoa; nenhum comportamento ou teste muda. | Lido plan_test_ids e contract_digest em tools/sdd/spec_graph.py: a seção 4 faz parte do texto aprovado, então mudar pede emenda. Não foram criadas tags falsas. | thomas | Emenda v2 — a linha cita só os nomes das classes; aprovada por thomas em 2026-12-29 | 2026-12-29 |
 
 ## 10. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
@@ -126,3 +137,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->
 | Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| 2 | 2026-12-29 | A linha "Testes existentes que mudam" da seção 4 cita só os nomes das classes, sem os números de testes de outras specs | A ferramenta lia esses números como testes desta spec e reprovava o G1 (IMP-01). Nenhum comportamento ou teste muda | Nenhuma | thomas, 2026-12-29 |

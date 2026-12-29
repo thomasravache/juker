@@ -241,7 +241,8 @@ public sealed class QueueTests(PostgresFixture db)
         // E sair é recusado, com a sessão no lugar
         var refused = await phone.SendAsync("/b/rock/sair");
         refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
-        refused.Alerts.Should().Contain(blocked);
+        refused.Alerts.Should().BeEmpty();
+        refused.Text.Should().Contain(blocked, "a faixa da Fila diz o motivo");
         refused.Html.Should().Contain("data-live=\"/b/rock/fila/trecho\"");
         refused.Cookies.Should().BeEmpty();
         (await site.WhoIsAsync(phone.Session))!.Comanda.Should().Be(12);

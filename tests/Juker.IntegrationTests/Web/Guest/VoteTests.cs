@@ -1,3 +1,4 @@
+using System.Net;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Queue;
 using Juker.IntegrationTests.Venues;
@@ -85,11 +86,17 @@ public sealed class VoteTests(PostgresFixture db)
 
         ShouldBeQueue((await phone.SendAsync(VoteOn(request))).ShouldRefuse("Voto inválido."));
 
-        // E a própria música, a que não existe e a comanda bloqueada têm o texto de cada recusa
+        // E a própria música e a que não existe têm o texto de cada recusa
         ShouldBeQueue((await phone.SendAsync(VoteOn(own), ("valor", 1))).ShouldRefuse(QueueErrors.VoteOwn.Message));
         (await phone.SendAsync($"/b/rock/pedidos/{Guid.NewGuid()}/voto", ("valor", 1))).ShouldRefuse(QueueErrors.RequestNotFound.Message);
+
+        // E a comanda bloqueada lê o motivo na faixa da Fila
         await site.BlockAsync(12);
-        ShouldBeQueue((await phone.SendAsync(VoteOn(request), ("valor", -1))).ShouldRefuse(QueueErrors.ComandaBlocked.Message));
+        var blocked = await phone.SendAsync(VoteOn(request), ("valor", -1));
+        blocked.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        blocked.Alerts.Should().BeEmpty();
+        blocked.Text.Should().Contain(QueueErrors.ComandaBlocked.Message);
+        ShouldBeQueue(blocked);
         await ShouldHaveScoreAsync(site, 0);
 
         // E, desbloqueada, o mesmo envio vale

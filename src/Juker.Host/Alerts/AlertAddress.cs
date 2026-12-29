@@ -18,6 +18,9 @@ internal sealed record AlertAddress(Uri? Value, string? Error, bool IsMissing)
             : new AlertAddress(null, "A configuração Alerts:WebhookUrl precisa ser um endereço https://.", IsMissing: false);
     }
 
+    /// <summary>Só o nome: o endereço não pode ir para o log.</summary>
+    public override string ToString() => nameof(AlertAddress);
+
     // Sem HTTPS, só dentro desta máquina: fora dela o endereço passaria aberto pela rede.
     private static bool IsAllowed(Uri address) =>
         string.Equals(address.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)

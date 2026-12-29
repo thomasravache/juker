@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Juker.IntegrationTests.Web.Guest;
 
-/// <summary>Com os pedidos pausados ou a comanda bloqueada, a faixa e o erro da ação não repetem o mesmo texto (SPEC-0049, seção 3).</summary>
+/// <summary>Com os pedidos pausados ou a comanda bloqueada, a faixa e o erro da ação não repetem o mesmo texto (SPEC-0049 e SPEC-0052, seção 3).</summary>
 [Trait("Category", "Integration")]
 public sealed class RequestsPausedTests(PostgresFixture db)
 {
@@ -48,7 +48,6 @@ public sealed class RequestsPausedTests(PostgresFixture db)
     [Theory]
     [InlineData("/b/rock/youtube", "q", "Boate Azul")]
     [InlineData("/b/rock/link", "link", "https://youtu.be/abcDEF123_-")]
-    [InlineData("/b/rock/sair", "outro", "1")]
     [Trait("Spec", "SPEC-0049:IT-02")]
     public async Task Comanda_bloqueada_que_tenta_uma_acao_le_o_motivo_uma_vez_so(string action, string field, string value)
     {
@@ -64,6 +63,41 @@ public sealed class RequestsPausedTests(PostgresFixture db)
         refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
         refused.Alerts.Should().Equal(message);
         ShouldSayOnce(refused, message);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0049:IT-02")]
+    [Trait("Spec", "SPEC-0052:IT-01")]
+    public async Task Comanda_bloqueada_que_tenta_sair_ou_votar_le_o_motivo_so_na_faixa_da_Fila()
+    {
+        // Dado a comanda 12 bloqueada, com uma música da 7 esperando
+        var message = QueueErrors.ComandaBlocked.Message;
+        await using var site = await GuestSite.OpenAsync(db);
+        await site.AddSongsAsync(["Evidências"]);
+        using var phone = await site.EnterAsync(12);
+        var vote = $"/b/rock/pedidos/{(await site.RequestAsync(7, "Evidências")).RequestId}/voto";
+        await site.BlockAsync(12);
+        var fragment = (await phone.GetAsync("/b/rock/fila/trecho")).ShouldBeOk();
+        ShouldSayOnce(fragment, message);
+
+        // Quando ela tenta sair e votar, então a Fila volta sem erro, e o motivo é o do trecho ao vivo
+        foreach (var action in new[] { "/b/rock/sair", vote })
+        {
+            var refused = await phone.SendAsync(action, ("valor", 1));
+            refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+            refused.Alerts.Should().BeEmpty("a faixa já diz por que {0} não vale", action);
+            ShouldSayOnce(refused, message);
+            refused.Text.Should().Contain(fragment.Text);
+            refused.Cookies.Should().BeEmpty();
+        }
+
+        // E a sessão continua aberta
+        (await site.WhoIsAsync(phone.Session))!.Comanda.Should().Be(12);
+
+        // E, quando o erro é outro, ele aparece, e a faixa continua
+        var other = await phone.SendAsync(vote, ("valor", "abc"));
+        other.Alerts.Should().Equal("Voto inválido.");
+        ShouldSayOnce(other, message);
     }
 
     private static void ShouldSayOnce(GuestPage page, string message) =>
