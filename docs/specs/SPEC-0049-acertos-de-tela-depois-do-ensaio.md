@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: none
-status: proposed
+status: approved
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0019, SPEC-0023, SPEC-0024, SPEC-0040, SPEC-0047]
@@ -14,8 +14,10 @@ touches: ["src/Web/Juker.Web/**", "tests/Juker.Web.UnitTests/**", "tests/Juker.I
 adrs: []
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:353b2b5a33d7e3df9f134e10798cfc4ce510c21cd3edeb32923ae8b5521a9d2b;emendas=0
 ---
 
 # SPEC-0049 — Acertos de tela depois do ensaio

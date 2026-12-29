@@ -5,7 +5,7 @@ tier: lite
 type: refactor
 user_facing: false
 security: [acesso]
-status: proposed
+status: approved
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0040]
@@ -14,8 +14,10 @@ touches: ["src/Modules/Playback/Juker.Modules.Playback.Contracts/TvSession.cs", 
 adrs: []
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:87096669464b9987cbc4b63d4b4eb1fbcb903a1da9b7c1eda6806799274ff423;emendas=0
 ---
 
 # SPEC-0051 — Nenhum segredo no texto dos registros

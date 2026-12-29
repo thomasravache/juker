@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: true
 security: none
-status: proposed
+status: approved
 created: 2026-12-28
 parent:
 depends_on: [SPEC-0040]
@@ -14,8 +14,10 @@ touches: ["src/Web/Juker.Web/Admin/Settings*", "tests/Juker.Web.UnitTests/Admin/
 adrs: []
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2026-12-29
+approved_via: chat
+approved_contract: sha256:5e5db46b79cffa8f9f182530e286158d034fb64f51ca5188bb6c1a9070857639;emendas=0
 ---
 
 # SPEC-0050 — Dois salvando os Ajustes ao mesmo tempo

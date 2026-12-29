@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:532810d3d007135c01dca855b094048b9eb04e51289763b8896c33549b91c702;emendas=0
+approved_contract: sha256:5441311fd1a2009adde86fb1db82dce2ee56b2c954683da270fc521ca1a38b29;emendas=1
 ---
 
 # SPEC-0046 — Colar o link do YouTube
@@ -96,10 +96,10 @@ Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, Cancell
 | `MEDIA_TOO_LONG` | BusinessRule | "Essa música passa do limite de duração do bar." |
 
 - **O que é gravado:** o mesmo da SPEC-0014: título e canal sem alteração, tipo Outro, origem "de fora". Música importada mantém os dados e o tipo dela.
-- **O que gasta:** 1 link quando o YouTube respondeu, mesmo com vídeo que não serve. Não gastam: link inválido, vídeo já conhecido, recusa antes de sair e falha. Sair, entrar de novo, trocar de aparelho ou "Recomeçar a fila" não devolvem nada: a conta é da comanda, no bar, na noite.
+- **O que gasta:** 1 link quando o YouTube respondeu, mesmo com vídeo que não serve. Não gastam: link inválido, vídeo já conhecido, recusa antes de sair e falha, inclusive resposta com dados estragados. Se o servidor cair no meio da consulta, a vaga volta em 1 minuto, como nas buscas. Sair, entrar de novo, trocar de aparelho ou "Recomeçar a fila" não devolvem nada: a conta é da comanda, no bar, na noite.
 - **Cota da busca fechada** (403 `quotaExceeded` no `search.list`): os links continuam, porque o `videos.list` tem cota separada.
 - **Ao mesmo tempo:** dois links do mesmo vídeo novo são duas consultas, e cada comanda gasta o seu; as duas recebem a mesma música, com o mesmo `MediaId`.
-- **Links:** valem só cinco endereços: `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com` e `youtu.be`.
+- **Links:** valem só cinco endereços: `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com` e `youtu.be`. Com `v` repetido no link, vale o último código válido.
 
 | Link colado (exemplos com o vídeo `abcDEF123_-`; o que começa com `/` vem depois de `https://www.youtube.com`) | Resultado |
 |---|---|
@@ -294,3 +294,4 @@ A spec não diz o que vale num link com `v` repetido; hoje, com dois, vale o seg
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| texto | 2026-12-29 | Com `v` repetido vale o último código válido (ACH-01); vaga sem resposta volta em 1 minuto e resposta com dados estragados não gasta o link (ACH-03) | O texto passa a dizer o que o código já faz; nenhum comportamento muda | nenhuma | thomas, 2026-12-29 |

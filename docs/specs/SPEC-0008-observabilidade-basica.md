@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:29e171b31a3b51f636ca3cf537341b419b87ae9eb445448cb122269acbf701e4;emendas=2
+approved_contract: sha256:36e523beb4d2effadc5813136fdb241a2759c49f92ca15c713254505fe58d111;emendas=3
 ---
 
 # SPEC-0008 — Saber antes do dono do bar
@@ -102,7 +102,7 @@ Endereço inválido não derruba o Juker: ele sobe sem avisos e escreve no log "
 - **Música pausada não é problema.** Com `Paused`, nada abre e nada fecha.
 - **Fechar a casa não é problema.** Com os pedidos pausados (`AcceptingRequests` falso), "TV sem sinal" não abre: `docs/piloto.md` manda tocar em "Pausar pedidos" e desligar a TV. Os outros dois avisos continuam valendo, porque neles a TV está com sinal.
 - **Um problema por bar.** Do primeiro aviso até "Voltou ao normal", cada texto sai no máximo uma vez. Se a TV volta sem som, o silêncio é avisado quando completar os 2 min dele, e a volta continua sendo uma só.
-- **Minutos.** Em "há {n} min", inteiros completos desde o começo daquele problema: a última batida (ou a primeira leitura, se a TV nunca falou) ou a primeira das leituras seguidas em silêncio. Em "({n} min)", desde o começo do primeiro problema avisado até a leitura que achou tudo normal, no mínimo 1.
+- **Minutos.** Em "há {n} min", inteiros completos desde o começo daquele problema: a última batida (ou a primeira leitura, se a TV nunca falou) ou a primeira das leituras seguidas em silêncio. Em "({n} min)", desde o começo mais antigo entre os problemas já avisados até a leitura que achou tudo normal, no mínimo 1.
 - Bar sem pedido e sem playlist da casa também está em silêncio, e é avisado. Bar que deixa de ter TV conectada é esquecido, sem mensagem.
 
 **Avisos do servidor**, a qualquer hora:
@@ -126,7 +126,7 @@ Endereço inválido não derruba o Juker: ele sobe sem avisos e escreve no log "
 | endereço inválido | "A configuração Alerts:WebhookUrl precisa ser um endereço https://." no stderr e saída 1 |
 | não entregue | "O aviso não chegou: o destino respondeu 404." ou "O aviso não chegou: o destino não respondeu." no stderr e saída 1 |
 
-**Log.** Fora de `Development`, cada linha do console é um objeto JSON. Campo sem valor não aparece:
+**Log.** Fora de `Development`, cada linha do console é um objeto JSON, a partir do host montado. Configuração inválida lida antes disso sai em texto comum, com o valor digitado. Campo sem valor não aparece:
 
 ```json
 {"time":"2030-01-02T01:10:02.118Z","level":"Warning","category":"Juker.Infrastructure.Pipeline.LoggingCommandHandlerDecorator","message":"Comando … falhou com erro PIN_INVALID: …","requestId":"0HNA…:00000002","venueId":"3f0c…","data":{"CommandType":"…","ErrorCode":"PIN_INVALID","ErrorMessage":"…"},"exception":"…"}
@@ -370,3 +370,4 @@ O primeiro G5 parou na busca por segredos por causa de dois valores inventados d
 |---|---|---|---|---|---|
 | escopo | 2026-09-30 | Alertas e uptime check versionados agora e ativados com a SPEC-0006; conta do backend e segredos OTLP saem dos pré-requisitos; disparo real do alerta transferido para a SPEC-0006 | CD e ambientes adiados por decisão do fundador | SPEC-0006 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
 | 2 | 2026-12-24 | Saem a conta de telemetria, os arquivos de alerta e as métricas de negócio; entram avisos por webhook (TV sem sinal, silêncio, vídeos falhando, erros 500, tarefa diária) e log em JSON com redator | Avisar quem cuida do bar antes da reclamação, sem conta nem servidor no ar | SPEC-0006 | thomas, 2026-12-24 |
+| texto | 2026-12-29 | A volta conta os minutos desde o começo mais antigo entre os problemas avisados (ACH-07); o log em JSON vale a partir do host montado (ACH-08) | O texto passa a dizer o que o código já faz; nenhum comportamento muda | nenhuma | thomas, 2026-12-29 |

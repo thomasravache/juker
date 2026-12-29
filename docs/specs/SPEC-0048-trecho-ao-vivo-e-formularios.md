@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:7f3b4feb972d3f6b6d2a789d6b24d7c85d556a4d9478d642c1e545f18d6307f0;emendas=0
+approved_contract: sha256:52a39fda0e2a7760e82c07eade521c920fe70ebb36964c1f79bb988e1d466c76;emendas=1
 ---
 
 # SPEC-0048 — Trecho ao vivo e formulários
@@ -109,14 +109,14 @@ if (typeof document !== 'undefined') start();
 **`live.js`**
 - Pergunta a cada `EverySeconds`, uma por vez, com `fetch(url, { redirect: 'manual' })` e limite de 10 s. Aba escondida não pergunta; quando volta, pergunta na hora.
 - A primeira resposta entra mesmo que pareça igual, porque o navegador reescreve o HTML inicial e não há com o que comparar. Depois, só entra a que mudou.
-- Com um diálogo aberto na página, ou com campo em foco ou botão `data-once` desligado dentro do trecho, nada entra: a troca fica para a próxima pergunta.
+- Com um diálogo aberto na página, com um botão ou link do trecho apertado, ou com campo em foco ou botão `data-once` desligado dentro do trecho, nada entra: a troca fica para a próxima pergunta.
 - A troca mantém a rolagem, e o foco volta para o elemento de mesmo `id`: todo botão ou link dentro de um trecho tem `id` fixo.
 - Redirecionamento ou 401: abre a página do trecho (a `Url` sem `/trecho`) por GET. `location.reload()` não serve: em página que veio de formulário, o navegador pergunta se quer reenviar.
 - Outro status, rede fora ou demora é falha, e o corpo é jogado fora: a página de erro do Caddy, com 502, nunca entra no trecho. Na segunda seguida aparece "Sem conexão. Tentando de novo…", preso no alto da tela; a primeira resposta boa tira. O texto já vem no HTML, escondido, num `role="status"` fora do que é trocado.
 
 **`page.js`.** Escuta no `document`, porque o trecho troca os botões.
 - `data-once`: desliga o botão logo depois de o envio começar (antes disso, o nome dele não iria no formulário) e religa em 10 s ou no evento `pageshow`. Até religar, outro envio do mesmo formulário é barrado.
-- `<form data-confirm="{id}">`: o envio abre o `Dialog` com esse `id`, que fica fora do formulário. O botão de confirmar envia; "Cancelar" e Esc não. Sem JavaScript, o botão envia direto.
+- `<form data-confirm="{id}">`: o envio abre o `Dialog` com esse `id`, que fica fora do formulário. O botão de confirmar envia; "Cancelar" e Esc não. O foco começa em "Cancelar", e nos primeiros 500 ms a pergunta não aceita resposta: é o resto do toque duplo que a abriu. Sem JavaScript, ou em iPhone anterior ao iOS 16, o botão envia direto.
 - Os dois juntos: abrir o diálogo não é envio. O botão só desliga quando a pessoa confirma, e cancelar deixa tudo como estava.
 - Com "Sem conexão. Tentando de novo…" à vista, nenhum formulário sai, nem pelo diálogo: o botão continua ligado e o aviso fica. Sem isso, o navegador trocaria a tela pela página de erro dele, que não volta sozinha. Em página sem trecho ao vivo, nada muda.
 
@@ -293,3 +293,4 @@ Nenhuma spec nova. Tudo funciona do iOS 16 em diante; entre o 15 e o 16, algumas
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
+| texto | 2026-12-29 | Espera de 500 ms e foco em "Cancelar" na pergunta; a pergunta vale a partir do iOS 16; o trecho não troca com um botão apertado (ACH-07) | O texto passa a dizer o que o código já faz; nenhum comportamento muda | nenhuma | thomas, 2026-12-29 |
