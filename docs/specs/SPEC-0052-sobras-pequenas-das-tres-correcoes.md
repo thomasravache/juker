@@ -94,7 +94,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_playback exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 227ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 21 aviso(s)) — 4117698 | 2026-12-29 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:01:00.88); suítes afetadas 6/14: unit_playback exit 0 (duration: 2s 310ms); web exit 0 (duration: 11s 791ms); it_produto exit 0 (duration: 4s 752ms); e2e exit 0 (duration: 7m 28s 377ms); arquitetura exit 0 (duration: 4s 437ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)); lint exit 0 () — e699546 | 2026-12-29 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 936ms) — ba84fd0 | 2026-12-29 |
-| G4 Review | PENDING | | |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: Reviewer independente: APPROVED em 1b672b2, nenhum achado — 3286f13 | 2026-12-29 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
