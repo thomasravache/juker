@@ -64,6 +64,9 @@ internal static class Night
 
     public static GuestModel WithoutTv(this GuestModel model) => model with { Player = model.Player with { Online = false } };
 
+    /// <summary>Num bar que desligou o karaokê (SPEC-0055).</summary>
+    public static GuestModel WithoutKaraoke(this GuestModel model) => model with { Rules = model.Rules with { Karaoke = false } };
+
     public static GuestModel Blocked(this GuestModel model) => model with { IsBlocked = true };
 
     /// <summary>O pedido de uma comanda, por um aparelho novo se o teste não diz qual.</summary>
