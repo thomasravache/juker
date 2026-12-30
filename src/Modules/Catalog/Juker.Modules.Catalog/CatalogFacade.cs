@@ -28,7 +28,7 @@ internal sealed class CatalogFacade(
     IQueryHandler<ListSearchMissesQuery, IReadOnlyList<SearchMiss>> listMisses) : ICatalogModule
 {
     public async Task<IReadOnlyList<MediaItem>> SearchAsync(
-        VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken)
+        VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
 

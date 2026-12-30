@@ -120,7 +120,7 @@ public sealed class ModuleFakesTests(PostgresFixture db)
 
         // Quando cada interface é lida, então responde com os dados preparados: as músicas e a playlist da casa, na ordem
         (await catalog.FindAsync(Venue.Id, first.MediaId, cancellationToken)).Should().Be(first);
-        (await catalog.SearchAsync(Venue.Id, first.Title, karaokeOnly: false, cancellationToken)).Should().Equal(first);
+        (await catalog.SearchAsync(Venue.Id, first.Title, karaokeOnly: false, countMiss: true, cancellationToken)).Should().Equal(first);
         (await catalog.GetHousePlaylistAsync(Venue.Id, cancellationToken)).Should().Equal(second, first);
 
         // A fila

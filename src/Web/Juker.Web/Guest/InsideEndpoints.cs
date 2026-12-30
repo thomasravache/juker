@@ -215,7 +215,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var karaoke = IsKaraokeOn(http, modules, model.Rules);
         var songs = text is null
             ? await SuggestAsync(modules.Catalog, model, karaoke, http.RequestAborted).ConfigureAwait(false)
-            : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, http.RequestAborted).ConfigureAwait(false);
+            : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, countMiss: true, http.RequestAborted).ConfigureAwait(false);
         var left = await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
         return new RazorComponentResult<SearchPage>(
             new

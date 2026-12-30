@@ -1,0 +1,18 @@
+@using Juker.Modules.Catalog.Contracts
+@* O que a busca achou, sem layout: a página e /b/{slug}/buscar/trecho desenham este mesmo componente (SPEC-0054). *@
+
+@code {
+  [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
+
+  /// <summary>O que a busca achou ou, sem texto, as sugestões da casa que podem ser pedidas.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<MediaItem> Songs { get; set; } = [];
+
+  /// <summary>O texto procurado, ou nulo quando <see cref="Songs"/> são as sugestões.</summary>
+  [Parameter] public string? Query { get; set; }
+
+  /// <summary>Quantas buscas fora do catálogo a comanda ainda tem nesta noite, ou nulo quando o bar não as aceita.</summary>
+  [Parameter] public int? SearchesLeft { get; set; }
+
+  /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
+  [Parameter] public bool Karaoke { get; set; }
+}

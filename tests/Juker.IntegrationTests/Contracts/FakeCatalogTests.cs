@@ -30,7 +30,7 @@ public sealed class FakeCatalogTests(PostgresFixture db)
         // Então ela some da busca e da playlist nos dois, e quem a procura pelo código vê que não toca
         foreach (var venue in new[] { host.Venue, host.OtherVenue })
         {
-            (await host.Catalog.SearchAsync(venue, "Canção", karaokeOnly: false, cancellationToken)).Should().Equal(songs[1]);
+            (await host.Catalog.SearchAsync(venue, "Canção", karaokeOnly: false, countMiss: true, cancellationToken)).Should().Equal(songs[1]);
             (await host.Catalog.GetHousePlaylistAsync(venue, cancellationToken)).Should().Equal(songs[1]);
             (await host.Catalog.FindAsync(venue, songs[0].MediaId, cancellationToken))!.Playable.Should().BeFalse();
         }
@@ -53,15 +53,15 @@ public sealed class FakeCatalogTests(PostgresFixture db)
         host.Catalog.Add(song);
 
         // Então ela some só deste bar
-        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, cancellationToken)).Should().BeEmpty();
+        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, countMiss: true, cancellationToken)).Should().BeEmpty();
         (await host.Catalog.GetHousePlaylistAsync(host.Venue, cancellationToken)).Should().BeEmpty();
         (await host.Catalog.FindAsync(host.Venue, song.MediaId, cancellationToken))!.Playable.Should().BeFalse();
-        (await host.Catalog.SearchAsync(host.OtherVenue, "Canção", karaokeOnly: false, cancellationToken)).Should().Equal(song);
+        (await host.Catalog.SearchAsync(host.OtherVenue, "Canção", karaokeOnly: false, countMiss: true, cancellationToken)).Should().Equal(song);
         (await host.Catalog.GetHousePlaylistAsync(host.OtherVenue, cancellationToken)).Should().Equal(song);
 
         // E quando ele a libera, então ela volta
         await host.Catalog.SetBannedAsync(host.Venue, song.MediaId, banned: false, cancellationToken);
-        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, cancellationToken)).Should().Equal(song);
+        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, countMiss: true, cancellationToken)).Should().Equal(song);
         (await host.Catalog.GetHousePlaylistAsync(host.Venue, cancellationToken)).Should().Equal(song);
     }
 
@@ -77,8 +77,8 @@ public sealed class FakeCatalogTests(PostgresFixture db)
         var karaoke = host.AddSong("Canção para cantar", MediaKind.Karaoke);
 
         // Quando a busca tem um caractere, então volta vazia; com a palavra, traz 20; só karaokê, traz o karaokê
-        (await host.Catalog.SearchAsync(host.Venue, "C", karaokeOnly: false, cancellationToken)).Should().BeEmpty();
-        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, cancellationToken)).Should().HaveCount(20);
-        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: true, cancellationToken)).Should().Equal(karaoke);
+        (await host.Catalog.SearchAsync(host.Venue, "C", karaokeOnly: false, countMiss: true, cancellationToken)).Should().BeEmpty();
+        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: false, countMiss: true, cancellationToken)).Should().HaveCount(20);
+        (await host.Catalog.SearchAsync(host.Venue, "Canção", karaokeOnly: true, countMiss: true, cancellationToken)).Should().Equal(karaoke);
     }
 }

@@ -6,7 +6,16 @@ namespace Juker.Modules.Catalog.Contracts;
 public interface ICatalogModule
 {
     /// <summary>Até 20 músicas que tocam neste bar. Texto com menos de 2 caracteres devolve vazio.</summary>
-    Task<IReadOnlyList<MediaItem>> SearchAsync(VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken);
+    /// <param name="venue">O bar que procura.</param>
+    /// <param name="text">O texto como foi digitado.</param>
+    /// <param name="karaokeOnly">Só as versões karaokê.</param>
+    /// <param name="countMiss">
+    /// Falso para o texto que ainda está sendo digitado: sem resultado, ele não vai para o log nem para
+    /// <see cref="ListSearchMissesAsync"/>.
+    /// </param>
+    /// <param name="cancellationToken">Quando desistir.</param>
+    Task<IReadOnlyList<MediaItem>> SearchAsync(
+        VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken);
 
     Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken);
 
