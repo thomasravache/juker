@@ -1,0 +1,251 @@
+---
+id: SPEC-0056
+title: Gênero das músicas no catálogo
+tier: full
+type: feature
+user_facing: false
+security: none
+status: approved
+created: 2026-12-30
+parent: SPEC-0053
+depends_on: []
+consumes_contract: []
+contract_version: 1
+touches: ["src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "src/Modules/Catalog/Juker.Modules.Catalog/Domain/Media.cs", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Sheet/**", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Persistence/**", "src/Modules/Catalog/Juker.Modules.Catalog/Features/ImportSongs/**", "src/Modules/Catalog/Juker.Modules.Catalog/Cli/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "docs/piloto.md", "docs/operations.md"]
+adrs: [ADR-0022, ADR-0024]
+external: []
+size: M
+approved_by: thomas
+approved_at: 2026-12-30
+approved_via: chat
+approved_contract: sha256:23f97572109949335eb728b0b0c1c5d6209d8db9eb5d30a395b125ca8355ce85;emendas=0
+---
+
+# SPEC-0056 — Gênero das músicas no catálogo
+
+## 1. Visão Geral
+Cada música do catálogo passa a poder ter um ou mais gêneros, como Rock ou Sertanejo. O gênero vem da planilha: quem monta o catálogo diz o gênero da playlist inteira num comando e, se quiser, corrige linha a linha. Nada muda para o cliente ainda.
+
+## 2. Motivação & Escopo
+**Motivação:** para um bar de rock mostrar só rock, o Juker precisa saber o gênero de cada música. O YouTube não informa isso de forma confiável, e deduzir pelo título é proibido pela regra da API.
+
+**Objetivos (dentro do escopo):**
+- Lista fixa de 14 gêneros, igual para todos os bares.
+- Coluna `genero` na planilha do `import-catalog`, opcional.
+- Opção `--genre` no `youtube-csv`, que marca a playlist inteira.
+
+**Não-objetivos (fora do escopo):**
+- Filtrar o que o cliente vê: SPEC-0057.
+- Mudar o gênero pelo painel: o catálogo é um só para todos os bares, e a mudança de um valeria para os outros.
+- Dar gênero a vídeo que veio de busca ou de link do YouTube.
+- Gênero criado pelo bar, com texto livre.
+
+## 3. Dependências
+- **Implementações necessárias:** N/A — a planilha (SPEC-0015) e o `youtube-csv` (SPEC-0016) já estão prontos.
+- **Contratos consumidos:** N/A — tudo já implementado.
+- **Pré-requisitos externos:** N/A — construída e testada sem chave e sem internet.
+
+## 4. Decisão Arquitetural
+**Contexto:** projeto existente. O tipo da música (`MediaKind`) já segue este caminho: coluna na planilha, opção no `youtube-csv` e campo em `Media`.
+
+**Decisão:** o gênero copia o caminho do tipo. É um conjunto fechado, guardado num número só. Fica no `.Contracts` do Venues, porque o bar também escolhe gêneros e o Catalog já enxerga esse projeto.
+
+**Justificativa:** lista fechada não tem "Rock", "rock n roll" e "Roque" como três coisas. Num número só, comparar os gêneros da música com os do bar é uma conta simples no banco.
+
+**Desvio do padrão existente:** Nenhum.
+
+**Alternativas descartadas:** texto livre (erro de digitação esconderia música); tabela de gêneros (mais uma tela para cuidar); gênero pela categoria do YouTube (quase tudo é só "Música").
+
+**ADRs:** ADR-0022 (o catálogo não é separado por bar) e ADR-0024 (dado escolhido por uma pessoa).
+
+## 5. Requisitos Não-Funcionais
+- **Desempenho e escala:** N/A — uma coluna a mais na mesma importação.
+- **Segurança:** N/A — só quem tem acesso ao servidor importa.
+- **Privacidade e dados pessoais:** N/A — dado de música.
+- **Disponibilidade e resiliência:** linha com gênero errado recusa a planilha inteira, como os outros erros — IT-01.
+- **Acessibilidade (UI):** N/A — sem tela.
+- **Custo:** nenhuma chamada a mais ao YouTube — IT-02.
+
+## 6. Artefato A — Contrato
+**Interface:** a planilha do catálogo ganha uma sétima coluna, `genero`, que pode faltar.
+O comando `youtube-csv` ganha `--genre`, que preenche essa coluna em todas as linhas.
+Planilha antiga continua valendo e não apaga gênero já gravado.
+A lista de gêneros é fixa e igual para todos os bares.
+Os textos entre aspas são finais.
+
+```csharp
+// Juker.Modules.Venues.Contracts. Os números não mudam: são eles que ficam no banco.
+[Flags]
+public enum Genres
+{
+    None = 0, Rock = 1, Pop = 2, Sertanejo = 4, Samba = 8, Mpb = 16, Forro = 32, Funk = 64, Rap = 128,
+    Electronic = 256, Reggae = 512, Axe = 1024, Brega = 2048, Gospel = 4096, BluesJazz = 8192,
+}
+public static class GenreList
+{
+    public static IReadOnlyList<GenreName> All { get; }   // na ordem da tabela
+    public static Genres? Read(string text);              // "rock, pop" → os dois; vazio → None; algum desconhecido → nulo
+    public static string Write(Genres genres);            // "rock,pop", na ordem da tabela
+}
+public sealed record GenreName(Genres Genre, string Slug, string Name);
+```
+
+| Na planilha e no comando | Na tela |
+|---|---|
+| `rock` | "Rock" |
+| `pop` | "Pop" |
+| `sertanejo` | "Sertanejo" |
+| `samba` | "Samba e pagode" |
+| `mpb` | "MPB" |
+| `forro` | "Forró e piseiro" |
+| `funk` | "Funk" |
+| `rap` | "Rap e trap" |
+| `eletronica` | "Eletrônica" |
+| `reggae` | "Reggae" |
+| `axe` | "Axé" |
+| `brega` | "Brega e arrocha" |
+| `gospel` | "Gospel" |
+| `blues-jazz` | "Blues e jazz" |
+
+**Leitura:** separa por vírgula, tira os espaços das pontas e ignora acento, maiúscula e repetição. Só vale o texto da primeira coluna.
+
+**`import-catalog`:**
+- Aceita os dois cabeçalhos: o de hoje e `titulo;artista;tipo;youtube;duracao;casa;genero`. Cada linha precisa ter o número de colunas do cabeçalho; o erro diz esse número: "são 7 colunas, e esta tem 6."
+- Gênero desconhecido: "gênero inválido. Use rock, pop, sertanejo, samba, mpb, forro, funk, rap, eletronica, reggae, axe, brega, gospel ou blues-jazz." É o último erro conferido antes de "vídeo repetido".
+- Com a coluna, o gênero da música passa a ser o da linha, e célula vazia a deixa sem gênero. Sem a coluna, música que já existe mantém o que tinha, e música nova entra sem gênero.
+- Com a coluna e com linhas sem gênero, a mensagem final ganha " Sem gênero: N."
+
+**`youtube-csv --genre rock,pop`:** escreve o cabeçalho com `genero` e o mesmo valor em toda linha. Sem a opção, a saída é igual à de hoje, com seis colunas. Valor vazio ou desconhecido: "--genre aceita rock, pop, sertanejo, samba, mpb, forro, funk, rap, eletronica, reggae, axe, brega, gospel ou blues-jazz.", antes de qualquer chamada ao YouTube e depois dos erros de `--kind` e `--limit`.
+
+**Vídeo de fora:** nasce sem gênero. Se for importado depois, recebe o da planilha. Uma busca, um link ou a conferência diária nunca mudam o gênero.
+
+**Design:** N/A — sem tela.
+
+**Arquivos/módulos afetados:** ver `touches`. `docs/piloto.md` e `docs/operations.md` ganham `--genre` nos exemplos.
+
+**Liberdade de implementação:** nomes internos, coluna, SQL e classes privadas.
+
+### 6.1 Mapa de Comportamentos
+| Cenário | Condição / Entrada | Resultado esperado | Testes |
+|---|---|---|---|
+| Ler gênero | "rock", " Rock , POP ", "forró", "axé,axe" | Rock; Rock e Pop; Forró; Axé | UT-01 |
+| Gênero desconhecido | "roque"; "rock,roque"; "samba e pagode" | nulo, sem aceitar a parte certa | UT-01 |
+| Ida e volta | cada um dos 14 | `Read(Write(x))` é `x`; nomes e números da tabela | UT-01 |
+| Planilha com gênero | sete colunas | cada música com o gênero da linha | UT-02, IT-01 |
+| Planilha antiga | seis colunas, música que já tinha gênero | o gênero continua; a nova entra sem | UT-02, IT-01 |
+| Célula vazia | sete colunas, gênero vazio em música que tinha | fica sem gênero; "Sem gênero: 1." | IT-01 |
+| Linha errada | gênero desconhecido; seis colunas sob cabeçalho de sete | o texto do erro com a linha; nada importado | UT-02, IT-01 |
+| Playlist inteira | `--genre rock` | toda linha com `rock`, e a planilha importa | UT-03, IT-02 |
+| Sem a opção | `youtube-csv` como hoje | saída idêntica, seis colunas | UT-03 |
+| Opção errada | `--genre roque`; `--genre ""` | o texto do erro, sem chamada ao YouTube | IT-02 |
+| Música de fora | busca traz o vídeo; depois ele é importado com `pop` | sem gênero; depois Pop; nova busca mantém Pop | IT-01 |
+
+### 6.2 Casos de Abuso
+N/A — `security: none`: só comandos de quem já tem acesso ao servidor; nenhuma rota, tela, conta ou dado de pessoa.
+
+### 6.3 Propriedades
+Nenhuma — lista fechada de 14 valores, toda conferida no UT-01.
+
+## 7. Artefato B — Plano de Testes (TDD)
+
+### 7.1 Testes de Caracterização
+- N/A — a planilha de seis colunas e a saída do `youtube-csv` já são presas pelos testes da SPEC-0015 e da SPEC-0016, que continuam verdes sem mudar.
+
+### 7.2 Testes Unitários
+- **UT-01** — Dado cada texto dos três primeiros cenários da seção 6.1, quando é lido, então dá o resultado escrito lá; os 14 gêneros têm o texto, o nome e o número do contrato, e cada um lido de volta é ele mesmo.
+- **UT-02** — Dado uma planilha com o cabeçalho de sete colunas, quando é lida, então cada linha traz o gênero dela; com o de seis, nenhuma linha traz gênero e a planilha diz que não tem a coluna; "roque" na linha 3 dá "Linha 3: gênero inválido. Use rock, pop, sertanejo, samba, mpb, forro, funk, rap, eletronica, reggae, axe, brega, gospel ou blues-jazz."; seis campos sob sete colunas dá "Linha 2: são 7 colunas, e esta tem 6."
+- **UT-03** — Dado dois vídeos, quando a planilha é escrita com Rock e Pop, então o cabeçalho termina em `;genero` e as duas linhas em `;rock,pop`; sem gênero, o texto é idêntico ao de hoje.
+
+### 7.3 Testes de Integração
+- **IT-01** — Dado o catálogo vazio, quando uma planilha de sete colunas traz "Evidências" com `sertanejo`, "Tempo Perdido" com `rock,pop` e "Garçom" sem gênero, então a saída termina em "Sem gênero: 1." e o banco tem os gêneros certos; a mesma planilha com seis colunas não muda nenhum; com sete e a célula de "Evidências" vazia, só ela perde o gênero; com "roque", nada é importado; um vídeo trazido por busca no YouTube falso nasce sem gênero, importado com `pop` fica com Pop e continua assim depois de outra busca e da conferência diária.
+- **IT-02** — Dado a playlist gravada no servidor falso, quando `youtube-csv --genre rock` roda e a saída vai para o `import-catalog`, então todas as músicas ficam com Rock; o número de chamadas ao YouTube é o mesmo de sem a opção; com `--genre roque` e com `--genre ""`, sai o erro, com código 1 e nenhuma chamada.
+
+### 7.4 Testes de Contrato
+- N/A — a SPEC-0057, que usa este contrato, depende da implementação (`depends_on`).
+
+### 7.5 Testes E2E
+- N/A — nenhuma jornada muda; a tela chega com a SPEC-0057.
+
+### 7.6 Outros
+- N/A — sem requisito de carga.
+
+**Dublês e dados de teste:** módulos reais; o servidor falso e as gravações do YouTube que a SPEC-0016 e a SPEC-0014 deixaram.
+
+**Ambiente de execução:** local com Docker (Testcontainers) e CI.
+
+## 8. Plano de Rollout
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** uma migration no Catalog, com uma coluna nova que nasce 0 (sem gênero).
+- **Compatibilidade:** a versão anterior ignora a coluna; planilhas antigas continuam valendo.
+- **Observabilidade:** "Sem gênero: N." na saída da importação.
+- **Rollback:** reverter o merge; a coluna pode ficar.
+- **Etapas de migração/coexistência:** N/A — não é migração.
+
+## 9. Questões em Aberto
+Nenhuma
+
+## 10. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
+
+## 11. Checklist de Implementação
+<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+
+## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
+
+### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+
+### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+
+### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Todos os testes do plano passando e listados na Verificação
+- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
+- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
+- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
+- [ ] Pendências registradas como novas specs (ou nenhuma)
+
+### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+
+### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+
+## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0056`. -->
+| Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|

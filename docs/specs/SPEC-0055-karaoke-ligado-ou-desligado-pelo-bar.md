@@ -1,0 +1,236 @@
+---
+id: SPEC-0055
+title: Karaokê ligado ou desligado pelo bar
+tier: full
+type: feature
+user_facing: true
+security: [acesso]
+status: approved
+created: 2026-12-30
+parent: SPEC-0053
+depends_on: [SPEC-0054]
+consumes_contract: []
+contract_version: 1
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/**", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Playback/**"]
+adrs: [ADR-0020, ADR-0022, ADR-0024]
+external: []
+size: M
+approved_by: thomas
+approved_at: 2026-12-30
+approved_via: chat
+approved_contract: sha256:53f4fe6307eb6c16575f6b13e07b53ac1bed1de152f9e0809eaab1fe815e4a5d;emendas=0
+---
+
+# SPEC-0055 — Karaokê ligado ou desligado pelo bar
+
+## 1. Visão Geral
+Em Ajustes, a equipe diz se o bar tem karaokê. Desligado, o botão some do celular do cliente, e as versões karaokê somem da busca e não podem ser pedidas.
+
+## 2. Motivação & Escopo
+**Motivação:** nem todo bar quer gente cantando. Hoje o "Modo karaokê" aparece em todos.
+
+**Objetivos (dentro do escopo):**
+- Caixa "Modo karaokê" em Ajustes e opção no comando `venue`. O bar nasce com ela ligada.
+- Com ela desligada, nada de karaokê na tela do cliente, e o servidor recusa o pedido.
+
+**Não-objetivos (fora do escopo):**
+- Mudar a playlist da casa na TV: o bar a escolheu, e ela continua inteira.
+- Tirar da fila o que já foi pedido: a equipe remove pelo painel, se quiser.
+- Reconhecer karaokê num vídeo do YouTube que ninguém marcou: a regra da API proíbe deduzir pelo título (ADR-0024).
+
+## 3. Dependências
+- **Implementações necessárias:** SPEC-0054, que passa a lista de Buscar para um trecho que esta spec também muda. Ajustes (SPEC-0040), karaokê (SPEC-0017) e link (SPEC-0046) já estão prontos.
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — sem conta nem serviço.
+
+## 4. Decisão Arquitetural
+**Contexto:** projeto existente. As regras do bar ficam em `VenueRules` e mudam por `VenueSettings`, na página Ajustes e no comando `venue`. O módulo Catalog já lê essas regras.
+
+**Decisão:** `VenueRules` ganha `Karaoke`. O Catalog ganha uma função pura em `Domain/`, que diz se o cliente do bar pode pedir uma música; busca, sugestões, pedido e link usam a mesma função.
+
+**Justificativa:** com a regra num lugar só, esconder na tela e recusar no servidor nunca divergem.
+
+**Desvio do padrão existente:** Nenhum.
+
+**Alternativas descartadas:** só esconder o botão (a versão karaokê continuaria na busca comum); caixa na tela "Agora" (é escolha da casa, e não da noite).
+
+**ADRs:** ADR-0020 (telas), ADR-0022 (dados por bar) e ADR-0024 (tipo escolhido por uma pessoa).
+
+## 5. Requisitos Não-Funcionais
+- **Desempenho e escala:** N/A — um filtro a mais numa busca que já existe.
+- **Segurança:** o servidor confere o karaokê em todo pedido, sem confiar na tela — IT-02.
+- **Privacidade e dados pessoais:** nenhum dado novo.
+- **Disponibilidade e resiliência:** a mudança vale na requisição seguinte, sem reiniciar nada — IT-01.
+- **Acessibilidade (UI):** caixa com rótulo e ajuda ligada por `aria-describedby`; Ajustes sem violação do axe — UT-03 e E2E-01.
+- **Custo:** N/A — sem serviço pago.
+
+## 6. Artefato A — Contrato
+**Interface:** Ajustes ganha a caixa "Modo karaokê", ligada em todo bar até alguém desligar.
+Desligada, o cliente não vê "Modo karaokê" nem "Cantar esta", e a versão karaokê some da busca e das sugestões.
+Pedir uma versão karaokê por qualquer caminho é recusado pelo servidor.
+A TV continua tocando a playlist da casa inteira, e o que já está na fila continua.
+Os textos entre aspas são finais.
+
+```csharp
+// Juker.Modules.Venues.Contracts
+public sealed record VenueRules    { public bool Karaoke { get; init; } = true; }   // os outros membros ficam iguais
+public sealed record VenueSettings { public required bool Karaoke { get; init; } }  // idem
+// Juker.Modules.Catalog.Contracts, ICatalogModule (os dublês ganham o mesmo)
+// Até 20 músicas da playlist da casa que o cliente deste bar pode pedir, na ordem do bar.
+Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken);
+```
+
+**Ajustes:** no formulário "Regras da noite", depois das buscas no YouTube, a caixa `karaoke` (valor `1`), com o rótulo "Modo karaokê" e a ajuda "Desmarcado, as versões karaokê somem da busca e ninguém consegue pedir." Caixa ausente no envio é desligada. O campo `visto` da SPEC-0050 passa a cobrir a caixa: página aberta antes da atualização não desliga nada, recebe o aviso de que os ajustes mudaram.
+
+**Comando:** `venue --karaoke sim|nao` (vale também `não`). Outro valor: "--karaoke aceita sim ou nao." A saída ganha, no fim das regras, "Modo karaokê: ligado" ou "Modo karaokê: desligado".
+
+**Com o karaokê desligado:**
+
+| Onde | O que muda |
+|---|---|
+| Buscar | sem "Modo karaokê" e sem "Cantar esta"; cookie `juker-karaoke` ignorado; `SearchAsync` não traz música do tipo Karaokê |
+| `SuggestAsync` | sem as do tipo Karaokê |
+| `POST /b/{slug}/karaoke` | não grava o cookie; o mesmo 303 de hoje |
+| `FindAsync`, usado pelo pedido e por "Pedir de novo" | a do tipo Karaokê volta com `Playable` falso, e o pedido dá `MEDIA_UNAVAILABLE`, "Essa música não está disponível agora." |
+| Link do YouTube de uma versão karaokê do catálogo | `MEDIA_UNAVAILABLE`, o mesmo texto |
+| Vídeo pedido de uma busca de karaokê feita antes de desligar | `MEDIA_UNAVAILABLE`, o mesmo texto |
+| TV, fila e painel | nada: `GetHousePlaylistAsync` e os pedidos já feitos não mudam |
+
+Religado, tudo volta na requisição seguinte.
+
+**`SuggestAsync`** passa a fazer no módulo o que a tela fazia: só o que toca, dentro da duração máxima, só karaokê quando `karaokeOnly`, no máximo 20.
+
+**Design:** a caixa usa o mesmo desenho de "Mostrar senha", com alvo de toque de 44×44 px.
+
+**Arquivos/módulos afetados:** ver `touches`. Testes que montam `VenueSettings` passam `Karaoke` verdadeiro.
+
+**Liberdade de implementação:** nomes internos, coluna, SQL e classes privadas.
+
+### 6.1 Mapa de Comportamentos
+| Cenário | Condição / Entrada | Resultado esperado | Testes |
+|---|---|---|---|
+| Bar de sempre | bar que já existia, depois da migration | karaokê ligado, tudo como antes | IT-01 |
+| Desligar em Ajustes | salvar com a caixa desmarcada | "Ajustes salvos. Já estão valendo."; o cliente não vê mais karaokê | IT-01, E2E-01 |
+| Religar | salvar com a caixa marcada | tudo volta | IT-01 |
+| Regra do que se pede | cada `MediaKind`, com karaokê ligado e desligado | só Karaokê, com ele desligado, é recusado | UT-01 |
+| Modo já ligado no celular | cookie da noite, bar desliga | busca comum, sem karaokê | IT-02 |
+| Pedir mesmo assim | pedido direto, "Pedir de novo", link e busca antiga no YouTube | `MEDIA_UNAVAILABLE`, nada entra na fila | IT-02 |
+| Já na fila | versão karaokê pedida antes de desligar | continua e toca | IT-02 |
+| TV sozinha | playlist da casa com karaokê | a TV toca a playlist inteira; as sugestões não mostram karaokê | IT-03 |
+| Página antiga | formulário sem a caixa e com `visto` antigo | 422 com o aviso de mudança; karaokê continua ligado | IT-01 |
+| Comando | `--karaoke nao`, `não`, `sim`, `talvez` | desliga, desliga, liga, erro | UT-02, IT-01 |
+| Tela de Ajustes | ligado e desligado | caixa marcada e desmarcada, com a ajuda | UT-03 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | com o karaokê desligado, a comanda 12 envia `ligado=1` e pede a versão karaokê pelo código dela | nenhum cookie, `MEDIA_UNAVAILABLE`; o clipe da mesma música entra na fila | v5.0.0-8.2.1 | IT-02 |
+| AB-02 | acesso | a equipe do Rock desliga o karaokê mandando também o `slug` do Samba | só o Rock muda | v5.0.0-8.2.2 | IT-01 |
+
+### 6.3 Propriedades
+Nenhuma — a regra é uma tabela de cinco tipos por dois estados, toda no UT-01.
+
+## 7. Artefato B — Plano de Testes (TDD)
+
+### 7.1 Testes de Caracterização
+- N/A — a busca, as sugestões e o modo karaokê já são presos pelos testes da SPEC-0015, da SPEC-0017 e da SPEC-0024, que continuam verdes.
+
+### 7.2 Testes Unitários
+- **UT-01** — Dado uma música de cada `MediaKind`, quando a regra do que o cliente pode pedir é aplicada, então com karaokê ligado todas passam, e com ele desligado só a do tipo Karaokê não passa.
+- **UT-02** — Dado `sim`, `nao`, `não`, `SIM`, `talvez` e vazio em `--karaoke`, quando são lidos, então os quatro primeiros valem e os outros dão "--karaoke aceita sim ou nao."; a saída do comando mostra "Modo karaokê: ligado" e "Modo karaokê: desligado".
+- **UT-03** — Dado Ajustes e Buscar no bUnit, quando o karaokê está ligado, então a caixa está marcada, com a ajuda ligada por `aria-describedby`, e Buscar tem "Modo karaokê" e "Cantar esta"; quando está desligado, a caixa está desmarcada e Buscar não tem nenhum dos dois.
+
+### 7.3 Testes de Integração
+- **IT-01** — Dado o bar `rock`, criado antes da migration, e o bar `samba`, quando a equipe do Rock abre Ajustes, então a caixa está marcada; quando salva sem `karaoke` e com `slug=samba`, recebe 303 e `GetRulesAsync` do Rock tem `Karaoke` falso, com o Samba ainda ligado; com `karaoke=1`, volta a verdadeiro; com um `visto` antigo e sem a caixa, 422 com o aviso, e continua ligado; `venue --slug rock --karaoke nao` desliga.
+- **IT-02** — Dado "Evidências" em clipe e em karaokê, a comanda 12 com o modo ligado no celular, uma versão karaokê já na fila e uma busca de karaokê feita no YouTube falso, quando o bar desliga o karaokê, então a busca mostra só o clipe; `ligado=1` responde 303 sem cookie; pedir a versão karaokê pelo código, por "Pedir de novo", pelo link dela e um vídeo da busca antiga dá 422 com "Essa música não está disponível agora." nos quatro; o clipe entra na fila; e a versão que já esperava continua nela.
+- **IT-03** — Dado uma playlist da casa com 1 clipe e 1 karaokê, quando o karaokê está desligado, então `SuggestAsync` traz só o clipe e `GetHousePlaylistAsync` traz os dois; ligado, `SuggestAsync` traz os dois, e com `karaokeOnly`, só o karaokê; com 25 músicas e uma acima da duração máxima, traz 20, sem ela.
+
+### 7.4 Testes de Contrato
+- N/A — a SPEC-0057, que usa este contrato, depende da implementação (`depends_on`).
+
+### 7.5 Testes E2E
+- **E2E-01** — Dado um bar com "Serenata de Ensaio" em clipe e em karaokê, a comanda 12 em Buscar e a equipe em Ajustes, em Chromium, quando a equipe desmarca "Modo karaokê" e salva, então vê "Ajustes salvos. Já estão valendo."; quando a comanda busca "serenata", vê só o clipe, sem "Modo karaokê" e sem "Cantar esta"; quando a equipe marca de novo, a busca seguinte mostra as duas versões e o botão. Ajustes passa no axe.
+
+### 7.6 Outros
+- N/A — sem requisito de carga; a acessibilidade está no E2E-01.
+
+**Dublês e dados de teste:** módulos reais; bar, equipe e catálogo por `RunAdminAsync`; YouTube pelo servidor falso da SPEC-0014.
+
+**Ambiente de execução:** local com Docker (Testcontainers e Aspire) e CI.
+
+## 8. Plano de Rollout
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006.
+- **Dados/schema:** uma migration no Venues, com uma coluna nova que nasce ligada para todos os bares.
+- **Compatibilidade:** a versão anterior ignora a coluna.
+- **Observabilidade:** N/A — a mudança aparece em Ajustes e na saída do comando `venue`.
+- **Rollback:** reverter o merge; a coluna pode ficar. Sem reverter: marcar a caixa.
+- **Etapas de migração/coexistência:** N/A — não é migração.
+
+## 9. Questões em Aberto
+Nenhuma
+
+## 10. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
+
+## 11. Checklist de Implementação
+<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+
+## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
+
+### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+
+### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+
+### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Todos os testes do plano passando e listados na Verificação
+- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
+- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
+- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
+- [ ] Pendências registradas como novas specs (ou nenhuma)
+
+### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+
+### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+
+## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0055`. -->
+| Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|
