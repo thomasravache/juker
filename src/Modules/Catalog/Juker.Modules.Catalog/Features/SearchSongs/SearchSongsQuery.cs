@@ -6,4 +6,6 @@ namespace Juker.Modules.Catalog.Features.SearchSongs;
 
 /// <summary>As músicas que tocam no bar e que o texto acha.</summary>
 /// <param name="Text">O texto como foi digitado.</param>
-internal sealed record SearchSongsQuery(VenueId Venue, string Text, bool KaraokeOnly) : IQuery<IReadOnlyList<MediaItem>>;
+/// <param name="CountMiss">Se a busca sem resultado vai para o log e para a conta.</param>
+internal sealed record SearchSongsQuery(VenueId Venue, string Text, bool KaraokeOnly, bool CountMiss)
+    : IQuery<IReadOnlyList<MediaItem>>;

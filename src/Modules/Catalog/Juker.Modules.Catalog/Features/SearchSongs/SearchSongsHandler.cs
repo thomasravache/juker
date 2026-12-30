@@ -41,7 +41,7 @@ internal sealed class SearchSongsHandler(
 
         var songs = await playable.ToListAsync(ct).ConfigureAwait(false);
         var found = SongSearch.Find(query.Text, query.KaraokeOnly, songs);
-        if (found.Count == 0)
+        if (found.Count == 0 && query.CountMiss)
         {
             LogNothingFound(logger, query.Venue.Value, query.KaraokeOnly, OnOneLine(SongSearch.Trim(query.Text)), null);
             await CountMissAsync(query, rules.NightOf(time.GetUtcNow())).ConfigureAwait(false);

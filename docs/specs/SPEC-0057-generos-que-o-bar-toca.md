@@ -1,0 +1,275 @@
+---
+id: SPEC-0057
+title: Gêneros que o bar toca
+tier: full
+type: feature
+user_facing: true
+security: [acesso, recurso-caro]
+status: approved
+created: 2026-12-30
+parent: SPEC-0053
+depends_on: [SPEC-0055, SPEC-0056]
+consumes_contract: []
+contract_version: 1
+touches: ["src/Modules/Venues/Juker.Modules.Venues/**", "src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "tests/Juker.IntegrationTests/Venues/**", "src/Modules/Catalog/Juker.Modules.Catalog/**", "src/Modules/Catalog/Juker.Modules.Catalog.Contracts/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "src/Web/Juker.Web/Admin/**", "src/Web/Juker.Web/wwwroot/css/admin.css", "tests/Juker.Web.UnitTests/Admin/**", "tests/Juker.IntegrationTests/Web/Admin/**", "tests/Juker.E2ETests/Admin/**", "tests/Juker.E2ETests/Pages/Admin/**", "src/Web/Juker.Web/Guest/**", "src/Web/Juker.Web/wwwroot/css/guest.css", "tests/Juker.Web.UnitTests/Guest/**", "tests/Juker.IntegrationTests/Web/Guest/**", "tests/Juker.E2ETests/Guest/**", "tests/Juker.E2ETests/Pages/Guest/**", "tests/Juker.Fakes/**", "tests/Juker.IntegrationTests/Contracts/**", "tests/Juker.IntegrationTests/Playback/**"]
+adrs: [ADR-0020, ADR-0022, ADR-0024]
+external: []
+size: M
+approved_by: thomas
+approved_at: 2026-12-30
+approved_via: chat
+approved_contract: sha256:b2619c27f2b25fffbb5258e074e57964984135730c3d056f7e92798ea0b1b43a;emendas=0
+---
+
+# SPEC-0057 — Gêneros que o bar toca
+
+## 1. Visão Geral
+Em Ajustes, a equipe marca os gêneros que o bar toca. Num bar de rock, o cliente só encontra rock: na busca, nas sugestões e no karaokê. Sem nenhum marcado, o bar toca de tudo, como hoje.
+
+## 2. Motivação & Escopo
+**Motivação:** um bar de rock não quer samba na fila. Hoje, o cliente pede qualquer música do catálogo, que é o mesmo para todos os bares.
+
+**Objetivos (dentro do escopo):**
+- Escolha de um, vários ou nenhum gênero, em Ajustes e no comando `venue`.
+- Filtro em tudo o que o cliente pode pedir do catálogo, conferido também no pedido.
+- YouTube desligado no bar com gênero escolhido, com uma caixa para aceitar assim mesmo.
+- Quantas músicas há em cada gênero, e aviso quando a escolha deixa a busca vazia.
+
+**Não-objetivos (fora do escopo):**
+- Filtrar a playlist da casa na TV: o bar a escolheu, e filtrar poderia deixar a TV em silêncio.
+- Descobrir o gênero de um vídeo do YouTube.
+- Gênero diferente por dia ou por hora.
+- Tirar da fila o que já foi pedido.
+
+## 3. Dependências
+- **Implementações necessárias:** SPEC-0056 (gênero das músicas) e SPEC-0055 (regra única do que o cliente pode pedir e `SuggestAsync`). Por ela chega também o trecho de Buscar (SPEC-0054).
+- **Contratos consumidos:** N/A — usa a implementação das specs acima.
+- **Pré-requisitos externos:** N/A — construída e testada sem chave e sem internet.
+
+## 4. Decisão Arquitetural
+**Contexto:** projeto existente. As regras do bar ficam em `VenueRules` e mudam em Ajustes. A SPEC-0055 deixou no Catalog uma função pura que diz o que o cliente pode pedir. `ExternalSwitch` diz se o bar aceita músicas do YouTube.
+
+**Decisão:** `VenueRules` ganha os gêneros e a aceitação de vídeo de qualquer gênero. A função pura passa a comparar os gêneros da música com os do bar. A conta de "este bar tem YouTube?" vai para uma propriedade de `VenueRules`, usada pelo `ExternalSwitch` e pelo painel.
+
+**Justificativa:** a escolha e a exceção ficam no mesmo formulário e são gravadas juntas; nenhum caminho de pedido fica fora da regra.
+
+**Desvio do padrão existente:** Nenhum.
+
+**Alternativas descartadas:** desligar a caixa "Aceitar músicas do YouTube" sozinho ao salvar (são dois módulos, e uma falha no meio deixaria o YouTube ligado); mostrar música sem gênero em todo bar (o samba esquecido apareceria no bar de rock).
+
+**ADRs:** ADR-0020 (telas), ADR-0022 (dados por bar) e ADR-0024 (YouTube).
+
+## 5. Requisitos Não-Funcionais
+- **Desempenho e escala:** o filtro roda no banco, antes de as músicas serem lidas; a busca fica igual ou mais leve — IT-01.
+- **Segurança:** o servidor confere o gênero em todo pedido, sem confiar na tela — IT-02.
+- **Privacidade e dados pessoais:** nenhum dado novo.
+- **Disponibilidade e resiliência:** a mudança vale na requisição seguinte; a TV nunca fica sem a playlist da casa por causa do gênero — IT-03.
+- **Acessibilidade (UI):** caixas num `fieldset` com `legend`, alvo de 44×44 px, sem rolagem lateral em 320 px; sem violação do axe — UT-02 e E2E-01.
+- **Custo:** com o YouTube desligado pelo gênero, nenhuma busca sai — IT-02.
+
+## 6. Artefato A — Contrato
+**Interface:** Ajustes ganha "Gêneros que o bar toca", com 14 caixas; nenhuma marcada é tocar de tudo.
+Com algum marcado, o cliente só encontra e só pede música do catálogo com pelo menos um deles, também no karaokê.
+Música sem gênero não aparece nesse bar, e a busca e o link do YouTube ficam desligados.
+Uma segunda caixa deixa o bar aceitar o YouTube assim mesmo, de qualquer gênero.
+A TV continua tocando a playlist da casa inteira. Os textos entre aspas são finais.
+
+```csharp
+// Juker.Modules.Venues.Contracts (os outros membros ficam iguais)
+public sealed record VenueRules
+{
+    public Genres Genres { get; init; }                  // None: toca de tudo
+    public bool ExternalSongsOfAnyGenre { get; init; }   // só importa com algum gênero escolhido
+    // ExternalSearchesPerComanda > 0 e (Genres é None ou ExternalSongsOfAnyGenre)
+    public bool HasExternalSongs { get; }
+}
+public sealed record VenueSettings
+{
+    public required Genres Genres { get; init; }
+    public required bool ExternalSongsOfAnyGenre { get; init; }
+}
+// Juker.Modules.Catalog.Contracts, ICatalogModule (os dublês ganham o mesmo). O projeto passa a referenciar Venues.Contracts.
+// As músicas importadas que tocam neste bar: não vetadas e no ar. A que tem dois gêneros conta nos dois.
+Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken);
+public sealed record GenreCounts(IReadOnlyDictionary<Genres, int> Songs, int WithoutGenre);   // os 14, também com 0
+```
+
+**O que o cliente pode pedir**, somado à regra do karaokê:
+
+| Música | Bar sem gênero | Bar com gênero escolhido |
+|---|---|---|
+| do catálogo, com pelo menos um dos gêneros do bar | sim | sim |
+| do catálogo, só com outros gêneros | sim | não |
+| do catálogo, sem gênero | sim | não |
+| do YouTube, por busca ou link | como hoje | só com "Aceitar também músicas do YouTube, de qualquer gênero" |
+
+"Não" vale para `SearchAsync`, `SuggestAsync`, `FindAsync` (`Playable` falso), `AddByLinkAsync` e "Pedir de novo". A recusa é `MEDIA_UNAVAILABLE`, "Essa música não está disponível agora." Um link de música do catálogo segue a linha dela, mesmo com o YouTube aceito. `GetHousePlaylistAsync` e o que já está na fila não mudam.
+
+**YouTube:** sem `HasExternalSongs`, `IsEnabledAsync` é falso: some o botão da busca, some o campo do link, e o painel "Agora" não mostra "Aceitar músicas do YouTube", como já faz quando o limite de buscas é 0. Com `HasExternalSongs`, a caixa do painel continua mandando.
+
+**Ajustes**, no formulário "Regras da noite", depois de "Modo karaokê":
+- Grupo "Gêneros que o bar toca", com a ajuda "Sem nenhum marcado, o bar toca de tudo." Uma caixa `genero` por gênero, com o nome e o número de músicas: "Rock (120)".
+- Caixa `qualquerGenero` (valor `1`): "Aceitar também músicas do YouTube, de qualquer gênero", com a ajuda "O Juker não sabe o gênero dos vídeos do YouTube. Com gêneros marcados acima e esta caixa desmarcada, a busca no YouTube e o link ficam desligados."
+- Com gênero em vigor e zero músicas em todos eles: "Nenhuma música do catálogo é dos gêneros marcados. A busca do cliente está vazia."
+- Com gênero em vigor e músicas sem gênero: "N músicas do catálogo estão sem gênero e não aparecem na busca. Avise quem instalou o Juker." (uma: "1 música do catálogo está sem gênero e não aparece na busca. Avise quem instalou o Juker.")
+- Valor de `genero` fora da lista é ignorado, porque a tela nunca o manda. O campo `visto` cobre as duas mudanças.
+
+**Buscar:** com gênero em vigor, embaixo do campo de busca e fora do trecho: "Este bar toca: Rock · Blues e jazz", na ordem da lista. Sem gênero, nada. Procurar um gênero que o bar não toca dá os textos de nada achado de hoje, e entra em "Procuraram e não acharam", para o dono saber o que pedem.
+
+**Comando:** `venue --genres rock,blues-jazz` ou `--genres todos` (nenhum gênero marcado), e `--external-any-genre sim|nao`. Erros: "--genres aceita todos ou rock, pop, sertanejo, samba, mpb, forro, funk, rap, eletronica, reggae, axe, brega, gospel e blues-jazz." e "--external-any-genre aceita sim ou nao." A saída ganha "Gêneros: todos" ou "Gêneros: Rock, Blues e jazz" e, neste caso, "YouTube de qualquer gênero: sim" ou "não".
+
+**Design:** caixas em duas colunas no celular e em três no tablet, com os tokens de `juker.css`.
+
+**Arquivos/módulos afetados:** ver `touches`. Testes que montam `VenueSettings` passam `Genres.None` e falso.
+
+**Liberdade de implementação:** nomes internos, colunas, SQL e classes privadas.
+
+### 6.1 Mapa de Comportamentos
+| Cenário | Condição / Entrada | Resultado esperado | Testes |
+|---|---|---|---|
+| Regra do que se pede | cada linha da tabela, com um e com dois gêneros | o que a tabela diz | UT-01 |
+| Bar de sempre | nenhum gênero marcado | tudo como antes, também música sem gênero e YouTube | UT-01, IT-01 |
+| Bar de rock | busca de um rock, de um samba e de uma sem gênero | só o rock | IT-01, E2E-01 |
+| Karaokê do gênero | modo ligado, karaokê de rock e de samba | só o de rock | IT-01, E2E-01 |
+| Sugestões | playlist da casa com rock e samba | celular só com rock; TV com os dois | IT-03 |
+| Pedir mesmo assim | samba pelo código, por "Pedir de novo" e por link | `MEDIA_UNAVAILABLE`, nada entra na fila | IT-02 |
+| Já na fila | samba pedido antes da mudança | continua e toca | IT-02 |
+| YouTube desligado pelo gênero | gênero marcado, caixa desmarcada | sem botão, sem link, sem caixa no painel; envio direto dá `EXTERNAL_OFF`, sem chamada | IT-02 |
+| YouTube aceito assim mesmo | gênero marcado, caixa marcada | busca e link funcionam; samba do catálogo por link continua recusado | IT-02 |
+| Dois bares | Rock com `rock`, Samba sem gênero | cada um com a sua regra | IT-01 |
+| Contagem | música com dois gêneros, vetada, fora do ar e sem gênero | conta nos dois; as vetadas e as fora do ar, não; sem gênero à parte | IT-04 |
+| Escolha sem músicas | só Gospel, com 0 | aviso de busca vazia | UT-02, IT-04 |
+| Salvar | marcar dois; desmarcar todos; `genero=xyz` | grava os dois; volta a tocar de tudo; ignora | IT-04 |
+| Página antiga | sem as caixas e com `visto` antigo | 422 com o aviso; nada muda | IT-04 |
+| Comando | `--genres rock,blues-jazz`, `todos`, `roque` | grava; limpa; erro | UT-03, IT-04 |
+| O bar diz o que toca | Buscar com e sem gênero | "Este bar toca: Rock · Blues e jazz"; nada | UT-02 |
+
+### 6.2 Casos de Abuso
+| Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
+|---|---|---|---|---|---|
+| AB-01 | acesso | no bar de rock, a comanda 12 pede um samba pelo código, copiado de outro bar | `MEDIA_UNAVAILABLE`; o rock entra na fila | v5.0.0-8.2.2 | IT-02 |
+| AB-02 | acesso | a equipe do Rock salva os gêneros mandando também o `slug` do Samba | só o Rock muda | v5.0.0-8.2.2 | IT-04 |
+| AB-03 | recurso-caro | com o YouTube desligado pelo gênero, enviar busca e link direto ao servidor | `EXTERNAL_OFF` e nenhuma chamada; com a caixa marcada, a busca sai | v5.0.0-2.4.1 | IT-02 |
+
+### 6.3 Propriedades
+Nenhuma — a regra é "tem algum gênero em comum", com a tabela inteira no UT-01.
+
+## 7. Artefato B — Plano de Testes (TDD)
+
+### 7.1 Testes de Caracterização
+- N/A — o bar sem gênero é o comportamento de hoje, preso pelos testes da SPEC-0014, da SPEC-0015, da SPEC-0024 e da SPEC-0046, que continuam verdes.
+
+### 7.2 Testes Unitários
+- **UT-01** — Dado cada linha da tabela "O que o cliente pode pedir", com karaokê ligado e desligado, quando a regra é aplicada a um bar sem gênero, a um de Rock e a um de Rock e Pop, então o resultado é o da tabela, e karaokê desligado recusa a versão karaokê em todos; `HasExternalSongs` é verdadeiro só com limite acima de 0 e sem gênero, ou com a aceitação marcada.
+- **UT-02** — Dado Ajustes no bUnit, quando Rock e Blues e jazz estão em vigor, então as duas caixas estão marcadas dentro do `fieldset`, cada uma com o número, e os avisos de busca vazia e de músicas sem gênero aparecem só nas condições do contrato, com o singular em 1; Buscar mostra "Este bar toca: Rock · Blues e jazz", e nada quando não há gênero.
+- **UT-03** — Dado `rock,blues-jazz`, `todos`, `roque` e vazio em `--genres`, quando são lidos, então os dois primeiros valem e os outros dão o texto do erro; a saída do comando mostra "Gêneros: todos" num bar e, no outro, "Gêneros: Rock, Blues e jazz" e "YouTube de qualquer gênero: não".
+
+### 7.3 Testes de Integração
+- **IT-01** — Dado um catálogo com um rock e um samba, cada um em clipe e em karaokê, um rock e pop e uma música sem gênero, o bar `rock` com Rock e o bar `samba` sem gênero, quando cada bar busca cada título, na busca comum e na de karaokê, então o Rock acha só os que têm Rock e o Samba acha todos; ao desmarcar tudo, o Rock acha todos na requisição seguinte.
+- **IT-02** — Dado o bar `rock` com um samba já na fila, quando passa a tocar só Rock, então pedir outro samba pelo código, por "Pedir de novo" e pelo link dá 422 com "Essa música não está disponível agora.", e o que esperava continua; Buscar não tem o botão nem o campo do YouTube, "Agora" não tem a caixa, e buscar ou colar link direto dá `EXTERNAL_OFF` sem chamada ao YouTube falso; com "de qualquer gênero" marcada, a busca e um link novo funcionam, e o link do samba do catálogo continua recusado.
+- **IT-03** — Dado a playlist da casa com um rock e um samba, quando o bar toca só Rock, então `SuggestAsync` traz só o rock, `GetHousePlaylistAsync` traz os dois, e a TV sem pedidos toca os dois.
+- **IT-04** — Dado músicas com dois gêneros, vetada, fora do ar e sem gênero, quando `CountByGenreAsync` roda, então os números são os do contrato, com os 14 gêneros na resposta; quando a equipe do Rock salva `genero=rock`, `genero=blues-jazz`, `genero=xyz` e `slug=samba`, só o Rock muda, para os dois válidos; sem nenhum `genero`, volta a tocar de tudo; com `visto` antigo, 422 e nada muda; com só Gospel, a página mostra "Nenhuma música do catálogo é dos gêneros marcados. A busca do cliente está vazia."; o comando `venue` grava os mesmos valores.
+
+### 7.4 Testes de Contrato
+- N/A — nenhuma spec consome este contrato em paralelo.
+
+### 7.5 Testes E2E
+- **E2E-01** — Dado um bar com um rock e um samba, cada um em clipe e em karaokê, a comanda 12 em Buscar e a equipe em Ajustes, em Chromium, quando a equipe marca Rock e salva, então vê "Ajustes salvos. Já estão valendo."; quando a comanda abre Buscar, vê "Este bar toca: Rock"; digitando o nome do samba, nada é achado, também com o modo karaokê ligado; digitando o do rock, ele aparece, e "Pedir" dá "Pedido feito! É a 1ª da fila.". Ajustes e Buscar passam no axe, e Ajustes cabe em 320 px sem rolagem lateral.
+
+### 7.6 Outros
+- N/A — sem requisito de carga; a acessibilidade está no E2E-01.
+
+**Dublês e dados de teste:** módulos reais; bar, equipe e catálogo por `RunAdminAsync`, com a coluna `genero`; YouTube pelo servidor falso da SPEC-0014. Os títulos dos E2E são inventados, para não encontrar músicas de outros testes no catálogo comum.
+
+**Ambiente de execução:** local com Docker (Testcontainers e Aspire) e CI.
+
+## 8. Plano de Rollout
+- **Estratégia:** merge na `main`; não há ambiente no ar até a SPEC-0006. Antes de marcar gêneros num bar, importar o catálogo de novo com `--genre`.
+- **Dados/schema:** uma migration no Venues, com duas colunas novas: sem gênero e sem aceitação.
+- **Compatibilidade:** a versão anterior ignora as colunas e volta a mostrar tudo.
+- **Observabilidade:** os números por gênero em Ajustes e a lista "Procuraram e não acharam".
+- **Rollback:** reverter o merge; as colunas podem ficar. Sem reverter: desmarcar todos os gêneros.
+- **Etapas de migração/coexistência:** N/A — não é migração.
+
+## 9. Questões em Aberto
+Nenhuma
+
+## 10. Aprovação (H1)
+Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
+
+## 11. Checklist de Implementação
+**Fase 1: regra do bar e do catálogo**
+- [ ] Red: UT-01, UT-03, IT-01, IT-02 e IT-03 com a tag `SPEC-0057:<ID>`, falhando porque o gênero do bar não filtra nada
+- [ ] Green: `VenueRules`, migration, comando, regra única, `HasExternalSongs`, `CountByGenreAsync` e dublês
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: telas e jornada**
+- [ ] Red: UT-02, IT-04 e E2E-01 falhando porque as caixas não existem
+- [ ] Green: caixas e avisos em Ajustes, linha em Buscar
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+
+## 12. Registro de Gates
+<!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
+| Gate | Status | Evidência | Data |
+|---|---|---|---|
+| G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
+| G1 Red | PENDING | | |
+| G2 Green | PENDING | | |
+| G3 Arquitetura | PENDING | | |
+| G4 Review | PENDING | | |
+| G5 Integração & CI | PENDING | | |
+| H2 Integração aprovada | PENDING | | |
+| G6 Deploy | PENDING | | |
+| G7 Pronto & Docs | PENDING | | |
+
+## 13. Registro de Impedimentos
+<!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
+| ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
+|---|---|---|---|---|---|---|---|---|
+
+## 14. Relatório de Entrega
+<!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
+
+### O que foi entregue
+<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+
+### Como foi feito
+<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+
+### Prova de Correção
+<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+
+### Verificação
+<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
+| Teste | Comportamento | Resultado | Evidência |
+|---|---|---|---|
+
+### Definição de Pronto
+- [ ] Todos os testes do plano passando e listados na Verificação
+- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [ ] Review independente sem achados blocker/major (G4)
+- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
+- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
+- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [ ] Documentação raiz e CHANGELOG atualizados (G7)
+- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
+- [ ] Pendências registradas como novas specs (ou nenhuma)
+
+### Deploy
+<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+
+### Pendências
+<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+
+## 15. Emendas
+<!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0057`. -->
+| Versão do contrato | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
+|---|---|---|---|---|---|

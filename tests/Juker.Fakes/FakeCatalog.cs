@@ -61,7 +61,8 @@ public sealed class FakeCatalog : ICatalogModule
         }
     }
 
-    public Task<IReadOnlyList<MediaItem>> SearchAsync(VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<MediaItem>> SearchAsync(
+        VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
         var wanted = text.Trim();

@@ -9,10 +9,11 @@ namespace Juker.IntegrationTests.Web.Guest;
 /// <summary>Uma resposta das telas do cliente, lida como a pessoa a vê.</summary>
 internal sealed partial class GuestPage
 {
-    private GuestPage(HttpStatusCode status, string? location, IReadOnlyList<SetCookieHeaderValue> cookies, string html)
+    private GuestPage(HttpStatusCode status, string? location, string? cacheControl, IReadOnlyList<SetCookieHeaderValue> cookies, string html)
     {
         Status = status;
         Location = location;
+        CacheControl = cacheControl;
         Cookies = cookies;
         Html = html;
     }
@@ -20,6 +21,9 @@ internal sealed partial class GuestPage
     public HttpStatusCode Status { get; }
 
     public string? Location { get; }
+
+    /// <summary>O <c>Cache-Control</c> da resposta, ou nulo.</summary>
+    public string? CacheControl { get; }
 
     /// <summary>Os cookies que a resposta grava ou apaga.</summary>
     public IReadOnlyList<SetCookieHeaderValue> Cookies { get; }
@@ -42,6 +46,7 @@ internal sealed partial class GuestPage
     public static async Task<GuestPage> ReadAsync(HttpResponseMessage response) => new(
         response.StatusCode,
         response.Headers.Location?.OriginalString,
+        response.Headers.CacheControl?.ToString(),
         response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookies) ? [.. SetCookieHeaderValue.ParseList([.. cookies])] : [],
         await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 

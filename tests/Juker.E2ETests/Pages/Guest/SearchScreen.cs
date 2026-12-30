@@ -27,6 +27,12 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     public ILocator SingButton(string title, string artist) =>
         SongOf(title, artist).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cantar esta" });
 
+    /// <summary>A linha do leitor de tela, com quantas músicas a busca trouxe (SPEC-0054). Quem vê a tela não a vê.</summary>
+    public ILocator Summary => Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "música" });
+
+    /// <summary>O aviso de que a lista não pôde mudar.</summary>
+    public ILocator OfflineNotice => Shown("Sem conexão. Toque em Buscar para tentar de novo.");
+
     /// <summary>Volta para Buscar pela navegação de baixo.</summary>
     public Task OpenAsync() => OpenTabAsync("Buscar");
 
@@ -36,6 +42,19 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
         await Field.FillAsync(text);
         await ReplacePageAsync(() => Button("Buscar").ClickAsync());
     }
+
+    /// <summary>Apaga o campo e digita este texto, letra por letra, sem tocar em "Buscar": a lista muda sozinha.</summary>
+    public async Task TypeAsync(string text)
+    {
+        await Field.ClearAsync();
+        await TypeMoreAsync(text);
+    }
+
+    /// <summary>Digita mais isto no fim do campo.</summary>
+    public Task TypeMoreAsync(string text) => Field.PressSequentiallyAsync(text);
+
+    /// <summary>Toca no "Modo karaokê" e espera a página que vier.</summary>
+    public Task SwitchKaraokeAsync() => SendAsync(KaraokeMode);
 
     /// <summary>Toca em "Cantar esta" neste clipe e espera a página que vier.</summary>
     public Task SingAsync(string title, string artist) => SendAsync(SingButton(title, artist));
@@ -56,4 +75,15 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
 
     /// <summary>Toca em "Pedir" nesta música e espera a página que vier.</summary>
     public Task RequestAsync(string title, string artist) => SendAsync(RequestButton(title, artist));
+
+    /// <summary>Põe o dedo em "Pedir" nesta música, quando os formulários já valem, e não tira.</summary>
+    public async Task PressRequestAsync(string title, string artist)
+    {
+        await Page.WaitForFormsAsync();
+        await RequestButton(title, artist).HoverAsync();
+        await Page.Mouse.DownAsync();
+    }
+
+    /// <summary>Tira o dedo de onde ele está e espera a página que vier.</summary>
+    public Task ReleaseAsync() => ReplacePageAsync(() => Page.Mouse.UpAsync());
 }

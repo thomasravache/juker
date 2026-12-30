@@ -14,8 +14,9 @@ internal sealed class FlakyCatalog(FakeCatalog catalog) : ICatalogModule
 
     public void FailNextMark() => Interlocked.Increment(ref _failingMarks);
 
-    public Task<IReadOnlyList<MediaItem>> SearchAsync(VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken) =>
-        catalog.SearchAsync(venue, text, karaokeOnly, cancellationToken);
+    public Task<IReadOnlyList<MediaItem>> SearchAsync(
+        VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken) =>
+        catalog.SearchAsync(venue, text, karaokeOnly, countMiss, cancellationToken);
 
     public Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken) =>
         catalog.FindAsync(venue, mediaId, cancellationToken);
