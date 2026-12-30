@@ -20,7 +20,7 @@ public sealed class SettingsLogTests(PostgresFixture db)
     [
         nameof(VenueSettings.Name), nameof(VenueSettings.ComandaMin), nameof(VenueSettings.ComandaMax),
         nameof(VenueSettings.MaxPendingPerComanda), nameof(VenueSettings.MaxVideoMinutes), nameof(VenueSettings.RepeatMinutes),
-        nameof(VenueSettings.VotesToRemove), nameof(VenueSettings.ExternalSearchesPerComanda),
+        nameof(VenueSettings.VotesToRemove), nameof(VenueSettings.ExternalSearchesPerComanda), nameof(VenueSettings.Karaoke),
     ];
 
     [Fact]
@@ -64,6 +64,21 @@ public sealed class SettingsLogTests(PostgresFixture db)
         // E o nome digitado não está em registro nenhum, de categoria nenhuma
         logs.Records.Should().Contain(record => record.Level == LogLevel.Debug, "o log guarda todos os níveis");
         logs.Records.Where(record => record.FullText.Contains(TypedName, StringComparison.OrdinalIgnoreCase)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0055:IT-01")]
+    public async Task Karaoke_desligado_deixa_uma_linha_so_com_o_nome_do_campo()
+    {
+        using var logs = new RecordingLoggerProvider();
+        await using var site = await OpenAsync(logs);
+        var staff = await SignInAnaAsync(site);
+        using var ana = await site.EnterAsync();
+        var start = logs.Records.Count;
+
+        (await ana.SendAsync(SettingsSteps.Address, SettingsSteps.WithoutKaraoke(await ana.OpenSettingsAsync()))).ShouldBeSaved();
+
+        FieldsIn(LinesBy(staff, logs, start).Should().ContainSingle().Subject).Should().Equal(nameof(VenueSettings.Karaoke));
     }
 
     [Fact]
