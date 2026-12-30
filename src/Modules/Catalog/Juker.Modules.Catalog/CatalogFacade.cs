@@ -33,7 +33,7 @@ internal sealed class CatalogFacade(
         ArgumentNullException.ThrowIfNull(text);
 
         tenant.Use(venue);
-        return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly), cancellationToken).ConfigureAwait(false)).Value;
+        return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly, countMiss), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)

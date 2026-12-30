@@ -100,10 +100,16 @@ main {
 }
 
 .guest-content,
+.results,
 .queue {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+/* Sem sugestões não sobra um vão no lugar delas. */
+.results:empty {
+  display: none;
 }
 
 .search {

@@ -18,7 +18,8 @@ namespace Juker.Web.Guest;
 /// <summary>
 /// Buscar, também no YouTube (SPEC-0014), pedir, também por um link (SPEC-0046), acompanhar a fila e sair (SPEC-0024), votar
 /// (SPEC-0019) e pedir de novo (SPEC-0041). O bar, a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie
-/// do aparelho (SPEC-0017). Deu certo, 303; a regra recusou, 422, ou 429 no limite da comanda, com a mesma tela e o texto do erro.
+/// do aparelho (SPEC-0017). O trecho de Buscar responde a quem digita (SPEC-0054). Deu certo, 303; a regra recusou, 422, ou 429
+/// no limite da comanda, com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
 {
@@ -31,6 +32,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
     {
         var guest = routes.MapGroup("/b/{slug}").RequireAuthorization(AccessPolicies.Guest);
         guest.MapGet("/buscar", SearchAsync);
+        guest.MapGet("/buscar/trecho", ReadResultsAsync);
         guest.MapAction("/karaoke", Search, SwitchKaraokeAsync);
         guest.MapAction("/youtube", Search, SearchOutsideAsync);
         guest.MapGet("/youtube/{searchId:guid}", OpenResultsAsync);
@@ -49,6 +51,19 @@ internal sealed class InsideEndpoints : IWebEndpoints
 
     private static Task<IResult> SearchAsync(HttpContext http, [AsParameters] GuestModules modules, [FromQuery(Name = "q")] string? query) =>
         SearchPageAsync(http, modules, StatusCodes.Status200OK, query);
+
+    private static async Task<IResult> ReadResultsAsync(
+        HttpContext http,
+        [AsParameters] GuestModules modules,
+        [FromQuery(Name = "q")] string? query,
+        [FromQuery(Name = "parou")] string? stopped)
+    {
+        // Só o texto parado conta: o que ainda está sendo digitado encheria "Procuraram e não acharam" de pedaços.
+        var (model, songs, text, left, karaoke) = await ReadSearchAsync(http, modules, query, countMiss: stopped is "1").ConfigureAwait(false);
+        http.Response.Headers.CacheControl = "no-store";
+        return new RazorComponentResult<SearchFragment>(
+            new { Model = model, Songs = songs, Query = text, SearchesLeft = left, Karaoke = karaoke });
+    }
 
     /// <summary>Liga ou desliga o modo e volta para a mesma busca. Outro valor não muda nada.</summary>
     private static async Task<IResult> SwitchKaraokeAsync(
@@ -210,13 +225,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
     private static async Task<IResult> SearchPageAsync(
         HttpContext http, GuestModules modules, int status, string? query, string? error = null, string? link = null, string? linkError = null)
     {
-        var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
-        var text = query?.Trim() is { Length: >= MinQuery } typed ? typed : null;
-        var karaoke = IsKaraokeOn(http, modules, model.Rules);
-        var songs = text is null
-            ? await SuggestAsync(modules.Catalog, model, karaoke, http.RequestAborted).ConfigureAwait(false)
-            : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, countMiss: true, http.RequestAborted).ConfigureAwait(false);
-        var left = await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
+        var (model, songs, text, left, karaoke) = await ReadSearchAsync(http, modules, query, countMiss: true).ConfigureAwait(false);
         return new RazorComponentResult<SearchPage>(
             new
             {
@@ -232,6 +241,19 @@ internal sealed class InsideEndpoints : IWebEndpoints
         {
             StatusCode = status,
         };
+    }
+
+    private static async Task<(GuestModel Model, IReadOnlyList<MediaItem> Songs, string? Text, int? SearchesLeft, bool Karaoke)> ReadSearchAsync(
+        HttpContext http, GuestModules modules, string? query, bool countMiss)
+    {
+        var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
+        var text = query?.Trim() is { Length: >= MinQuery } typed ? typed : null;
+        var karaoke = IsKaraokeOn(http, modules, model.Rules);
+        var songs = text is null
+            ? await SuggestAsync(modules.Catalog, model, karaoke, http.RequestAborted).ConfigureAwait(false)
+            : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, countMiss, http.RequestAborted).ConfigureAwait(false);
+        var left = await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
+        return (model, songs, text, left, karaoke);
     }
 
     private static bool IsKaraokeOn(HttpContext http, GuestModules modules, VenueRules rules) =>

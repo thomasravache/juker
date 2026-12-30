@@ -1,5 +1,39 @@
 @using Juker.Modules.Catalog.Contracts
-@* O que a busca achou, sem layout: a página e /b/{slug}/buscar/trecho desenham este mesmo componente (SPEC-0054). *@
+@* O que a busca achou, sem layout: a página e /b/{slug}/buscar/trecho desenham este mesmo componente (SPEC-0054).
+   "Sugestões da casa" é uma section com o nome num h2. O botão do YouTube fica no fim, depois do que o catálogo achou: ele
+   gasta uma busca da comanda. O data-resumo é o que o js/guest/search.js põe na linha do leitor de tela. *@
+<div class="results" data-resumo="@Summary">
+  @if (Query is null)
+  {
+    @if (Songs.Count > 0)
+    {
+      <section>
+        <h2>Sugestões da casa</h2>
+        @List
+      </section>
+    }
+  }
+  else if (Songs.Count > 0)
+  {
+    @List
+  }
+  else if (Karaoke)
+  {
+    <p>Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê.</p>
+  }
+  else
+  {
+    <p>Não achamos “@Query” no catálogo do bar. Tente só o nome da música ou do artista.</p>
+  }
+  @if (Query is not null && SearchesLeft is { } left && !Model.IsBlocked)
+  {
+    <form method="post" action="@($"/b/{Model.Venue.Slug}/youtube")">
+      <input type="hidden" name="q" value="@Query" />
+      <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">@(Karaoke ? "Procurar karaokê no YouTube" : "Não achou? Procurar no YouTube")</Button>
+      <SearchesLeftText Left="@left" Limit="@Model.Rules.ExternalSearchesPerComanda" />
+    </form>
+  }
+</div>
 
 @code {
   [Parameter, EditorRequired] public GuestModel Model { get; set; } = default!;
@@ -15,4 +49,16 @@
 
   /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
   [Parameter] public bool Karaoke { get; set; }
+
+  /// <summary>O que o leitor de tela ouve quando a lista muda. As sugestões não são resposta a nenhum texto.</summary>
+  private string Summary => (Query, Songs.Count) switch
+  {
+    (null, _) => "",
+    (_, 0) => "Nenhuma música",
+    (_, 1) => "1 música",
+    (_, var count) => $"{count} músicas",
+  };
+
+  private RenderFragment List =>
+    @<SongList Model="@Model" Songs="@Songs" CanSing="@(!Karaoke)"><input type="hidden" name="q" value="@Query" /></SongList>;
 }
