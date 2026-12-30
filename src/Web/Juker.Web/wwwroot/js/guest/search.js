@@ -70,6 +70,8 @@ class TypedSearch {
   constructor() {
     this.#field.addEventListener('input', () => this.#waitPause());
     this.#field.form?.addEventListener('submit', () => this.#stop());
+    // Quem toca em "Modo karaokê" antes de a lista chegar leva o que digitou. O navegador só lê os campos depois deste evento.
+    this.#karaokeText.form?.addEventListener('submit', () => { this.#karaokeText.value = textOf(this.#field.value); });
     // Também o que foi digitado antes de este arquivo chegar, e o que ficou no campo de quem volta pelo histórico.
     window.addEventListener('pageshow', () => this.#waitPause());
     // O Safari do iPhone só aplica :active com ouvinte de toque (Safari Web Content Guide, da Apple).
@@ -116,17 +118,17 @@ class TypedSearch {
   async #ask(text, stopped) {
     this.#stop();
     const asking = this.#asking = new AbortController();
-    const { status, html } = await download(`${this.#address}/trecho?q=${encodeURIComponent(text)}${stopped}`, asking);
-    this.#onAnswer(asking, text, status, html);
+    const { status, results } = await download(`${this.#address}/trecho?q=${encodeURIComponent(text)}${stopped}`, asking);
+    this.#onAnswer(asking, text, status, results);
   }
 
   /**
    * @param {AbortController} asking
    * @param {string} text
    * @param {number | null} status
-   * @param {string} html
+   * @param {HTMLElement | null} results
    */
-  #onAnswer(asking, text, status, html) {
+  #onAnswer(asking, text, status, results) {
     if (asking !== this.#asking) {
       return; // Outra pergunta tomou o lugar desta.
     }
@@ -136,13 +138,13 @@ class TypedSearch {
         this.#offline.hidden = true;
         // A pergunta que só conta o texto parado traz a lista que já está na tela.
         if (text !== this.#shown) {
-          this.#swap(text, html);
+          this.#swap(text, /** @type {HTMLElement} */ (results));
         }
 
         break;
       case 'hold':
         // Não troca no evento que solta o botão: ele vem antes do clique, que se perderia.
-        setTimeout(() => this.#onAnswer(asking, text, status, html), BUSY_CHECK);
+        setTimeout(() => this.#onAnswer(asking, text, status, results), BUSY_CHECK);
         break;
       case 'open':
         location.assign(this.#pageOf(text));
@@ -159,10 +161,9 @@ class TypedSearch {
 
   /**
    * @param {string} text
-   * @param {string} html
+   * @param {HTMLElement} results
    */
-  #swap(text, html) {
-    const results = /** @type {HTMLElement} */ (new DOMParser().parseFromString(html, 'text/html').querySelector('[data-resumo]'));
+  #swap(text, results) {
     const focused = this.#results.querySelector(':focus');
     this.#results.replaceChildren(...results.childNodes);
     document.getElementById(focused?.id ?? '')?.focus({ preventScroll: true });
@@ -180,16 +181,20 @@ class TypedSearch {
 }
 
 /**
+ * O trecho que voltou. A página de login de um Wi-Fi também responde 200, sem o trecho: vale como rede fora.
  * @param {string} url
  * @param {AbortController} giveUp
+ * @returns {Promise<{ status: number | null, results: HTMLElement | null }>}
  */
 async function download(url, giveUp) {
   const timer = setTimeout(() => giveUp.abort(), LONGEST_WAIT);
   try {
     const response = await fetch(url, { redirect: 'manual', signal: giveUp.signal });
-    return { status: response.status, html: await response.text() };
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const results = /** @type {HTMLElement | null} */ (page.querySelector('[data-resumo]'));
+    return { status: response.status === 200 && results === null ? null : response.status, results };
   } catch {
-    return { status: null, html: '' };
+    return { status: null, results: null };
   } finally {
     clearTimeout(timer);
   }
