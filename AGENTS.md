@@ -75,8 +75,8 @@ mostra", ErrorType.X))`; exceção é só para defeito.
 passa um modelo pronto para o componente: `new RazorComponentResult<QueuePage>(new { Model = model })`. Componente não injeta
 módulo e não faz `await`. Ação é formulário comum: deu certo, 303; regra recusou, a mesma página com o texto do erro e 422.
 
-**Trecho ao vivo.** Um `LiveRegion` com a URL que devolve só o pedaço que muda. Fora a TV, não existe outro mecanismo de
-atualização.
+**Trecho ao vivo.** Um `LiveRegion` com a URL que devolve só o pedaço que muda. Fora a TV e a busca ao digitar
+(`js/guest/search.js`, ADR-0027), não existe outro mecanismo de atualização.
 
 **Comando de administração.** Uma classe `IAdminCommand`, registrada com `AddAdminCommand<T>()`. **Tarefa diária:**
 `IDailyJob` com `AddDailyJob<T>()`; pode rodar duas vezes sem efeito dobrado.

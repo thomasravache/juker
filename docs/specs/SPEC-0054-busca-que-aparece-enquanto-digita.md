@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: []
@@ -175,20 +175,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: trecho no servidor**
-- [ ] Red: UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0054:<ID>`, falhando porque a rota do trecho e `countMiss` não existem
-- [ ] Green: `SearchFragment`, rota do trecho, `countMiss` e dublês
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0054:<ID>`, falhando porque a rota do trecho e `countMiss` não existem
+- [x] Green: `SearchFragment`, rota do trecho, `countMiss` e dublês
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: digitar no navegador**
-- [ ] Red: UT-01, E2E-01 e E2E-02 falhando porque `search.js` não existe
-- [ ] Green: `js/guest/search.js`, linha do leitor de tela e page object
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, E2E-01 e E2E-02 falhando porque `search.js` não existe
+- [x] Green: `js/guest/search.js`, linha do leitor de tela e page object
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -201,7 +201,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em a0b117b, 0 graves; 3 dos 5 pontos pequenos corrigidos com teste e 2 aceitos — a0b117b | 2026-12-30 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:06.39); test exit 0 (duration: 10m 02s 163ms); test_integration exit 0 (duration: 9m 38s 055ms); test_e2e exit 0 (duration: 7m 41s 772ms); arch_test exit 0 (duration: 4s 181ms); security_scan exit 0 ([90m2:22PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 9e36f5c | 2026-12-30 |
 | H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-30 |
-| G6 Deploy | PENDING | | |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2026-12-30 |
 | G7 Pronto & Docs | PENDING | | |
 
 ## 13. Registro de Impedimentos
@@ -223,37 +223,51 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Em Buscar, as músicas do catálogo aparecem 0,4 s depois da última tecla, sem tocar em "Buscar". Com menos de 2 letras voltam as sugestões. Sem conexão, a lista fica na tela com o aviso "Sem conexão. Toque em Buscar para tentar de novo.". O botão continua funcionando, também sem JavaScript, e a busca no YouTube continua num botão à parte.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `2179327`, `7ca511d`, `2502d5e` e `3cc28d6`; esqueleto em `a521f44`; código em `bacdf12`, `352bf57` e `a0b117b`.
+
+- `SearchFragment.razor` desenha a lista na página e na rota nova `GET /b/{slug}/buscar/trecho`.
+- `js/guest/search.js` decide com duas funções puras, `textToAsk` e `nextStep`, cancela o pedido anterior e não troca a lista com o dedo num botão.
+- `SearchAsync` ganhou `countMiss`: texto pela metade não vai para o log nem para "Procuraram e não acharam".
+- A revisão pediu dois acertos, feitos com teste: "Modo karaokê" leva o texto digitado mesmo antes de a lista chegar, e a página de login do Wi-Fi vale como falta de conexão.
+- O JavaScript do projeto foi a cerca de 1.190 linhas de código; o gatilho do ADR-0027 é 1.500.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | As funções puras de `search.js` no Jint, quando o texto muda de "evid" para "evid ", então não há pergunta; para "evide", há; para "e" ou vazio, a pergunta é a das sugestões. Dado uma… | PASS | `Js/SearchScriptTests.cs`; CI 52795071195 do PR 62 |
+| UT-02 | `SearchFragment` no bUnit, quando há 1, 3 e nenhuma música, então `data-resumo` é "1 música", "3 músicas" e "Nenhuma música", e sem texto é vazio; sem música, aparecem o texto de nada… | PASS | `SearchFragmentTests.cs` (Web.UnitTests); CI 52795071195 do PR 62 |
+| IT-01 | "Evidências" em clipe e em karaokê, uma playlist da casa e o YouTube falso, quando a comanda 12 pede o trecho com "evidencias", com "e" e sem texto, com o modo karaokê desligado e… | PASS | `Web/Guest/SearchFragmentTests.cs`; CI 52795071195 do PR 62 |
+| IT-02 | O catálogo sem "wando", quando o trecho recebe "wan", "wand" e "wando" sem `parou`, e `parou=x`, então `ListSearchMissesAsync` fica vazia e o log não tem os textos; com `parou=1` e… | PASS | `Web/Guest/SearchFragmentTests.cs`, `SearchMissTests.cs`; CI 52795071195 do PR 62 |
+| IT-03 | O trecho do bar `rock`, quando é pedido sem sessão e com a sessão do bar `samba`, então responde 303 para a entrada do bar, sem nenhuma música; com a sessão certa, 200. | PASS | `Web/Guest/SearchFragmentTests.cs`; CI 52795071195 do PR 62 |
+| E2E-01 | A comanda 12 em Buscar, em Chromium, quando digita "evid" sem tocar no botão, então "Evidências" aparece, o foco continua no campo e o endereço tem `?q=evid`; com a resposta de "evi"… | PASS | `TypingTests.cs`; CI 52795071195 do PR 62 |
+| E2E-02 | A comanda 12 em Buscar com uma lista na tela, quando a rede cai e ela digita, então vê "Sem conexão. Toque em Buscar para tentar de novo." e a lista anterior; quando a rede volta e ela… | PASS | `TypingTests.cs`; CI 52795071195 do PR 62 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — um pedido por vez, com o anterior cancelado (UT-01, E2E-01); nenhuma chamada ao YouTube (IT-01); axe sem violação (E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há ambiente no ar até a SPEC-0006; integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — `AGENTS.md` cita o ADR-0027; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — ver Pendências
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 62, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+- Recarregar a página com um texto pela metade no endereço conta como procura sem resultado (ACH-02). É raro e só afeta a lista "Procuraram e não acharam"; a pessoa confirma se aceita.
+- Com o Juker fora do ar, o registro de erros do Caddy guarda o texto da busca, sem dizer de quem (ACH-03). Já acontecia antes desta entrega.
+- A digitação não foi testada no Safari do iPhone: os testes novos rodam no Chromium.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0054`. -->
