@@ -118,6 +118,10 @@ main {
   gap: 0.5rem;
 }
 
+.search-offline {
+  margin-top: 0.5rem;
+}
+
 .guest-content ol,
 .guest-content ul {
   display: grid;
