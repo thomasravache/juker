@@ -196,8 +196,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_catalog exit 0 (verde: duration: 2s 336ms); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 487ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)) — 2502d5e | 2026-12-30 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:16.63); suítes afetadas 6/14: unit_catalog exit 0 (duration: 2s 678ms); web exit 0 (duration: 11s 745ms); it_produto exit 0 (duration: 4s 787ms); e2e exit 0 (duration: 7m 36s 295ms); arquitetura exit 0 (duration: 4s 677ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)); lint exit 0 () — 352bf57 | 2026-12-30 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 220ms) — 352bf57 | 2026-12-30 |
 | G4 Review | PENDING | | |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
@@ -208,6 +208,16 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2026-12-30T16:28:28Z | review | minor | spec-lacuna | search.js, Modo karaokê: tocar antes de a lista nova chegar manda o texto antigo e perde o digitado. O mapa pede "a mesma busca". A corrigir: copiar o campo no envio do formulário. |  |  |  |
+| ACH-02 | 2026-12-30T16:28:29Z | review | minor | spec-lacuna | search.js e InsideEndpoints: recarregar a página, ou voltar sem o cache do navegador, com um texto pela metade no endereço conta a busca sem resultado, porque GET /buscar conta como hoje. Aceito: é raro e só afeta a lista "Procuraram e não acharam". |  |  |  |
+| ACH-03 | 2026-12-30T16:28:29Z | review | minor | dado-pessoal-no-log | deploy/Caddyfile, fora desta spec: com o Juker fora do ar, o log de erro do Caddy guarda o texto da busca no uri, sem endereço de rede. Já acontecia em /buscar. |  |  |  |
+| ACH-04 | 2026-12-30T16:28:29Z | review | minor | regra-sem-teste | search.js: nenhum teste de navegador prende o botão segurado enquanto a lista chega nem a sessão encerrada. A corrigir com dois testes E2E. |  |  |  |
+| ACH-05 | 2026-12-30T16:28:29Z | review | minor | resposta-inesperada | search.js: resposta 200 sem data-resumo (página de login do Wi-Fi) dá erro de JavaScript e nenhum aviso. A corrigir: tratar como falha. |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
