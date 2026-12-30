@@ -199,8 +199,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:16.63); suítes afetadas 6/14: unit_catalog exit 0 (duration: 2s 678ms); web exit 0 (duration: 11s 745ms); it_produto exit 0 (duration: 4s 787ms); e2e exit 0 (duration: 7m 36s 295ms); arquitetura exit 0 (duration: 4s 677ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 20 aviso(s)); lint exit 0 () — 352bf57 | 2026-12-30 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 220ms) — 352bf57 | 2026-12-30 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em a0b117b, 0 graves; 3 dos 5 pontos pequenos corrigidos com teste e 2 aceitos — a0b117b | 2026-12-30 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:06.39); test exit 0 (duration: 10m 02s 163ms); test_integration exit 0 (duration: 9m 38s 055ms); test_e2e exit 0 (duration: 7m 41s 772ms); arch_test exit 0 (duration: 4s 181ms); security_scan exit 0 ([90m2:22PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 9e36f5c | 2026-12-30 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-30 |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
