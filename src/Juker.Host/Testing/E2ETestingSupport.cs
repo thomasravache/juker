@@ -157,7 +157,7 @@ internal static class E2ETestingSupport
         }
 
         // A busca devolve até 20 músicas: um título que esteja dentro de mais de 20 outros pode não ser achado.
-        var found = await catalog.SearchAsync(venue.Id, title, karaokeOnly: false, cancellationToken).ConfigureAwait(false);
+        var found = await catalog.SearchAsync(venue.Id, title, karaokeOnly: false, countMiss: true, cancellationToken).ConfigureAwait(false);
         MediaItem[] songs = [.. found.Where(media => string.Equals(media.Title, title, StringComparison.Ordinal))];
         if (songs is not [var song])
         {

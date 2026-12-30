@@ -28,12 +28,12 @@ internal sealed class CatalogFacade(
     IQueryHandler<ListSearchMissesQuery, IReadOnlyList<SearchMiss>> listMisses) : ICatalogModule
 {
     public async Task<IReadOnlyList<MediaItem>> SearchAsync(
-        VenueId venue, string text, bool karaokeOnly, CancellationToken cancellationToken)
+        VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
 
         tenant.Use(venue);
-        return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly), cancellationToken).ConfigureAwait(false)).Value;
+        return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly, countMiss), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)

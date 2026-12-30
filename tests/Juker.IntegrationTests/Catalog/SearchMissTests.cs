@@ -126,6 +126,33 @@ public sealed class SearchMissTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0054:IT-02")]
+    public async Task O_texto_que_ainda_esta_sendo_digitado_nao_sai_no_log_nem_entra_na_conta()
+    {
+        // Dado um bar com "Evidências" em clipe
+        using var log = new SearchLog();
+        await using var factory = new JukerApiFactory(db);
+        factory.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(log));
+        var rock = await factory.CreateVenueAsync("rock", "Bar do Rock");
+        await factory.ImportAsync(CatalogShortcuts.Sheet("Evidências;Chitãozinho & Xororó;clipe;abcDEF123_-;4:38;"));
+
+        // Quando os textos pela metade são procurados sem contar, também só em karaokê
+        (await factory.SearchAsync(rock, "wand", countMiss: false)).Should().BeEmpty();
+        (await factory.SearchAsync(rock, "wando", countMiss: false)).Should().BeEmpty();
+        (await factory.SearchAsync(rock, "evidencias", karaokeOnly: true, countMiss: false)).Should().BeEmpty();
+
+        // Então a resposta é a de sempre, e nada fica guardado
+        (await factory.SearchAsync(rock, "evidencias", countMiss: false)).Should().ContainSingle().Which.Title.Should().Be("Evidências");
+        (await factory.ListSearchMissesAsync(rock, Night)).Should().BeEmpty();
+        log.Lines.Should().BeEmpty();
+
+        // E o texto enviado conta uma vez
+        (await factory.SearchAsync(rock, "wando")).Should().BeEmpty();
+        (await factory.ListSearchMissesAsync(rock, Night)).Should().Equal(new SearchMiss("wando", 1));
+        log.Lines.Should().ContainSingle().Which.Text.Should().EndWith("wando");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0039:IT-04")]
     public async Task A_conta_que_falha_nao_muda_a_resposta_da_busca_e_vai_para_o_log()
     {

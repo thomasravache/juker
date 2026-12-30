@@ -1,9 +1,11 @@
 @using Juker.Modules.Catalog.Contracts
 @layout GuestScreenLayout
-@* O cabeçalho e a navegação são da página, e não de um layout. "Sugestões da casa" é uma section com o nome num h2.
-   O botão do YouTube fica no fim, depois do que o catálogo achou: ele gasta uma busca da comanda.
-   O campo do link vem depois dele, e o bar que não aceita músicas de fora não tem nenhum dos dois. *@
+@inject AssetLinks Links
+@* O cabeçalho e a navegação são da página, e não de um layout. O campo do link vem depois do que a busca achou, e o bar que
+   não aceita músicas de fora não o tem. O que a pessoa digita ou liga fica fora do SearchFragment, que o js/guest/search.js
+   troca enquanto ela digita. *@
 <PageTitle>Buscar · Juker</PageTitle>
+<script type="module" src="@Links["js/guest/search.js"]"></script>
 <GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
   <form method="post" action="@($"/b/{Model.Venue.Slug}/karaoke")">
@@ -17,42 +19,24 @@
       }
     </Button>
   </form>
-  <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
-    <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
-    <Button id="buscar">Buscar</Button>
-  </form>
-  @if (Query is null)
+  <div>
+    <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
+      <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
+      <Button id="buscar">Buscar</Button>
+    </form>
+    <p id="resumo" class="only-read" role="status"></p>
+    @* O status fica sempre à vista do leitor de tela, vazio. Não é o live-offline: com ele à vista, o js/page.js não deixaria
+       nenhum formulário sair, e aqui o botão Buscar continua valendo. *@
+    <div role="status">
+      <div id="sem-conexao" class="search-offline notice notice-warning" hidden>
+        <Icon Name="triangle-alert" />
+        <div class="notice-text">Sem conexão. Toque em Buscar para tentar de novo.</div>
+      </div>
+    </div>
+  </div>
+  <SearchFragment Model="@Model" Songs="@Songs" Query="@Query" SearchesLeft="@SearchesLeft" Karaoke="@Karaoke" />
+  @if (SearchesLeft is not null && !Model.IsBlocked)
   {
-    @if (Songs.Count > 0)
-    {
-      <section>
-        <h2>Sugestões da casa</h2>
-        @List
-      </section>
-    }
-  }
-  else if (Songs.Count > 0)
-  {
-    @List
-  }
-  else if (Karaoke)
-  {
-    <p>Ainda não temos a versão karaokê dessa música. Para ver os clipes, desligue o Modo karaokê.</p>
-  }
-  else
-  {
-    <p>Não achamos “@Query” no catálogo do bar. Tente só o nome da música ou do artista.</p>
-  }
-  @if (SearchesLeft is { } left && !Model.IsBlocked)
-  {
-    if (Query is not null)
-    {
-      <form method="post" action="@($"/b/{Model.Venue.Slug}/youtube")">
-        <input type="hidden" name="q" value="@Query" />
-        <Button Kind="ButtonKind.Plain" Once="true" id="procurar-youtube">@(Karaoke ? "Procurar karaokê no YouTube" : "Não achou? Procurar no YouTube")</Button>
-        <SearchesLeftText Left="@left" Limit="@Model.Rules.ExternalSearchesPerComanda" />
-      </form>
-    }
     <form method="post" action="@($"/b/{Model.Venue.Slug}/link")">
       <Field Name="link" Label="Colar link do YouTube" Value="@Link" Error="@LinkError"
              inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus="@(LinkError is not null)" />
@@ -84,7 +68,4 @@
 
   /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
   [Parameter] public bool Karaoke { get; set; }
-
-  private RenderFragment List =>
-    @<SongList Model="@Model" Songs="@Songs" CanSing="@(!Karaoke)"><input type="hidden" name="q" value="@Query" /></SongList>;
 }

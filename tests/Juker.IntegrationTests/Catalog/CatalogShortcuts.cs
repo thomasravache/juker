@@ -55,8 +55,8 @@ internal static class CatalogShortcuts
     }
 
     public static Task<IReadOnlyList<MediaItem>> SearchAsync(
-        this JukerApiFactory factory, VenueInfo venue, string text, bool karaokeOnly = false) =>
-        factory.CallAsync((catalog, ct) => catalog.SearchAsync(venue.Id, text, karaokeOnly, ct));
+        this JukerApiFactory factory, VenueInfo venue, string text, bool karaokeOnly = false, bool countMiss = true) =>
+        factory.CallAsync((catalog, ct) => catalog.SearchAsync(venue.Id, text, karaokeOnly, countMiss, ct));
 
     /// <summary>Os títulos que a busca traz, na ordem dela.</summary>
     public static async Task<IEnumerable<string>> SearchTitlesAsync(
