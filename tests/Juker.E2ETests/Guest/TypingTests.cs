@@ -21,15 +21,21 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
     private const string Song = "Evidências";
 
     /// <summary>Aparece com "evi", e não com "evid" nem com "evidencias".</summary>
-    private const string Other = "Evitar a Saudade";
+    private const string Other = "Amor Evitado";
 
     /// <summary>Quanto o texto sem resultado fica parado até contar, em milissegundos.</summary>
     private const int StoppedFor = 3_000;
 
-    private readonly string _slug = RandomNumberGenerator.GetString(Letters, 10);
+    /// <summary>Quanto o relógio anda para a página, com o dedo num botão, decidir de novo várias vezes, em milissegundos.</summary>
+    private const int DecidesAgain = 1_000;
 
-    // O catálogo é um só: o artista separa as músicas deste bar das dos outros testes.
-    private string Artist => $"Banda {_slug}";
+    // O catálogo é um só para a execução inteira, e a busca traz só as 20 primeiras. Por isso os bares desta classe têm as mesmas três
+    // músicas, e o título de uma e o artista põem todas antes das "Evidências" dos outros testes, que são da "Banda" de cada um.
+    private static readonly string Artist = $"Acústicos {RandomNumberGenerator.GetString(Letters, 10)}";
+    private static readonly string[] Sheet =
+        ["titulo;artista;tipo;youtube;duracao;casa", Line(Song, "clipe"), Line(Song, "karaoke"), Line(Other, "clipe")];
+
+    private readonly string _slug = RandomNumberGenerator.GetString(Letters, 10);
 
     [Fact]
     [Trait("Spec", "SPEC-0054:E2E-01")]
@@ -126,6 +132,58 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0054:E2E-01")]
+    public async Task Modo_karaoke_leva_o_texto_digitado_mesmo_antes_de_a_lista_dele_chegar()
+    {
+        // Dado a lista de "evi" na tela, com o teste segurando a resposta de "evidencias"
+        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var search = await SearchEviAsync(page);
+        var held = await HoldAsync(page, "evidencias");
+        await search.TypeMoreAsync("dencias");
+        await Waiting.UntilAsync("a página pergunta por \"evidencias\"", () => Task.FromResult(!held.IsEmpty));
+
+        // Quando ela toca em "Modo karaokê", então a página que abre é a de "evidencias", só com a versão karaokê
+        await search.SwitchKaraokeAsync();
+        await Expect(search.KaraokeMode).ToHaveAttributeAsync("aria-checked", "true");
+        await Expect(search.Field).ToHaveValueAsync("evidencias");
+        await Expect(page).ToHaveURLAsync(AddressOf("evidencias"));
+        await Expect(search.SongOf(Song, Artist)).ToHaveCountAsync(1);
+        await Expect(search.SongOf(Song, Artist)).ToContainTextAsync("Karaokê");
+    }
+
+    // Já passava quando foi escrito: prende a lista parada debaixo do dedo.
+    [Fact]
+    [Trait("Spec", "SPEC-0054:E2E-01")]
+    public async Task Com_o_dedo_em_Pedir_a_lista_nao_muda_e_a_musica_pedida_e_a_que_estava_ali()
+    {
+        // Dado a lista de "evi" na tela, com o teste segurando a resposta de "evidencias", que não tem "Amor Evitado"
+        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var (search, queue) = (await SearchEviAsync(page), new QueueScreen(page));
+        var held = await HoldAsync(page, "evidencias");
+        var arrived = new ConcurrentQueue<string?>();
+        page.RequestFinished += (_, request) => arrived.Enqueue(TextOf(request.Url));
+        await search.TypeMoreAsync("dencias");
+        await Waiting.UntilAsync("a página pergunta por \"evidencias\"", () => Task.FromResult(!held.IsEmpty));
+
+        // Quando a resposta chega com o dedo em "Pedir" de "Amor Evitado", então a lista não muda
+        await search.PressRequestAsync(Other, Artist);
+        foreach (var route in held)
+        {
+            await route.ContinueAsync();
+        }
+
+        await Waiting.UntilAsync("a resposta chega", () => Task.FromResult(arrived.Contains("evidencias", StringComparer.Ordinal)));
+        await page.Clock.RunForAsync(DecidesAgain);
+        await Expect(search.SongOf(Other, Artist)).ToHaveCountAsync(1);
+        await Expect(page).ToHaveURLAsync(AddressOf("evi"));
+
+        // Quando ela solta o dedo, então pede a música que estava debaixo dele
+        await search.ReleaseAsync();
+        await Expect(queue.Shown("Pedido feito! É a 1ª da fila.")).ToBeVisibleAsync();
+        await Expect(queue.Mine).ToContainTextAsync(Other);
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0054:E2E-02")]
     public async Task Sem_conexao_a_lista_fica_com_um_aviso_que_some_quando_a_rede_volta()
     {
@@ -153,6 +211,50 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
         await Expect(search.SongOf(Other, Artist)).ToHaveCountAsync(0);
         await Expect(search.SongOf(Song, Artist)).ToHaveCountAsync(2);
         await Expect(search.OfflineNotice).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0054:E2E-02")]
+    public async Task A_pagina_de_login_do_Wi_Fi_no_lugar_da_lista_vale_como_sem_conexao()
+    {
+        // Dado a lista de "evi" na tela e um Wi-Fi que passa a responder 200 com a página de login dele
+        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var search = await SearchEviAsync(page);
+        await page.RouteAsync(url => TextOf(url) is "evidencias", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/html; charset=utf-8",
+            Body = "<!DOCTYPE html><html><body><h1>Entrar no Wi-Fi</h1><form><button>Conectar</button></form></body></html>",
+        }));
+
+        // Quando ela digita, então vê o aviso e a lista que já estava ali
+        await search.TypeMoreAsync("dencias");
+        await Expect(search.OfflineNotice).ToBeVisibleAsync();
+        await Expect(search.SongOf(Other, Artist)).ToHaveCountAsync(1);
+        await Expect(search.SongOf(Song, Artist)).ToHaveCountAsync(2);
+        await Expect(search.Shown("Entrar no Wi-Fi")).ToHaveCountAsync(0);
+        await Expect(page).ToHaveURLAsync(AddressOf("evi"));
+
+        // Quando a resposta seguinte é a do bar, então a lista muda e o aviso some
+        await search.TypeAsync("evidencia");
+        await Expect(search.SongOf(Other, Artist)).ToHaveCountAsync(0);
+        await Expect(search.SongOf(Song, Artist)).ToHaveCountAsync(2);
+        await Expect(search.OfflineNotice).ToHaveCountAsync(0);
+    }
+
+    // Já passava quando foi escrito: prende a saída de quem ficou sem sessão.
+    [Fact]
+    [Trait("Spec", "SPEC-0054:E2E-02")]
+    public async Task Quem_digita_depois_que_a_sessao_acabou_vai_para_a_entrada()
+    {
+        // Dado a lista de "evi" na tela de um celular que perdeu a sessão da comanda
+        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var search = await SearchEviAsync(page);
+        await page.Context.ClearCookiesAsync();
+
+        // Quando ela digita, então a entrada do bar abre
+        await search.TypeMoreAsync("dencias");
+        await Expect(new EntryScreen(page).Title).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/b/{_slug}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     // Já passava antes da SPEC-0054: prende o que não pode mudar para quem está sem JavaScript.
@@ -201,6 +303,26 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
 
     private Regex AddressOf(string text) => new($@"/b/{_slug}/buscar\?q={text}$", RegexOptions.None, TimeSpan.FromSeconds(1));
 
+    /// <summary>Segura cada pergunta por este texto, até o teste soltar.</summary>
+    private static async Task<ConcurrentQueue<IRoute>> HoldAsync(IPage page, string text)
+    {
+        var held = new ConcurrentQueue<IRoute>();
+        await page.RouteAsync(url => string.Equals(TextOf(url), text, StringComparison.Ordinal), held.Enqueue);
+        return held;
+    }
+
+    /// <summary>A comanda 12 em Buscar, num bar novo, com a lista de "evi" na tela: as três músicas.</summary>
+    private async Task<SearchScreen> SearchEviAsync(IPage page)
+    {
+        var search = new SearchScreen(page);
+        await EnterAsync(page, await CreateBarAsync());
+        await search.TypeAsync("evi");
+        await Expect(page).ToHaveURLAsync(AddressOf("evi"));
+        await Expect(search.SongOf(Other, Artist)).ToHaveCountAsync(1);
+        await Expect(search.SongOf(Song, Artist)).ToHaveCountAsync(2);
+        return search;
+    }
+
     private async Task EnterAsync(IPage page, string code)
     {
         var entry = new EntryScreen(page);
@@ -215,13 +337,12 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
     {
         var ct = TestContext.Current.CancellationToken;
         await RunAsync(["venue", "--slug", _slug, "--name", $"Bar {_slug}", "--comandas", "1-300"]);
-        string[] sheet = ["titulo;artista;tipo;youtube;duracao;casa", Line(Song, "clipe"), Line(Song, "karaoke"), Line(Other, "clipe")];
-        await RunAsync(["import-catalog", "--file", "-", "--venue", _slug], string.Join('\n', sheet));
+        await RunAsync(["import-catalog", "--file", "-", "--venue", _slug], string.Join('\n', Sheet));
         var tv = await app.Control.ConnectTvAsync(_slug, ct);
         return (await tv.SyncAsync(new TvBeat(), ct)).Code;
     }
 
-    private string Line(string title, string kind) => $"{title};{Artist};{kind};{RandomNumberGenerator.GetString(Letters, 11)};3:00;";
+    private static string Line(string title, string kind) => $"{title};{Artist};{kind};{RandomNumberGenerator.GetString(Letters, 11)};3:00;";
 
     private async Task RunAsync(string[] args, string input = "")
     {

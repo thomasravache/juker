@@ -75,4 +75,15 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
 
     /// <summary>Toca em "Pedir" nesta música e espera a página que vier.</summary>
     public Task RequestAsync(string title, string artist) => SendAsync(RequestButton(title, artist));
+
+    /// <summary>Põe o dedo em "Pedir" nesta música, quando os formulários já valem, e não tira.</summary>
+    public async Task PressRequestAsync(string title, string artist)
+    {
+        await Page.WaitForFormsAsync();
+        await RequestButton(title, artist).HoverAsync();
+        await Page.Mouse.DownAsync();
+    }
+
+    /// <summary>Tira o dedo de onde ele está e espera a página que vier.</summary>
+    public Task ReleaseAsync() => ReplacePageAsync(() => Page.Mouse.UpAsync());
 }
