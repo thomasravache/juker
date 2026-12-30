@@ -26,6 +26,7 @@ public static class OptionLimits
         RepeatMinutes = 0,
         VotesToRemove = 0,
         ExternalSearchesPerComanda = 0,
+        Karaoke = true,
     };
 
     public static Result<string> Slug(string text) => IsIdentifier(text, "-")
@@ -73,6 +74,10 @@ public static class OptionLimits
 
     public static Result<int> VotesToRemove(string text) =>
         Number(text, votes => Valid with { VotesToRemove = votes }, "--votes-to-remove vai de 0 a 50.");
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): lança NotImplementedException até a implementação
+    public static Result<bool> Karaoke(string text) => throw new NotImplementedException();
+#pragma warning restore MA0025
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)

@@ -78,6 +78,9 @@ public sealed record SettingsForm(
         RepeatMinutes = NumberOf(RepeatMinutes),
         VotesToRemove = NumberOf(VotesToRemove),
         ExternalSearchesPerComanda = NumberOf(ExternalSearchesPerComanda),
+
+        // Esqueleto do contrato (SPEC-0055): a página ainda não tem a caixa.
+        Karaoke = true,
     };
 
     // Uma regra por linha, com o nome no fim: só ele poderia ter uma quebra de linha.

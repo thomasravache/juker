@@ -23,6 +23,9 @@ public sealed record VenueSettings
 
     public required int ExternalSearchesPerComanda { get; init; }
 
+    /// <summary>Se o bar tem karaokê.</summary>
+    public required bool Karaoke { get; init; }
+
     /// <summary>
     /// Nome da propriedade → texto do erro (a faixa de comandas usa a chave <see cref="ComandaMin"/>). Vazio: tudo vale.
     /// </summary>

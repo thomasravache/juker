@@ -17,6 +17,13 @@ public interface ICatalogModule
     Task<IReadOnlyList<MediaItem>> SearchAsync(
         VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken);
 
+    /// <summary>Até 20 músicas da playlist da casa que o cliente deste bar pode pedir, na ordem do bar.</summary>
+    /// <param name="venue">O bar que sugere.</param>
+    /// <param name="karaokeOnly">Só as versões karaokê.</param>
+    /// <param name="cancellationToken">Quando desistir.</param>
+    Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken);
+
+    /// <summary>A música como este bar a vê. A que o cliente dele não pode pedir vem com <see cref="MediaItem.Playable"/> falso.</summary>
     Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken);
 
     /// <summary>A playlist da casa, na ordem do bar, só com o que toca.</summary>

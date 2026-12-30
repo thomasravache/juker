@@ -85,6 +85,11 @@ public sealed class FakeCatalog : ICatalogModule
         }
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): o membro novo do dublê chega com os testes dele
+    public Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
+
     public Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
     {
         lock (_lock)

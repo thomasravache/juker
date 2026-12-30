@@ -36,6 +36,11 @@ internal sealed class CatalogFacade(
         return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly, countMiss), cancellationToken).ConfigureAwait(false)).Value;
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): lança NotImplementedException até a implementação
+    public Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+#pragma warning restore MA0025
+
     public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
     {
         tenant.Use(venue);

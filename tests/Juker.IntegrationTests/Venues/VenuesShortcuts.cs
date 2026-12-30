@@ -88,6 +88,7 @@ internal static partial class VenuesShortcuts
             RepeatMinutes = (int)rules.RepeatWindow.TotalMinutes,
             VotesToRemove = rules.VotesToRemove,
             ExternalSearchesPerComanda = rules.ExternalSearchesPerComanda,
+            Karaoke = rules.Karaoke,
         };
     }
 
