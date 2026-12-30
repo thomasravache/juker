@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: []
@@ -174,7 +174,21 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+**Fase 1: trecho no servidor**
+- [ ] Red: UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0054:<ID>`, falhando porque a rota do trecho e `countMiss` não existem
+- [ ] Green: `SearchFragment`, rota do trecho, `countMiss` e dublês
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: digitar no navegador**
+- [ ] Red: UT-01, E2E-01 e E2E-02 falhando porque `search.js` não existe
+- [ ] Green: `js/guest/search.js`, linha do leitor de tela e page object
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->

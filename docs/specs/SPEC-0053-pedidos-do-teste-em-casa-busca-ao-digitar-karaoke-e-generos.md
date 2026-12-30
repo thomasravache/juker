@@ -3,7 +3,7 @@ id: SPEC-0053
 title: "Pedidos do teste em casa: busca ao digitar, karaokê e gêneros"
 tier: epic
 type: feature
-status: approved
+status: in-progress
 created: 2026-12-30
 depends_on: []
 adrs: [ADR-0020, ADR-0021, ADR-0022, ADR-0024, ADR-0027]

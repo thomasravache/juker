@@ -173,7 +173,21 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+**Fase 1: regra do bar e do catálogo**
+- [ ] Red: UT-01, UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0055:<ID>`, falhando porque `Karaoke` não muda nada
+- [ ] Green: `VenueRules.Karaoke`, migration, comando, regra única, `SuggestAsync` e dublês
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: telas e jornada**
+- [ ] Red: UT-03 e E2E-01 falhando porque a caixa não existe
+- [ ] Green: caixa em Ajustes e Buscar sem karaokê
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
