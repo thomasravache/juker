@@ -47,6 +47,31 @@ public sealed class FakeKaraokeTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0055:IT-02")]
+    public async Task FakeExternalCatalog_sem_karaoke_nao_lista_a_versao_karaoke_na_busca_comum_nem_na_que_ja_foi_feita()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        // Dado uma busca de karaokê que achou só a versão karaokê, e um texto que a acha entre dois clipes
+        await using var host = new FakesHost(db);
+        var (first, karaoke, last) = (host.AddSong("Primeira"), host.AddSong("Karaokê", MediaKind.Karaoke), host.AddSong("Última"));
+        host.Externals.SetResults("cantar", karaoke);
+        host.Externals.SetResults("canção", first, karaoke, last);
+        var guest = host.Guest(12);
+        var made = (await host.Externals.SearchAsync(guest, "cantar", karaoke: true, ct)).Value;
+        made.Items.Should().Equal(karaoke);
+
+        // Quando este bar desliga o karaokê
+        await TurnOffAsync(host, ct);
+
+        // Então aqui nenhuma das duas a lista, e no outro bar nada mudou
+        (await host.Externals.SearchAsync(guest, "canção", karaoke: false, ct)).Value.Items.Should().Equal(first, last);
+        (await host.Externals.FindSearchAsync(guest, made.SearchId, ct))!.Items.Should().BeEmpty();
+        (await host.Externals.SearchAsync(host.Guest(12, host.OtherVenue), "canção", karaoke: false, ct)).Value.Items
+            .Should().Equal(first, karaoke, last);
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0055:IT-03")]
     public async Task FakeCatalog_sugere_da_playlist_da_casa_so_o_que_o_cliente_pode_pedir()
     {

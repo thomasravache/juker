@@ -29,6 +29,8 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
     ];
 
     private static readonly FakeVideo Video = new("cantar00001", "Evidências para cantar");
+    private static readonly FakeVideo Playback = new("cantar00002", "Evidências playback");
+    private static readonly FakeVideo Lyrics = new("cantar00003", "Evidências com letra");
 
     /// <summary>Os caminhos por que o cliente ainda alcança uma versão karaokê. Cada um devolve o envio, preparado com o karaokê ligado.</summary>
     private static readonly Dictionary<string, Func<GuestSite, GuestPhone, Task<Sending>>> Paths = new(StringComparer.Ordinal)
@@ -43,13 +45,7 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
             return new(action, fields);
         },
         ["pelo link"] = (_, _) => Task.FromResult(new Sending("/b/rock/link", ("link", LinkShortcuts.LinkTo(KaraokeCode)))),
-        ["de uma busca de karaokê antiga"] = async (_, phone) =>
-        {
-            await phone.SetKaraokeAsync(on: true);
-            var results = await phone.SearchYouTubeAsync("Evidências");
-            var song = (await phone.GetAsync(results)).ShouldBeOk().ValuesOf("mediaId").Should().ContainSingle().Subject;
-            return new(Orders, ("mediaId", song), ("busca", KaraokePhone.SearchIn(results)));
-        },
+        ["de uma busca de karaokê antiga"] = async (_, phone) => (await SearchToSingAsync(phone)).Sending,
     };
 
     public static TheoryData<string> PathNames => [.. Paths.Keys];
@@ -149,6 +145,47 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0055:IT-02")]
+    public async Task A_busca_comum_no_YouTube_nao_lista_o_video_que_ja_e_karaoke()
+    {
+        // Dado um vídeo que a comanda 12 pediu de uma busca de karaokê, e que a busca comum também traz
+        using var youtube = new ScriptedYouTube().Finds("Evidências karaokê", Video).Finds("Evidências", Playback, Video, Lyrics);
+        await using var site = await OpenAsync(youtube);
+        using var singer = await site.EnterAsync(12);
+        await RequestToSingAsync(site, singer);
+        using var phone = await site.EnterAsync(7);
+
+        // Quando o bar desliga o karaokê e a comanda 7 busca, então ela só vê os outros, na ordem do YouTube
+        await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: false);
+        var results = await phone.SearchYouTubeAsync("Evidências");
+        await ShouldListAsync(phone, results, Playback, Lyrics);
+
+        // E, com o karaokê de volta, a mesma página tem os três: o que a busca trouxe foi guardado inteiro
+        await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: true);
+        await ShouldListAsync(phone, results, Playback, Video, Lyrics);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0055:IT-02")]
+    public async Task A_pagina_de_uma_busca_de_karaoke_antiga_nao_lista_mais_o_karaoke()
+    {
+        // Dado a página da busca de karaokê em que a comanda 12 achou o vídeo que pediu
+        using var youtube = new ScriptedYouTube().Finds("Evidências karaokê", Video);
+        await using var site = await OpenAsync(youtube);
+        using var phone = await site.EnterAsync(12);
+        var results = await RequestToSingAsync(site, phone);
+        await ShouldListAsync(phone, results, Video);
+
+        // Quando o bar desliga o karaokê, então a mesma página, aberta de novo, não o tem
+        await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: false);
+        await ShouldListAsync(phone, results);
+
+        // E, com o karaokê de volta, ele volta
+        await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: true);
+        await ShouldListAsync(phone, results, Video);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0055:IT-02")]
     public async Task O_karaoke_que_ja_esperava_continua_na_fila_e_toca()
     {
         // Dado um karaokê que a comanda 7 já pediu
@@ -196,6 +233,29 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
 
     private static async Task<Guid> KaraokeIdAsync(GuestSite site) =>
         (await site.Factory.SearchAsync(site.Rock, "evidencias", karaokeOnly: true)).Should().ContainSingle().Subject.MediaId;
+
+    /// <summary>A comanda acha o <see cref="Video"/> com o Modo karaokê ligado. Devolve a página da busca e o envio que o pede.</summary>
+    private static async Task<(string Results, Sending Sending)> SearchToSingAsync(GuestPhone phone)
+    {
+        await phone.SetKaraokeAsync(on: true);
+        var results = await phone.SearchYouTubeAsync("Evidências");
+        var song = (await phone.GetAsync(results)).ShouldBeOk().ValuesOf("mediaId").Should().ContainSingle().Subject;
+        return (results, new(Orders, ("mediaId", song), ("busca", KaraokePhone.SearchIn(results))));
+    }
+
+    /// <summary>A comanda pede o que achou para cantar, e o vídeo passa a ser Karaokê. Devolve a página da busca.</summary>
+    private static async Task<string> RequestToSingAsync(GuestSite site, GuestPhone phone)
+    {
+        var (results, sending) = await SearchToSingAsync(phone);
+        (await phone.SendAsync(sending.Address, sending.Fields)).Status.Should().Be(HttpStatusCode.SeeOther);
+        (await site.QueueAsync()).Next.Should().ContainSingle().Which.Media.Kind.Should().Be(MediaKind.Karaoke);
+        return results;
+    }
+
+    /// <summary>A página desta busca no YouTube tem estes vídeos, nesta ordem, e mais nenhum.</summary>
+    private static async Task ShouldListAsync(GuestPhone phone, string results, params FakeVideo[] videos) =>
+        (await phone.GetAsync(results)).ShouldBeOk().Songs
+            .Should().Equal(videos.Select(video => video.Title), (song, title) => song.StartsWith(title, StringComparison.Ordinal));
 
     private async Task<GuestSite> OpenAsync(ScriptedYouTube? youtube = null)
     {
