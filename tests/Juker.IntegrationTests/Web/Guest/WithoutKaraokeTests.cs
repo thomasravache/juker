@@ -94,19 +94,26 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
 
     [Fact]
     [Trait("Spec", "SPEC-0055:IT-02")]
-    public async Task Ligar_o_modo_a_mao_nao_grava_o_cookie_e_volta_para_Buscar()
+    public async Task Ligar_o_modo_a_mao_nao_grava_o_cookie_nem_deixa_pedir_a_versao_karaoke()
     {
-        // AB-01: a tela não tem mais o botão, mas o endereço existe
+        // AB-01: a tela não tem mais o botão, mas o endereço existe, e a comanda 12 sabe o código da versão karaokê
         await using var site = await OpenAsync();
         using var phone = await site.EnterAsync(12);
+        var karaoke = await KaraokeIdAsync(site);
         await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: false);
 
+        // Quando ela liga o modo, então volta para Buscar sem cookie nenhum
         var sent = await phone.SendAsync("/b/rock/karaoke", ("ligado", 1), ("q", "evidencias"));
-
         sent.ShouldGoTo($"{Buscar}?q=evidencias").Cookies.Should().BeEmpty();
         phone.Cookie(KaraokePhone.Cookie, Buscar).Should().BeNull();
 
-        // E o que ele teria ligado não aparece quando o karaokê volta
+        // E, das duas versões, só o clipe entra na fila
+        var clip = (await site.SongAsync("Evidências")).MediaId;
+        (await phone.SendAsync(Orders, ("mediaId", karaoke))).ShouldRefuse(QueueErrors.MediaUnavailable.Message);
+        (await phone.SendAsync(Orders, ("mediaId", clip))).Status.Should().Be(HttpStatusCode.SeeOther);
+        (await site.QueueAsync()).Next.Should().ContainSingle().Which.Media.MediaId.Should().Be(clip);
+
+        // E o modo não estava guardado para quando o karaokê volta
         await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: true);
         (await phone.OpenSearchAsync(karaoke: false, "evidencias")).Songs.Should().HaveCount(2);
     }

@@ -97,11 +97,12 @@ public sealed class KaraokeTests(AspireAppFixture app, PlaywrightFixture playwri
         await Expect(settings.Karaoke).Not.ToBeCheckedAsync();
         await playwright.AssertNoA11yViolationsAsync(panel);
 
-        // Então a busca seguinte da 12 só traz o clipe, e nada na tela fala em cantar
-        await search.SearchAsync("serenata");
+        // Então a 12 abre Buscar sem o botão, e a lista que aparece enquanto ela digita só tem o clipe, sem "Cantar esta"
+        await search.OpenAsync();
+        await Expect(search.KaraokeMode).ToHaveCountAsync(0);
+        await search.TypeAsync("serenata");
         await Expect(search.Songs).ToHaveCountAsync(1);
         await Expect(search.SongOf(Clip, Artist)).ToBeVisibleAsync();
-        await Expect(search.KaraokeMode).ToHaveCountAsync(0);
         await Expect(search.Shown("Cantar esta")).ToHaveCountAsync(0);
         await ShouldFitAsync(phone, search);
 
