@@ -120,6 +120,7 @@ Tudo no servidor, em `/opt/juker/deploy`.
    ```bash
    docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > ~/casa.csv
    ```
+   A playlist é toda do mesmo gênero? Escreva também `--genre sertanejo`, ou mais de um, como `--genre sertanejo,forro`. O dono escolhe os gêneros do bar no painel, em Ajustes, e daí em diante só aparece música com gênero.
 4. Confira a planilha com `less ~/casa.csv`. Para sair, tecle `q`.
 5. Ponha as músicas no catálogo. O comando diz quantas entraram.
    ```bash

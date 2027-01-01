@@ -302,7 +302,7 @@ venues.Add(new VenueInfo(venue, "rock", "Bar do Rock"), new VenueRules { Comanda
 | `FakeVenues` | `IVenuesModule` | `Add(venue, rules)`; repetir o bar troca as regras |
 | `FakeStaffAccounts` | `IStaffAccounts` | `Add(staff, userName, password)` |
 | `FakeSessions` | `ISessionsModule` | `Open(guest)` devolve o código de sessão |
-| `FakeCatalog` | `ICatalogModule` | `Add(media)`, `SetHousePlaylist(venue, videoIds)` e `SetOldestCheck(date)` |
+| `FakeCatalog` | `ICatalogModule` | `Add(media)` ou `Add(media, genres)`, `AddExternal(media)` para a que veio de fora, `SetHousePlaylist(venue, videoIds)` e `SetOldestCheck(date)` |
 | `FakeExternalCatalog` | `IExternalCatalog` | `SetResults(text, items)`; `IsConfigured` e `IsAvailable` tiram a chave e o fornecedor |
 | `FakeQueue` | `IQueueModule` | pelo próprio contrato (`AddAsync`, `StartAsync`…) |
 | `FakeComandaBlocks` | `IComandaBlocks` | pelo próprio contrato |
