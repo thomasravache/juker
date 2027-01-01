@@ -37,13 +37,17 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
 
     private readonly string _slug = RandomNumberGenerator.GetString(Letters, 10);
 
-    [Fact]
+    /// <summary>Os testes que dependem do navegador rodam também no motor do Safari, o do iPhone.</summary>
+    public static TheoryData<BrowserKind> Browsers => [BrowserKind.Chromium, BrowserKind.WebKit];
+
+    [Theory]
+    [MemberData(nameof(Browsers))]
     [Trait("Spec", "SPEC-0054:E2E-01")]
-    public async Task Digita_ve_a_lista_mudar_troca_para_karaoke_e_pede()
+    public async Task Digita_ve_a_lista_mudar_troca_para_karaoke_e_pede(BrowserKind browser)
     {
         // Dado a comanda 12 em Buscar, com o teste segurando a resposta de "evi"
         var code = await CreateBarAsync();
-        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var page = await playwright.NewGuestPageAsync(browser);
         var (search, queue) = (new SearchScreen(page), new QueueScreen(page));
         await EnterAsync(page, code);
         var held = new ConcurrentQueue<IRoute>();
@@ -131,12 +135,13 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
         await Expect(search.Shown($"Não achamos “{text}” no catálogo do bar.")).ToBeVisibleAsync();
     }
 
-    [Fact]
+    [Theory]
+    [MemberData(nameof(Browsers))]
     [Trait("Spec", "SPEC-0054:E2E-01")]
-    public async Task Modo_karaoke_leva_o_texto_digitado_mesmo_antes_de_a_lista_dele_chegar()
+    public async Task Modo_karaoke_leva_o_texto_digitado_mesmo_antes_de_a_lista_dele_chegar(BrowserKind browser)
     {
         // Dado a lista de "evi" na tela, com o teste segurando a resposta de "evidencias"
-        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var page = await playwright.NewGuestPageAsync(browser);
         var search = await SearchEviAsync(page);
         var held = await HoldAsync(page, "evidencias");
         await search.TypeMoreAsync("dencias");
@@ -152,12 +157,13 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
     }
 
     // Já passava quando foi escrito: prende a lista parada debaixo do dedo.
-    [Fact]
+    [Theory]
+    [MemberData(nameof(Browsers))]
     [Trait("Spec", "SPEC-0054:E2E-01")]
-    public async Task Com_o_dedo_em_Pedir_a_lista_nao_muda_e_a_musica_pedida_e_a_que_estava_ali()
+    public async Task Com_o_dedo_em_Pedir_a_lista_nao_muda_e_a_musica_pedida_e_a_que_estava_ali(BrowserKind browser)
     {
         // Dado a lista de "evi" na tela, com o teste segurando a resposta de "evidencias", que não tem "Amor Evitado"
-        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var page = await playwright.NewGuestPageAsync(browser);
         var (search, queue) = (await SearchEviAsync(page), new QueueScreen(page));
         var held = await HoldAsync(page, "evidencias");
         var arrived = new ConcurrentQueue<string?>();
@@ -183,13 +189,14 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
         await Expect(queue.Mine).ToContainTextAsync(Other);
     }
 
-    [Fact]
+    [Theory]
+    [MemberData(nameof(Browsers))]
     [Trait("Spec", "SPEC-0054:E2E-02")]
-    public async Task Sem_conexao_a_lista_fica_com_um_aviso_que_some_quando_a_rede_volta()
+    public async Task Sem_conexao_a_lista_fica_com_um_aviso_que_some_quando_a_rede_volta(BrowserKind browser)
     {
         // Dado a comanda 12 em Buscar com a lista de "evi" na tela
         var code = await CreateBarAsync();
-        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var page = await playwright.NewGuestPageAsync(browser);
         var search = new SearchScreen(page);
         await EnterAsync(page, code);
         await search.TypeAsync("evi");
@@ -242,12 +249,13 @@ public sealed class TypingTests(AspireAppFixture app, PlaywrightFixture playwrig
     }
 
     // Já passava quando foi escrito: prende a saída de quem ficou sem sessão.
-    [Fact]
+    [Theory]
+    [MemberData(nameof(Browsers))]
     [Trait("Spec", "SPEC-0054:E2E-02")]
-    public async Task Quem_digita_depois_que_a_sessao_acabou_vai_para_a_entrada()
+    public async Task Quem_digita_depois_que_a_sessao_acabou_vai_para_a_entrada(BrowserKind browser)
     {
         // Dado a lista de "evi" na tela de um celular que perdeu a sessão da comanda
-        var page = await playwright.NewGuestPageAsync(BrowserKind.Chromium);
+        var page = await playwright.NewGuestPageAsync(browser);
         var search = await SearchEviAsync(page);
         await page.Context.ClearCookiesAsync();
 
