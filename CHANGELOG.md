@@ -18,6 +18,7 @@ Cada entrada cita a spec de origem (`SPEC-NNNN`); gere-as com `spec_graph.py rep
 - Acertos de tela depois do ensaio (SPEC-0049)
 - Dois salvando os Ajustes ao mesmo tempo (SPEC-0050)
 - Sobras pequenas das três correções (SPEC-0052)
+- Conexões com o banco dentro do limite (SPEC-0058)
 
 ### Added
 - Pipeline de CI no GitHub Actions (`ci.yml`): build, lint, testes unitários, de integração, de arquitetura e E2E (Chromium e WebKit, traces em falha), pacotes vulneráveis e gitleaks, cobertura das linhas alteradas ≥ 80% (diff-cover), job SDD (`validate` + `pr-check`) e imagem no GHCR com a tag do SHA em push na `main`; mutation testing semanal não bloqueante (`mutation.yml`, Stryker.NET); Dependabot agrupado; ferramentas de CI fixadas por hash; guia em `docs/ci.md` (SPEC-0005)
