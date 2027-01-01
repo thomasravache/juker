@@ -14,7 +14,7 @@ public sealed record GuestModel
     /// <summary>A comanda e o aparelho, sempre da sessão.</summary>
     public required GuestIdentity Guest { get; init; }
 
-    /// <summary>O limite de músicas esperando, o fuso das horas e se o bar tem karaokê.</summary>
+    /// <summary>O limite de músicas esperando, o fuso das horas, se o bar tem karaokê e os gêneros que ele toca.</summary>
     public required VenueRules Rules { get; init; }
 
     /// <summary>Se a comanda só assiste nesta noite.</summary>

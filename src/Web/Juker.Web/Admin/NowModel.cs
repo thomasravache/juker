@@ -32,7 +32,7 @@ public sealed record NowModel
     /// <summary>Se a playlist da casa tem alguma música que toca neste bar.</summary>
     public required bool HasHousePlaylist { get; init; }
 
-    /// <summary>Se o bar aceita músicas de fora do catálogo, ou nulo quando não há o que ligar: sem a chave ou com limite 0.</summary>
+    /// <summary>Se o bar aceita músicas de fora do catálogo, ou nulo quando não há o que ligar: sem a chave ou quando as regras dele já não deixam.</summary>
     public bool? AcceptsExternalSongs { get; init; }
 
     /// <summary>O <c>Juker:PublicUrl</c> sem o <c>https://</c> ou, sem a chave, o endereço da requisição.</summary>

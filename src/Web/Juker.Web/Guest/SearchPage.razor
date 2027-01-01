@@ -1,4 +1,5 @@
 @using Juker.Modules.Catalog.Contracts
+@using Juker.Modules.Venues.Contracts
 @layout GuestScreenLayout
 @inject AssetLinks Links
 @* O cabeçalho e a navegação são da página, e não de um layout. O campo do link vem depois do que a busca achou, e o bar que
@@ -27,6 +28,10 @@
       <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
       <Button id="buscar">Buscar</Button>
     </form>
+    @if (Model.Rules.Genres != Genres.None)
+    {
+      <p class="venue-genres">Este bar toca: @GenreNames</p>
+    }
     <p id="resumo" class="only-read" role="status"></p>
     @* O status fica sempre à vista do leitor de tela, vazio. Não é o live-offline: com ele à vista, o js/page.js não deixaria
        nenhum formulário sair, e aqui o botão Buscar continua valendo. *@
@@ -71,4 +76,7 @@
 
   /// <summary>Se o Modo karaokê está ligado neste aparelho.</summary>
   [Parameter] public bool Karaoke { get; set; }
+
+  private string GenreNames =>
+    string.Join(" · ", GenreList.All.Where(genre => Model.Rules.Genres.HasFlag(genre.Genre)).Select(genre => genre.Name));
 }
