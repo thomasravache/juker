@@ -197,7 +197,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 3s 798ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)) — 57f49ec | 2026-12-31 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.86); suítes afetadas 7/14: unit_venues exit 0 (duration: 2s 460ms); unit_catalog exit 0 (duration: 2s 401ms); web exit 0 (duration: 12s 142ms); it_produto exit 0 (duration: 4s 736ms); e2e exit 0 (duration: 7m 47s 011ms); arquitetura exit 0 (duration: 4s 268ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 16fc5ca | 2026-12-31 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 236ms) — 16fc5ca | 2026-12-31 |
-| G4 Review | PENDING | | |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 16fc5ca, 0 graves; 2 pontos pequenos: o comentário foi corrigido em 0949189 e o outro é não-objetivo da seção 2 (ACH-01) — 0949189 | 2026-12-31 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -207,6 +207,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-01T00:56:55Z | review | minor | busca-da-tela | Com o karaokê desligado, um vídeo de uma busca de karaokê antiga, que ninguém marcou, só é reconhecido pelo campo busca do formulário. Mandado sem esse campo, ou por outra comanda no mesmo celular, entra na fila. Nada se ganha com isso: o mesmo vídeo já aparece na busca comum do YouTube, e vídeo sem marca é não-objetivo da seção 2. |  |  |  |
+| ACH-02 | 2027-01-01T00:56:55Z | review | minor | motivo-errado | O comentário do VenuesDbContext dizia que, sem ValueGeneratedNever, o karaokê desligado seria gravado como ligado. O que falha é religar: o valor não é gravado. | teste:tests/Juker.IntegrationTests/Venues/KaraokeOptionTests.cs | comentário corrigido em 0949189; sem ValueGeneratedNever, os 2 testes que religam o karaokê falham (esperavam ligado, veio desligado) (manual) | 2027-06-29 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
