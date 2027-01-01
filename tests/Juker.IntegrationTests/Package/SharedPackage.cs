@@ -1,5 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
+using Juker.IntegrationTests.Tooling;
 using Xunit;
 
 namespace Juker.IntegrationTests.Package;
@@ -10,6 +11,9 @@ namespace Juker.IntegrationTests.Package;
 /// </summary>
 public sealed class SharedPackage : IAsyncLifetime
 {
+    // Procurar o bar é uma consulta dos módulos ao banco.
+    private const string UnknownVenue = "/b/nao-existe";
+
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(30);
 
     private byte[] _caddyfile = [];
@@ -59,8 +63,14 @@ public sealed class SharedPackage : IAsyncLifetime
         await Package.ComposeAsync(cancellationToken, "up", "--detach");
         (await Package.HomeStatusAsync(cancellationToken)).Should().Be(HttpStatusCode.OK, "o teste começa com o pacote no ar");
 
-        // A página inicial não usa o banco. Se o teste anterior o parou, a primeira consulta do Juker ainda pega uma conexão morta.
+        // A página inicial não usa o banco. Se o teste anterior o parou, as conexões guardadas pelo Juker estão mortas, e ele as
+        // guarda em dois lugares: um é só do /health/ready, e o outro é dos módulos, que atendem as páginas. Um não diz nada do outro.
         (await BarPackage.WaitUntilAsync(IsReadyAsync, ReadyTimeout, cancellationToken)).Should().BeTrue("o Juker volta a falar com o banco");
+
+        // Basta uma resposta certa: a primeira conexão morta que o Npgsql entrega dá um 500 e faz ele jogar fora todas as outras.
+        using var client = Package.CreateClient();
+        (await HealthPolling.WaitForStatusAsync(client, UnknownVenue, HttpStatusCode.NotFound, ReadyTimeout, cancellationToken))
+            .Should().Be(HttpStatusCode.NotFound, "as páginas voltam a falar com o banco");
         return Package;
 
         async Task<bool> IsReadyAsync() => (await Package.Folder.ComposeAsync(
