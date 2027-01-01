@@ -9,6 +9,7 @@ internal sealed partial class Workflow
 {
     public const string CiFile = "ci.yml";
     public const string MutationFile = "mutation.yml";
+    public const string PublishFile = "publicar.yml";
 
     private Workflow(string relativePath, YamlMappingNode root)
     {

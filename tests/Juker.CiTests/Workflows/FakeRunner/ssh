@@ -1,0 +1,48 @@
+#!/bin/bash -p
+# O ssh de mentira do publicar.yml. Quem entende as opções é o ssh de verdade (ssh -G), que não abre conexão. Como ele, recusa um servidor
+# que não está no arquivo de conhecidos. Depois responde o que o teste escreveu em ssh-resposta, ao lado dele.
+# Nunca lê a pasta .ssh desta máquina: o -F do pedido, se houver, vem depois e vale mais.
+aqui="$(/usr/bin/dirname -- "$(/usr/bin/readlink -f -- "$0")")"
+echo chamado >> "$aqui/ssh-vezes"
+pedido=("$@")
+if ! /usr/bin/ssh -F /dev/null -G "$@" > "$aqui/ssh-opcoes" 2> "$aqui/ssh-erro"; then
+  cat "$aqui/ssh-erro" >&2
+  exit 255
+fi
+valor() { /usr/bin/sed -n "s/^$1 //p" "$aqui/ssh-opcoes" | /usr/bin/head -n 1; }
+
+# O que sobra depois das opções e do destino é o comando de lá.
+OPTIND=1
+while getopts ":1246ab:c:e:fgi:kl:m:no:p:qstvxAB:CD:E:F:GI:J:KL:MNO:P:Q:R:S:TVw:W:XYy" _; do :; done
+shift $((OPTIND - 1))
+destino="$1"
+shift
+OPTIND=1
+while getopts ":1246ab:c:e:fgi:kl:m:no:p:qstvxAB:CD:E:F:GI:J:KL:MNO:P:Q:R:S:TVw:W:XYy" _; do :; done
+shift $((OPTIND - 1))
+printf '%s' "$*" > "$aqui/ssh-comando"
+printf '%s\n' "${pedido[@]}" > "$aqui/ssh-argumentos"
+: "$destino"
+
+chave="$(valor identityfile)"
+if [[ -f "$chave" ]]; then
+  /usr/bin/stat -c %a "$chave" > "$aqui/ssh-chave-modo"
+  /usr/bin/stat -c %a "$(/usr/bin/dirname -- "$chave")" > "$aqui/ssh-chave-pasta"
+  /usr/bin/ssh-keygen -y -P "" -f "$chave" > "$aqui/ssh-chave-publica" 2>&1
+fi
+
+servidor="$(valor hostname)"
+porta="$(valor port)"
+procurado="$servidor"
+[[ "$porta" == 22 ]] || procurado="[$servidor]:$porta"
+conhecido=""
+for arquivo in $(valor userknownhostsfile); do
+  [[ "$arquivo" == */.ssh/* ]] || ! /usr/bin/ssh-keygen -F "$procurado" -f "$arquivo" > /dev/null 2>&1 || conhecido=sim
+done
+if [[ -z "$conhecido" && "$(valor stricthostkeychecking)" == @(true|yes) ]]; then
+  echo "No ED25519 host key is known for $procurado and you have requested strict checking." >&2
+  echo "Host key verification failed." >&2
+  exit 255
+fi
+# shellcheck source=/dev/null
+source "$aqui/ssh-resposta"
