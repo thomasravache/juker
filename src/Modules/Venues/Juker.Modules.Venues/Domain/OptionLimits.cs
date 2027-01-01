@@ -31,6 +31,9 @@ public static class OptionLimits
         ExternalSongsOfAnyGenre = false,
     };
 
+    private static readonly string GenresError =
+        $"--genres aceita todos ou {string.Join(", ", GenreList.All.SkipLast(1).Select(genre => genre.Slug))} e {GenreList.All[^1].Slug}.";
+
     public static Result<string> Slug(string text) => IsIdentifier(text, "-")
         ? Result<string>.Success(text)
         : Result<string>.Failure(Invalid("Slug inválido: use de 3 a 40 letras minúsculas sem acento, números ou hífen."));
@@ -77,24 +80,25 @@ public static class OptionLimits
     public static Result<int> VotesToRemove(string text) =>
         Number(text, votes => Valid with { VotesToRemove = votes }, "--votes-to-remove vai de 0 a 50.");
 
-    public static Result<bool> Karaoke(string text)
+    public static Result<bool> Karaoke(string text) => YesOrNo(text, "--karaoke aceita sim ou nao.");
+
+    /// <summary>Os gêneros separados por vírgula, ou <c>todos</c> para o bar tocar de tudo.</summary>
+    public static Result<Genres> Genres(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        return text.ToLowerInvariant() switch
+        if (string.Equals(text.Trim(), "todos", StringComparison.OrdinalIgnoreCase))
         {
-            "sim" => Result<bool>.Success(true),
-            "nao" or "não" => Result<bool>.Success(false),
-            _ => Result<bool>.Failure(Invalid("--karaoke aceita sim ou nao.")),
-        };
+            return Result<Genres>.Success(Contracts.Genres.None);
+        }
+
+        // O vazio, que a planilha aceita, aqui é engano.
+        return GenreList.Read(text) is { } genres and not Contracts.Genres.None
+            ? Result<Genres>.Success(genres)
+            : Result<Genres>.Failure(Invalid(GenresError));
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0057): lança NotImplementedException até a implementação
-    /// <summary>Os gêneros separados por vírgula, ou <c>todos</c> para o bar tocar de tudo.</summary>
-    public static Result<Genres> Genres(string text) => throw new NotImplementedException();
-
-    public static Result<bool> ExternalAnyGenre(string text) => throw new NotImplementedException();
-#pragma warning restore MA0025
+    public static Result<bool> ExternalAnyGenre(string text) => YesOrNo(text, "--external-any-genre aceita sim ou nao.");
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)
@@ -106,6 +110,18 @@ public static class OptionLimits
 
         return text.Length is >= 3 and <= MaxUserNameLength
             && text.All(symbol => char.IsAsciiLetterLower(symbol) || char.IsAsciiDigit(symbol) || punctuation.Contains(symbol, StringComparison.Ordinal));
+    }
+
+    private static Result<bool> YesOrNo(string text, string error)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return text.ToLowerInvariant() switch
+        {
+            "sim" => Result<bool>.Success(true),
+            "nao" or "não" => Result<bool>.Success(false),
+            _ => Result<bool>.Failure(Invalid(error)),
+        };
     }
 
     private static Result<int> Number(string text, Func<int, VenueSettings> change, string error) =>

@@ -38,6 +38,7 @@ public static class CommandOutput
               Buscas no YouTube por comanda: {rules.ExternalSearchesPerComanda}
               Votos contra que tiram a música da fila: {rules.VotesToRemove}{(rules.VotesToRemove == 0 ? " (desligado)" : "")}
               Modo karaokê: {(rules.Karaoke ? "ligado" : "desligado")}
+              Gêneros: {GenresOf(rules)}
 
             Link do cliente: {publicUrl}/b/{venue.Slug}
             Equipe: {team}
@@ -63,6 +64,14 @@ public static class CommandOutput
             """;
         return created ? output : output + "\nQuem estava no painel com esse usuário precisa entrar de novo.";
     }
+
+    // Sem gênero escolhido, o bar já aceita o YouTube como o resto: a linha dele só aparece com algum.
+    private static string GenresOf(VenueRules rules) => rules.Genres == Genres.None
+        ? "todos"
+        : $"{NamesOf(rules.Genres)}\n  YouTube de qualquer gênero: {(rules.ExternalSongsOfAnyGenre ? "sim" : "não")}";
+
+    private static string NamesOf(Genres genres) =>
+        string.Join(", ", GenreList.All.Where(genre => genres.HasFlag(genre.Genre)).Select(genre => genre.Name));
 
     private static string Bar(VenueInfo venue) => $"{venue.Name} ({venue.Slug})";
 

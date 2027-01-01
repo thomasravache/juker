@@ -203,6 +203,16 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                                 .HasDefaultValue(5)
                                 .HasColumnName("rules_external_searches_per_comanda");
 
+                            b1.Property<bool>("ExternalSongsOfAnyGenre")
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("rules_external_songs_of_any_genre");
+
+                            b1.Property<int>("Genres")
+                                .HasColumnType("integer")
+                                .HasDefaultValue(0)
+                                .HasColumnName("rules_genres");
+
                             b1.Property<bool>("Karaoke")
                                 .HasColumnType("boolean")
                                 .HasDefaultValue(true)

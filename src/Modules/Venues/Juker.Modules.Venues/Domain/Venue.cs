@@ -40,6 +40,8 @@ internal sealed class Venue
             ExternalSearchesPerComanda = changes.ExternalSearches ?? Rules.ExternalSearchesPerComanda,
             VotesToRemove = changes.VotesToRemove ?? Rules.VotesToRemove,
             Karaoke = changes.Karaoke ?? Rules.Karaoke,
+            Genres = changes.Genres ?? Rules.Genres,
+            ExternalSongsOfAnyGenre = changes.ExternalSongsOfAnyGenre ?? Rules.ExternalSongsOfAnyGenre,
         };
     }
 }

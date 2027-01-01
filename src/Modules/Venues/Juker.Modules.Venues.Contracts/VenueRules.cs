@@ -42,8 +42,7 @@ public sealed record VenueRules
     /// Se as regras do bar deixam pedir músicas de fora do catálogo: ele dá buscas e, com gênero escolhido, aceita as de qualquer
     /// gênero. A chave da API e a caixa do painel são outras perguntas.
     /// </summary>
-    // Esqueleto do contrato (SPEC-0057): a conta de antes dos gêneros.
-    public bool HasExternalSongs => ExternalSearchesPerComanda > 0;
+    public bool HasExternalSongs => ExternalSearchesPerComanda > 0 && (Genres == Genres.None || ExternalSongsOfAnyGenre);
 
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
     public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
