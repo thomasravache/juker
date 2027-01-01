@@ -250,12 +250,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 — 2dacf64
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 01a8313; 1 major e 4 minor, ACH-19 a ACH-23 — 4736027
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 74ca50f; 1 major, ACH-24; ACH-19 a ACH-23 fechados — 4736027
+- G4 RETOMADA 2027-01-01 — IMP-01 resolvido
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
-| IMP-01 | 2027-01-01 | G4 | falha | 3 reprovações seguidas no G4. Das três rodadas, as duas últimas acharam um problema sério criado pela correção da rodada anterior; falta o ACH-24 (regra do firewall que libera o SSH junto com outra porta). Falta a pessoa autorizar mais uma rodada. | três rodadas de teste, correção e revisão com os programas reais do Ubuntu 24.04; ACH-01 a ACH-12, ACH-14 a ACH-16 e ACH-18 a ACH-23 fechados, segundo o revisor | thomas |  |  |
+| IMP-01 | 2027-01-01 | G4 | falha | 3 reprovações seguidas no G4. Das três rodadas, as duas últimas acharam um problema sério criado pela correção da rodada anterior; falta o ACH-24 (regra do firewall que libera o SSH junto com outra porta). Falta a pessoa autorizar mais uma rodada. | três rodadas de teste, correção e revisão com os programas reais do Ubuntu 24.04; ACH-01 a ACH-12, ACH-14 a ACH-16 e ACH-18 a ACH-23 fechados, segundo o revisor | thomas | thomas autorizou mais uma rodada de correção e revisão em 01/01/2027, no chat: "Liberado, pode seguir no piloto automático do fermion". Diagnóstico: as duas últimas reprovações vieram da correção anterior; esta rodada mexe só na regra do SSH (ACH-24), e o revisor repete os casos de SSH e firewall. | 2027-01-01 |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
