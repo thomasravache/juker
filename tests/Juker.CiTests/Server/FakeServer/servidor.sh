@@ -20,6 +20,8 @@ for comando in "$fonte"/comandos/*; do
 done
 for nome in apt apt-cache; do ln -sf apt-get "/usr/local/sbin/$nome"; done
 install -m 755 "$fonte"/{retrato,rodar-unidade,pacote,passa} /usr/local/sbin/
+# Só a imagem do Docker tem este arquivo: ele desliga as atualizações automáticas, e um servidor de verdade não o tem
+rm -f /etc/apt/apt.conf.d/docker-disable-periodic-update
 
 useradd --create-home --shell /bin/bash --groups sudo ana
 echo 'ana:senha-da-ana' | chpasswd
