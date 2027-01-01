@@ -240,16 +240,42 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 804ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 101ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 6c53007 | 2027-01-01 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:06.22); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 829ms); pacote exit 0 (duration: 6m 37s 462ms); arquitetura exit 0 (duration: 4s 577ms); ci exit 0 (duration: 17s 629ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 3f5b823 | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 648ms) — 3f5b823 | 2027-01-01 |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 | 2027-01-01 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 — 2dacf64
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-01T17:21:44Z | review | major | bloqueio-de-acesso | preparar-servidor.sh: uma regra antiga que nega a porta do SSH fica antes da que libera, e quem cuida do servidor é trancado para fora quando o firewall liga |  |  |  |
+| ACH-02 | 2027-01-01T17:21:44Z | review | major | firewall-aberto | preparar-servidor.sh: um firewall ligado, mas aberto por padrão, continua aberto, e o script diz que está pronto |  |  |  |
+| ACH-03 | 2027-01-01T17:21:44Z | review | major | falso-ok | as correções automáticas podem não rodar e os dois scripts dizem ok: pacote removido com a configuração guardada, ou APT::Periodic::Enable em 0 |  |  |  |
+| ACH-04 | 2027-01-01T17:21:44Z | review | major | isolamento-entre-apps | preparar-servidor.sh: o arquivo de site errado de um app derruba todos os sites quando entra um app novo, e a volta não recupera |  |  |  |
+| ACH-05 | 2027-01-01T17:21:45Z | review | major | falso-ok | conferir-servidor.sh: uma chave privada de SSH com nome fora de id_* sai como ok |  |  |  |
+| ACH-06 | 2027-01-01T17:21:45Z | review | minor | mensagem-sem-causa | com o Docker 27 e o Compose novo, o passo 6 para sem dizer o que fazer |  |  |  |
+| ACH-07 | 2027-01-01T17:21:45Z | review | minor | roteiro-incompleto | conferir-servidor.sh: o comando sugerido para fechar uma porta do firewall não funciona sem o protocolo |  |  |  |
+| ACH-08 | 2027-01-01T17:21:45Z | review | minor | falso-alarme | conferir-servidor.sh: depois de um reinício, sem ninguém ter entrado por SSH, a linha do SSH sai grave |  |  |  |
+| ACH-09 | 2027-01-01T17:21:45Z | review | minor | acesso-alargado | preparar-servidor.sh: um SSH liberado só para um endereço passa a valer para todos, e a lista não avisa |  |  |  |
+| ACH-10 | 2027-01-01T17:21:46Z | review | minor | mensagem-sem-causa | um programa só em 127.0.0.1:80 passa na conferência do começo e o passo 6 falha sem dizer o nome dele |  |  |  |
+| ACH-11 | 2027-01-01T17:21:46Z | review | minor | espera-ausente | o apt-get update falha na hora se outra atualização estiver rodando, o que é comum num servidor novo |  |  |  |
+| ACH-12 | 2027-01-01T17:21:46Z | review | minor | efeito-escondido | instalar o ufw tira o iptables-persistent, e a lista não diz |  |  |  |
+| ACH-13 | 2027-01-01T17:21:46Z | review | minor | falso-ok | conferir-servidor.sh: contêiner com o containerd, com todos os poderes e a lista de processos do servidor, ou com /etc montado sai como ok |  |  |  |
+| ACH-14 | 2027-01-01T17:21:47Z | review | minor | falso-ok | conferir-servidor.sh: logins do git em .config, do Docker e de outro agente não são vistos |  |  |  |
+| ACH-15 | 2027-01-01T17:21:48Z | review | minor | falso-ok | conferir-servidor.sh: regras do firewall em UDP, por faixa grande de endereços ou por porta de origem saem como ok |  |  |  |
+| ACH-16 | 2027-01-01T17:21:49Z | review | minor | falso-ok | conferir-servidor.sh: blocos Match por endereço do SSH não são vistos |  |  |  |
+| ACH-17 | 2027-01-01T17:21:49Z | review | minor | spec-lacuna | o grupo lxd, que costuma dar os poderes do root, não é conferido nem citado no roteiro; não reproduzido |  |  |  |
+| ACH-18 | 2027-01-01T17:21:49Z | review | minor | bloqueio-de-acesso | com o ufw sem IPv6, quem está ligado só por IPv6 seria cortado; não reproduzido |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
