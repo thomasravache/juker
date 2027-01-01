@@ -7,7 +7,8 @@ namespace Juker.IntegrationTests.Package;
 
 /// <summary>
 /// Um servidor de mentira: um contêiner Ubuntu sem rede, com os comandos falsos de <c>tests/Juker.CiTests/Server/FakeServer</c> no
-/// <c>PATH</c>. O clone do repositório está em <c>/codigo</c>, só para ler. Ao ser descartado, o contêiner é apagado.
+/// <c>PATH</c> e o Caddy de verdade, tirado da imagem da entrada, no papel do contêiner dela.
+/// O clone do repositório está em <c>/codigo</c>, só para ler. Ao ser descartado, o contêiner é apagado.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 internal sealed class UbuntuServer : IAsyncDisposable
@@ -30,12 +31,14 @@ internal sealed class UbuntuServer : IAsyncDisposable
         var server = new UbuntuServer();
         try
         {
+            var caddy = await server.TakeCaddyAsync(cancellationToken);
             var start = await DockerAsync(
                 [
                     "run", "--detach", "--init", "--name", server._name, "--network", "none",
                     "--volume", $"{RepositoryPaths.Combine("tests", "Juker.CiTests", "Server", "FakeServer")}:/falso/fonte:ro",
                     "--volume", $"{server.Clone}:/codigo/deploy:ro",
                     "--volume", $"{DockerProgram()}:/falso/docker:ro",
+                    "--volume", $"{caddy}:/falso/caddy:ro",
                     Image, "sleep", "infinity",
                 ],
                 cancellationToken);
@@ -89,6 +92,29 @@ internal sealed class UbuntuServer : IAsyncDisposable
         {
             _clone.Dispose();
         }
+    }
+
+    // O programa do Caddy, de um contêiner que nunca roda.
+    private async Task<string> TakeCaddyAsync(CancellationToken cancellationToken)
+    {
+        var image = (await File.ReadAllLinesAsync(Path.Combine(Clone, "compose.yaml"), cancellationToken))
+            .Select(line => line.Trim())
+            .Single(line => line.StartsWith("image: caddy:", StringComparison.Ordinal))["image: ".Length..];
+        var program = Path.Combine(_clone.Elsewhere, "caddy");
+        var source = $"{_name}-caddy";
+        try
+        {
+            var create = await DockerAsync(["create", "--name", source, image], cancellationToken);
+            create.ExitCode.Should().Be(0, "a imagem do Caddy precisa estar aqui. Tela:\n{0}", create.Screen);
+            var copy = await DockerAsync(["cp", "--quiet", $"{source}:/usr/bin/caddy", program], cancellationToken);
+            copy.ExitCode.Should().Be(0, "o Caddy precisa vir. Tela:\n{0}", copy.Screen);
+        }
+        finally
+        {
+            await DockerAsync(["rm", "--force", "--volumes", source], CancellationToken.None);
+        }
+
+        return program;
     }
 
     private static Task<ScriptResult> DockerAsync(string[] arguments, CancellationToken cancellationToken) =>

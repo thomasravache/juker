@@ -1,8 +1,51 @@
-#!/usr/bin/env bash
-# sshd -T: a configuração que vale, do arquivo sshd.
-set -euo pipefail
-case "$*" in
-  -T*) cat /falso/estado/sshd ;;
-  -t) ;;
-  *) echo "O sshd de mentira só responde -T." >&2; exit 1 ;;
-esac
+#!/usr/bin/perl
+# sshd -T: a configuração que vale, do arquivo sshd, com os blocos Match de /etc/ssh que servem para a conexão do -C.
+# Como o de verdade, não responde sem a pasta /run/sshd, que some quando o servidor reinicia e só volta na primeira conexão.
+use strict;
+use warnings;
+use Socket qw(inet_pton AF_INET AF_INET6);
+
+if (!-d '/run/sshd') { print STDERR "Missing privilege separation directory: /run/sshd\n"; exit 255 }
+my %conexao;
+my $modo = '';
+while (defined(my $argumento = shift)) {
+  if ($argumento eq '-C') { $conexao{$1} = $2 while $ARGV[0] =~ /(\w+)=([^,]*)/g; shift }
+  elsif ($argumento =~ /^-[tTG]$/) { $modo = $argumento }
+}
+exit 0 if $modo eq '-t';
+if (!$modo) { print STDERR "O sshd de mentira só responde -T.\n"; exit 1 }
+
+sub bits { my ($ip) = @_; my $b = inet_pton($ip =~ /:/ ? AF_INET6 : AF_INET, $ip); return defined $b ? unpack('B*', $b) : undef }
+sub serve {
+  my ($criterio, $valores) = (lc $_[0], $_[1]);
+  return 1 if $criterio eq 'all';
+  my $tem = $conexao{ { address => 'addr', user => 'user', host => 'host', localport => 'lport' }->{$criterio} // '' } // return 0;
+  for my $valor (split /,/, $valores) {
+    if ($criterio eq 'address' && $valor =~ m{^(.+)/(\d+)$}) {
+      my ($rede, $meu) = (bits($1), bits($tem));
+      return 1 if defined $meu && length $meu == length $rede && substr($meu, 0, $2) eq substr($rede, 0, $2);
+    }
+    return 1 if $valor eq $tem;
+  }
+  return 0;
+}
+
+my %bloco;
+for my $arquivo ('/etc/ssh/sshd_config', glob '/etc/ssh/sshd_config.d/*.conf') {
+  open my $f, '<', $arquivo or next;
+  my ($dentro, $vale) = (0, 0);
+  while (<$f>) {
+    s/^\s+|\s+$//g;
+    next if /^#/ || !length;
+    my ($nome, @valor) = split /[\s=]+/;
+    if (lc $nome eq 'match') {
+      ($dentro, $vale) = (1, 1);
+      while (my ($criterio, $valores) = splice @valor, 0, 2) { $vale &&= serve($criterio, $valores // '') }
+    } elsif ($dentro && $vale) { $bloco{lc $nome} //= lc "@valor" }
+  }
+}
+open my $f, '<', '/falso/estado/sshd' or die $!;
+while (<$f>) {
+  my ($nome) = /^(\S+)/;
+  print defined $bloco{$nome} ? "$nome $bloco{$nome}\n" : $_;
+}

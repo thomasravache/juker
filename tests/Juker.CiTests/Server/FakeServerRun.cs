@@ -26,7 +26,7 @@ internal sealed record FakeServerRun(int ExitCode, string Output, string Error, 
     private const string Run = $$"""
         set -euo pipefail
         bash /falso/fonte/servidor.sh certo
-        eval "$1"
+        eval "$1" > /dev/null
         retrato > /tmp/antes
         cd /
         codigo=0

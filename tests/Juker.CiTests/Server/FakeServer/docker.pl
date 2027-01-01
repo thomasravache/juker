@@ -146,6 +146,8 @@ sub criar_rede {
   my ($corpo) = @_;
   my ($nome) = $corpo =~ /"Name":"([^"]+)"/;
   return (409, { message => "network with name $nome already exists" }) if rede($nome);
+  return (500, { message => 'could not find an available, non-overlapping IPv6 address pool among the defaults to assign to the network' })
+    if grep { $_ eq 'criar' } linhas('rede-quebrada');
   my @sub = $corpo =~ /"Subnet":"([^"]+)"/g;
   my $ipv6 = $corpo =~ /"EnableIPv6":true/ ? 'sim' : 'nao';
   my $numero = () = glob "$estado/redes/*";

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Instala de mentira: cada pacote pedido vira uma linha em pacotes, e os comandos dele passam a existir.
+# Instala de mentira: o comando pacote põe cada pedido na lista do dpkg, com os comandos dele. Com um número em lista-travada, o update
+# falha essas vezes.
 # Com -s, ou como apt e apt-cache, só diz o que há para atualizar: a linha "instalada nova" de docker-pacote.
 set -euo pipefail
 estado=/falso/estado
@@ -36,21 +37,19 @@ case "$nome $acao" in
       exit 0
     fi
     for pacote in "${pedidos[@]}"; do
-      case "$pacote" in
-        docker.io | docker-ce)
-          groupadd -f docker
-          cp /falso/fonte/comandos/docker /usr/local/sbin/docker
-          chmod 755 /usr/local/sbin/docker
-          ;;
-        docker-compose-v2 | docker-compose-plugin) echo 2.40.3 > "$estado/compose-versao" ;;
-        ufw)
-          cp /falso/fonte/comandos/ufw /usr/local/sbin/ufw
-          chmod 755 /usr/local/sbin/ufw
-          ;;
-      esac
-      grep -qxF "$pacote" "$estado/pacotes" || echo "$pacote" >> "$estado/pacotes"
+      grep -qxF "$pacote" "$estado/pacotes" || pacote "$pacote" installed
     done
     ;;
-  *update) echo sim > "$estado/lista-de-pacotes-nova" ;;
+  *update)
+    # Outra atualização segura a lista: o DPkg::Lock::Timeout não vale para essa trava, e o comando falha na hora
+    trava="$(cat "$estado/lista-travada" 2> /dev/null || echo 0)"
+    if ((trava > 0)); then
+      echo $((trava - 1)) > "$estado/lista-travada"
+      echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4321 (apt-get)" >&2
+      echo "E: Unable to lock directory /var/lib/apt/lists/" >&2
+      exit 100
+    fi
+    echo sim > "$estado/lista-de-pacotes-nova"
+    ;;
   *) echo "O $nome de mentira não faz isto: $acao" >&2; exit 1 ;;
 esac

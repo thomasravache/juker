@@ -1,0 +1,19 @@
+#!/usr/bin/perl
+# Diz se o firewall deixa passar quem chega, de qualquer endereço, a uma porta TCP: sim ou nao. Vale a primeira regra que serve.
+# Uma regra de um endereço só não conta. Uso: passa 22
+use strict;
+use warnings;
+
+my ($porta) = @ARGV;
+sub dizer { print "$_[0]\n"; exit 0 }
+
+dizer('sim') unless -e '/falso/estado/firewall-ligado';
+open my $regras, '<', '/falso/estado/firewall-regras' or die $!;
+while (<$regras>) {
+  chomp;
+  my ($acao, $de, $ate, $protocolo) = m{^(?:(\w+) )?(\d+)(?::(\d+))?(?:/(\w+))?$} or next;
+  next if ($protocolo // 'tcp') ne 'tcp' || $porta < $de || $porta > ($ate // $de);
+  dizer(($acao // 'allow') =~ /^(allow|limit)$/ ? 'sim' : 'nao');
+}
+open my $padroes, '<', '/etc/default/ufw' or die $!;
+dizer((grep { /^DEFAULT_INPUT_POLICY="ACCEPT"/ } <$padroes>) ? 'sim' : 'nao');

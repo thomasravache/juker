@@ -17,6 +17,15 @@ public sealed partial class CheckServerScriptTests
     // Cada segredo do servidor de mentira tem esta palavra.
     private const string Secret = "segredo";
 
+    // Quem escolhe o nome do arquivo é a pessoa, e ele também pode contar algo: a tela só diz a conta.
+    private const string KeyName = "github_deploy";
+
+    // Montada no servidor de mentira: inteira aqui, pareceria uma chave de verdade.
+    private const string OpenSshKey = $"-----BEGIN $(echo OPENSSH PRIVATE) KEY-----\n{Secret}\n-----END $(echo OPENSSH PRIVATE) KEY-----";
+
+    private const string DockerLogin = $$"""{\n\t\"auths\": {\n\t\t\"registro.exemplo\": {\n\t\t\t\"auth\": \"{{Secret}}\"\n\t\t}\n\t}\n}""";
+    private const string DockerWithoutLogin = """{\n\t\"auths\": {}\n}""";
+
     // O que a linha de cada item diz, esteja ele certo ou errado.
     private const string SshPassword = "(?i)ssh.*senha|senha.*ssh";
     private const string SshRoot = "(?i)root";
@@ -50,6 +59,13 @@ public sealed partial class CheckServerScriptTests
         ["root entra por SSH"] = new(Serious, SshRoot, "", Sshd("permitrootlogin no", "permitrootlogin yes")),
         ["root entra por SSH com chave"] = new(Serious, SshRoot, "", Sshd("permitrootlogin no", "permitrootlogin without-password")),
 
+        ["SSH aceita senha de uma rede de dentro"] =
+            new(Serious, SshPassword, "", MatchBlock("Address 10.0.0.0/8", "PasswordAuthentication yes")),
+        ["root entra por SSH de uma rede de fora"] =
+            new(Serious, SshRoot, "", MatchBlock("Address 198.51.100.0/24", "PermitRootLogin yes")),
+        ["SSH aceita senha em IPv6"] =
+            new(Serious, SshPassword, "", MatchBlock("Address ::/0", "PasswordAuthentication yes")),
+
         ["conta no grupo docker"] = new(Serious, DockerGroup, "ana", "usermod -aG docker ana"),
         ["sudo sem senha"] = new(Serious, Sudo, "ana", SudoRule("ana", "(ALL : ALL) NOPASSWD: ALL")),
         ["publicador com sudo sem senha para tudo"] = new(Serious, Sudo, "publicador", SudoRule("publicador", "(ALL : ALL) NOPASSWD: ALL")),
@@ -72,12 +88,20 @@ public sealed partial class CheckServerScriptTests
         ["porta publicada pelo Docker por fora do firewall"] = new(Serious, Port, "5432", PublishedPort("0.0.0.0")),
         ["porta publicada pelo Docker só em IPv6"] = new(Serious, Port, "5432", PublishedPort("[::]")),
 
+        ["porta do site também em UDP"] = new(Serious, Port, "443/udp", "ufw allow 443/udp"),
+        ["porta a mais para metade da internet"] = new(Serious, Port, "3000", "ufw allow from 0.0.0.0/1 to any port 3000"),
+        ["todas as portas para quem sai de uma"] = new(Serious, Port, "", "ufw allow from any port 1234 proto tcp"),
+
         ["chave privada numa conta"] = new(Serious, PrivateKey, "ana", FileWithSecret("/home/ana/.ssh/id_ed25519")),
         ["chave privada na conta que publica"] = new(Serious, PrivateKey, "publicador", FileWithSecret("/home/publicador/.ssh/id_rsa")),
         ["chave privada na conta do root"] = new(Serious, PrivateKey, "root", FileWithSecret("/root/.ssh/id_ecdsa")),
+        ["chave privada com outro nome"] = new(Serious, PrivateKey, "ana", FileWithSecret($"/home/ana/.ssh/{KeyName}", OpenSshKey)),
         ["login do GitHub"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.config/gh/hosts.yml")),
         ["login do git"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.git-credentials")),
         ["login do agente"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.claude/.credentials.json")),
+        ["login do git na outra pasta"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.config/git/credentials")),
+        ["login do Docker"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.docker/config.json", DockerLogin)),
+        ["login de outro agente"] = new(Serious, DeveloperLogin, "ana", FileWithSecret("/home/ana/.codex/auth.json")),
 
         ["reinício pendente"] = new(Warning, Restart, "", "touch /var/run/reboot-required"),
         ["correções automáticas desligadas"] = new(
@@ -88,6 +112,10 @@ public sealed partial class CheckServerScriptTests
             sed -i '/Periodic/s/"1"/"0"/' /etc/apt/apt.conf.d/90servidor
             sed -i '/^unattended-upgrades\|^apt-daily/d' /falso/estado/unidades-ligadas
             """),
+        ["correções desligadas só pela chave geral"] =
+            new(Warning, Updates, "", "echo 'APT::Periodic::Enable \"0\";' > /etc/apt/apt.conf.d/99desligado"),
+        ["programa das correções removido, com a configuração ligada"] =
+            new(Warning, Updates, "", "pacote unattended-upgrades config-files"),
         ["cópia das 04:30 desligada"] = new(Warning, Backup, "juker", "sed -i '/^juker-copia/d' /falso/estado/unidades-ligadas"),
         ["versão nova do Docker esperando"] =
             new(Warning, DockerVersion, "", "echo '28.2.2-0ubuntu1~24.04.1 29.1.3-0ubuntu3~24.04.1' > /falso/estado/docker-pacote"),
@@ -102,6 +130,12 @@ public sealed partial class CheckServerScriptTests
     [InlineData("o de sempre", "true")]
     [InlineData("SSH em outra porta", "sed -i 's/^port 22$/port 2222/' /falso/estado/sshd; sed -i 's/|22|/|2222|/' /falso/estado/portas; sed -i 's|^22/|2222/|' /falso/estado/firewall-regras")]
     [InlineData("11 GB livres", "echo 11264 > /falso/estado/disco-livre")]
+    [InlineData("SSH que o systemd só liga na primeira conexão, depois de um reinício", "rmdir /run/sshd")]
+    [InlineData("chave geral das correções sem valor, que o Ubuntu entende como ligada", "sed -i '/Periodic::Enable/d' /etc/apt/apt.conf.d/90servidor")]
+    [InlineData("pasta .ssh com o que não é chave privada", "touch /home/ana/.ssh/config /home/ana/.ssh/known_hosts.old; echo 'ssh-ed25519 AAAA ana@exemplo' > /home/ana/.ssh/github_deploy.pub")]
+    [InlineData("Docker sem login nenhum", $"install -D /dev/stdin /home/ana/.docker/config.json <<< \"$(printf \"{DockerWithoutLogin}\")\"")]
+    [InlineData("bloco Match que não abre nada", "printf 'Match Address 10.0.0.0/8\\n  X11Forwarding no\\n' > /etc/ssh/sshd_config.d/50-rede.conf")]
+    [InlineData("porta a mais para um endereço só", "ufw allow from 198.51.100.7 to any port 3000 proto tcp")]
     [Trait("Spec", "SPEC-0059:UT-01")]
     public async Task Servidor_dentro_das_regras_tem_uma_linha_ok_por_item_e_sai_com_0(string server, string arrange)
     {
@@ -146,6 +180,16 @@ public sealed partial class CheckServerScriptTests
         run.ExitCode.Should().Be(2);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0059:UT-01")]
+    public async Task Comando_sugerido_para_fechar_uma_porta_tem_o_protocolo_da_regra()
+    {
+        // Sem o /tcp, o ufw responde que a regra não existe, e a porta continua aberta
+        var run = await CheckAsync(Cases["porta a mais no firewall"].Arrange);
+
+        run.Output.Should().Contain("sudo ufw delete allow 3000/tcp");
+    }
+
     // Cada caso confere também que o script só lê e não mostra nenhum segredo.
     private static async Task<FakeServerRun> CheckAsync(string arrange)
     {
@@ -155,7 +199,7 @@ public sealed partial class CheckServerScriptTests
         var run = await FakeServerRun.RunAsync(arrange, Script);
 
         run.Changed.Trim().Should().BeEmpty("ele só lê");
-        run.Screen.Should().NotContain(Secret, "nenhum conteúdo de segredo aparece");
+        run.Screen.Should().NotContain(Secret, "nenhum conteúdo de segredo aparece").And.NotContain(KeyName);
         return run;
     }
 
@@ -192,8 +236,12 @@ public sealed partial class CheckServerScriptTests
         echo '{address}|5432|docker-proxy|950' >> /falso/estado/portas
         """;
 
-    private static string FileWithSecret(string path) =>
-        $"install -D -m 600 /dev/stdin {path} <<< '{Secret}-que-nao-pode-aparecer'";
+    private static string MatchBlock(string condition, string setting) =>
+        $"printf 'Match {condition}\\n  {setting}\\n' > /etc/ssh/sshd_config.d/50-rede.conf";
+
+    // O conteúdo passa pelo printf: aceita \n, \t e $(comando).
+    private static string FileWithSecret(string path, string content = $"{Secret}-que-nao-pode-aparecer") =>
+        $"install -D -m 600 /dev/stdin {path} <<< \"$(printf -- \"{content}\")\"";
 
     [GeneratedRegex(@"^\W*(?<level>ok|aviso|grave)\b\W*(?<text>.*)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Line();

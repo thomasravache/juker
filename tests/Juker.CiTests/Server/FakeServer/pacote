@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Põe um pacote de mentira num estado, na lista de verdade do dpkg, que responde por ele como por qualquer outro. Os comandos do
+# pacote aparecem e somem junto. Uso: pacote ufw installed|config-files|ausente    config-files: removido, e a configuração ficou
+set -euo pipefail
+fonte=/falso/fonte
+estado=/falso/estado
+export nome="$1"
+situacao="$2"
+
+perl -00 -ni -e 'print unless /^Package: \Q$ENV{nome}\E\n/' /var/lib/dpkg/status
+{ grep -vxF "$nome" "$estado/pacotes" || true; } > "$estado/.pacotes"
+mv "$estado/.pacotes" "$estado/pacotes"
+if [[ "$situacao" != ausente ]]; then
+  querido=install
+  [[ "$situacao" == installed ]] || querido=deinstall
+  printf 'Package: %s\nStatus: %s ok %s\nMaintainer: Exemplo <exemplo@exemplo.com>\nArchitecture: amd64\nVersion: 1.0\nDescription: de mentira\n\n' \
+    "$nome" "$querido" "$situacao" >> /var/lib/dpkg/status
+fi
+[[ "$situacao" != installed ]] || echo "$nome" >> "$estado/pacotes"
+
+por() { if [[ "$situacao" == installed ]]; then install -m 755 "$1" "$2"; else rm -f "$2"; fi; }
+case "$nome" in
+  docker.io | docker-ce)
+    groupadd -f docker
+    por "$fonte/comandos/docker" /usr/local/sbin/docker
+    ;;
+  docker-compose-v2 | docker-compose-plugin) [[ "$situacao" != installed ]] || echo 2.40.3 > "$estado/compose-versao" ;;
+  ufw)
+    por "$fonte/comandos/ufw" /usr/local/sbin/ufw
+    # A configuração fica quando o pacote é só removido
+    [[ -e /etc/default/ufw ]] || printf 'IPV6=yes\nDEFAULT_INPUT_POLICY="DROP"\nDEFAULT_OUTPUT_POLICY="ACCEPT"\nDEFAULT_FORWARD_POLICY="DROP"\n' > /etc/default/ufw
+    ;;
+  unattended-upgrades) por /usr/bin/true /usr/bin/unattended-upgrade ;;
+esac

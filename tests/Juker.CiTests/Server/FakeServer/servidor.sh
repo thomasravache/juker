@@ -19,7 +19,7 @@ for comando in "$fonte"/comandos/*; do
   [[ "$mundo" == limpo && "$nome" == @(docker|ufw) ]] || install -m 755 "$comando" "/usr/local/sbin/$nome"
 done
 for nome in apt apt-cache; do ln -sf apt-get "/usr/local/sbin/$nome"; done
-install -m 755 "$fonte"/retrato "$fonte"/rodar-unidade /usr/local/sbin/
+install -m 755 "$fonte"/{retrato,rodar-unidade,pacote,passa} /usr/local/sbin/
 
 useradd --create-home --shell /bin/bash --groups sudo ana
 echo 'ana:senha-da-ana' | chpasswd
@@ -30,6 +30,9 @@ echo ubuntu.exemplo > /home/ana/.ssh/known_hosts
 
 porta=22
 [[ "$mundo" != em-uso ]] || porta=2222
+mkdir -p /etc/ssh/sshd_config.d
+printf 'Include /etc/ssh/sshd_config.d/*.conf\nPort %s\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
+  "$porta" > /etc/ssh/sshd_config
 printf 'port %s\nusepam yes\npermitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\npubkeyauthentication yes\n' \
   "$porta" > "$estado/sshd"
 printf '%s\n' "0.0.0.0|$porta|sshd|700" "[::]|$porta|sshd|700" '127.0.0.53%lo|53|systemd-resolve|500' > "$estado/portas"
@@ -40,8 +43,7 @@ echo 20480 > "$estado/disco-livre"
 perl "$fonte/docker.pl"
 [[ "$mundo" != limpo ]] || exit 0
 
-groupadd -f docker
-echo 2.40.3 > "$estado/compose-versao"
+for nome in docker.io docker-compose-v2 ufw unattended-upgrades; do pacote "$nome" installed; done
 printf '%s\n' docker.service ufw.service >> "$estado/unidades-ligadas"
 if [[ "$mundo" == em-uso ]]; then
   echo 'exemplo-site-1|exemplo|site|||127.0.0.1:8080:80' > "$estado/conteineres"
