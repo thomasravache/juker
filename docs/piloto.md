@@ -61,7 +61,7 @@ Quem cuida do servidor põe a chave do YouTube no `.env` e roda os dois comandos
 docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > casa.csv
 docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < casa.csv
 ```
-Para dizer o gênero da playlist inteira, escreva `--genre rock` no primeiro comando, depois de `--kind clipe`. Com mais de um, separe por vírgula: `--genre rock,pop`. O bar que vai mostrar só alguns gêneros precisa disso em toda playlist: nele, música sem gênero não aparece.
+Para dizer o gênero da playlist inteira, escreva `--genre sertanejo` no primeiro comando, depois de `--kind clipe`. Com mais de um, separe por vírgula: `--genre sertanejo,forro`. Se o gênero não existir, o comando mostra a lista dos que existem. O bar que vai mostrar só alguns gêneros precisa disso em toda playlist: nele, música sem gênero não aparece.
 
 `--house` é só para a playlist da casa. Nas outras, tire essa palavra: outra planilha com ela trocaria a playlist da casa inteira.
 
