@@ -17,7 +17,8 @@ services:
     # A imagem é feita aqui ou trazida pronta, nunca baixada.
     pull_policy: never
     environment:
-      ConnectionStrings__juker: "Host=postgres;Database=juker;Username=juker;Password=${JUKER_DB_PASSWORD:?rode ./preparar.sh}"
+      # O Postgres aceita 100 conexões ao todo, e a cópia e os comandos de administração também precisam de lugar.
+      ConnectionStrings__juker: "Host=postgres;Database=juker;Username=juker;Password=${JUKER_DB_PASSWORD:?rode ./preparar.sh};Maximum Pool Size=20"
       Juker__PublicUrl: "${JUKER_PUBLIC_URL:-https://${JUKER_DOMAIN}}"
       Juker__Contact: "${JUKER_CONTACT:?rode ./preparar.sh}"
       # O Juker só acredita no endereço do cliente que vem desta rede, a do Caddy.
