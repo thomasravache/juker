@@ -1,0 +1,481 @@
+#!/usr/bin/python3 -I
+"""O gh de mentira. Fica na pasta de programas do mundo, ao lado do estado.json, e responde com o que está nele.
+
+Recusa o que o de verdade recusaria e filtra o que o de verdade filtraria. O que ele não conhece vira uma linha de desconhecidos.jsonl e
+falha: falta ensiná-lo, não é defeito do programa. A conta é a da senha em GH_TOKEN ou, sem ela, a que está ativa.
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import urllib.parse
+
+MUNDO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+COM_VALOR = {
+    "-R": "--repo", "-h": "--hostname", "-u": "--user", "-q": "--jq", "-X": "--method", "-H": "--header", "-f": "--raw-field",
+    "-F": "--field", "-w": "--workflow", "-b": "--branch", "-c": "--commit", "-e": "--event", "-L": "--limit", "-s": "--status",
+    "-r": "--ref", "-j": "--job", "-o": "--owner", "-i": "--interval", "-a": "--attempt", "-d": "--digest-alg",
+}
+LONGAS = set(COM_VALOR.values()) | {
+    "--json", "--input", "--signer-workflow", "--signer-repo", "--signer-digest", "--source-ref", "--source-digest", "--cert-identity",
+    "--cert-identity-regex", "--predicate-type", "--format", "--cert-oidc-issuer", "--env",
+}
+SEM_VALOR = {"--paginate", "--silent", "--slurp", "--log", "--exit-status", "--compact", "--deny-self-hosted-runners", "--no-refresh"}
+
+
+def anotar(nome, **dados):
+    with open(os.path.join(MUNDO, nome), "a", encoding="utf-8") as arquivo:
+        arquivo.write(json.dumps(dados) + "\n")
+
+
+def desconhecido(motivo):
+    anotar("desconhecidos.jsonl", motivo=motivo, argumentos=sys.argv[1:])
+    sys.exit(f"gh de mentira: {motivo}")
+
+
+def falhar(texto, codigo=1):
+    print(texto, file=sys.stderr)
+    sys.exit(codigo)
+
+
+@contextlib.contextmanager
+def estado():
+    nome = os.path.join(MUNDO, "estado.json")
+    with open(f"{nome}.trava", "w", encoding="utf-8") as trava:
+        fcntl.flock(trava, fcntl.LOCK_EX)
+        with open(nome, encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+        try:
+            yield dados
+        finally:
+            # Troca o arquivo inteiro: o servidor lê sem a trava.
+            with open(f"{nome}.novo", "w", encoding="utf-8") as novo:
+                json.dump(dados, novo)
+            os.replace(f"{nome}.novo", nome)
+
+
+def separar(argumentos, comando=""):
+    """As opções (sempre pelo nome longo, com a lista dos valores) e as palavras soltas."""
+    opcoes, palavras, resto = {}, [], list(argumentos)
+    while resto:
+        atual = resto.pop(0)
+        if not atual.startswith("-") or atual == "-":
+            palavras.append(atual)
+            continue
+        nome, igual, valor = atual.partition("=")
+        if not nome.startswith("--") and len(nome) > 2:
+            nome, igual, valor = nome[:2], "=", atual[2:].removeprefix("=")
+        if comando == "api" and nome == "-i":
+            desconhecido("api -i")
+        nome = "--env" if nome == "-e" and comando == "ambiente" else COM_VALOR.get(nome, nome)
+        if nome in SEM_VALOR:
+            opcoes[nome] = [valor or "true"]
+        elif nome in LONGAS:
+            if not igual and not resto:
+                falhar(f"flag needs an argument: {nome}")
+            opcoes.setdefault(nome, []).append(valor if igual else resto.pop(0))
+        else:
+            desconhecido(f"opção {nome}")
+    return opcoes, palavras
+
+
+def mostrar(dados, opcoes):
+    texto = dados if isinstance(dados, str) else json.dumps(dados)
+    if "--silent" in opcoes:
+        return
+    if "--jq" in opcoes:
+        sys.exit(subprocess.run(["/usr/bin/jq", "-rc", opcoes["--jq"][-1]], input=texto.encode(), check=False).returncode)
+    print(texto, end="" if isinstance(dados, str) else "\n")
+
+
+# ---- quem pede
+
+def quem_pede(dados):
+    senha = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not senha:
+        return dados["ativa"]
+    return next((nome for nome, conta in dados["contas"].items() if conta["senha"] == senha), "")
+
+
+def auth(dados, argumentos):
+    opcoes, palavras = separar(argumentos[1:])
+    if argumentos[0] == "token":
+        senha = os.environ.get("GH_TOKEN")
+        nome = opcoes.get("--user", [None])[-1]
+        if senha and nome is None:
+            print(senha)
+            return
+        conta = dados["contas"].get(nome or dados["ativa"])
+        if conta is None:
+            falhar(f"no oauth token found for {opcoes.get('--hostname', ['github.com'])[-1]} account {nome}")
+        print(conta["senha"])
+    elif argumentos[0] == "status":
+        print("github.com")
+        for nome in dados["contas"]:
+            print(f"  ✓ Logged in to github.com account {nome} (keyring)\n  - Active account: {str(nome == dados['ativa']).lower()}")
+    elif argumentos[0] == "switch":
+        dados["ativa"] = opcoes["--user"][-1]
+    elif argumentos[0] == "git-credential":
+        if palavras == ["get"]:
+            campos = dict(linha.split("=", 1) for linha in sys.stdin.read().splitlines() if "=" in linha)
+            senha = os.environ.get("GH_TOKEN") or dados["contas"][dados["ativa"]]["senha"]
+            print(f"protocol={campos['protocol']}\nhost={campos['host']}\nusername=x-access-token\npassword={senha}")
+    else:
+        desconhecido(f"auth {argumentos[0]}")
+
+
+# ---- execuções
+
+def andar(dados, execucao):
+    """Cada vez que alguém olha uma execução pedida pelo publicar, ela anda um passo: na fila, rodando, pronta."""
+    if "faltam" not in execucao or execucao["faltam"] < 0:
+        return
+    execucao["faltam"] -= 1
+    if execucao["faltam"] <= 0:
+        execucao["status"], execucao["conclusao"] = "completed", dados["publicacao"]["conclusao"]
+        for job in execucao["jobs"]:
+            job["status"], job["conclusao"] = "completed", execucao["conclusao"]
+        del execucao["faltam"]
+    else:
+        execucao["status"] = "in_progress"
+
+
+def pela_api(execucao):
+    return {
+        "id": execucao["id"], "name": execucao["nome"], "display_title": execucao["titulo"], "event": execucao["evento"],
+        "head_branch": execucao["ramo"], "head_sha": execucao["commit"], "path": execucao["arquivo"], "status": execucao["status"],
+        "conclusion": execucao["conclusao"], "run_attempt": 1, "run_number": execucao["id"] % 1000,
+        "html_url": f"https://github.com/dona/juker/actions/runs/{execucao['id']}",
+        "created_at": execucao["em"], "updated_at": execucao["em"], "run_started_at": execucao["em"],
+    }
+
+
+def pelo_comando(execucao):
+    return {
+        "attempt": 1, "conclusion": execucao["conclusao"] or "", "createdAt": execucao["em"], "databaseId": execucao["id"],
+        "displayTitle": execucao["titulo"], "event": execucao["evento"], "headBranch": execucao["ramo"], "headSha": execucao["commit"],
+        "name": execucao["nome"], "number": execucao["id"] % 1000, "startedAt": execucao["em"], "status": execucao["status"],
+        "updatedAt": execucao["em"], "url": f"https://github.com/dona/juker/actions/runs/{execucao['id']}", "workflowName": execucao["nome"],
+        "jobs": [
+            {"databaseId": job["id"], "name": job["nome"], "status": job["status"], "conclusion": job["conclusao"] or "", "steps": []}
+            for job in execucao["jobs"]
+        ],
+    }
+
+
+def job_pela_api(execucao, job):
+    return {
+        "id": job["id"], "run_id": execucao["id"], "name": job["nome"], "status": job["status"], "conclusion": job["conclusao"],
+        "head_sha": execucao["commit"], "head_branch": execucao["ramo"], "workflow_name": execucao["nome"], "run_attempt": 1, "steps": [],
+    }
+
+
+def escolher(dados, **filtros):
+    """As execuções que passam nos filtros, da mais nova para a mais antiga. Uma recém-pedida não aparece na primeira vez."""
+    achadas = []
+    for execucao in sorted(dados["execucoes"], key=lambda cada: cada["id"], reverse=True):
+        arquivo = filtros.get("workflow")
+        if arquivo and arquivo not in (execucao["arquivo"], os.path.basename(execucao["arquivo"]), execucao["nome"]):
+            continue
+        if any(filtros.get(nome) and filtros[nome] != execucao[nome] for nome in ("ramo", "commit", "evento")):
+            continue
+        if filtros.get("status") and filtros["status"] not in (execucao["status"], execucao["conclusao"]):
+            continue
+        if execucao.pop("escondida", False):
+            continue
+        andar(dados, execucao)
+        achadas.append(execucao)
+    return achadas
+
+
+def execucao_de(dados, numero):
+    achada = next((cada for cada in dados["execucoes"] if str(cada["id"]) == str(numero)), None)
+    if achada is None:
+        falhar("gh: Not Found (HTTP 404)")
+    return achada
+
+
+def registro_da_execucao(execucao, job, com_passos):
+    inicio = f"{job['nome']}\t{{passo}}\t" if com_passos else ""
+    linhas = []
+    for linha in execucao["registro"]:
+        linhas.append(f"{inicio.format(passo=linha['passo'])}2027-01-01T12:00:00.0000000Z {linha['texto']}\n")
+    return ("" if com_passos else "\ufeff") + "".join(linhas)
+
+
+def pedir_workflow(dados, quem, arquivo, ramo, campos):
+    """O pedido à mão. O título sai do run-name do arquivo que está no ramo, como no GitHub."""
+    recusa = dados["publicacao"]["recusa"]
+    if recusa or not dados["contas"][quem]["escreve"]:
+        falhar(f"gh: {recusa or 'Must have admin rights to Repository.'} (HTTP 403)")
+    arquivo = arquivo if arquivo.startswith(".github/") else f".github/workflows/{arquivo}"
+    ramo = ramo.removeprefix("refs/heads/")
+    pasta = os.path.join(MUNDO, "github", f"{dados['repositorio']}.git")
+    achado = subprocess.run(["/usr/bin/git", "--git-dir", pasta, "show", f"refs/heads/{ramo}:{arquivo}"], capture_output=True, text=True, check=False)
+    if achado.returncode != 0:
+        falhar(f"gh: Not Found (HTTP 404): não há {arquivo} em {ramo}")
+    nome = re.search(r"^run-name: *(.+)$", achado.stdout, re.M)
+    titulo = nome.group(1).strip().strip("\"'") if nome else "publicar"
+    titulo = re.sub(r"\$\{\{\s*(?:github\.event\.)?inputs\.(\w+)\s*\}\}", lambda campo: campos.get(campo.group(1), ""), titulo)
+    if "${{" in titulo:
+        desconhecido(f"run-name que não é só inputs: {titulo}")
+    numero = max([cada["id"] for cada in dados["execucoes"]], default=1000) + 1
+    commit = subprocess.run(
+        ["/usr/bin/git", "--git-dir", pasta, "rev-parse", f"refs/heads/{ramo}"], capture_output=True, text=True, check=True).stdout.strip()
+    dados["execucoes"].append({
+        "id": numero, "nome": "publicar", "arquivo": arquivo, "titulo": titulo.strip(), "evento": "workflow_dispatch", "ramo": ramo,
+        "commit": commit, "status": "queued", "conclusao": None, "em": "2027-01-01T12:00:00Z", "escondida": True,
+        "faltam": dados["publicacao"]["passos"], "jobs": [{"id": numero * 10, "nome": "publicar", "status": "queued", "conclusao": None}],
+        "registro": dados["publicacao"]["registro"], "pedido": campos,
+    })
+    return numero
+
+
+def run(dados, argumentos):
+    opcoes, palavras = separar(argumentos[1:])
+    exigir_repositorio(dados, opcoes)
+    valor = lambda nome: opcoes.get(nome, [None])[-1]  # noqa: E731
+    if argumentos[0] in ("list", "ls"):
+        achadas = escolher(
+            dados, workflow=valor("--workflow"), ramo=valor("--branch"), commit=valor("--commit"), evento=valor("--event"), status=valor("--status"))
+        if "--json" not in opcoes:
+            desconhecido("run list sem --json")
+        campos = opcoes["--json"][-1].split(",")
+        mostrar([{campo: pelo_comando(cada)[campo] for campo in campos} for cada in achadas[:int(valor("--limit") or 20)]], opcoes)
+    elif argumentos[0] == "view":
+        job = None
+        if valor("--job"):
+            execucao, job = next(((cada, um) for cada in dados["execucoes"] for um in cada["jobs"] if str(um["id"]) == valor("--job")), (None, None))
+            if execucao is None:
+                falhar("gh: Not Found (HTTP 404)")
+        else:
+            execucao = execucao_de(dados, palavras[0] if palavras else desconhecido("run view sem número"))
+        if "--log" in opcoes:
+            if execucao["status"] != "completed":
+                falhar(f"run {execucao['id']} is still in progress; logs will be available when it is complete")
+            print(registro_da_execucao(execucao, job or execucao["jobs"][0], com_passos=True), end="")
+        elif "--json" in opcoes:
+            andar(dados, execucao)
+            mostrar({campo: pelo_comando(execucao)[campo] for campo in opcoes["--json"][-1].split(",")}, opcoes)
+        else:
+            desconhecido("run view sem --json nem --log")
+        if "--exit-status" in opcoes and execucao["conclusao"] not in ("success", None):
+            sys.exit(1)
+    elif argumentos[0] == "watch":
+        execucao = execucao_de(dados, palavras[0])
+        if execucao.get("faltam", 0) < 0:
+            return "esperar"
+        while execucao["status"] != "completed":
+            andar(dados, execucao)
+        if "--exit-status" in opcoes and execucao["conclusao"] != "success":
+            return 1
+    else:
+        desconhecido(f"run {argumentos[0]}")
+    return 0
+
+
+def workflow(dados, quem, argumentos):
+    if argumentos[0] != "run":
+        desconhecido(f"workflow {argumentos[0]}")
+    opcoes, palavras = separar(argumentos[1:])
+    exigir_repositorio(dados, opcoes)
+    campos = dict(campo.split("=", 1) for campo in opcoes.get("--raw-field", []) + opcoes.get("--field", []))
+    numero = pedir_workflow(dados, quem, palavras[0], opcoes.get("--ref", ["main"])[-1], campos)
+    print(f"https://github.com/{dados['repositorio']}/actions/runs/{numero}")
+
+
+def exigir_repositorio(dados, opcoes):
+    pedido = opcoes.get("--repo", [""])[-1].removeprefix("github.com/")
+    if not pedido:
+        desconhecido("sem --repo: o de verdade tentaria adivinhar pela pasta")
+    if pedido.lower() != dados["repositorio"].lower():
+        falhar(f"GraphQL: Could not resolve to a Repository with the name '{pedido}'.")
+
+
+def segredo_ou_variavel(dados, tipo, argumentos):
+    """secret list, variable list e variable get, do repositório ou de um ambiente."""
+    opcoes, palavras = separar(argumentos[1:], "ambiente")
+    exigir_repositorio(dados, opcoes)
+    onde = dados if "--env" not in opcoes else dados["ambientes"].get(opcoes["--env"][-1])
+    if onde is None:
+        falhar("failed to get environment: HTTP 404: Not Found")
+    nomes = onde.get(tipo, [])
+    if argumentos[0] == "get" and tipo == "variables":
+        if palavras[0] not in nomes:
+            falhar(f"variable {palavras[0]} was not found")
+        print(nomes[palavras[0]])
+    elif argumentos[0] == "list" and "--json" in opcoes:
+        mostrar([{"name": nome} | ({"value": nomes[nome]} if tipo == "variables" else {}) for nome in nomes], opcoes)
+    else:
+        desconhecido(f"{tipo} {argumentos[0]}")
+
+
+# ---- atestado
+
+def attestation(dados, argumentos):
+    """Como o de verdade: cada opção aperta um pouco. Sem uma delas, passa o atestado que só ela recusaria."""
+    opcoes, palavras = separar(argumentos[1:])
+    if argumentos[0] != "verify":
+        desconhecido(f"attestation {argumentos[0]}")
+    if "--owner" not in opcoes and "--repo" not in opcoes:
+        falhar("either of `--owner` or `--repo` are required")
+    alvo = palavras[0]
+    codigo = alvo.partition("@")[2]
+    if not alvo.startswith("oci://") or not re.fullmatch(r"sha256:[0-9a-f]{64}", codigo):
+        desconhecido(f"atestado de {alvo}: peça pelo código da imagem, porque a etiqueta pode mudar")
+    valor = lambda nome: opcoes.get(nome, [None])[-1]  # noqa: E731
+
+    def serve(atestado):
+        quem_assinou = f"https://github.com/{atestado['repositorio']}/{atestado['workflow']}@{atestado['ref']}"
+        assinante = (valor("--signer-workflow") or "").removeprefix("github.com/")
+        return all((
+            atestado["imagem"] == codigo,
+            not valor("--repo") or atestado["repositorio"].lower() == valor("--repo").lower(),
+            not valor("--owner") or atestado["repositorio"].lower().startswith(valor("--owner").lower() + "/"),
+            not assinante or quem_assinou.startswith(f"https://github.com/{assinante}"),
+            not valor("--signer-repo") or quem_assinou.startswith(f"https://github.com/{valor('--signer-repo')}/"),
+            not valor("--cert-identity") or quem_assinou == valor("--cert-identity"),
+            not valor("--cert-identity-regex") or re.search(valor("--cert-identity-regex"), quem_assinou),
+            not valor("--source-ref") or atestado["ref"] == valor("--source-ref"),
+            not valor("--source-digest") or atestado["commit"] == valor("--source-digest"),
+            not valor("--signer-digest") or atestado["commit"] == valor("--signer-digest"),
+        ))
+
+    achados = [atestado for atestado in dados["atestados"] if serve(atestado)]
+    if not achados:
+        falhar("✗ Verification failed\n\nError: no attestation matched the requested policy")
+    if "--format" in opcoes:
+        mostrar([{"verificationResult": {"signature": {"certificate": {
+            "subjectAlternativeName": f"https://github.com/{cada['repositorio']}/{cada['workflow']}@{cada['ref']}",
+            "buildSignerURI": f"https://github.com/{cada['repositorio']}/{cada['workflow']}@{cada['ref']}",
+            "sourceRepositoryURI": f"https://github.com/{cada['repositorio']}", "sourceRepositoryRef": cada["ref"],
+            "sourceRepositoryDigest": cada["commit"],
+        }}}} for cada in achados], opcoes)
+    else:
+        print("✓ Verification succeeded!", file=sys.stderr)
+
+
+# ---- api
+
+def api(dados, quem, argumentos):
+    opcoes, palavras = separar(argumentos, "api")
+    campos = {}
+    for campo in opcoes.get("--raw-field", []) + opcoes.get("--field", []):
+        nome, _, texto = campo.partition("=")
+        interno = re.fullmatch(r"(\w+)\[(\w+)\]", nome)
+        if interno:
+            campos.setdefault(interno.group(1), {})[interno.group(2)] = texto
+        else:
+            campos[nome] = texto
+    if "--input" in opcoes:
+        origem = opcoes["--input"][-1]
+        campos = json.loads(sys.stdin.read() if origem == "-" else open(origem, encoding="utf-8").read())  # noqa: SIM115
+    metodo = opcoes.get("--method", ["POST" if campos else "GET"])[-1].upper()
+    endereco = urllib.parse.urlsplit(palavras[0].removeprefix("https://api.github.com").lstrip("/"))
+    filtros = dict(urllib.parse.parse_qsl(endereco.query)) | (campos if metodo == "GET" else {})
+    if endereco.path == "user":
+        mostrar({"login": quem}, opcoes)
+        return
+    inicio = f"repos/{dados['repositorio']}"
+    if endereco.path.lower() != inicio.lower() and not endereco.path.lower().startswith(f"{inicio}/".lower()):
+        nao_existe()
+    caminho = endereco.path[len(inicio):].strip("/")
+    if metodo == "POST":
+        achado = re.fullmatch(r"actions/workflows/([\w.-]+)/dispatches", caminho)
+        if not achado:
+            desconhecido(f"POST {caminho}")
+        pedir_workflow(dados, quem, achado.group(1), campos["ref"], campos.get("inputs", {}))
+        return
+    if metodo != "GET":
+        desconhecido(f"{metodo} {caminho}")
+    mostrar(ler(dados, caminho, filtros), opcoes)
+
+
+def nao_existe():
+    print('{"message":"Not Found","status":"404"}')
+    falhar("gh: Not Found (HTTP 404)")
+
+
+def ler(dados, caminho, filtros):
+    if not caminho:
+        return {"full_name": dados["repositorio"], "default_branch": "main", "private": False, "visibility": "public"}
+    achado = re.fullmatch(r"actions/(?:workflows/([\w.-]+)/)?runs", caminho)
+    if achado:
+        achadas = escolher(
+            dados, workflow=achado.group(1), ramo=filtros.get("branch"), commit=filtros.get("head_sha"), evento=filtros.get("event"),
+            status=filtros.get("status"))
+        return {"total_count": len(achadas), "workflow_runs": [pela_api(cada) for cada in achadas[:int(filtros.get("per_page", 30))]]}
+    achado = re.fullmatch(r"actions/runs/(\d+)(?:/attempts/\d+)?(/jobs)?", caminho)
+    if achado:
+        execucao = execucao_de(dados, achado.group(1))
+        andar(dados, execucao)
+        if not achado.group(2):
+            return pela_api(execucao)
+        return {"total_count": len(execucao["jobs"]), "jobs": [job_pela_api(execucao, job) for job in execucao["jobs"]]}
+    achado = re.fullmatch(r"actions/jobs/(\d+)/logs", caminho)
+    if achado:
+        for execucao in dados["execucoes"]:
+            for job in execucao["jobs"]:
+                if str(job["id"]) == achado.group(1) and execucao["status"] == "completed":
+                    return registro_da_execucao(execucao, job, com_passos=False)
+        nao_existe()
+    achado = re.fullmatch(r"commits/([0-9a-f]{40})/check-runs", caminho)
+    if achado:
+        todos = [job_pela_api(cada, job) for cada in dados["execucoes"] if cada["commit"] == achado.group(1) for job in cada["jobs"]]
+        return {"total_count": len(todos), "check_runs": todos}
+    achado = re.fullmatch(r"environments/(\w+)(?:/(secrets|variables)(?:/(\w+))?)?", caminho)
+    if achado:
+        ambiente = dados["ambientes"].get(achado.group(1)) or nao_existe()
+        return nomes_de(ambiente, *achado.groups()[1:]) if achado.group(2) else {"name": achado.group(1), "protection_rules": []}
+    achado = re.fullmatch(r"actions/(variables)(?:/(\w+))?", caminho)
+    if achado:
+        return nomes_de(dados, *achado.groups())
+    return desconhecido(f"GET {caminho}")
+
+
+def nomes_de(onde, tipo, nome):
+    itens = onde[tipo] if tipo == "variables" else dict.fromkeys(onde[tipo])
+    itens = [{"name": cada} | ({"value": valor} if tipo == "variables" else {}) for cada, valor in itens.items()]
+    if nome is None:
+        return {"total_count": len(itens), tipo: itens}
+    return next((item for item in itens if item["name"] == nome), None) or nao_existe()
+
+
+def principal():
+    argumentos = sys.argv[1:]
+    if argumentos == ["--version"]:
+        print("gh version 2.106.1 (2026-12-04)")
+        return 0
+    with estado() as dados:
+        quem = quem_pede(dados)
+        anotar(
+            "chamadas.jsonl", conta=quem, argumentos=argumentos,
+            estranhas=sorted(nome for nome, valor in os.environ.items() if "estranho" in valor.lower()))
+        if not argumentos:
+            desconhecido("sem comando")
+        if argumentos[0] == "auth":
+            return auth(dados, argumentos[1:])
+        if not quem:
+            falhar("gh: Bad credentials (HTTP 401)")
+        if argumentos[0] == "run":
+            codigo = run(dados, argumentos[1:])
+        elif argumentos[0] == "workflow":
+            codigo = workflow(dados, quem, argumentos[1:])
+        elif argumentos[0] == "attestation":
+            codigo = attestation(dados, argumentos[1:])
+        elif argumentos[0] in ("secret", "variable"):
+            codigo = segredo_ou_variavel(dados, f"{argumentos[0]}s", argumentos[1:])
+        elif argumentos[0] == "api":
+            codigo = api(dados, quem, argumentos[1:])
+        else:
+            desconhecido(argumentos[0])
+    if codigo == "esperar":
+        signal.pause()
+    return codigo
+
+
+sys.exit(principal())

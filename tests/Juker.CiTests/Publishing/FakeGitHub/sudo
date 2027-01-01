@@ -1,0 +1,15 @@
+#!/bin/bash -p
+# O sudo de mentira: anota o pedido e roda o comando com a própria conta do teste, com o ambiente limpo, como o de verdade faz.
+mundo="$(/usr/bin/dirname -- "$(/usr/bin/dirname -- "$(/usr/bin/readlink -f -- "$0")")")"
+printf '%s\n' "$*" >> "$mundo/sudo.log"
+while [[ "${1:-}" == -* ]]; do
+  case "$1" in
+    --)
+      shift
+      break
+      ;;
+    -p | -u | -g) shift 2 ;;
+    *) shift ;;
+  esac
+done
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root "$@"
