@@ -60,3 +60,41 @@ esperar() {
     sleep 2
   done
 }
+
+# As portas que alguém atende fora do próprio servidor, uma por linha: tipo, porta, programa e processo. Quem dá nome ao
+# programa pode ser qualquer conta: daqui só saem letras, números, ponto e traço.
+portas_abertas() {
+  local tipo saida atende porta endereco quem programa processo
+  for tipo in tcp udp; do
+    saida="$(ss "-Hln${tipo:0:1}p")" || return 1
+    while read -r _ _ _ atende _ quem; do
+      [[ -n "$atende" ]] || continue
+      porta="${atende##*:}"
+      endereco="${atende%:*}"
+      endereco="${endereco//[\[\]]/}"
+      [[ ! "${endereco%%%*}" =~ ^(127\.|::1$|::ffff:127\.) ]] || continue
+      programa="" processo=""
+      if [[ "$quem" =~ \(\(\"(.*)\",pid=([0-9]+) ]]; then
+        programa="${BASH_REMATCH[1]%%\"*}"
+        programa="${programa//[^A-Za-z0-9._-]/}"
+        processo="${BASH_REMATCH[2]}"
+      fi
+      echo "$tipo $porta ${programa:-desconhecido} ${processo:-0}"
+    done <<< "$saida"
+  done
+}
+
+# As portas em que o SSH atende: a da configuração, a do programa que está no ar e a do systemd, que no Ubuntu 24.04 abre a
+# porta no lugar dele. Um programa só vale como SSH se for do root: o nome, qualquer conta pode usar.
+portas_do_ssh() {
+  local tipo porta programa processo
+  {
+    { sshd -T 2> /dev/null || true; } | sed -n 's/^port //p'
+    while read -r tipo porta programa processo; do
+      if [[ "$tipo $programa" == "tcp sshd" && -O "/proc/$processo" ]]; then echo "$porta"; fi
+    done <<< "$(portas_abertas)"
+    if systemctl is-active --quiet ssh.socket; then
+      systemctl show ssh.socket --property=Listen | sed -nE 's/.*[:=]([0-9]+) \(Stream\)$/\1/p'
+    fi
+  } | sort -un
+}

@@ -1,0 +1,38 @@
+# O Caddy comum do servidor, o único que atende a internet. Ele só enxerga esta pasta: a de um app nunca é montada aqui.
+# As redes dos apps ficam no compose.override.yaml, que o preparar-servidor.sh escreve.
+name: entrada
+
+services:
+  caddy:
+    # O mesmo do compose.yaml do Juker: os dois mudam juntos.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # A pasta, e não cada arquivo: um arquivo trocado por outro continuaria a ser o antigo lá dentro.
+      - .:/etc/caddy:ro
+      - caddy-dados:/data
+      - caddy-config:/config
+      # O registro de acesso de cada app, em /registros/<app>/acesso.log.
+      - registros:/registros
+
+volumes:
+  caddy-dados:
+  caddy-config:
+  registros:
+
+networks:
+  default:
+    # Sem IPv6 aqui, todos os celulares em IPv6 chegariam com o mesmo endereço e dividiriam o limite de tentativas.
+    enable_ipv6: true

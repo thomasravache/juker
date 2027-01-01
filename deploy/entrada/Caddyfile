@@ -1,0 +1,4 @@
+# A entrada do servidor: cada site está num arquivo de sites/, com o nome dele. Sem nenhum, ela sobe assim mesmo.
+# O preparar-servidor.sh põe o geral.caddy aqui ao lado: é o mesmo do pacote do Juker.
+import geral.caddy
+import sites/*.caddy
