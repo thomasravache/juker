@@ -122,7 +122,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # os testes da publicação sobem um servidor inteiro, e sem eles já eram 24 min (SPEC-0060)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
