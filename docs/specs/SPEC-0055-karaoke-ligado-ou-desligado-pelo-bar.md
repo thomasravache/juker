@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: [SPEC-0054]
@@ -174,20 +174,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regra do bar e do catálogo**
-- [ ] Red: UT-01, UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0055:<ID>`, falhando porque `Karaoke` não muda nada
-- [ ] Green: `VenueRules.Karaoke`, migration, comando, regra única, `SuggestAsync` e dublês
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02, IT-01, IT-02 e IT-03 com a tag `SPEC-0055:<ID>`, falhando porque `Karaoke` não muda nada
+- [x] Green: `VenueRules.Karaoke`, migration, comando, regra única, `SuggestAsync` e dublês
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: telas e jornada**
-- [ ] Red: UT-03 e E2E-01 falhando porque a caixa não existe
-- [ ] Green: caixa em Ajustes e Buscar sem karaokê
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-03 e E2E-01 falhando porque a caixa não existe
+- [x] Green: caixa em Ajustes e Buscar sem karaokê
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -198,10 +198,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.86); suítes afetadas 7/14: unit_venues exit 0 (duration: 2s 460ms); unit_catalog exit 0 (duration: 2s 401ms); web exit 0 (duration: 12s 142ms); it_produto exit 0 (duration: 4s 736ms); e2e exit 0 (duration: 7m 47s 011ms); arquitetura exit 0 (duration: 4s 268ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 16fc5ca | 2026-12-31 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 236ms) — 16fc5ca | 2026-12-31 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 16fc5ca, 0 graves; 2 pontos pequenos: o comentário foi corrigido em 0949189 e o outro é não-objetivo da seção 2 (ACH-01) — 0949189 | 2026-12-31 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:04.79); test exit 0 (duration: 10m 01s 371ms); test_integration exit 0 (duration: 9m 34s 589ms); test_e2e exit 0 (duration: 7m 51s 621ms); arch_test exit 0 (duration: 3s 947ms); security_scan exit 0 ([90m10:30PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 5f37987 | 2026-12-31 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2026-12-31 |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2026-12-31 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — e90ab86 (árvore suja) | 2026-12-31 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -219,37 +219,50 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Em Ajustes, a equipe marca ou desmarca "Modo karaokê". Desmarcado, o cliente não vê "Modo karaokê" nem "Cantar esta". A versão karaokê some da busca, das sugestões e dos resultados do YouTube, e o servidor recusa o pedido dela por qualquer caminho. A TV continua tocando a playlist da casa inteira, e o que já está na fila toca. Todo bar nasce com o karaokê ligado. O comando `juker admin venue --karaoke sim|nao` faz o mesmo.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `2803a82`, `c2151d1`, `9af0866`, `fb7dc45`, `8fd7be8` e `57f49ec`; esqueleto em `319aa80`; código em `b14de1f`, `6e282b1`, `16fc5ca` e `0949189`.
+
+- `RequestRule.Allows`, função pura do Catalog, diz o que o cliente do bar pode pedir. Busca, sugestões, pedido, link e resultados do YouTube usam a mesma.
+- `SuggestAsync` faz no módulo o que a tela fazia.
+- Uma migration que só acrescenta: `rules_karaoke`, ligado por padrão.
+- Com o karaokê desligado, uma busca de karaokê antiga no YouTube abre vazia, e a busca comum deixa de fora o vídeo já marcado como karaokê. O resultado guardado, que vale para todos os bares, não muda.
+- `js/guest/search.js` entrou no `touches`: sem o botão "Modo karaokê" na página, a busca ao digitar parava de funcionar.
+- A revisão tirou a regra do lugar de 23 jeitos, e os testes pegaram 22. A que escapou é a do link, porque a fila recusa com o mesmo texto.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Com karaokê ligado todas passam, e com ele desligado só a do tipo Karaokê não passa | PASS | `RequestRuleTests.cs`; CI 53066106614 do PR 63 |
+| UT-02 | Os quatro primeiros valem e os outros dão "--karaoke aceita sim ou nao."; a saída do comando mostra "Modo karaokê: ligado" e "Modo karaokê: desligado" | PASS | `CommandOutputTests.cs`, `OptionLimitsTests.cs`; CI 53066106614 do PR 63 |
+| UT-03 | A caixa está marcada, com a ajuda ligada por `aria-describedby`, e Buscar tem "Modo karaokê" e "Cantar esta"; quando está desligado, a caixa está desmarcada e Buscar… | PASS | `SettingsKaraokeTests.cs`, `KaraokeTests.cs`; CI 53066106614 do PR 63 |
+| IT-01 | A caixa está marcada; quando salva sem `karaoke` e com `slug=samba`, recebe 303 e `GetRulesAsync` do Rock tem `Karaoke` falso, com o Samba ainda ligado; com… | PASS | `FakeKaraokeTests.cs`, `KaraokeOptionTests.cs`, `VenueCommandTests.cs`, `SettingsKaraokeTests.cs`, `SettingsLogTests.cs`; CI 53066106614 do PR 63 |
+| IT-02 | A busca mostra só o clipe; `ligado=1` responde 303 sem cookie; pedir a versão karaokê pelo código, por "Pedir de novo", pelo link dela e um vídeo da busca antiga dá… | PASS | `FakeKaraokeTests.cs`, `WithoutKaraokeTests.cs`; CI 53066106614 do PR 63 |
+| IT-03 | `SuggestAsync` traz só o clipe e `GetHousePlaylistAsync` traz os dois; ligado, `SuggestAsync` traz os dois, e com `karaokeOnly`, só o karaokê; com 25 músicas e uma… | PASS | `SuggestTests.cs`, `FakeKaraokeTests.cs`, `WithoutKaraokeTests.cs`; CI 53066106614 do PR 63 |
+| E2E-01 | Vê "Ajustes salvos. Já estão valendo."; quando a comanda busca "serenata", vê só o clipe, sem "Modo karaokê" e sem "Cantar esta"; quando a equipe marca de novo, a… | PASS | `KaraokeTests.cs`; CI 53066106614 do PR 63 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — o servidor recusa por código, "Pedir de novo", link e busca antiga (IT-02); a mudança vale na requisição seguinte (IT-01); caixa com rótulo, ajuda e alvo de 44×44 px, axe sem violação (UT-03, E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — nada muda nos documentos da raiz: a opção aparece em `juker admin venue --help`; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Com o karaokê desligado, um vídeo do YouTube que ninguém marcou como karaokê ainda entra na fila pela busca comum ou por um pedido montado à mão (ACH-01). É o não-objetivo da seção 2; a pessoa confirma se aceita.
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 63, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Com o karaokê desligado, um vídeo do YouTube que ninguém marcou como karaokê ainda entra na fila pela busca comum ou por um pedido montado à mão (ACH-01). É o não-objetivo da seção 2; a pessoa confirma se aceita.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0055`. -->

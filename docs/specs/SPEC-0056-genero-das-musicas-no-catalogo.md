@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: none
-status: approved
+status: in-progress
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: []
@@ -209,10 +209,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 6/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 0 (verde: duration: 11s 668ms); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 161ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)) — 328f4fb | 2026-12-31 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:54.65); suítes afetadas 7/14: unit_venues exit 0 (duration: 2s 387ms); unit_catalog exit 0 (duration: 2s 539ms); web exit 0 (duration: 12s 328ms); it_produto exit 0 (duration: 4s 767ms); pacote exit 0 (duration: 5m 35s 977ms); arquitetura exit 0 (duration: 4s 466ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 3d08c74 | 2026-12-31 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 249ms) — 3d08c74 | 2026-12-31 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 3d08c74, 0 blocker/major, 1 minor corrigido em af0745a; 43 mutações, 42 pegas — af0745a | 2026-12-31 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -222,6 +222,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-01T02:43:31Z | review | minor | roteiro-incompleto | O exemplo do docs/piloto.md usava --genre rock, e no mesmo guia rock é o lugar do nome do bar: quem o seguisse ao pé da letra poria o nome do bar no gênero. Corrigido em af0745a, com outro gênero no exemplo. |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

@@ -84,7 +84,8 @@ internal sealed class ImportCatalogCommand(
             tenant.Use(venue.Id);
         }
 
-        var imported = await importSongs.Handle(new ImportSongsCommand(sheet.Value.Songs, venue?.Id), ct).ConfigureAwait(false);
+        var songs = new ImportSongsCommand(sheet.Value.Songs, venue?.Id, sheet.Value.HasGenres);
+        var imported = await importSongs.Handle(songs, ct).ConfigureAwait(false);
         await console.Out.WriteLineAsync(ImportOutput.Text(imported.Value)).ConfigureAwait(false);
         return 0;
     }

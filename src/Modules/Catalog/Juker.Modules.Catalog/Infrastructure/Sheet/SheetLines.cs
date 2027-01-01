@@ -1,6 +1,7 @@
 using System.Globalization;
 using CsvHelper;
 using Juker.Modules.Catalog.Domain;
+using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 
@@ -12,6 +13,10 @@ internal sealed class SheetLines
 
     /// <summary>As colunas, na ordem.</summary>
     public static readonly string[] Header = ["titulo", "artista", "tipo", "youtube", "duracao", "casa"];
+
+    /// <summary>As mesmas e a do gênero, que pode faltar (SPEC-0056).</summary>
+    public static readonly string[] HeaderWithGenres = [.. Header, "genero"];
+
     private static readonly string[] DurationFormats = [@"m\:ss", @"h\:mm\:ss"];
 
     private readonly List<SheetSong> _songs = [];
@@ -22,8 +27,11 @@ internal sealed class SheetLines
     {
     }
 
-    /// <summary>Se a primeira linha é o cabeçalho.</summary>
+    /// <summary>Se a primeira linha é um dos dois cabeçalhos.</summary>
     public bool HasHeader { get; private set; }
+
+    /// <summary>Se o cabeçalho tem a coluna do gênero.</summary>
+    public bool HasGenres { get; private set; }
 
     /// <summary>Quantas músicas há depois da primeira linha, certas ou erradas. A leitura para na primeira além do limite.</summary>
     public int Count { get; private set; }
@@ -110,7 +118,9 @@ internal sealed class SheetLines
     {
         if (line == 1)
         {
-            HasHeader = fields.Select(PlainText.Of).SequenceEqual(Header, StringComparer.Ordinal);
+            string[] header = [.. fields.Select(PlainText.Of)];
+            HasGenres = header.SequenceEqual(HeaderWithGenres, StringComparer.Ordinal);
+            HasHeader = HasGenres || header.SequenceEqual(Header, StringComparer.Ordinal);
             return;
         }
 
@@ -120,8 +130,9 @@ internal sealed class SheetLines
         }
 
         Count++;
+        var columns = HasGenres ? HeaderWithGenres.Length : Header.Length;
         var error = isLeftOpen ? "aspas sem fechar."
-            : fields.Length != Header.Length ? $"são {Header.Length} colunas, e esta tem {fields.Length}."
+            : fields.Length != columns ? $"são {columns} colunas, e esta tem {fields.Length}."
             : AddSong(line, fields);
         if (error is not null)
         {
@@ -138,6 +149,7 @@ internal sealed class SheetLines
         var videoId = VideoLink.ReadId(fields[3]);
         var duration = ReadDuration(fields[4]);
         var house = ReadHouse(fields[5]);
+        var genres = HasGenres ? GenreList.Read(fields[6]) : Genres.None;
 
         HasHouse |= house is true;
         var firstLine = videoId is null || _lineOfVideo.TryAdd(videoId, line) ? line : _lineOfVideo[videoId];
@@ -150,11 +162,12 @@ internal sealed class SheetLines
             : videoId is null ? "vídeo do YouTube inválido."
             : duration is null ? "duração inválida."
             : house is null ? "a coluna casa aceita só sim ou vazio."
+            : genres is null ? $"gênero inválido. Use {SheetGenre.Accepted}."
             : firstLine != line ? $"vídeo repetido, já está na linha {firstLine}."
             : null;
         if (error is null)
         {
-            _songs.Add(new SheetSong(title, artist, kind!.Value, videoId!, duration!.Value, house!.Value));
+            _songs.Add(new SheetSong(title, artist, kind!.Value, videoId!, duration!.Value, house!.Value, genres!.Value));
         }
 
         return error;

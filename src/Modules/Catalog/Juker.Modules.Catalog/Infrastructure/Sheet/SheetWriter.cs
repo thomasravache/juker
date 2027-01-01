@@ -3,6 +3,7 @@ using System.Text;
 using CsvHelper;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Catalog.Domain;
+using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 
@@ -14,7 +15,9 @@ public static class SheetWriter
     /// <summary>Escreve o BOM, o cabeçalho e uma linha por vídeo, na ordem recebida.</summary>
     /// <param name="videos">Só vídeos que entram, sem repetição e com duração.</param>
     /// <param name="house">Se todas as linhas são da playlist da casa.</param>
-    public static void Write(TextWriter writer, IReadOnlyList<ListedVideo> videos, MediaKind kind, bool house)
+    /// <param name="genres">Os gêneros de todas as linhas (SPEC-0056); sem nenhum, a planilha não tem a coluna <c>genero</c>.</param>
+    public static void Write(
+        TextWriter writer, IReadOnlyList<ListedVideo> videos, MediaKind kind, bool house, Genres genres = Genres.None)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(videos);
@@ -22,17 +25,24 @@ public static class SheetWriter
         // O CsvWriter não põe o BOM quando escreve num TextWriter.
         writer.Write(ByteOrderMark);
         using var csv = CsvWriter.Create(writer, new CsvWriterOptions { Separator = ';' }, leaveOpen: true);
-        WriteLine(csv, SheetLines.Header);
+
+        // Sem gênero, a coluna nem sai: vazia, ela tiraria na importação o gênero que a música já tem.
+        var hasGenres = genres is not Genres.None;
+        string[] genre = hasGenres ? [GenreList.Write(genres)] : [];
+        WriteLine(csv, hasGenres ? SheetLines.HeaderWithGenres : SheetLines.Header);
         foreach (var video in videos)
         {
             WriteLine(
                 csv,
-                AsText(video.Title),
-                AsText(video.Channel),
-                SheetKind.Write(kind),
-                $"https://youtu.be/{video.Id}",
-                video.Duration!.Value.ToString(@"m\:ss", CultureInfo.InvariantCulture),
-                house ? "sim" : "");
+                [
+                    AsText(video.Title),
+                    AsText(video.Channel),
+                    SheetKind.Write(kind),
+                    $"https://youtu.be/{video.Id}",
+                    video.Duration!.Value.ToString(@"m\:ss", CultureInfo.InvariantCulture),
+                    house ? "sim" : "",
+                    .. genre,
+                ]);
         }
     }
 
