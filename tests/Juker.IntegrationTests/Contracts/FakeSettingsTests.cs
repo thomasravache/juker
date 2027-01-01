@@ -58,6 +58,29 @@ public sealed class FakeSettingsTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0057:IT-04")]
+    public async Task FakeVenues_grava_os_generos_so_neste_bar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = new FakesHost(db);
+        var staff = new StaffIdentity(Guid.NewGuid(), host.Venue, "Ana");
+        var other = await host.Venues.GetRulesAsync(host.OtherVenue, ct);
+        (await host.Venues.UpdateAsync(staff, Settings, ct)).Error.Should().BeNull();
+        var before = await host.Venues.GetRulesAsync(host.Venue, ct);
+
+        // Quando a equipe marca dois gêneros e a caixa do YouTube, então só as duas regras mudam
+        var chosen = Settings with { Genres = Genres.Rock | Genres.BluesJazz, ExternalSongsOfAnyGenre = true };
+        (await host.Venues.UpdateAsync(staff, chosen, ct)).Error.Should().BeNull();
+        (await host.Venues.GetRulesAsync(host.Venue, ct)).Should()
+            .Be(before with { Genres = Genres.Rock | Genres.BluesJazz, ExternalSongsOfAnyGenre = true });
+        (await host.Venues.GetRulesAsync(host.OtherVenue, ct)).Should().Be(other);
+
+        // E desmarcar tudo desfaz
+        (await host.Venues.UpdateAsync(staff, Settings, ct)).Error.Should().BeNull();
+        (await host.Venues.GetRulesAsync(host.Venue, ct)).Should().Be(before);
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0040:IT-01")]
     public async Task FakeVenues_recusa_com_o_texto_do_campo_e_nao_grava_nada()
     {

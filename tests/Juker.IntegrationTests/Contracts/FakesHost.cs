@@ -69,20 +69,39 @@ internal sealed class FakesHost : IAsyncDisposable
 
     public MediaItem AddSong(string title, MediaKind kind = MediaKind.Clip)
     {
-        var media = new MediaItem
-        {
-            MediaId = Guid.NewGuid(),
-            Provider = "youtube",
-            ExternalId = $"video-{title}",
-            Title = title,
-            Artist = "Artista de Teste",
-            Kind = kind,
-            Duration = TimeSpan.FromMinutes(3),
-            Playable = true,
-        };
+        var media = NewSong(title, kind);
         Catalog.Add(media);
         return media;
     }
+
+    /// <summary>Acrescenta ao catálogo uma música com estes gêneros.</summary>
+    public MediaItem AddSong(string title, Genres genres)
+    {
+        var media = NewSong(title, MediaKind.Clip);
+        Catalog.Add(media, genres);
+        return media;
+    }
+
+    /// <summary>Acrescenta uma música que veio de fora do catálogo.</summary>
+    public MediaItem AddExternalSong(string title)
+    {
+        var media = NewSong(title, MediaKind.Other);
+        Catalog.AddExternal(media);
+        return media;
+    }
+
+    /// <summary>Uma música que toca e que ninguém acrescentou.</summary>
+    public static MediaItem NewSong(string title, MediaKind kind) => new()
+    {
+        MediaId = Guid.NewGuid(),
+        Provider = "youtube",
+        ExternalId = $"video-{title}",
+        Title = title,
+        Artist = "Artista de Teste",
+        Kind = kind,
+        Duration = TimeSpan.FromMinutes(3),
+        Playable = true,
+    };
 
     /// <summary>Pede a música e devolve o pedido aceito.</summary>
     public async Task<QueueItem> RequestAsync(GuestIdentity guest, MediaItem media, CancellationToken cancellationToken) =>
