@@ -141,6 +141,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             media.Property(entity => entity.LastTitle).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.LastChannel).HasMaxLength(Domain.Media.MaxTextLength);
             media.Property(entity => entity.Kind).HasConversion<string>().HasMaxLength(20);
+
+            // Esqueleto do contrato (SPEC-0056): o gênero só vai para o banco com a migration dele.
+            media.Ignore(entity => entity.Genres);
         });
 
         modelBuilder.Entity<HousePlaylistEntry>(entry =>

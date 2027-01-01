@@ -1,4 +1,5 @@
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Catalog.Domain;
 
@@ -30,6 +31,12 @@ internal sealed class Media
     public string Artist { get; private set; } = null!;
 
     public MediaKind Kind { get; private set; }
+
+    /// <summary>
+    /// Os gêneros que a planilha deu (SPEC-0056). A que veio de fora nasce sem nenhum, e só a importação muda o que está aqui: a
+    /// busca, o link e a conferência não mexem.
+    /// </summary>
+    public Genres Genres { get; private set; }
 
     public TimeSpan Duration { get; private set; }
 

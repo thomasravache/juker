@@ -45,7 +45,10 @@ internal sealed class ImportSongsHandler(CatalogDbContext db, IIdGenerator ids, 
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
-            return Result<ImportedSongs>.Success(new ImportedSongs(command.Songs.Count - updated, updated, housePlaylist));
+
+            // Esqueleto do contrato (SPEC-0056): o gênero da planilha ainda não é gravado nem contado.
+            return Result<ImportedSongs>.Success(
+                new ImportedSongs(command.Songs.Count - updated, updated, housePlaylist, WithoutGenre: null));
         }
     }
 
