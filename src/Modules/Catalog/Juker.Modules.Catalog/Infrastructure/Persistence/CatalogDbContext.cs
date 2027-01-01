@@ -63,8 +63,9 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     public IQueryable<MissedSearch> MissedSearchesOfAllVenues => MissedSearches.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>
-    /// As músicas como o bar da requisição as vê, já no formato do contrato, menos a miniatura: ela não vem do banco, e a
-    /// busca lê muito mais músicas do que mostra. Entram as de fora do catálogo, menos as que perderam os dados.
+    /// As músicas como o bar da requisição as vê, com o que a <see cref="RequestRule"/> olha. O <see cref="KnownSong.Item"/> já está
+    /// no formato do contrato, menos a miniatura: ela não vem do banco, e a busca lê muito mais músicas do que mostra. Entram as de
+    /// fora do catálogo, menos as que perderam os dados.
     /// </summary>
     public IQueryable<KnownSong> Songs => ToSongs(Media.Where(media => media.Duration > TimeSpan.Zero));
 

@@ -10,7 +10,7 @@ public interface IExternalCatalog
     /// <summary>Se há chave da API. Sem ela, nada de fora aparece em tela nenhuma.</summary>
     bool IsConfigured { get; }
 
-    /// <summary>Se este bar está ligado: há chave, o bar aceita e as regras dele têm <see cref="VenueRules.HasExternalSongs"/>.</summary>
+    /// <summary>Se este bar está ligado: há chave, o bar aceita e as regras dele deixam (<see cref="VenueRules.HasExternalSongs"/>).</summary>
     Task<bool> IsEnabledAsync(VenueId venue, CancellationToken cancellationToken);
 
     /// <summary>O bar aceita ou não. Nasce aceitando e não muda na virada da noite.</summary>

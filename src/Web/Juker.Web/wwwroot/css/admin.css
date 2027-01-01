@@ -368,6 +368,11 @@ main > .band {
   gap: 0 1rem;
 }
 
+/* No celular, o nome pode ocupar duas linhas, e sem isto ele encostaria no de baixo. */
+.genre {
+  padding: 0.25rem 0;
+}
+
 .settings-foot {
   margin-top: 2.5rem;
 }

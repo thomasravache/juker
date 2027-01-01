@@ -27,7 +27,7 @@ internal sealed class VenueCommand(
     private readonly Option<string> _externalSearches = new("--external-searches") { Description = "Buscas no YouTube por comanda em cada noite, de 0 a 50" };
     private readonly Option<string> _votesToRemove = new("--votes-to-remove") { Description = "Votos contra que tiram a música da fila, de 0 a 50; 0 desliga" };
     private readonly Option<string> _karaoke = new("--karaoke") { Description = "Se o bar tem karaokê: sim ou nao" };
-    private readonly Option<string> _genres = new("--genres") { Description = "Os gêneros que o cliente pode pedir, como rock,blues-jazz, ou todos" };
+    private readonly Option<string> _genres = new("--genres") { Description = "Os gêneros que o cliente pode pedir, separados por vírgula, ou todos" };
     private readonly Option<string> _externalAnyGenre = new("--external-any-genre") { Description = "Com gêneros escolhidos, se o bar aceita também músicas do YouTube, de qualquer gênero: sim ou nao" };
 
     public Command Create(AdminConsole console)
