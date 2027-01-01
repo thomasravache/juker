@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Harness;
 using Xunit;
@@ -9,7 +10,7 @@ namespace Juker.IntegrationTests.Package;
 [Trait("Category", "Integration")]
 [Collection(NestedTestRun.Name)]
 [UnsupportedOSPlatform("windows")]
-public sealed class PrepareUsedServerTests
+public sealed partial class PrepareUsedServerTests
 {
     private const string Script = "/codigo/deploy/servidor/preparar-servidor.sh";
     private const string Yes = "PREPARAR\n";
@@ -18,6 +19,7 @@ public sealed class PrepareUsedServerTests
 
     // O servidor em uso atende o SSH na 2222; com isto, volta para a de sempre.
     private const string SshOn22 = "sed -i 's/^Port 2222$/Port 22/' /etc/ssh/sshd_config; sed -i 's/|2222|/|22|/' /falso/estado/portas";
+    private const string CheckScript = "/codigo/deploy/servidor/conferir-servidor.sh";
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -62,6 +64,51 @@ public sealed class PrepareUsedServerTests
         // E o SSH e o site atendem, com o firewall ligado
         (await server.ShellAsync("ufw status verbose", Cancellation)).Should().Contain("Status: active").And.Contain("Default: deny (incoming)");
         (await server.ShellAsync("passa 22; passa 80; passa 443", Cancellation)).Should().Be("sim\nsim\nsim");
+    }
+
+    [Theory]
+    [InlineData(22, "limit 22")]
+    [InlineData(22, "allow 22")]
+    [InlineData(22, "allow 22/tcp")]
+    [InlineData(22, "allow OpenSSH")]
+    [InlineData(2222, "allow 2222")]
+    [InlineData(2222, "limit 2222/tcp")]
+    [Trait("Spec", "SPEC-0059:IT-01")]
+    public async Task Regra_que_so_abre_o_SSH_nao_ganha_outra_igual(int sshPort, string rule)
+    {
+        await using var server = await UsedServerAsync($"{SshOn(sshPort)}; ufw {rule}; ufw --force enable");
+
+        await PrepareAsync(server);
+
+        (await server.LinesAsync("ufw show added | grep ^ufw", Cancellation)).Should().Equal($"ufw {rule}", "ufw allow 80/tcp", "ufw allow 443/tcp");
+        (await server.ShellAsync($"passa {sshPort}", Cancellation)).Should().Be("sim");
+    }
+
+    [Theory]
+    [InlineData(22, "allow 22,3000/tcp", "ufw --force enable")]
+    [InlineData(22, "allow 20:25/tcp", "ufw --force enable")]
+    [InlineData(22, "allow 1:65535/tcp", "ufw --force enable")]
+    [InlineData(2222, "allow 2222,3000/tcp", "ufw --force enable")]
+    [InlineData(22, "allow 22,3000/tcp", "true")]
+    [Trait("Spec", "SPEC-0059:IT-01")]
+    public async Task Apagar_a_regra_que_o_conferir_manda_apagar_nao_fecha_o_SSH(int sshPort, string rule, string firewall)
+    {
+        // Dado um SSH aberto por uma regra que abre também outras portas
+        await using var server = await UsedServerAsync($"{SshOn(sshPort)}; ufw {rule}; {firewall}");
+        await PrepareAsync(server);
+
+        // Quando a pessoa roda, na ordem, os comandos do firewall que a linha das portas a mais mostra
+        var check = await server.RunAsync(CheckScript, Cancellation);
+        var advice = FirewallCommand().Matches(check.Output).Select(match => match.Groups["command"].Value).ToList();
+        advice.Should().Contain($"ufw delete {rule}", "a regra abre portas a mais. Tela:\n{0}", check.Screen);
+        foreach (var command in advice)
+        {
+            await server.ShellAsync(command, Cancellation);
+        }
+
+        // Então a porta a mais fecha, e o SSH continua aberto para qualquer endereço
+        (await server.ShellAsync($"ufw status | head -1; passa 3000; passa {sshPort}", Cancellation)).Should().Be(
+            "Status: active\nnao\nsim", "as regras que sobraram são estas:\n{0}", await server.ShellAsync("ufw show added", Cancellation));
     }
 
     [Fact]
@@ -198,6 +245,11 @@ public sealed class PrepareUsedServerTests
 
         await ShouldRefuseAsync(server, "IPV6", "/etc/default/ufw");
     }
+
+    private static string SshOn(int port) => port is 22 ? SshOn22 : "true";
+
+    [GeneratedRegex(@"sudo (?<command>ufw [^.;]+)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex FirewallCommand();
 
     private static async Task<UbuntuServer> UsedServerAsync(string arrange)
     {

@@ -1,7 +1,8 @@
 #!/usr/bin/perl
 # O firewall. Como o de verdade: vale a primeira regra que serve; a mesma regra com outra ação troca a antiga no lugar dela, e uma
 # parecida vai para o fim; o padrão e o IPV6 ficam em /etc/default/ufw.
-# firewall-regras tem uma regra por linha, na ordem: "22/tcp", que libera para todos, ou "deny 22", "allow from 198.51.100.7 to any port 22 proto tcp".
+# firewall-regras tem uma regra por linha, na ordem: "22/tcp", que libera para todos, ou "deny 22", "allow 22,3000/tcp", que é uma só,
+# "allow OpenSSH", "allow from 198.51.100.7 to any port 22 proto tcp".
 # Existe firewall-ligado enquanto está ligado.
 use strict;
 use warnings;
@@ -18,7 +19,7 @@ sub falhar { print STDERR "ERROR: @_\n"; exit 1 }
 
 { open my $h, '>>', "$estado/chamadas" or die $!; print $h "ufw @ARGV\n" }
 
-# As regras de um pedido, escritas sempre do mesmo jeito.
+# A regra de um pedido, escrita sempre do mesmo jeito. O serviço ssh vira a porta dele; o programa OpenSSH continua com o nome.
 sub entender {
   my ($acao, @resto) = @_;
   $acao =~ /^(allow|deny|reject|limit)$/ or falhar('Invalid syntax');
@@ -32,17 +33,14 @@ sub entender {
     elsif ($palavra eq 'to') { shift @resto; $lado = 'para' }
     elsif ($palavra eq 'proto') { $protocolo = shift @resto }
     elsif ($palavra eq 'port') { if ($lado eq 'de') { $porta_de = shift @resto } else { $porta = shift @resto } }
-    elsif ($palavra =~ /^(ssh|OpenSSH)$/) { ($porta, $protocolo) = ('22', $palavra eq 'ssh' ? '' : 'tcp') }
+    elsif ($palavra =~ /^(ssh|OpenSSH)$/) { ($porta, $protocolo) = $palavra eq 'ssh' ? ('22', 'tcp') : ($palavra, '') }
     elsif ($palavra =~ m{^(\d+(?:[:,]\d+)*)(?:/(tcp|udp))?$}) { ($porta, $protocolo) = ($1, $2 // '') }
     else { falhar("Could not find a profile matching '$palavra'") }
   }
   $de = 'any' if $de =~ m{^(Anywhere|0\.0\.0\.0/0|::/0)$};
   falhar("Must specify 'tcp' or 'udp' with multiple ports") if "$porta$porta_de" =~ /[:,]/ && !$protocolo;
-  return map {
-    $de eq 'any' && !$porta_de && length
-      ? "$acao $_" . ($protocolo && "/$protocolo")
-      : "$acao from $de" . ($porta_de && " port $porta_de") . ' to any' . (length ? " port $_" : '') . ($protocolo && " proto $protocolo")
-  } length $porta ? split(/,/, $porta) : ('');
+  return "$acao $porta" . ($protocolo && "/$protocolo") if $de eq 'any' && !$porta_de && length $porta;
+  return "$acao from $de" . ($porta_de && " port $porta_de") . ' to any' . (length $porta ? " port $porta" : '') . ($protocolo && " proto $protocolo");
 }
 sub sem_acao { return $_[0] =~ s/^\S+ //r }
 
@@ -87,16 +85,14 @@ sub mostrar {
 
 sub acrescentar {
   my ($posicao, @pedido) = @_;
-  my $v6 = padrao('IPV6') eq 'yes' ? "\nRule%s (v6)" : "\nRule%s";
-  for my $nova (entender(@pedido)) {
-    my @regras = regras();
-    my ($igual) = grep { sem_acao($regras[$_]) eq sem_acao($nova) } 0 .. $#regras;
-    if (defined $igual && $regras[$igual] eq $nova) { print "Skipping adding existing rule\n"; next }
-    if (defined $igual) { $regras[$igual] = $nova; print "Rule updated\n"; }
-    elsif (defined $posicao) { splice @regras, $posicao, 0, $nova; print "Rule inserted\n"; }
-    else { push @regras, $nova; print "Rule added\n"; }
-    guardar(@regras);
-  }
+  my $nova = entender(@pedido);
+  my @regras = regras();
+  my ($igual) = grep { sem_acao($regras[$_]) eq sem_acao($nova) } 0 .. $#regras;
+  if (defined $igual && $regras[$igual] eq $nova) { print "Skipping adding existing rule\n"; return }
+  if (defined $igual) { $regras[$igual] = $nova; print "Rule updated\n" }
+  elsif (defined $posicao) { splice @regras, $posicao, 0, $nova; print "Rule inserted\n" }
+  else { push @regras, $nova; print "Rule added\n" }
+  guardar(@regras);
 }
 
 sub apagar {
@@ -107,7 +103,7 @@ sub apagar {
     my $linha = (grep { my @c = colunas(@$_); @c } listar())[$pedido[0] - 1] or falhar("Could not find rule '$pedido[0]'");
     $qual = $linha->[0];
   } else {
-    ($qual) = entender(@pedido);
+    $qual = entender(@pedido);
   }
   if (!grep { $_ eq $qual } @regras) { print "Could not delete non-existent rule\n"; return }
   guardar(grep { $_ ne $qual } @regras);
@@ -121,6 +117,9 @@ if ($comando eq 'status') { print mostrar($resto[0] // '') }
 elsif ($comando eq 'show') {
   my @regras = regras();
   print "Added user rules (see 'ufw status' for running firewall):\n", @regras ? map { "ufw $_\n" } @regras : "(None)\n";
+}
+elsif ("@ARGV" eq 'app info OpenSSH') {
+  print "Profile: OpenSSH\nTitle: Secure shell server, an rshd replacement\nDescription: OpenSSH is a free implementation of the Secure Shell protocol.\n\nPort:\n  22/tcp\n";
 }
 elsif ($comando eq 'enable') { gravar("$estado/firewall-ligado"); print "Firewall is active and enabled on system startup\n" }
 elsif ($comando eq 'disable') { unlink "$estado/firewall-ligado"; print "Firewall stopped and disabled on system startup\n" }
