@@ -65,12 +65,14 @@ internal sealed class Media
     public int TvFailures { get; private set; }
 
     /// <summary>Recebe os dados da planilha e volta a tocar, se estava fora do ar. A conferência recomeça do zero.</summary>
-    public void Import(string title, string artist, MediaKind kind, TimeSpan duration, DateTimeOffset now)
+    /// <param name="genres">Os gêneros da linha, no lugar dos que ela tinha; nulo, de planilha sem a coluna, não mexe neles.</param>
+    public void Import(string title, string artist, MediaKind kind, TimeSpan duration, Genres? genres, DateTimeOffset now)
     {
         Title = title;
         Artist = artist;
         Kind = kind;
         Duration = duration;
+        Genres = genres ?? Genres;
         Available = true;
         IsExternal = false;
         ImportedAt = now;

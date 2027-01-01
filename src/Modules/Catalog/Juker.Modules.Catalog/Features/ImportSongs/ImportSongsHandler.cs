@@ -1,6 +1,7 @@
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Domain;
 using Juker.Modules.Catalog.Infrastructure.Persistence;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,7 @@ internal sealed class ImportSongsHandler(CatalogDbContext db, IIdGenerator ids, 
                     db.Media.Add(media);
                 }
 
-                media.Import(song.Title, song.Artist, song.Kind, song.Duration, now);
+                media.Import(song.Title, song.Artist, song.Kind, song.Duration, command.HasGenres ? song.Genres : null, now);
             }
 
             int? housePlaylist = null;
@@ -46,9 +47,9 @@ internal sealed class ImportSongsHandler(CatalogDbContext db, IIdGenerator ids, 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
 
-            // Esqueleto do contrato (SPEC-0056): o gênero da planilha ainda não é gravado nem contado.
+            int? withoutGenre = command.HasGenres ? command.Songs.Count(song => song.Genres is Genres.None) : null;
             return Result<ImportedSongs>.Success(
-                new ImportedSongs(command.Songs.Count - updated, updated, housePlaylist, WithoutGenre: null));
+                new ImportedSongs(command.Songs.Count - updated, updated, housePlaylist, withoutGenre));
         }
     }
 
