@@ -26,6 +26,7 @@ public static class OptionLimits
         RepeatMinutes = 0,
         VotesToRemove = 0,
         ExternalSearchesPerComanda = 0,
+        Karaoke = true,
     };
 
     public static Result<string> Slug(string text) => IsIdentifier(text, "-")
@@ -73,6 +74,18 @@ public static class OptionLimits
 
     public static Result<int> VotesToRemove(string text) =>
         Number(text, votes => Valid with { VotesToRemove = votes }, "--votes-to-remove vai de 0 a 50.");
+
+    public static Result<bool> Karaoke(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return text.ToLowerInvariant() switch
+        {
+            "sim" => Result<bool>.Success(true),
+            "nao" or "não" => Result<bool>.Success(false),
+            _ => Result<bool>.Failure(Invalid("--karaoke aceita sim ou nao.")),
+        };
+    }
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)

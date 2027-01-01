@@ -1,13 +1,16 @@
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Catalog.Domain;
 using Juker.Modules.Catalog.Infrastructure;
 using Juker.Modules.Catalog.Infrastructure.Persistence;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace Juker.Modules.Catalog.Features.FindSong;
 
-internal sealed class FindSongHandler(CatalogDbContext db, ExternalSwitch externals) : IQueryHandler<FindSongQuery, MediaItem?>
+internal sealed class FindSongHandler(CatalogDbContext db, ExternalSwitch externals, IVenuesModule venues)
+    : IQueryHandler<FindSongQuery, MediaItem?>
 {
     public async Task<Result<MediaItem?>> Handle(FindSongQuery query, CancellationToken ct)
     {
@@ -23,6 +26,8 @@ internal sealed class FindSongHandler(CatalogDbContext db, ExternalSwitch extern
 
         // Com o bar desligado, a música de fora que ainda não foi pedida não pode mais ser.
         var isOff = found.IsExternal && !await externals.IsEnabledAsync(query.Venue, ct).ConfigureAwait(false);
-        return Result<MediaItem?>.Success((isOff ? found.Item with { Playable = false } : found.Item).WithThumbnail());
+        var rules = await venues.GetRulesAsync(query.Venue, ct).ConfigureAwait(false);
+        var isRefused = isOff || !RequestRule.Allows(found.Item, rules);
+        return Result<MediaItem?>.Success((isRefused ? found.Item with { Playable = false } : found.Item).WithThumbnail());
     }
 }

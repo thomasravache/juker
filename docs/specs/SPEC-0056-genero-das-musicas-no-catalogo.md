@@ -11,7 +11,7 @@ parent: SPEC-0053
 depends_on: []
 consumes_contract: []
 contract_version: 1
-touches: ["src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "src/Modules/Catalog/Juker.Modules.Catalog/Domain/Media.cs", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Sheet/**", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Persistence/**", "src/Modules/Catalog/Juker.Modules.Catalog/Features/ImportSongs/**", "src/Modules/Catalog/Juker.Modules.Catalog/Cli/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "docs/piloto.md", "docs/operations.md"]
+touches: ["src/Modules/Venues/Juker.Modules.Venues.Contracts/**", "tests/Juker.Modules.Venues.UnitTests/**", "src/Modules/Catalog/Juker.Modules.Catalog/Domain/Media.cs", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Sheet/**", "src/Modules/Catalog/Juker.Modules.Catalog/Infrastructure/Persistence/**", "src/Modules/Catalog/Juker.Modules.Catalog/Features/ImportSongs/**", "src/Modules/Catalog/Juker.Modules.Catalog/Cli/**", "tests/Juker.Modules.Catalog.UnitTests/**", "tests/Juker.IntegrationTests/Catalog/**", "docs/piloto.md"]
 adrs: [ADR-0022, ADR-0024]
 external: []
 size: M

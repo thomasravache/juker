@@ -58,6 +58,7 @@ public sealed class FakeVenues(TimeProvider time) : IVenuesModule
             RepeatWindow = TimeSpan.FromMinutes(settings.RepeatMinutes),
             VotesToRemove = settings.VotesToRemove,
             ExternalSearchesPerComanda = settings.ExternalSearchesPerComanda,
+            Karaoke = settings.Karaoke,
         });
         return Result.Success();
     }

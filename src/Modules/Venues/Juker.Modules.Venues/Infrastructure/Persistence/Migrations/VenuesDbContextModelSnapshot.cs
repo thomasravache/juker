@@ -203,6 +203,11 @@ namespace Juker.Modules.Venues.Infrastructure.Persistence.Migrations
                                 .HasDefaultValue(5)
                                 .HasColumnName("rules_external_searches_per_comanda");
 
+                            b1.Property<bool>("Karaoke")
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(true)
+                                .HasColumnName("rules_karaoke");
+
                             b1.Property<int>("MaxPendingPerComanda")
                                 .HasColumnType("integer")
                                 .HasColumnName("rules_max_pending_per_comanda");

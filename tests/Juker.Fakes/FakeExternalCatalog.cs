@@ -1,6 +1,7 @@
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Queue.Contracts;
 using Juker.Modules.Sessions.Contracts;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -91,7 +92,8 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     {
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(text);
-        var limit = (await scopes.GetRulesAsync(guest.Venue, cancellationToken)).ExternalSearchesPerComanda;
+        var rules = await scopes.GetRulesAsync(guest.Venue, cancellationToken);
+        var limit = rules.ExternalSearchesPerComanda;
         if (!IsOn(guest.Venue, limit))
         {
             return Refuse<ExternalResults>(Off);
@@ -135,7 +137,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
                 _searches.Add(search);
             }
 
-            return Result<ExternalResults>.Success(Read(search, guest, limit));
+            return Result<ExternalResults>.Success(Read(search, guest, rules));
         }
     }
 
@@ -149,7 +151,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
             return isTonight
                 && IsOn(guest.Venue, rules.ExternalSearchesPerComanda)
                 && _searches.Find(made => made.Id == searchId && IsOf(made, guest)) is { } search
-                    ? Read(search, guest, rules.ExternalSearchesPerComanda)
+                    ? Read(search, guest, rules)
                     : null;
         }
     }
@@ -269,8 +271,14 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
 
     private int Left(GuestIdentity guest, int limit) => Math.Max(0, limit - _searches.Count(search => search.Spent && IsOf(search, guest)));
 
-    private ExternalResults Read(Search search, GuestIdentity guest, int limit) =>
-        new(search.Id, search.Text, _results.GetValueOrDefault(search.Text, []), Left(guest, limit), search.Karaoke);
+    private ExternalResults Read(Search search, GuestIdentity guest, VenueRules rules)
+    {
+        // Como no módulo: o vídeo de uma busca de karaokê é pedido como karaokê, mesmo sem a marca.
+        var allowed = _results.GetValueOrDefault(search.Text, [])
+            .Where(item => FakeCatalog.Allows(search.Karaoke ? item with { Kind = MediaKind.Karaoke } : item, rules));
+        return new ExternalResults(
+            search.Id, search.Text, [.. allowed], Left(guest, rules.ExternalSearchesPerComanda), search.Karaoke);
+    }
 
     private async Task<bool> IsBlockedAsync(GuestIdentity guest, CancellationToken cancellationToken)
     {

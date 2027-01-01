@@ -28,6 +28,7 @@ public sealed class VenueSettingsTests
         RepeatMinutes = 60,
         VotesToRemove = 5,
         ExternalSearchesPerComanda = 5,
+        Karaoke = true,
     };
 
     [Theory]
@@ -127,6 +128,7 @@ public sealed class VenueSettingsTests
             RepeatMinutes = 241,
             VotesToRemove = -1,
             ExternalSearchesPerComanda = 51,
+            Karaoke = true,
         }.FindErrors();
 
         errors.ToDictionary(error => error.Key, error => string.Join('|', error.Value), StringComparer.Ordinal)

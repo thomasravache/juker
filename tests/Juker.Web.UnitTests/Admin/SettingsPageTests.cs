@@ -64,7 +64,7 @@ public sealed class SettingsPageTests : AdminTestContext
         form.GetAttribute("action").Should().Be(Address);
         form.GetAttribute("method").Should().BeEquivalentTo("post");
         form.QuerySelectorAll("input[name]").Select(input => input.GetAttribute("name")).Should().BeEquivalentTo(
-            ["nome", "comandaDe", "comandaAte", "porComanda", "minutosMusica", "minutosRepetir", "votosTirar", "buscas", "visto"]);
+            ["nome", "comandaDe", "comandaAte", "porComanda", "minutosMusica", "minutosRepetir", "votosTirar", "buscas", "karaoke", "visto"]);
     }
 
     [Fact]

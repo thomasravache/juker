@@ -78,6 +78,10 @@ internal static class CatalogShortcuts
     public static async Task<IEnumerable<string>> PlaylistTitlesAsync(this JukerApiFactory factory, VenueInfo venue) =>
         (await factory.GetPlaylistAsync(venue)).Select(song => song.Title);
 
+    /// <summary>Os títulos que o bar sugere ao cliente, na ordem dele.</summary>
+    public static async Task<IEnumerable<string>> SuggestTitlesAsync(this JukerApiFactory factory, VenueInfo venue, bool karaokeOnly = false) =>
+        (await factory.CallAsync((catalog, ct) => catalog.SuggestAsync(venue.Id, karaokeOnly, ct))).Select(song => song.Title);
+
     public static Task MarkUnplayableAsync(this JukerApiFactory factory, Guid mediaId) =>
         factory.CallAsync(async (catalog, ct) =>
         {

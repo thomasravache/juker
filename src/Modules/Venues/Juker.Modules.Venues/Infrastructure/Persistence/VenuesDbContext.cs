@@ -67,9 +67,11 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
             {
                 rules.Property(entity => entity.TimeZoneId).HasMaxLength(60);
 
-                // O padrão do banco é dos bares que já existem. O valor vai sempre no INSERT: sem isso, o EF trocaria o 0 por 5.
+                // O padrão do banco é dos bares que já existem. O valor vai sempre no SQL: sem isso, o EF trocaria o 0 por 5 e não
+                // gravaria o karaokê religado.
                 rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
                 rules.Property(entity => entity.VotesToRemove).HasDefaultValue(5).ValueGeneratedNever();
+                rules.Property(entity => entity.Karaoke).HasDefaultValue(true).ValueGeneratedNever();
             });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });

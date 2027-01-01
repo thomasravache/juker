@@ -22,7 +22,7 @@ public sealed class VotesToRemoveOptionTests(PostgresFixture db)
 
         // Dado um bar criado sem a opção
         var created = await factory.RunOkAsync("venue", "--slug", "rock", "--name", "Bar do Rock", "--comandas", "1-300");
-        LastRuleOf(created).Should().Be($"{Line}5");
+        VotesRuleOf(created).Should().Be($"{Line}5");
         var rock = (await factory.FindVenueAsync("rock"))!;
         var before = await factory.GetRulesAsync(rock.Id);
         before.VotesToRemove.Should().Be(5);
@@ -32,7 +32,7 @@ public sealed class VotesToRemoveOptionTests(PostgresFixture db)
         {
             var output = await factory.RunOkAsync("venue", "--slug", "rock", "--votes-to-remove", $"{limit}");
 
-            LastRuleOf(output).Should().Be($"{Line}{shown}");
+            VotesRuleOf(output).Should().Be($"{Line}{shown}");
             (await factory.GetRulesAsync(rock.Id)).Should().Be(before with { VotesToRemove = limit });
         }
 
@@ -58,7 +58,7 @@ public sealed class VotesToRemoveOptionTests(PostgresFixture db)
         var output = await factory.RunOkAsync(
             "venue", "--slug", "rock", "--name", "Bar do Rock", "--comandas", "1-300", "--votes-to-remove", "0");
 
-        LastRuleOf(output).Should().Be($"{Line}0 (desligado)");
+        VotesRuleOf(output).Should().Be($"{Line}0 (desligado)");
         (await factory.GetRulesAsync((await factory.FindVenueAsync("rock"))!.Id)).VotesToRemove.Should().Be(0);
     }
 
@@ -100,12 +100,13 @@ public sealed class VotesToRemoveOptionTests(PostgresFixture db)
         (await factory.GetRulesAsync(rock)).VotesToRemove.Should().Be(8);
     }
 
-    // A última linha das regras: depois dela vem uma linha em branco, ou o fim.
-    private static string LastRuleOf(string output)
+    // A linha desta regra, entre as da noite: depois delas vem uma linha em branco, ou o fim.
+    private static string VotesRuleOf(string output)
     {
         var lines = output.Split('\n');
         var start = Array.FindIndex(lines, line => line is "Regras da noite" or "Regras da noite:");
         start.Should().BeGreaterThanOrEqualTo(0, "a saída tem as regras da noite: {0}", output);
-        return lines.Skip(start + 1).TakeWhile(line => line.StartsWith("  ", StringComparison.Ordinal)).Last();
+        return lines.Skip(start + 1).TakeWhile(line => line.StartsWith("  ", StringComparison.Ordinal))
+            .Should().ContainSingle(line => line.StartsWith(Line, StringComparison.Ordinal)).Subject;
     }
 }

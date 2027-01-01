@@ -22,7 +22,8 @@ main {
 }
 
 .show-password,
-.agree {
+.agree,
+.karaoke {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -31,7 +32,8 @@ main {
 }
 
 .show-password input,
-.agree input {
+.agree input,
+.karaoke input {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;

@@ -14,6 +14,9 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
 
     public ILocator MaxPending => Page.GetByLabel("Músicas esperando por comanda", new() { Exact = true });
 
+    /// <summary>A caixa que diz se o bar tem karaokê (SPEC-0055).</summary>
+    public ILocator Karaoke => Page.GetByRole(AriaRole.Checkbox, new() { Name = "Modo karaokê", Exact = true });
+
     public ILocator CurrentPassword => Page.GetByLabel("Senha atual", new() { Exact = true });
 
     public ILocator ShowPassword => Page.GetByLabel("Mostrar senha", new() { Exact = true });

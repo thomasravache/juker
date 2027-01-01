@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Juker.IntegrationTests.Contracts;
 
 /// <summary>
-/// Host de teste com os sete dublês e dois bares de comandas 1–300 e virada às 06:00. O relógio começa em 2030-01-01
+/// Host de teste com os oito dublês e dois bares de comandas 1–300 e virada às 06:00. O relógio começa em 2030-01-01
 /// 12:00 UTC, que é 09:00 em São Paulo.
 /// </summary>
 internal sealed class FakesHost : IAsyncDisposable
@@ -46,6 +46,8 @@ internal sealed class FakesHost : IAsyncDisposable
     public FakeSessions Sessions => (FakeSessions)Get<ISessionsModule>();
 
     public FakeCatalog Catalog => (FakeCatalog)Get<ICatalogModule>();
+
+    public FakeExternalCatalog Externals => (FakeExternalCatalog)Get<IExternalCatalog>();
 
     public FakePlayback Playback => (FakePlayback)Get<IPlaybackModule>();
 

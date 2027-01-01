@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Juker.Modules.Venues.UnitTests;
 
-/// <summary>Os quatro exemplos da seção 6 da SPEC-0011, linha por linha.</summary>
+/// <summary>Os quatro exemplos da seção 6 da SPEC-0011, linha por linha, com a do karaokê (SPEC-0055).</summary>
 [Trait("Category", "Unit")]
 [Trait("Spec", "SPEC-0011:UT-04")]
 public sealed class CommandOutputTests
@@ -21,6 +21,7 @@ public sealed class CommandOutputTests
     private static readonly StaffLine Beto = new("beto", "Beto");
 
     [Fact]
+    [Trait("Spec", "SPEC-0055:UT-02")]
     public void Bar_criado()
     {
         var output = CommandOutput.Venue(VenueOutcome.Created, Rock, new VenueRules { ComandaMin = 1, ComandaMax = 300 }, [], Site);
@@ -37,6 +38,7 @@ public sealed class CommandOutputTests
               Virada da noite: 06:00
               Buscas no YouTube por comanda: 5
               Votos contra que tiram a música da fila: 5
+              Modo karaokê: ligado
 
             Link do cliente: https://juker.exemplo/b/rock
             Equipe: ninguém ainda
@@ -60,6 +62,7 @@ public sealed class CommandOutputTests
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0055:UT-02")]
     public void Bar_alterado()
     {
         var rules = new VenueRules { ComandaMin = 1, ComandaMax = 400, NightCutoff = new TimeOnly(5, 0) };
@@ -78,10 +81,23 @@ public sealed class CommandOutputTests
               Virada da noite: 05:00
               Buscas no YouTube por comanda: 5
               Votos contra que tiram a música da fila: 5
+              Modo karaokê: ligado
 
             Link do cliente: https://juker.exemplo/b/rock
             Equipe: ana (Ana), beto (Beto)
             """);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0055:UT-02")]
+    public void Bar_sem_karaoke()
+    {
+        var rules = new VenueRules { ComandaMin = 1, ComandaMax = 300, Karaoke = false };
+
+        var output = CommandOutput.Venue(VenueOutcome.Shown, Rock, rules, [], Site);
+
+        // É a última das regras
+        output.Should().Contain("\n  Votos contra que tiram a música da fila: 5\n  Modo karaokê: desligado\n\nLink do cliente:");
     }
 
     [Fact]
