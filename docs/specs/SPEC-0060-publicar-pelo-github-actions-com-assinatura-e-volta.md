@@ -267,17 +267,17 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: servidor**
-- [ ] Red: UT-03, IT-02, IT-03 e IT-04, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
+- [x] Red: UT-03, IT-02, IT-03 e IT-04, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
 - [ ] Green: porteiro, `publicar-app`, as saídas do `atualizar.sh` e o passo 7 do `preparar-servidor.sh`
 - [ ] Refactor e validação (G2/G3)
 
 **Fase 2: computador**
-- [ ] Red: UT-02, UT-04, UT-05 e IT-01, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
+- [x] Red: UT-02, UT-04, UT-05 e IT-01, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
 - [ ] Green: `publicar.sh` novo
 - [ ] Refactor e validação (G2/G3)
 
 **Fase 3: GitHub Actions e roteiro**
-- [ ] Red: UT-01, UT-06, UT-07 e o `OperationsGuideTests`, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
+- [x] Red: UT-01, UT-06, UT-07 e o `OperationsGuideTests`, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
 - [ ] Green: `publicar.yml`, o atestado no `ci.yml`, `docs/operations.md`, `docs/ci.md` e `AGENTS.md`; saem o `publicar.sh` antigo e o `cloud-init.yaml`
 - [ ] Refactor e validação (G2/G3)
 
@@ -292,7 +292,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — b92c251 | 2027-01-01 |
-| G1 Red | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 0 (verde: duration: 4s 813ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 564ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)) — 4511c94 | 2027-01-01 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
 | G4 Review | PENDING | | |
