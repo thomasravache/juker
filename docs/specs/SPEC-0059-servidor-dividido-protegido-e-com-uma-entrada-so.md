@@ -211,7 +211,26 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+**Fase 1: pacote com limites e site dividido**
+- [ ] Red: IT-03 e o `ComposeFileTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [ ] Green: `compose.yaml`, `compose.servidor.yaml`, `site.caddy`, `geral.caddy` e `preparar.sh servidor`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: preparar e conferir o servidor**
+- [ ] Red: UT-01, UT-02, UT-03 e IT-01, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [ ] Green: `preparar-servidor.sh` e `conferir-servidor.sh`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 3: entrada comum e roteiro**
+- [ ] Red: IT-02 e o `OperationsGuideTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [ ] Green: `deploy/entrada/`, `docs/operations.md` e `docs/piloto.md`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -261,6 +280,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
 - [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
+- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
 <!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->

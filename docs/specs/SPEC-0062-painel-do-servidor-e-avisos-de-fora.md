@@ -181,7 +181,26 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado". O arquiteto nunca aprova a própria spec.
 
 ## 11. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. Cada fase começa pelos testes. -->
+**Fase 1: painel e filtro**
+- [ ] Red: UT-01 e IT-01, com a tag `SPEC-0062:<ID>`, falhando pelo motivo certo
+- [ ] Green: `deploy/painel/`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 2: ligar e abrir**
+- [ ] Red: UT-02 e IT-02, com a tag `SPEC-0062:<ID>`, falhando pelo motivo certo
+- [ ] Green: `ligar-painel.sh` e `abrir-painel.sh`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase 3: roteiro dos avisos**
+- [ ] Red: UT-03, com a tag `SPEC-0062:<ID>`, falhando pelo motivo certo
+- [ ] Green: `docs/operations.md`
+- [ ] Refactor e validação (G2/G3)
+
+**Fase final: integração, entrega e documentação**
+- [ ] Review independente (G4)
+- [ ] Integração + CI verde (G5) e H2
+- [ ] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
+- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -231,6 +250,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - [ ] Documentação raiz e CHANGELOG atualizados (G7)
 - [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
 - [ ] Pendências registradas como novas specs (ou nenhuma)
+- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
 <!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
