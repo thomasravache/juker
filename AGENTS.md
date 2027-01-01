@@ -10,8 +10,8 @@ vídeos do YouTube e o gerente controla tudo pelo painel, no celular.
 O piloto é um bar, num servidor só, mantido por uma pessoa. Entre duas soluções, vale a mais simples que funciona numa
 sexta-feira de bar cheio. Nada de peça "para quando crescer": o que ficou de fora tem no ADR o gatilho para voltar.
 
-Este arquivo descreve o alvo aprovado. A primeira noite (SPEC-0010) e o que vinha logo depois dela (SPEC-0037) estão
-prontos; o que falta chega com o épico SPEC-0042 (YouTube, chave e servidor).
+Este arquivo descreve o alvo aprovado. A primeira noite (SPEC-0010), o que vinha logo depois dela (SPEC-0037) e os pedidos do
+teste em casa (SPEC-0053) estão prontos; o que falta chega com o épico SPEC-0042 (YouTube, chave e servidor).
 
 ## Arquitetura (a regra; o motivo está no ADR)
 - Monólito modular em .NET 10: um processo (`Juker.Host`) e um Postgres 18 (ADR-0001, ADR-0002, ADR-0004). O Aspire

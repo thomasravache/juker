@@ -3,7 +3,7 @@ id: SPEC-0053
 title: "Pedidos do teste em casa: busca ao digitar, karaokê e gêneros"
 tier: epic
 type: feature
-status: in-progress
+status: implemented
 created: 2026-12-30
 depends_on: []
 adrs: [ADR-0020, ADR-0021, ADR-0022, ADR-0024, ADR-0027]
@@ -66,10 +66,10 @@ Depois do teste em casa, o Juker fica mais fácil de usar e mais com a cara de c
 - Texto pela metade sujar a lista "Procuraram e não acharam" — só conta o texto que ficou parado 3 s ou que foi enviado (SPEC-0054).
 
 ## 7. Critérios de Aceite do Épico
-- [ ] O cliente digita parte do nome e vê a música sem tocar em "Buscar" — SPEC-0054:E2E-01
-- [ ] A equipe desliga o karaokê em Ajustes e ele some do celular do cliente — SPEC-0055:E2E-01
-- [ ] Uma playlist importada com gênero deixa todas as músicas dela marcadas — SPEC-0056:IT-01
-- [ ] Num bar de rock, o samba do catálogo não aparece na busca nem no karaokê, e o rock aparece — SPEC-0057:E2E-01
+- [x] O cliente digita parte do nome e vê a música sem tocar em "Buscar" — SPEC-0054:E2E-01
+- [x] A equipe desliga o karaokê em Ajustes e ele some do celular do cliente — SPEC-0055:E2E-01
+- [x] Uma playlist importada com gênero deixa todas as músicas dela marcadas — SPEC-0056:IT-01
+- [x] Num bar de rock, o samba do catálogo não aparece na busca nem no karaokê, e o rock aparece — SPEC-0057:E2E-01
 
 ## 8. Questões em Aberto
 Escolhas propostas por claude em 2026-12-30, que passam a valer com a aprovação deste épico:
@@ -89,7 +89,31 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 |---|---|---|---|---|---|---|---|---|
 
 ## 11. Relatório de Entrega
-<!-- Preenchido ao fechar o épico: o que foi entregue, como (ondas e deploys com versão/data), resultado dos critérios de aceite com os testes que os provam, métricas pós-release, pendências como novas specs. `spec_graph.py report SPEC-0053` ajuda a montar. -->
+**O que foi entregue.** Os pedidos do teste em casa, todos nesta máquina:
+
+- **Cliente:** vê as músicas do catálogo enquanto digita. Só encontra e só pede o que o bar toca, e Buscar diz quais são os gêneros.
+- **Dono:** liga ou desliga o karaokê e marca os gêneros do bar em Ajustes, com o número de músicas de cada um. Com gêneros marcados, decide se aceita o YouTube mesmo assim.
+- **Quem cuida do catálogo:** diz o gênero de uma playlist inteira com `--genre`, ou de cada música na planilha.
+
+**Como.** 4 specs filhas, uma de cada vez: 0054, 0055, 0056 e 0057. Cada uma teve testes escritos antes do código, revisão independente, suíte completa e CI verde antes do merge (PRs 62, 63, 64 e 65). Nada foi publicado: não há ambiente no ar até a SPEC-0006.
+
+**Critérios de aceite.** Os quatro da seção 7 passaram na suíte completa do G5 e na CI da SPEC-0057, que roda todas as jornadas juntas.
+
+| Critério | Teste | Resultado |
+|---|---|---|
+| A música aparece enquanto o cliente digita | SPEC-0054:E2E-01 | PASS |
+| O karaokê desligado some do celular do cliente | SPEC-0055:E2E-01 | PASS |
+| A playlist importada com gênero deixa todas as músicas marcadas | SPEC-0056:IT-01 | PASS |
+| No bar de rock, só o rock aparece, também no karaokê | SPEC-0057:E2E-01 | PASS |
+
+**Métricas.** A lista "Procuraram e não acharam" só diz algo depois das primeiras noites no bar.
+
+**Pendências.**
+
+- Nunca foi usado num iPhone: a busca ao digitar precisa de um teste no Safari de verdade.
+- O gênero depende de quem importa as playlists. Música sem gênero não aparece no bar que escolheu gêneros, e Ajustes diz quantas são.
+- Pontos pequenos que esperam o aceite da pessoa: SPEC-0054 (ACH-02 e ACH-03) e SPEC-0055 (ACH-01). As duas leituras do contrato estão no relatório da SPEC-0057.
+- A quarta ideia do teste em casa ainda não foi lembrada.
 
 ## 12. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->

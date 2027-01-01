@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: in-progress
+status: implemented
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: [SPEC-0055, SPEC-0056]
@@ -199,20 +199,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: regra do bar e do catálogo**
-- [ ] Red: UT-01, UT-03, IT-01, IT-02 e IT-03 com a tag `SPEC-0057:<ID>`, falhando porque o gênero do bar não filtra nada
-- [ ] Green: `VenueRules`, migration, comando, regra única, `HasExternalSongs`, `CountByGenreAsync` e dublês
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-03, IT-01, IT-02 e IT-03 com a tag `SPEC-0057:<ID>`, falhando porque o gênero do bar não filtra nada
+- [x] Green: `VenueRules`, migration, comando, regra única, `HasExternalSongs`, `CountByGenreAsync` e dublês
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: telas e jornada**
-- [ ] Red: UT-02, IT-04 e E2E-01 falhando porque as caixas não existem
-- [ ] Green: caixas e avisos em Ajustes, linha em Buscar
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-02, IT-04 e E2E-01 falhando porque as caixas não existem
+- [x] Green: caixas e avisos em Ajustes, linha em Buscar
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -223,10 +223,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:58.14); suítes afetadas 7/14: unit_venues exit 0 (duration: 2s 416ms); unit_catalog exit 0 (duration: 2s 461ms); web exit 0 (duration: 11s 213ms); it_produto exit 0 (duration: 4s 751ms); e2e exit 0 (duration: 8m 00s 280ms); arquitetura exit 0 (duration: 3s 884ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 25 aviso(s)); lint exit 0 () — 6c804df | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 937ms) — 6c804df | 2027-01-01 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 6c804df, 0 blocker/major, 2 minor cobertos por testes em 7a102aa; 50 mutações, 45 pegas, e 3 das que escaparam ganharam teste — 7a102aa | 2027-01-01 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:00.10); test exit 0 (duration: 10m 20s 239ms); test_integration exit 0 (duration: 9m 41s 897ms); test_e2e exit 0 (duration: 7m 53s 599ms); arch_test exit 0 (duration: 3s 811ms); security_scan exit 0 ([90m3:38AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 602d743 | 2027-01-01 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-01 |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2027-01-01 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 63db74f (árvore suja) | 2027-01-01 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -244,37 +244,52 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Em Ajustes, a equipe marca os gêneros que o bar toca, entre 14, e vê quantas músicas há em cada um. Com algum marcado, o cliente só encontra e só pede música do catálogo desses gêneros, também no karaokê e nas sugestões, e Buscar mostra "Este bar toca: ...". Música sem gênero não aparece nesse bar, e Ajustes avisa quantas são. O YouTube fica desligado, a não ser que o bar marque "Aceitar também músicas do YouTube, de qualquer gênero". Sem nenhum gênero marcado, o bar toca de tudo, como antes. A TV continua tocando a playlist da casa inteira, e o que já está na fila toca. O comando `juker admin venue` ganha `--genres` e `--external-any-genre`.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `de01877` a `2046d1e`, `6c804df` e `7a102aa`; esqueleto em `a012ebd`; código em `b7b1b66`, `8f03a4f`, `38987fa` e `be72c8d`.
+
+- `RequestRule.Allows` continua sendo a única regra do que o cliente pode pedir, agora com `KnownSong`, que junta a música, o gênero e se ela veio de fora.
+- O banco já deixa de fora a música de outro gênero, antes de ler e antes do limite de 20.
+- `VenueRules.HasExternalSongs` responde sozinho se o bar tem YouTube; a busca, o link e o painel usam a mesma resposta.
+- Uma migration que só acrescenta: `rules_genres` e `rules_external_songs_of_any_genre`, sem gênero e desmarcada por padrão.
+- Um samba do catálogo que aparece numa busca do YouTube continua recusado no bar de rock, mesmo com o YouTube aceito.
+- Um teste antigo (SPEC-0040:IT-04) proibia a palavra "Forró" em Ajustes, que agora mostra "Forró e piseiro": passou a conferir a lista inteira das músicas vetadas.
+- A revisão quebrou o código de 50 jeitos, e os testes pegaram 45. Dos 5 que escaparam, 3 ganharam teste em `7a102aa` (o gênero no link e o filtro no banco, na busca e nas sugestões), e 2 não mudam nada, porque o banco já filtrou.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | O resultado é o da tabela, e karaokê desligado recusa a versão karaokê em todos; `HasExternalSongs` é verdadeiro só com limite acima de 0 e sem gênero, ou com a… | PASS | `GenreRuleTests.cs`, `VenueRulesTests.cs`; CI 53098512672 do PR 65 |
+| UT-02 | As duas caixas estão marcadas dentro do `fieldset`, cada uma com o número, e os avisos de busca vazia e de músicas sem gênero aparecem só nas condições do contrato,… | PASS | `SettingsGenresTests.cs`, `VenueGenresTests.cs`; CI 53098512672 do PR 65 |
+| UT-03 | Os dois primeiros valem e os outros dão o texto do erro; a saída do comando mostra "Gêneros: todos" num bar e, no outro, "Gêneros: Rock, Blues e jazz" e "YouTube de… | PASS | `CommandOutputTests.cs`, `OptionLimitsTests.cs`; CI 53098512672 do PR 65 |
+| IT-01 | O Rock acha só os que têm Rock e o Samba acha todos; ao desmarcar tudo, o Rock acha todos na requisição seguinte | PASS | `VenueGenreTests.cs`, `FakeGenreTests.cs`, `VenueGenreTests.cs`; CI 53098512672 do PR 65 |
+| IT-02 | Pedir outro samba pelo código, por "Pedir de novo" e pelo link dá 422 com "Essa música não está disponível agora.", e o que esperava continua; Buscar não tem o botão… | PASS | `VenueGenreTests.cs`, `FakeGenreTests.cs`, `ExternalSongsTests.cs`, `VenueGenreTests.cs`; CI 53098512672 do PR 65 |
+| IT-03 | `SuggestAsync` traz só o rock, `GetHousePlaylistAsync` traz os dois, e a TV sem pedidos toca os dois | PASS | `VenueGenreTests.cs`, `FakeGenreTests.cs`, `VenueGenreTests.cs`; CI 53098512672 do PR 65 |
+| IT-04 | Os números são os do contrato, com os 14 gêneros na resposta; quando a equipe do Rock salva `genero=rock`, `genero=blues-jazz`, `genero=xyz` e `slug=samba`, só o Rock… | PASS | `GenreCountTests.cs`, `FakeGenreTests.cs`, `FakeSettingsTests.cs`, `GenresOptionTests.cs`, `VenueCommandTests.cs`, `SettingsGenresTests.cs`, `SettingsLogTests.cs`; CI 53098512672 do PR 65 |
+| E2E-01 | Vê "Ajustes salvos. Já estão valendo."; quando a comanda abre Buscar, vê "Este bar toca: Rock"; digitando o nome do samba, nada é achado, também com o modo karaokê… | PASS | `VenueGenresTests.cs`; CI 53098512672 do PR 65 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — filtro no banco, com uma consulta só ao catálogo (IT-01); o servidor recusa por código, "Pedir de novo" e link (IT-02); nenhuma chamada ao YouTube com ele desligado pelo gênero (IT-02); mudança vale na requisição seguinte (IT-01); caixas num `fieldset` com `legend`, 44×44 px, axe sem violação e sem rolagem lateral em 320 px (UT-02, E2E-01)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — as opções novas aparecem em `juker admin venue --help`; `docs/operations.md` e `docs/testing.md` vão no PR de versão do épico; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Duas leituras do contrato, para a pessoa conferir: com o YouTube desligado pelo gênero, o link de um samba do catálogo dá o aviso de YouTube desligado, que vem antes na ordem da SPEC-0046; e o número de músicas por gênero conta também as que passam da duração máxima e as versões karaokê de um bar sem karaokê.
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 65, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Duas leituras do contrato, para a pessoa conferir: com o YouTube desligado pelo gênero, o link de um samba do catálogo dá o aviso de YouTube desligado, que vem antes na ordem da SPEC-0046; e o número de músicas por gênero conta também as que passam da duração máxima e as versões karaokê de um bar sem karaokê.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0057`. -->

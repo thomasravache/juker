@@ -1,19 +1,19 @@
 # Índice de Specs
 
-> Gerado por `spec_graph.py index` em 2026-12-29 — não edite manualmente.
+> Gerado por `spec_graph.py index` em 2027-01-01 — não edite manualmente.
 
 ## Saúde
 
-- Validação (G0): **0 erro(s), 20 aviso(s)** — rode `spec_graph.py validate`
-- Specs: approved 1, in-progress 2, implemented 41, deprecated 4
+- Validação (G0): **0 erro(s), 22 aviso(s)** — rode `spec_graph.py validate`
+- Specs: approved 1, in-progress 2, implemented 45, deprecated 4
 - Impedimentos: **2 aberto(s)**, 12 resolvido(s)
 
 ## Impedimentos Abertos
 
 | Spec | ID | Tipo | Fase/Gate | Responsável | Aberto em | Idade | Descrição |
 |---|---|---|---|---|---|---|---|
-| SPEC-0006 | IMP-03 | externo | G6 | thomas | 2026-12-29 | 0d | Falta o servidor de verdade: conta no provedor, VPS, domínio e a decisão da SPEC-0043. A pessoa segue o docs/operations.md, guiada pelo agente na conversa. |
-| SPEC-0043 | IMP-01 | externo | G2 | thomas | 2026-12-28 | 1d | Falta o teste de uma hora na TV do bar, que só a pessoa pode fazer pelo tools/teste-tv/LEIA-ME.md, e as respostas em docs/piloto/teste-da-tv.md. O IT-01 fica vermelho até lá. |
+| SPEC-0006 | IMP-03 | externo | G6 | thomas | 2026-12-29 | 3d | Falta o servidor de verdade: conta no provedor, VPS, domínio e a decisão da SPEC-0043. A pessoa segue o docs/operations.md, guiada pelo agente na conversa. |
+| SPEC-0043 | IMP-01 | externo | G2 | thomas | 2026-12-28 | 4d | Falta o teste de uma hora na TV do bar, que só a pessoa pode fazer pelo tools/teste-tv/LEIA-ME.md, e as respostas em docs/piloto/teste-da-tv.md. O IT-01 fica vermelho até lá. |
 
 ## Cobertura de Pilares
 
@@ -42,8 +42,8 @@ Perfil: **padrao**
 
 | Onda | Spec | Título | Tier/Tam. | Status | Prontidão | Observação |
 |---|---|---|---|---|---|---|
-| 1 | SPEC-0006 | Servidor, domínio e segredos | full/M | in-progress | 🚧 parada por impedimento: IMP-03 (externo → thomas, 0d) |  |
-| 1 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | in-progress | 🚧 parada por impedimento: IMP-01 (externo → thomas, 1d) |  |
+| 1 | SPEC-0006 | Servidor, domínio e segredos | full/M | in-progress | 🚧 parada por impedimento: IMP-03 (externo → thomas, 3d) |  |
+| 1 | SPEC-0043 | Testar o YouTube na TV do bar | lite/S | in-progress | 🚧 parada por impedimento: IMP-01 (externo → thomas, 4d) |  |
 | 2 | SPEC-0044 | Chave do YouTube e catálogo de verdade | lite/S | approved | ⛔ aguarda implementação de SPEC-0043 |  |
 
 ## Épicos
@@ -54,6 +54,7 @@ Perfil: **padrao**
 | SPEC-0010 | Primeira noite: o Juker num bar de verdade | implemented | 19/19 implementadas |
 | SPEC-0037 | Logo depois da primeira noite | implemented | 10/10 implementadas |
 | SPEC-0042 | Depende de você: YouTube, chave e servidor | approved | 0/3 implementadas |
+| SPEC-0053 | Pedidos do teste em casa: busca ao digitar, karaokê e gêneros | implemented | 4/4 implementadas |
 
 ## Grafo de Dependências
 
@@ -140,6 +141,11 @@ flowchart LR
 | [SPEC-0050](SPEC-0050-dois-salvando-os-ajustes-ao-mesmo-tempo.md) | Dois salvando os Ajustes ao mesmo tempo | lite | fix | implemented | 2026-12-28 | — | SPEC-0040 | — |
 | [SPEC-0051](SPEC-0051-nenhum-segredo-no-texto-dos-registros.md) | Nenhum segredo no texto dos registros | lite | refactor | implemented | 2026-12-28 | — | SPEC-0040 | — |
 | [SPEC-0052](SPEC-0052-sobras-pequenas-das-tres-correcoes.md) | Sobras pequenas das três correções | lite | fix | implemented | 2026-12-29 | — | SPEC-0049, SPEC-0051 | — |
+| [SPEC-0053](SPEC-0053-pedidos-do-teste-em-casa-busca-ao-digitar-karaoke-e-generos.md) | Pedidos do teste em casa: busca ao digitar, karaokê e gêneros | epic | feature | implemented | 2026-12-30 | — | — | — |
+| [SPEC-0054](SPEC-0054-busca-que-aparece-enquanto-digita.md) | Busca que aparece enquanto digita | full | feature | implemented | 2026-12-30 | SPEC-0053 | — | — |
+| [SPEC-0055](SPEC-0055-karaoke-ligado-ou-desligado-pelo-bar.md) | Karaokê ligado ou desligado pelo bar | full | feature | implemented | 2026-12-30 | SPEC-0053 | SPEC-0054 | — |
+| [SPEC-0056](SPEC-0056-genero-das-musicas-no-catalogo.md) | Gênero das músicas no catálogo | full | feature | implemented | 2026-12-30 | SPEC-0053 | — | — |
+| [SPEC-0057](SPEC-0057-generos-que-o-bar-toca.md) | Gêneros que o bar toca | full | feature | implemented | 2026-12-30 | SPEC-0053 | SPEC-0055, SPEC-0056 | — |
 
 ## ADRs
 
@@ -171,3 +177,4 @@ flowchart LR
 | [ADR-0024](../adr/ADR-0024-youtube-no-piloto-cota-catalogo-do-bar-e-regras-do-player.md) | YouTube no piloto: cota, catálogo do bar e regras do player | accepted | ARQ-07, regra de texto da SPEC-0007 e testes das SPEC-0014, SPEC-0016, SPEC-0020, SPEC-0045 e SPEC-0046 |
 | [ADR-0025](../adr/ADR-0025-execucao-do-piloto-num-servidor-so-com-docker-compose-escrito-a-mao.md) | Execução do piloto num servidor só, com Docker Compose escrito à mão | accepted | Testes do pacote na SPEC-0035 e do ensaio na SPEC-0036 |
 | [ADR-0026](../adr/ADR-0026-processo-enxuto-para-um-desenvolvedor.md) | Processo enxuto para um desenvolvedor | accepted | Testes da SPEC-0031 sobre o CI e chaves do sdd-config.yml |
+| [ADR-0027](../adr/ADR-0027-trecho-que-responde-a-quem-digita.md) | Trecho que responde a quem digita | accepted | testes da SPEC-0054 e revisão do G4 |

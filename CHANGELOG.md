@@ -58,3 +58,7 @@ Cada entrada cita a spec de origem (`SPEC-NNNN`); gere-as com `spec_graph.py rep
 - Minhas músicas e pedir de novo (SPEC-0041)
 - Colar o link do YouTube (SPEC-0046)
 - Termos de uso no painel (SPEC-0047)
+- Busca que aparece enquanto digita (SPEC-0054)
+- Karaokê ligado ou desligado pelo bar (SPEC-0055)
+- Gênero das músicas no catálogo (SPEC-0056)
+- Gêneros que o bar toca (SPEC-0057)
