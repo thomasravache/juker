@@ -37,12 +37,13 @@ public sealed class SettingsBanTests(PostgresFixture db)
         await site.Factory.SetBannedAsync(site.Rock, anna.MediaId, banned: true);
         await site.Factory.SetBannedAsync(samba, other.MediaId, banned: true);
 
-        // Quando a Ana abre os ajustes, então vê as duas, em ordem de título
+        // Quando a Ana abre os ajustes, então vê só as duas, em ordem de título. O texto é o da lista inteira: a apagada ficou sem
+        // título no banco, e procurar pelo nome dela não a acharia
         using var ana = await site.EnterAsync();
         var page = await ana.OpenSettingsAsync();
         page.ValuesOf("mediaId").Should().Equal($"{anna.MediaId}", $"{zombie.MediaId}");
-        page.Text.Should().Match($"*Anna Júlia*{AdminSite.Artist}*Voltar a tocar*Zombie*{AdminSite.Artist}*Voltar a tocar*")
-            .And.NotContainAny("Boate Azul", "Forró", "Nenhuma música vetada.");
+        page.Section("Músicas que não tocam aqui").Should().Be(
+            $"Músicas que não tocam aqui Anna Júlia {AdminSite.Artist} Voltar a tocar Zombie {AdminSite.Artist} Voltar a tocar");
 
         // Quando devolve "Zombie" duas vezes, então as duas dão certo
         for (var time = 0; time < 2; time++)
