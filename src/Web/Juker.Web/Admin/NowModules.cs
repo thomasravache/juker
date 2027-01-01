@@ -32,7 +32,7 @@ internal sealed record NowModules(
         var votesAgainst = await Queue.ListVotesAgainstAsync(venue, ct).ConfigureAwait(false);
         var blocked = await Blocks.ListAsync(venue, ct).ConfigureAwait(false);
         var house = await Catalog.GetHousePlaylistAsync(venue, ct).ConfigureAwait(false);
-        var hasExternals = Externals.IsConfigured && rules.ExternalSearchesPerComanda > 0;
+        var hasExternals = Externals.IsConfigured && rules.HasExternalSongs;
         bool? acceptsExternals = hasExternals ? await Externals.IsEnabledAsync(venue, ct).ConfigureAwait(false) : null;
         return new NowModel
         {

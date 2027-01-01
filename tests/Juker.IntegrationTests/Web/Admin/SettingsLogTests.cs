@@ -21,6 +21,7 @@ public sealed class SettingsLogTests(PostgresFixture db)
         nameof(VenueSettings.Name), nameof(VenueSettings.ComandaMin), nameof(VenueSettings.ComandaMax),
         nameof(VenueSettings.MaxPendingPerComanda), nameof(VenueSettings.MaxVideoMinutes), nameof(VenueSettings.RepeatMinutes),
         nameof(VenueSettings.VotesToRemove), nameof(VenueSettings.ExternalSearchesPerComanda), nameof(VenueSettings.Karaoke),
+        nameof(VenueSettings.Genres), nameof(VenueSettings.ExternalSongsOfAnyGenre),
     ];
 
     [Fact]
@@ -79,6 +80,28 @@ public sealed class SettingsLogTests(PostgresFixture db)
         (await ana.SendAsync(SettingsSteps.Address, SettingsSteps.WithoutKaraoke(await ana.OpenSettingsAsync()))).ShouldBeSaved();
 
         FieldsIn(LinesBy(staff, logs, start).Should().ContainSingle().Subject).Should().Equal(nameof(VenueSettings.Karaoke));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0057:IT-04")]
+    public async Task Generos_mudados_deixam_uma_linha_so_com_o_nome_do_campo()
+    {
+        using var logs = new RecordingLoggerProvider();
+        await using var site = await OpenAsync(logs);
+        var staff = await SignInAnaAsync(site);
+        using var ana = await site.EnterAsync();
+        var start = logs.Records.Count;
+
+        // Quando ela marca um gênero, então a linha diz o campo, e não qual gênero
+        (await ana.SaveFromAsync(await ana.OpenSettingsAsync(), (SettingsSteps.Genre, "sertanejo"))).ShouldBeSaved();
+        var chosen = LinesBy(staff, logs, start).Should().ContainSingle().Subject;
+        FieldsIn(chosen).Should().Equal(nameof(VenueSettings.Genres));
+        chosen.Should().NotContainEquivalentOf("sertanejo");
+
+        // E a caixa do YouTube é outro campo
+        start = logs.Records.Count;
+        (await ana.SaveFromAsync(await ana.OpenSettingsAsync(), (SettingsSteps.AnyGenre, 1))).ShouldBeSaved();
+        FieldsIn(LinesBy(staff, logs, start).Should().ContainSingle().Subject).Should().Equal(nameof(VenueSettings.ExternalSongsOfAnyGenre));
     }
 
     [Fact]

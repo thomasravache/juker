@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Juker.SharedKernel\Juker.SharedKernel.csproj" />
     <ProjectReference Include="..\..\Sessions\Juker.Modules.Sessions.Contracts\Juker.Modules.Sessions.Contracts.csproj" />
+    <ProjectReference Include="..\..\Venues\Juker.Modules.Venues.Contracts\Juker.Modules.Venues.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

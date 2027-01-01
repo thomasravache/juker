@@ -63,20 +63,21 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     public IQueryable<MissedSearch> MissedSearchesOfAllVenues => MissedSearches.IgnoreQueryFilters(TenantFilter);
 
     /// <summary>
-    /// As músicas como o bar da requisição as vê, já no formato do contrato, menos a miniatura: ela não vem do banco, e a
-    /// busca lê muito mais músicas do que mostra. Entram as de fora do catálogo, menos as que perderam os dados.
+    /// As músicas como o bar da requisição as vê, com o que a <see cref="RequestRule"/> olha. O <see cref="KnownSong.Item"/> já está
+    /// no formato do contrato, menos a miniatura: ela não vem do banco, e a busca lê muito mais músicas do que mostra. Entram as de
+    /// fora do catálogo, menos as que perderam os dados.
     /// </summary>
-    public IQueryable<MediaItem> Items => ToItems(Media.Where(media => media.Duration > TimeSpan.Zero));
+    public IQueryable<KnownSong> Songs => ToSongs(Media.Where(media => media.Duration > TimeSpan.Zero));
 
     /// <summary>Só as do catálogo do bar, que uma pessoa importou.</summary>
-    public IQueryable<MediaItem> CatalogItems => ToItems(Media.Where(media => !media.IsExternal));
+    public IQueryable<KnownSong> CatalogSongs => ToSongs(Media.Where(media => !media.IsExternal));
 
     /// <summary>A playlist da casa do bar da requisição, na ordem dela, só com o que toca lá.</summary>
-    public IQueryable<MediaItem> HouseItems => HousePlaylist
-        .Join(Items, entry => entry.MediaId, item => item.MediaId, (entry, item) => new { entry.Position, Item = item })
-        .Where(entry => entry.Item.Playable)
+    public IQueryable<KnownSong> HouseSongs => HousePlaylist
+        .Join(Songs, entry => entry.MediaId, song => song.Item.MediaId, (entry, song) => new { entry.Position, Song = song })
+        .Where(entry => entry.Song.Item.Playable)
         .OrderBy(entry => entry.Position)
-        .Select(entry => entry.Item);
+        .Select(entry => entry.Song);
 
     /// <summary>
     /// Espera a vez até o fim da transação: importação, resposta de busca ou de link, conferência, veto e limpeza não disputam as mesmas músicas.
@@ -206,15 +207,20 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         });
     }
 
-    private IQueryable<MediaItem> ToItems(IQueryable<Media> songs) => songs.Select(media => new MediaItem
+    private IQueryable<KnownSong> ToSongs(IQueryable<Media> songs) => songs.Select(media => new KnownSong
     {
-        MediaId = media.Id,
-        Provider = VideoProvider.Name,
-        ExternalId = media.ExternalId,
-        Title = media.Title,
-        Artist = media.Artist,
-        Kind = media.Kind,
-        Duration = media.Duration,
-        Playable = media.Available && !MediaBans.Any(ban => ban.MediaId == media.Id),
+        Item = new MediaItem
+        {
+            MediaId = media.Id,
+            Provider = VideoProvider.Name,
+            ExternalId = media.ExternalId,
+            Title = media.Title,
+            Artist = media.Artist,
+            Kind = media.Kind,
+            Duration = media.Duration,
+            Playable = media.Available && !MediaBans.Any(ban => ban.MediaId == media.Id),
+        },
+        Genres = media.Genres,
+        IsExternal = media.IsExternal,
     });
 }

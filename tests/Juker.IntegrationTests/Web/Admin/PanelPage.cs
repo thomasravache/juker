@@ -66,12 +66,13 @@ internal sealed partial class PanelPage
     public string? ValueOf(string field) => ValuesOf(field) is [var first, ..] ? first : null;
 
     /// <summary>Os valores de todos os campos com este nome, na ordem da página.</summary>
-    public IReadOnlyList<string> ValuesOf(string field) =>
-        [.. InputsNamed(field).Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value))];
+    public IReadOnlyList<string> ValuesOf(string field) => [.. InputsNamed(field).Select(ValueIn)];
 
     /// <summary>Se a caixa com este nome está marcada, ou nulo se a página não a tem.</summary>
-    public bool? IsChecked(string field) =>
-        InputsNamed(field).SingleOrDefault() is { } box ? Checked().IsMatch(QuotedValue().Replace(box, "")) : null;
+    public bool? IsChecked(string field) => InputsNamed(field).SingleOrDefault() is { } box ? IsMarked(box) : null;
+
+    /// <summary>Os valores das caixas com este nome que estão marcadas, na ordem da página.</summary>
+    public IReadOnlyList<string> CheckedIn(string field) => [.. InputsNamed(field).Where(IsMarked).Select(ValueIn)];
 
     /// <summary>Os campos marcados como errados, na ordem da página.</summary>
     public IReadOnlyList<string> InvalidFields() =>
@@ -93,6 +94,10 @@ internal sealed partial class PanelPage
     private IEnumerable<string> InputsNamed(string field) => Input().Matches(Html)
         .Select(input => input.Value)
         .Where(input => input.Contains($"name=\"{field}\"", StringComparison.Ordinal));
+
+    private static string ValueIn(string input) => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value);
+
+    private static bool IsMarked(string box) => Checked().IsMatch(QuotedValue().Replace(box, ""));
 
     private string? SectionHtml(string name) => Section().Matches(Dialog().Replace(Html, ""))
         .Select(section => section.Value)

@@ -26,6 +26,12 @@ public sealed record VenueSettings
     /// <summary>Se o bar tem karaokê.</summary>
     public required bool Karaoke { get; init; }
 
+    /// <summary>Os gêneros que o cliente pode pedir. Sem nenhum, o bar toca de tudo.</summary>
+    public required Genres Genres { get; init; }
+
+    /// <summary>Se o bar aceita também as músicas de fora, que não têm gênero. Só importa com algum gênero escolhido.</summary>
+    public required bool ExternalSongsOfAnyGenre { get; init; }
+
     /// <summary>
     /// Nome da propriedade → texto do erro (a faixa de comandas usa a chave <see cref="ComandaMin"/>). Vazio: tudo vale.
     /// </summary>

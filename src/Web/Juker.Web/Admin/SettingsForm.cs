@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Juker.Modules.Venues.Contracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace Juker.Web.Admin;
 
@@ -25,6 +26,12 @@ public sealed record SettingsForm(
 
     /// <summary>Se a caixa "Modo karaokê" está marcada. O navegador não envia a desmarcada: sem ela, o bar fica sem karaokê (SPEC-0055).</summary>
     public bool Karaoke { get; init; }
+
+    /// <summary>Os gêneros marcados em "Gêneros que o bar toca" (SPEC-0057). Nenhum: o bar toca de tudo.</summary>
+    public Genres Genres { get; init; }
+
+    /// <summary>Se a caixa "Aceitar também músicas do YouTube, de qualquer gênero" está marcada (SPEC-0057).</summary>
+    public bool ExternalSongsOfAnyGenre { get; init; }
 
     /// <summary>
     /// O <c>visto</c>: o resumo das regras que a página mostrou ao abrir, para não salvar por cima da mudança de outra pessoa
@@ -49,6 +56,8 @@ public sealed record SettingsForm(
             TextOf(rules.ExternalSearchesPerComanda))
         {
             Karaoke = rules.Karaoke,
+            Genres = rules.Genres,
+            ExternalSongsOfAnyGenre = rules.ExternalSongsOfAnyGenre,
         };
         return form with { Seen = form.Summarize() };
     }
@@ -69,7 +78,9 @@ public sealed record SettingsForm(
             form["votosTirar"],
             form["buscas"])
         {
-            Karaoke = string.Equals(form["karaoke"], "1", StringComparison.Ordinal),
+            Karaoke = IsChecked(form["karaoke"]),
+            Genres = GenresOf(form["genero"]),
+            ExternalSongsOfAnyGenre = IsChecked(form["qualquerGenero"]),
             Seen = form["visto"],
         };
     }
@@ -86,6 +97,8 @@ public sealed record SettingsForm(
         VotesToRemove = NumberOf(VotesToRemove),
         ExternalSearchesPerComanda = NumberOf(ExternalSearchesPerComanda),
         Karaoke = Karaoke,
+        Genres = Genres,
+        ExternalSongsOfAnyGenre = ExternalSongsOfAnyGenre,
     };
 
     // Uma regra por linha, com o nome no fim: só ele poderia ter uma quebra de linha.
@@ -99,6 +112,8 @@ public sealed record SettingsForm(
         VotesToRemove,
         ExternalSearchesPerComanda,
         Karaoke ? "1" : "0",
+        GenreList.Write(Genres),
+        ExternalSongsOfAnyGenre ? "1" : "0",
         Name))));
 
     // Só algarismos, como no comando venue.
@@ -106,4 +121,10 @@ public sealed record SettingsForm(
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : NotANumber;
 
     private static string TextOf(double number) => number.ToString(CultureInfo.InvariantCulture);
+
+    private static bool IsChecked(string? value) => string.Equals(value, "1", StringComparison.Ordinal);
+
+    // Um valor por vez: o que não está na lista, que a página nunca manda, fica de fora sem levar os outros.
+    private static Genres GenresOf(StringValues slugs) =>
+        slugs.Aggregate(Genres.None, (genres, slug) => genres | (GenreList.Read(slug ?? "") ?? Genres.None));
 }

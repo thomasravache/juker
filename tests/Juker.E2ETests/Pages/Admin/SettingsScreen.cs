@@ -17,11 +17,21 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
     /// <summary>A caixa que diz se o bar tem karaokê (SPEC-0055).</summary>
     public ILocator Karaoke => Page.GetByRole(AriaRole.Checkbox, new() { Name = "Modo karaokê", Exact = true });
 
+    /// <summary>As caixas de "Gêneros que o bar toca", na ordem da página (SPEC-0057).</summary>
+    public ILocator Genres => GenreBoxes(".+");
+
     public ILocator CurrentPassword => Page.GetByLabel("Senha atual", new() { Exact = true });
 
     public ILocator ShowPassword => Page.GetByLabel("Mostrar senha", new() { Exact = true });
 
     private ILocator Question => Page.GetByRole(AriaRole.Dialog);
+
+    /// <summary>A caixa do gênero com este nome, que tem do lado quantas músicas dele há no catálogo.</summary>
+    public ILocator Genre(string name) => GenreBoxes(name);
+
+    /// <summary>Em quantas colunas as caixas dos gêneros aparecem.</summary>
+    public Task<int> CountGenreColumnsAsync() => Genres.EvaluateAllAsync<int>(
+        "boxes => new Set(boxes.map(box => Math.round(box.getBoundingClientRect().left))).size");
 
     /// <summary>Este texto, à vista.</summary>
     public ILocator Shown(string text) => Page.GetByText(text).Filter(new() { Visible = true });
@@ -66,6 +76,10 @@ internal sealed partial class SettingsScreen(IPage page) : PageObject(page)
           .filter(({ box }) => box.width < 44 || box.height < 44)
           .map(({ element, box }) => `${element.name || element.textContent.trim()}: ${box.width}×${box.height}`)
         """);
+
+    private ILocator GenreBoxes(string name) => Page
+        .GetByRole(AriaRole.Group, new() { Name = "Gêneros que o bar toca", Exact = true })
+        .GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex($@"^{name} \(\d+\)$", RegexOptions.None, TimeSpan.FromSeconds(1)) });
 
     private ILocator Button(string name, ILocator? part = null) =>
         (part ?? Page.Locator("body")).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });

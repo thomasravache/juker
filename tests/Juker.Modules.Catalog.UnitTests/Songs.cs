@@ -1,4 +1,6 @@
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Catalog.Domain;
+using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Catalog.UnitTests;
 
@@ -16,4 +18,8 @@ internal static class Songs
         Duration = TimeSpan.FromMinutes(4),
         Playable = true,
     };
+
+    /// <summary>A música como a regra do pedido a recebe: do catálogo e sem gênero, se o teste não diz outra coisa.</summary>
+    public static KnownSong Known(MediaItem item, Genres genres = Genres.None, bool isExternal = false) =>
+        new() { Item = item, Genres = genres, IsExternal = isExternal };
 }

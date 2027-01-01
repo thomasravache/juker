@@ -59,6 +59,8 @@ public sealed class FakeVenues(TimeProvider time) : IVenuesModule
             VotesToRemove = settings.VotesToRemove,
             ExternalSearchesPerComanda = settings.ExternalSearchesPerComanda,
             Karaoke = settings.Karaoke,
+            Genres = settings.Genres,
+            ExternalSongsOfAnyGenre = settings.ExternalSongsOfAnyGenre,
         });
         return Result.Success();
     }

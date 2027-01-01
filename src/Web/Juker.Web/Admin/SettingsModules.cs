@@ -18,8 +18,16 @@ internal sealed record SettingsModules(
     {
         var info = await Venues.FindAsync(venue, ct).ConfigureAwait(false);
         var rules = await Venues.GetRulesAsync(venue, ct).ConfigureAwait(false);
+        var counts = await Catalog.CountByGenreAsync(venue, ct).ConfigureAwait(false);
         var banned = await Catalog.ListBannedAsync(venue, ct).ConfigureAwait(false);
         var player = await Playback.GetStatusAsync(venue, ct).ConfigureAwait(false);
-        return new SettingsModel { Form = SettingsForm.Of(info!, rules), Banned = banned, TvConnected = player.Connected };
+        return new SettingsModel
+        {
+            Form = SettingsForm.Of(info!, rules),
+            Genres = rules.Genres,
+            Counts = counts,
+            Banned = banned,
+            TvConnected = player.Connected,
+        };
     }
 }

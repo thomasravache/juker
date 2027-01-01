@@ -54,6 +54,24 @@ else
           <label class="karaoke"><input type="checkbox" name="karaoke" value="1" checked="@Form.Karaoke" aria-describedby="karaoke-dica" /> Modo karaokê</label>
           <p id="karaoke-dica" class="field-hint">Desmarcado, as versões karaokê somem da busca e ninguém consegue pedir.</p>
         </div>
+        <fieldset class="genres" aria-describedby="genero-dica">
+          <legend>Gêneros que o bar toca</legend>
+          <p id="genero-dica" class="field-hint">Sem nenhum marcado, o bar toca de tudo.</p>
+          <div class="genre-list">
+            @foreach (var genre in GenreList.All)
+            {
+              <label class="genre"><input type="checkbox" name="genero" value="@genre.Slug" checked="@Form.Genres.HasFlag(genre.Genre)" /> @genre.Name (@Model.Counts.Songs[genre.Genre])</label>
+            }
+          </div>
+        </fieldset>
+        @foreach (var warning in GenreWarnings())
+        {
+          <Notice Kind="NoticeKind.Warning">@warning</Notice>
+        }
+        <div>
+          <label class="genre"><input type="checkbox" name="qualquerGenero" value="1" checked="@Form.ExternalSongsOfAnyGenre" aria-describedby="qualquerGenero-dica" /> Aceitar também músicas do YouTube, de qualquer gênero</label>
+          <p id="qualquerGenero-dica" class="field-hint">O Juker não sabe o gênero dos vídeos do YouTube. Com gêneros marcados acima e esta caixa desmarcada, a busca no YouTube e o link ficam desligados.</p>
+        </div>
         <Button Once="true" id="salvar">Salvar ajustes</Button>
       </form>
     </section>
@@ -133,6 +151,27 @@ else
     { Errors.Count: > 0 } => "Confira os campos marcados.",
     _ => Model.PasswordError,
   };
+
+  // Falam do que já vale, e não do que a pessoa marcou e ainda não salvou.
+  private IEnumerable<string> GenreWarnings()
+  {
+    if (Model.Genres == Genres.None)
+    {
+      yield break;
+    }
+
+    if (!GenreList.All.Any(genre => Model.Genres.HasFlag(genre.Genre) && Model.Counts.Songs[genre.Genre] > 0))
+    {
+      yield return "Nenhuma música do catálogo é dos gêneros marcados. A busca do cliente está vazia.";
+    }
+
+    if (Model.Counts.WithoutGenre is > 0 and var count)
+    {
+      yield return count == 1
+        ? "1 música do catálogo está sem gênero e não aparece na busca. Avise quem instalou o Juker."
+        : $"{count} músicas do catálogo estão sem gênero e não aparecem na busca. Avise quem instalou o Juker.";
+    }
+  }
 
   private string? RangeError => ErrorOf(nameof(VenueSettings.ComandaMin));
 

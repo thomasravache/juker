@@ -19,7 +19,7 @@ public sealed class RequestRuleTests
     [Theory]
     [MemberData(nameof(Kinds))]
     public void Com_karaoke_todo_tipo_pode_ser_pedido(MediaKind kind) =>
-        RequestRule.Allows(Songs.Song("Evidências", "Banda Juker", kind), WithKaraoke).Should().BeTrue();
+        RequestRule.Allows(Songs.Known(Songs.Song("Evidências", "Banda Juker", kind)), WithKaraoke).Should().BeTrue();
 
     [Theory]
     [InlineData(MediaKind.Clip, true)]
@@ -28,10 +28,10 @@ public sealed class RequestRuleTests
     [InlineData(MediaKind.Live, true)]
     [InlineData(MediaKind.Other, true)]
     public void Sem_karaoke_so_a_versao_karaoke_nao_pode(MediaKind kind, bool isAllowed) =>
-        RequestRule.Allows(Songs.Song("Evidências", "Banda Juker", kind), WithoutKaraoke).Should().Be(isAllowed);
+        RequestRule.Allows(Songs.Known(Songs.Song("Evidências", "Banda Juker", kind)), WithoutKaraoke).Should().Be(isAllowed);
 
     // O tipo é escolhido por uma pessoa: a palavra no título não diz nada (ADR-0024).
     [Fact]
     public void Sem_karaoke_o_clipe_com_a_palavra_no_titulo_continua_podendo() =>
-        RequestRule.Allows(Songs.Song("Evidências (Karaokê)", "Canal do Karaokê"), WithoutKaraoke).Should().BeTrue();
+        RequestRule.Allows(Songs.Known(Songs.Song("Evidências (Karaokê)", "Canal do Karaokê")), WithoutKaraoke).Should().BeTrue();
 }

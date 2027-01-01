@@ -123,6 +123,8 @@ public sealed class FakeKaraokeTests(PostgresFixture db)
             VotesToRemove = 5,
             ExternalSearchesPerComanda = 5,
             Karaoke = false,
+            Genres = Genres.None,
+            ExternalSongsOfAnyGenre = false,
         };
         (await host.Venues.UpdateAsync(new StaffIdentity(Guid.NewGuid(), host.Venue, "Ana"), settings, cancellationToken)).Error.Should().BeNull();
     }
