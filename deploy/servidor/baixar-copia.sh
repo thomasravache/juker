@@ -21,7 +21,7 @@ no_servidor() {
 }
 
 # A soma e o nome da mais nova, pela data do arquivo. Sem cópia, nada.
-mais_nova="$(no_servidor 'cd /opt/juker/deploy/copias 2> /dev/null || exit 0
+mais_nova="$(no_servidor 'cd /srv/apps/juker/copias 2> /dev/null || exit 0
   find . -maxdepth 1 -type f -name "juker-*.dump" -printf "%T@ %f\n" | LC_ALL=C sort -rn | head -n 1 |
     cut -d " " -f 2- | xargs -r -d "\n" sha256sum --')" || falhar "Não consegui falar com $destino."
 [[ -n "$mais_nova" ]] || falhar "O servidor ainda não tem cópia."
@@ -36,7 +36,7 @@ chegando=""
 trap '[[ -z "$chegando" ]] || rm -f -- "$chegando"' EXIT
 # O mktemp já cria o arquivo com permissão 600.
 chegando="$(mktemp -- "$pasta/.incompleta-XXXXXX")" || falhar "Não consegui gravar em $pasta."
-{ no_servidor "cat '/opt/juker/deploy/copias/$nome'" > "$chegando" &&
+{ no_servidor "cat '/srv/apps/juker/copias/$nome'" > "$chegando" &&
   [[ "$(sha256sum < "$chegando")" == "$soma  -" ]] &&
   sync -- "$chegando" &&
   mv -fT -- "$chegando" "$pasta/$nome"; } ||

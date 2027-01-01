@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# As portas que alguém atende, de portas: "endereço|porta|programa|processo". Só há TCP.
+# Entende -l, -t, -n, -p, -H, -4, -6 e um filtro com "sport".
+set -euo pipefail
+estado=/falso/estado
+opcoes=""
+filtro=""
+for argumento in "$@"; do
+  case "$argumento" in
+    --no-header) opcoes+=H ;;
+    --processes) opcoes+=p ;;
+    --*) ;;
+    -*) opcoes+="${argumento#-}" ;;
+    *) filtro+=" $argumento" ;;
+  esac
+done
+[[ "$opcoes" != *u* || "$opcoes" == *t* ]] || exit 0
+# Com TCP e UDP juntos, o ss mostra de qual é cada linha.
+tipo=""
+[[ "$opcoes" != *u* ]] || tipo="tcp   "
+[[ "$opcoes" == *H* ]] || echo "${tipo:+Netid }State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process"
+while IFS='|' read -r endereco porta programa processo; do
+  [[ -n "$porta" ]] || continue
+  [[ "$filtro" != *sport* || "$filtro " =~ [:\ ]${porta}[\ \)] ]] || continue
+  [[ "$opcoes" != *4* || "$endereco" != *:* ]] || continue
+  [[ "$opcoes" != *6* || "$endereco" == *:* ]] || continue
+  outro="0.0.0.0:*"
+  [[ "$endereco" != *:* ]] || outro="[::]:*"
+  quem=""
+  [[ "$opcoes" != *p* ]] || quem="users:((\"$programa\",pid=$processo,fd=3))"
+  printf '%sLISTEN 0      4096   %s:%s %s %s\n' "$tipo" "$endereco" "$porta" "$outro" "$quem"
+done < "$estado/portas"

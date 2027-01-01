@@ -19,7 +19,7 @@ public sealed class ServerPackageTests(SharedPackage shared) : IClassFixture<Sha
     private const string Domain = "juker.internal";
     private const string DailyBackup = "servidor/copia-diaria.sh";
     private const string BackupFailed = "A cópia de segurança do Juker falhou.";
-    private const string AccessLog = "/registros/acesso.log";
+    private const string AccessLog = "/registros/juker/acesso.log";
     private const string ForgedAddress = "203.0.113.9";
 
     private const UnixFileMode OnlyOwnerFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;

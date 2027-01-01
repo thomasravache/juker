@@ -1,0 +1,142 @@
+#!/usr/bin/perl
+# O firewall. Como o de verdade: vale a primeira regra que serve; a mesma regra com outra ação troca a antiga no lugar dela, e uma
+# parecida vai para o fim; o padrão e o IPV6 ficam em /etc/default/ufw.
+# firewall-regras tem uma regra por linha, na ordem: "22/tcp", que libera para todos, ou "deny 22", "allow 22,3000/tcp", que é uma só,
+# "allow OpenSSH", "allow from 198.51.100.7 to any port 22 proto tcp".
+# Existe firewall-ligado enquanto está ligado.
+use strict;
+use warnings;
+
+my $estado = '/falso/estado';
+my $padroes = '/etc/default/ufw';
+
+sub ler { my ($f) = @_; open my $h, '<', $f or return (); chomp(my @l = <$h>); return @l }
+sub gravar { my ($f, @l) = @_; open my $h, '>', $f or die "$f: $!"; print $h map { "$_\n" } @l }
+sub padrao { my ($nome) = @_; my ($v) = map { /^$nome="?([^"]*)"?$/ ? $1 : () } ler($padroes); return $v // '' }
+sub regras { return map { / / ? $_ : "allow $_" } ler("$estado/firewall-regras") }
+sub guardar { gravar("$estado/firewall-regras", map { s{^allow (\d+(?:/(?:tcp|udp))?)$}{$1}r } @_) }
+sub falhar { print STDERR "ERROR: @_\n"; exit 1 }
+
+{ open my $h, '>>', "$estado/chamadas" or die $!; print $h "ufw @ARGV\n" }
+
+# A regra de um pedido, escrita sempre do mesmo jeito. O serviço ssh vira a porta dele; o programa OpenSSH continua com o nome.
+sub entender {
+  my ($acao, @resto) = @_;
+  $acao =~ /^(allow|deny|reject|limit)$/ or falhar('Invalid syntax');
+  my ($de, $porta_de, $porta, $protocolo) = ('any', '', '', '');
+  my $lado = '';
+  while (@resto) {
+    my $palavra = shift @resto;
+    if ($palavra eq 'comment') { last }
+    elsif ($palavra =~ /^(in|log|log-all)$/) { }
+    elsif ($palavra eq 'from') { $de = shift @resto; $lado = 'de' }
+    elsif ($palavra eq 'to') { shift @resto; $lado = 'para' }
+    elsif ($palavra eq 'proto') { $protocolo = shift @resto }
+    elsif ($palavra eq 'port') { if ($lado eq 'de') { $porta_de = shift @resto } else { $porta = shift @resto } }
+    elsif ($palavra =~ /^(ssh|OpenSSH)$/) { ($porta, $protocolo) = $palavra eq 'ssh' ? ('22', 'tcp') : ($palavra, '') }
+    elsif ($palavra =~ m{^(\d+(?:[:,]\d+)*)(?:/(tcp|udp))?$}) { ($porta, $protocolo) = ($1, $2 // '') }
+    else { falhar("Could not find a profile matching '$palavra'") }
+  }
+  $de = 'any' if $de =~ m{^(Anywhere|0\.0\.0\.0/0|::/0)$};
+  falhar("Must specify 'tcp' or 'udp' with multiple ports") if "$porta$porta_de" =~ /[:,]/ && !$protocolo;
+  return "$acao $porta" . ($protocolo && "/$protocolo") if $de eq 'any' && !$porta_de && length $porta;
+  return "$acao from $de" . ($porta_de && " port $porta_de") . ' to any' . (length $porta ? " port $porta" : '') . ($protocolo && " proto $protocolo");
+}
+sub sem_acao { return $_[0] =~ s/^\S+ //r }
+
+# Uma linha do ufw status: para onde, ação e de onde. Em IPv6, só o que não é de um endereço IPv4.
+sub colunas {
+  my ($regra, $v6) = @_;
+  my ($acao, $alvo) = $regra =~ /^(\S+) (.*)$/;
+  my $de = 'Anywhere';
+  my $livre = 1;
+  if ($alvo =~ /^from (\S+)(?: port (\S+))? to any(?: port (\S+))?(?: proto (\S+))?$/) {
+    my ($origem, $porta_de, $porta, $protocolo) = ($1, $2, $3, $4 ? "/$4" : '');
+    $livre = $origem eq 'any';
+    return if !$livre && $v6 != ($origem =~ /:/ ? 1 : 0);
+    $de = $livre ? ($porta_de ? "$porta_de$protocolo" : 'Anywhere') : $origem . ($porta_de ? " $porta_de$protocolo" : '');
+    $alvo = defined $porta ? "$porta$protocolo" : 'Anywhere';
+  }
+  my $marca = $v6 && $livre ? ' (v6)' : '';
+  return ("$alvo$marca", uc $acao, "$de$marca");
+}
+sub listar {
+  my @regras = regras();
+  return ((map { [$_, 0] } @regras), (padrao('IPV6') eq 'yes' ? map { [$_, 1] } @regras : ()));
+}
+
+sub mostrar {
+  my ($modo) = @_;
+  return "Status: inactive\n" unless -e "$estado/firewall-ligado";
+  my $tela = "Status: active\n";
+  my %nome = (DROP => 'deny', ACCEPT => 'allow', REJECT => 'reject');
+  $tela .= "Logging: on (low)\nDefault: $nome{padrao('DEFAULT_INPUT_POLICY')} (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n"
+    if $modo eq 'verbose';
+  my $numero = 0;
+  my @linhas;
+  for (listar()) {
+    my ($para, $acao, $de) = colunas(@$_) or next;
+    $acao .= ' IN' if $modo;
+    push @linhas, sprintf '%s%-26s %-11s %s', ($modo eq 'numbered' ? sprintf('[%2d] ', ++$numero) : ''), $para, $acao, $de;
+  }
+  return $tela unless @linhas;
+  return $tela . sprintf("\n%-26s %-11s %s\n%-26s %-11s %s\n", 'To', 'Action', 'From', '--', '------', '----') . join("\n", @linhas) . "\n";
+}
+
+sub acrescentar {
+  my ($posicao, @pedido) = @_;
+  my $nova = entender(@pedido);
+  my @regras = regras();
+  my ($igual) = grep { sem_acao($regras[$_]) eq sem_acao($nova) } 0 .. $#regras;
+  if (defined $igual && $regras[$igual] eq $nova) { print "Skipping adding existing rule\n"; return }
+  if (defined $igual) { $regras[$igual] = $nova; print "Rule updated\n" }
+  elsif (defined $posicao) { splice @regras, $posicao, 0, $nova; print "Rule inserted\n" }
+  else { push @regras, $nova; print "Rule added\n" }
+  guardar(@regras);
+}
+
+sub apagar {
+  my (@pedido) = @_;
+  my @regras = regras();
+  my $qual;
+  if ("@pedido" =~ /^\d+$/) {
+    my $linha = (grep { my @c = colunas(@$_); @c } listar())[$pedido[0] - 1] or falhar("Could not find rule '$pedido[0]'");
+    $qual = $linha->[0];
+  } else {
+    $qual = entender(@pedido);
+  }
+  if (!grep { $_ eq $qual } @regras) { print "Could not delete non-existent rule\n"; return }
+  guardar(grep { $_ ne $qual } @regras);
+  print "Rule deleted\n";
+}
+
+shift @ARGV while @ARGV && $ARGV[0] =~ /^--/;
+my ($comando, @resto) = @ARGV;
+$comando //= '';
+if ($comando eq 'status') { print mostrar($resto[0] // '') }
+elsif ($comando eq 'show') {
+  my @regras = regras();
+  print "Added user rules (see 'ufw status' for running firewall):\n", @regras ? map { "ufw $_\n" } @regras : "(None)\n";
+}
+elsif ("@ARGV" eq 'app info OpenSSH') {
+  print "Profile: OpenSSH\nTitle: Secure shell server, an rshd replacement\nDescription: OpenSSH is a free implementation of the Secure Shell protocol.\n\nPort:\n  22/tcp\n";
+}
+elsif ($comando eq 'enable') { gravar("$estado/firewall-ligado"); print "Firewall is active and enabled on system startup\n" }
+elsif ($comando eq 'disable') { unlink "$estado/firewall-ligado"; print "Firewall stopped and disabled on system startup\n" }
+elsif ($comando eq 'default') {
+  my ($qual, $lado) = @resto;
+  ($qual, $lado) = ($lado, $qual) if $qual =~ /^(incoming|outgoing|routed)$/;
+  my %politica = (deny => 'DROP', allow => 'ACCEPT', reject => 'REJECT');
+  gravar($padroes, map { s/^(DEFAULT_INPUT_POLICY)=.*/$1="$politica{$qual}"/r } ler($padroes)) if ($lado // 'incoming') eq 'incoming';
+}
+elsif ($comando =~ /^(allow|deny|reject|limit)$/) { acrescentar(undef, $comando, @resto) }
+elsif ($comando eq 'prepend') { acrescentar(0, @resto) }
+elsif ($comando eq 'insert') {
+  my $posicao = shift @resto;
+  my @regras = regras();
+  falhar("Invalid position '$posicao'") if $posicao < 1 || $posicao > @regras;
+  acrescentar($posicao - 1, @resto);
+}
+elsif ($comando eq 'delete') { apagar(@resto) }
+elsif ($comando =~ /^(logging|reload|version)$/) { }
+else { print STDERR "O ufw de mentira não faz isto: @ARGV\n"; exit 1 }

@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# A linha de comando do Docker é a de verdade, e quem responde é o docker.pl. Só o Compose é de mentira: anota o que recebeu e,
+# na pasta da entrada, faz de conta que ela sobe, com as portas 80 e 443. Se o teste trouxe o programa do Caddy, ele roda de verdade
+# aqui, com a pasta da entrada no lugar de /etc/caddy: um arquivo quebrado o impede de subir, e um reload dele é recusado.
+# Em rede-quebrada, "criar" faz o Docker recusar uma rede nova (docker.pl), e "subir", o compose up.
+set -euo pipefail
+estado=/falso/estado
+echo "docker $*" >> "$estado/chamadas"
+entrada=/srv/apps/entrada
+no_ar() { kill -0 "$(cat "$estado/entrada-processo" 2> /dev/null)" 2> /dev/null; }
+
+# Roda o Caddy de verdade com o comando que vem depois das opções do docker, sobre uma cópia do que o contêiner veria em /etc/caddy:
+# a pasta dada e, por cima, as do -v e do --mount. Sem o programa, está tudo certo.
+rodar_caddy() { # a pasta, os argumentos do docker
+  [[ -x /falso/caddy ]] || return 0
+  local visto origem destino montagem argumento codigo=0 comando=()
+  visto="$(mktemp -d)"
+  mkdir "$visto/caddy"
+  [[ -z "$1" ]] || cp -rL "$1/." "$visto/caddy/"
+  shift
+  while (($#)); do
+    montagem=""
+    case "$1" in
+      -v | --volume) montagem="$2"; shift ;;
+      --volume=*) montagem="${1#*=}" ;;
+      --mount) montagem="$(sed -nE 's/.*(src|source)=([^,]+).*/\2/p' <<< "$2"):$(sed -nE 's/.*(dst|target|destination)=([^,]+).*/\2/p' <<< "$2")"; shift ;;
+      validate | adapt | reload) comando=("$@"); break ;;
+    esac
+    shift
+    IFS=: read -r origem destino _ <<< "$montagem"
+    [[ "$destino" == /etc/caddy* ]] || continue
+    destino="$visto/caddy${destino#/etc/caddy}"
+    mkdir -p "$(dirname "$destino")"
+    rm -rf "$destino"
+    cp -rL "$origem" "$destino"
+  done
+  for argumento in "${!comando[@]}"; do comando[argumento]="${comando[argumento]/#\/etc\/caddy/$visto/caddy}"; done
+  (cd "$visto/caddy" && XDG_DATA_HOME=/tmp/caddy XDG_CONFIG_HOME=/tmp/caddy /falso/caddy "${comando[@]}") > "$visto/tela" 2>&1 || codigo=$?
+  sed "s|$visto/caddy|/etc/caddy|g" "$visto/tela" >&2
+  rm -rf "$visto"
+  return "$codigo"
+}
+
+case "${1:-}" in
+  --version | -v) echo "Docker version $(< "$estado/docker-versao"), build 0000000"; exit 0 ;;
+  compose) shift ;;
+  run)
+    [[ " $* " =~ " "(validate|adapt)" " ]] || exec /falso/docker "$@"
+    rodar_caddy "" "${@:2}"
+    exit
+    ;;
+  *) exec /falso/docker "$@" ;;
+esac
+if [[ ! -e "$estado/compose-versao" ]]; then
+  echo "docker: 'compose' is not a docker command." >&2
+  exit 1
+fi
+
+pasta="$PWD"
+subcomando=""
+while (($#)) && [[ -z "$subcomando" ]]; do
+  case "$1" in
+    --project-directory | -f | --file | -p | --project-name | --env-file | --profile | --progress)
+      [[ "$1" != --project-directory ]] || pasta="$2"
+      [[ "$1" != -f && "$1" != --file ]] || pasta="$(dirname "$2")"
+      shift
+      ;;
+    --project-directory=*) pasta="${1#*=}" ;;
+    --file=*) pasta="$(dirname "${1#*=}")" ;;
+    -*) ;;
+    *) subcomando="$1" ;;
+  esac
+  shift
+done
+if [[ "$subcomando" == version ]]; then
+  versao="$(< "$estado/compose-versao")"
+  if [[ " $* " == *" --short "* ]]; then echo "$versao"; else echo "Docker Compose version v$versao"; fi
+  exit 0
+fi
+pasta="$(readlink -f "$pasta")"
+printf '%s|%s\n' "$pasta" "$subcomando $*" >> "$estado/compose-chamadas"
+if [[ "$subcomando" == run && " $* " =~ " "(validate|adapt)" " ]]; then
+  rodar_caddy "$pasta" "$@"
+  exit
+fi
+[[ "$pasta" == "$entrada" ]] || exit 0
+
+# O Compose só troca o contêiner quando a configuração muda, e não percebe sozinho um Caddyfile novo.
+configuracao() { find "$pasta" -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.yml' -o -name .env \) -print0 | sort -z | xargs -0 cat | sha256sum; }
+carregar() { sha256sum < "$pasta/Caddyfile" > "$estado/entrada-caddyfile"; }
+subir() {
+  ligar
+  configuracao > "$estado/entrada-configuracao"
+  carregar
+  echo "subiu" >> "$estado/entrada-subidas"
+  grep -q '^entrada-caddy-1|' "$estado/conteineres" && return
+  echo 'entrada-caddy-1|entrada|caddy|||0.0.0.0:80:80,[::]:80:80,0.0.0.0:443:443,[::]:443:443' >> "$estado/conteineres"
+  printf '%s\n' '0.0.0.0|80|docker-proxy|9001' '[::]|80|docker-proxy|9002' \
+    '0.0.0.0|443|docker-proxy|9003' '[::]|443|docker-proxy|9004' >> "$estado/portas"
+}
+# O contêiner novo começa pelo fim do antigo. Com um arquivo quebrado, o processo acaba e o contêiner fica reiniciando.
+ligar() {
+  [[ -x /falso/caddy ]] || return 0
+  desligar
+  XDG_DATA_HOME=/tmp/caddy XDG_CONFIG_HOME=/tmp/caddy setsid /falso/caddy run --config "$entrada/Caddyfile" > /tmp/entrada-registro 2>&1 < /dev/null &
+  echo $! > "$estado/entrada-processo"
+  while no_ar; do ! (: <> /dev/tcp/127.0.0.1/2019) 2> /dev/null || break; /usr/bin/sleep 0.05; done
+}
+desligar() {
+  no_ar || return 0
+  kill "$(< "$estado/entrada-processo")"
+  while no_ar; do /usr/bin/sleep 0.05; done
+}
+descer() {
+  desligar
+  sed -i '/^entrada-caddy-1|/d' "$estado/conteineres"
+  sed -i '/|docker-proxy|900[1-4]$/d' "$estado/portas"
+}
+case "$subcomando" in
+  up | create)
+    [[ -f "$pasta/compose.yaml" ]] || { echo "no configuration file provided: not found" >&2; exit 14; }
+    if [[ "$(cat "$estado/rede-quebrada" 2> /dev/null)" == subir ]]; then
+      echo "failed to create network entrada_default: Error response from daemon: could not find an available, non-overlapping IPv6 address pool among the defaults to assign to the network" >&2
+      exit 1
+    fi
+    if [[ " $* " == *" --force-recreate "* ]] || ! grep -q '^entrada-caddy-1|' "$estado/conteineres" ||
+      [[ "$(configuracao)" != "$(cat "$estado/entrada-configuracao" 2> /dev/null)" ]]; then
+      subir
+    fi
+    ;;
+  restart) subir ;;
+  down | stop | rm) descer ;;
+  exec)
+    if [[ -x /falso/caddy ]] && ! no_ar; then
+      echo "Error response from daemon: Container entrada-caddy-1 is restarting, wait until the container is running" >&2
+      exit 1
+    fi
+    if [[ " $* " =~ " "(validate|adapt|reload)" " ]]; then
+      rodar_caddy "$entrada" "$@"
+      [[ " $* " != *" reload "* ]] || carregar
+    fi
+    ;;
+  ps)
+    if grep -q '^entrada-caddy-1|' "$estado/conteineres"; then
+      if [[ " $* " == *" -q "* || " $* " == *" --quiet "* ]]; then echo entrada-caddy-1; else echo "entrada-caddy-1  caddy  Up 2 hours"; fi
+    fi
+    ;;
+  logs) cat /tmp/entrada-registro 2> /dev/null || true ;;
+  config | pull | run | images | ls) ;;
+  *) echo "O Compose de mentira não faz isto: $subcomando" >&2; exit 1 ;;
+esac

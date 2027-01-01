@@ -24,7 +24,7 @@ O nome de cada check é o id do job no `ci.yml`. São estes 10 os checks que a p
 |---|---|---|
 | `build` | `dotnet build Juker.slnx -c Release -warnaserror` | erro de compilação ou qualquer aviso (analisadores, APIs proibidas) |
 | `lint` | `dotnet format Juker.slnx --verify-no-changes` | arquivo fora da formatação ou do estilo do `.editorconfig` |
-| `unit` | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Unit"`, com cobertura do coverlet | teste de unidade vermelho |
+| `unit` | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Unit"` (Docker do runner para os testes dos scripts do servidor, que rodam num Ubuntu descartável), com cobertura do coverlet | teste de unidade vermelho |
 | `integration` | `dotnet test --solution Juker.slnx -c Release --filter-trait "Category=Integration"` (Postgres no Docker do runner; Chromium do Playwright para os testes do harness de E2E), com cobertura | teste de integração vermelho |
 | `architecture` | `dotnet test --project tests/Juker.ArchitectureTests -c Release` | violação de ARQ-01..ARQ-09 ou das convenções de teste |
 | `e2e` | `playwright install --with-deps chromium webkit` e `dotnet test --project tests/Juker.E2ETests -c Release` | jornada E2E vermelha (Chromium ou WebKit) |

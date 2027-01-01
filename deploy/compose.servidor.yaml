@@ -1,0 +1,16 @@
+# O que muda no servidor: o Juker entra também na rede que divide com a entrada. Só vale pelo COMPOSE_FILE do .env, que o
+# "preparar.sh servidor" escreve.
+services:
+  juker:
+    networks:
+      default:
+      entrada:
+    environment:
+      # A rede do pacote, como no compose.yaml, e a da entrada.
+      Juker__TrustedProxies: "${JUKER_SUBNET_V4:-172.30.0.0/24},${JUKER_SUBNET_V6:-fd00:6a75::/64},${JUKER_ENTRADA_V4:?rode ./preparar.sh servidor},${JUKER_ENTRADA_V6:?rode ./preparar.sh servidor}"
+
+networks:
+  entrada:
+    # Criada uma vez pelo preparar-servidor.sh, ela continua lá quando o Juker sai do ar.
+    name: entrada-juker
+    external: true
