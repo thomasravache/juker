@@ -238,8 +238,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 4c4d7f7 | 2027-01-01 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 804ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 101ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 6c53007 | 2027-01-01 |
-| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:06.22); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 829ms); pacote exit 0 (duration: 6m 37s 462ms); arquitetura exit 0 (duration: 4s 577ms); ci exit 0 (duration: 17s 629ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 3f5b823 | 2027-01-01 |
-| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 648ms) — 3f5b823 | 2027-01-01 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:14.06); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 858ms); pacote exit 0 (duration: 7m 00s 548ms); arquitetura exit 0 (duration: 4s 237ms); ci exit 0 (duration: 33s 422ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 01a8313 | 2027-01-01 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 968ms) — 01a8313 | 2027-01-01 |
 | G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 | 2027-01-01 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
