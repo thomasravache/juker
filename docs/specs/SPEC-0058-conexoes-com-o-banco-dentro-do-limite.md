@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: false
 security: [recurso-caro]
-status: proposed
+status: approved
 created: 2027-01-01
 parent:
 depends_on: [SPEC-0035]
@@ -14,8 +14,10 @@ touches: ["deploy/compose.yaml", "tests/Juker.IntegrationTests/Package/**", "tes
 adrs: [ADR-0025]
 external: []
 size: S
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2027-01-01
+approved_via: chat
+approved_contract: sha256:8331a45d3aa9be6c0963ac78306230bff7d00c148fd7e07b80c38d06e286dcf3;emendas=0
 ---
 
 # SPEC-0058 — Conexões com o banco dentro do limite
@@ -89,7 +91,18 @@ Nenhuma
 Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o humano responder "Aprovado".
 
 ## 7. Checklist de Implementação
-<!-- Preenchido na fase PLAN, após a aprovação. -->
+**Fase 0: caracterização**
+- [ ] CH-01 escrito, passando no código atual, com commit antes de qualquer mudança
+
+**Fase 1: o limite**
+- [ ] Red: escrever o IT-01 com a tag `SPEC-0058:IT-01` e confirmar que falha pelo motivo certo
+- [ ] Green: `;Maximum Pool Size=20` na conexão do Juker, em `deploy/compose.yaml`
+- [ ] Validar: build, testes e arquitetura (G2 e G3)
+
+**Fase 2: integração e entrega**
+- [ ] Review independente (G4)
+- [ ] Integração com a CI verde (G5) e H2
+- [ ] Relatório de Entrega (G7); CHANGELOG no PR de versão
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
