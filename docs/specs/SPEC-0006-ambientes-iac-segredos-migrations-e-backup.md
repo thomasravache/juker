@@ -10,15 +10,15 @@ created: 2026-09-30
 parent: SPEC-0042
 depends_on: [SPEC-0008, SPEC-0036]
 consumes_contract: []
-contract_version: 3
-touches: ["deploy/**", "docs/operations.md", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.E2ETests/Smoke/**", "tests/Juker.CiTests/Server/**", "tests/Juker.IntegrationTests/Testing/**", "docs/testing.md"]
-adrs: [ADR-0016, ADR-0018, ADR-0022, ADR-0025]
+contract_version: 4
+touches: ["tests/Juker.E2ETests/Smoke/**", "tests/Juker.IntegrationTests/Testing/**", "docs/testing.md"]
+adrs: [ADR-0016, ADR-0018, ADR-0022, ADR-0025, ADR-0028]
 external: []
 size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:e55a9c4988e11a10164c788c3fe1ad4180f0502192efd902487e2102e312f0c8;emendas=3
+approved_contract: sha256:466b58fff08078d439b9cf08bfbdc334bc02745ea2c9c199965d1a1b2d314a40;emendas=4
 ---
 
 # SPEC-0006 — Servidor, domínio e segredos
@@ -44,7 +44,7 @@ Põe o Juker na internet, num servidor pequeno e com nome próprio. Os dados sã
 ## 3. Dependências
 - **Implementações necessárias:** SPEC-0036 (a noite ensaiada e a jornada curta provada no pacote) e, por ela, SPEC-0035 (pacote e os quatro scripts); e SPEC-0008 (`JUKER_ALERTS_URL` e `admin test-alert`).
 - **Contratos consumidos:** N/A — usa a implementação das specs acima.
-- **Pré-requisitos externos:** nenhum para construir e testar. Para pôr no ar, três: a decisão "Seguir com o YouTube" em `docs/piloto/teste-da-tv.md` (SPEC-0043), conta num provedor de servidores e um domínio. Enquanto falta um deles, o código é entregue e a spec espera no G6, com um impedimento do tipo `externo`.
+- **Pré-requisitos externos:** nenhum para construir e testar. Para a conferência no servidor de verdade (emenda 4): as SPEC-0059 a SPEC-0062 prontas, o servidor que a pessoa já paga e um domínio, comprado ou grátis. A decisão "Seguir com o YouTube" em `docs/piloto/teste-da-tv.md` (SPEC-0043) vale antes de abrir num bar. Enquanto falta um deles, a spec espera no G6, com um impedimento do tipo `externo`.
 
 ## 4. Decisão Arquitetural
 **Contexto:** projeto existente. O pacote da SPEC-0035 já sobe, copia, restaura e volta de versão nesta máquina. Falta levá-lo a um servidor (ADR-0025).
@@ -70,6 +70,8 @@ Põe o Juker na internet, num servidor pequeno e com nome próprio. Os dados sã
 - **Custo:** até €20 por mês, com alerta de gasto nesse valor. Estimativa do registro de 6 meses: menos de 1 GB de disco, com 100 celulares e 3 noites por semana.
 
 ## 6. Artefato A — Contrato
+> **Desde a emenda 4**, são desta spec só o registro de acesso, o smoke e a conferência no servidor de verdade (7.6). O resto desta seção conta o que foi entregue em 2026-12-29, e é trocado pelas SPEC-0059 a SPEC-0062, com os testes de cada arquivo.
+
 **Interface:** a pasta `deploy/servidor/`, com um arquivo que cria o servidor e três scripts, e o roteiro `docs/operations.md`.
 A pessoa cria as contas, paga, digita os segredos e é a única que entra no servidor; o agente escreve, testa e confere de fora.
 `publicar.sh` e `baixar-copia.sh` rodam na máquina da pessoa; `copia-diaria.sh` roda no servidor, às 04:30.
@@ -217,17 +219,14 @@ Nenhuma — são arquivos de configuração e scripts, com poucos casos, todos e
 
 ### 7.6 Outros
 - `bash tools/ci/ci-tools.sh shellcheck deploy/*.sh deploy/servidor/*.sh` sem nenhum aviso, antes do review.
-- **No dia, com o servidor no ar (G6).** Cada resultado vai para o Relatório de Entrega:
+- **No dia, com o servidor no ar e com a pessoa (G6).** Cada resultado vai para o Relatório de Entrega:
 
 | Quem | Conferência | Resultado |
 |---|---|---|
-| agente | smoke com `JUKER_E2E_BASE_URL=https://{domínio}` | passa, com certificado público |
+| pessoa e agente | as listas "No servidor de verdade" das SPEC-0059, SPEC-0060, SPEC-0061 e SPEC-0062, nesta ordem | cada item como está escrito lá |
 | agente | cabeçalhos de `https://{domínio}/`; `/health/ready` e `/_test/ping` | trazem `Strict-Transport-Security` e `Content-Security-Policy`; 404 nos dois |
-| agente | portas 22, 80, 443, 5432 e 8080, desta máquina | só as três primeiras respondem |
-| pessoa | `systemctl list-timers juker-copia.timer`; `sudo systemctl start juker-copia.service`, baixar a cópia e restaurá-la no pacote desta máquina | a próxima é às 04:30; o bar abre em `https://localhost/b/{slug}`, e é a primeira linha da tabela de restaurações |
-| pessoa | `docker compose stop juker` por 10 min e `docker compose start juker` | a verificação de fora avisa a queda e a volta |
-| pessoa | `sudo reboot` | o site volta sozinho em até 5 min |
-| pessoa | última linha de `/registros/acesso.log`; `admin test-alert` | tem a hora de agora, um endereço e uma porta; a mensagem chega ao celular |
+| pessoa | `sudo reboot`, com o Juker no ar | o site volta sozinho em até 5 min |
+| pessoa | última linha do registro de acesso, na entrada; `admin test-alert` | tem a hora de agora, um endereço e uma porta; a mensagem chega ao celular |
 
 **Dublês e dados de teste:** os testes de pacote usam as peças da SPEC-0035 (pasta temporária, nome de projeto, portas e sub-redes próprias, imagem montada uma vez, tudo desfeito no fim) e ficam na coleção `NestedTestRun`. O destino dos avisos é o servidor HTTP pequeno que a SPEC-0008 deixou em `tests/Juker.IntegrationTests/Alerts`, que guarda os corpos recebidos. UT-01, UT-02 e UT-03 ficam em `tests/Juker.CiTests/Server`, projeto que já tem leitor de YAML.
 - **`ssh` falso:** um script do teste, posto na frente no `PATH`. Anota destino e comando, troca `/opt/juker/deploy` pela pasta do servidor falso e roda o comando com `bash -c` nesta máquina. Tem três modos: normal; recusado, que sai com 255; e cortado, que deixa passar só metade dos bytes da imagem ou da cópia e não mexe no resto.
@@ -290,7 +289,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|---|---|---|---|---|
 | IMP-01 | 2026-09-30 | G1 | externo | Faltam domínio com DNS, VPS de staging na Hetzner, bucket de Object Storage e segredos no GitHub Environment 'staging' — os IT-01..IT-04 rodam contra o staging real | Spec adiada na onda 2 por decisão do fundador (2026-09-30) | thomas (provisionar a infraestrutura e cadastrar os segredos) | Emenda v2 — o servidor sai do caminho das outras specs: a SPEC-0006 fica no épico SPEC-0042, por último, e o ensaio completo roda nesta máquina (SPEC-0036) | 2026-12-24 |
 | IMP-02 | 2026-12-28 | G2 | spec | Dois trechos aprovados não batem com o pacote de hoje. (1) Seção 6, publicar.sh, passo 4: a lista do que vai para o servidor não tem o comum.bash, criado em 26/12 e usado por atualizar.sh, copia.sh e restaurar.sh; sem ele nada roda no servidor. (2) Seção 7.1: diz que os testes da SPEC-0035 continuam sem mudança, mas o volume registros, pedido na seção 6, muda a lista de volumes que o ComposeFileTests confere. Emenda proposta: incluir comum.bash na lista e dizer que esse teste ganha o volume registros. | O Test-writer aceitou o comum.bash no IT-01 e pôs o volume no ComposeFileTests; o código segue na branch, e o merge espera a resposta | thomas | Emenda v3 — comum.bash na lista do publicar.sh e volume registros no ComposeFileTests; aprovada por thomas no chat em 2026-12-29 | 2026-12-29 |
-| IMP-03 | 2026-12-29 | G6 | externo | Falta o servidor de verdade: conta no provedor, VPS, domínio e a decisão da SPEC-0043. A pessoa segue o docs/operations.md, guiada pelo agente na conversa. | Arquivos e roteiro na main (PR 57), provados no pacote desta máquina | thomas |  |  |
+| IMP-03 | 2026-12-29 | G6 | externo | Falta o servidor de verdade: conta no provedor, VPS, domínio e a decisão da SPEC-0043. A pessoa segue o docs/operations.md, guiada pelo agente na conversa. | Arquivos e roteiro na main (PR 57), provados no pacote desta máquina | thomas | Emenda v4 — a spec fica só com a conferência no servidor de verdade; o que se constrói passou para as SPEC-0059 a SPEC-0062 | 2027-01-01 |
+| IMP-04 | 2027-01-01 | G6 | externo | Falta a conferência no servidor de verdade, depois das SPEC-0059 a SPEC-0062 prontas: contas grátis, um nome grátis apontado para o servidor e a lista da seção 7.6, com a pessoa presente. | O pacote e os roteiros já foram testados nesta máquina e na CI. | thomas |  |  |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
@@ -346,3 +346,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | escopo | 2026-09-30 | Recebe as verificações em ambiente real das SPECs 0007, 0008 e 0009 | CD e ambientes adiados por decisão do fundador; testes locais e CI primeiro | SPEC-0007, SPEC-0008, SPEC-0009 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
 | 2 | 2026-12-24 | Um servidor só com o pacote da SPEC-0035, cópia diária e cópia fora do servidor, verificação de fora e registro de acesso no Caddy por 6 meses, com data, hora, endereço e porta; saem staging, deploy.yml, GHCR e bucket | O piloto é um bar; a infraestrutura estava parada no IMP-01 à espera de contas que deixaram de ser necessárias | nenhuma | thomas, 2026-12-24 |
 | 3 | 2026-12-29 | O `publicar.sh` manda também o `comum.bash`; o `ComposeFileTests` passa a conferir o volume `registros` | O `comum.bash` nasceu em 26/12 e três scripts precisam dele no servidor; o volume é do registro de acesso desta spec (IMP-02) | nenhuma | thomas, 2026-12-29 |
+| 4 | 2027-01-01 | Servidor, publicação, cópias e verificação de fora passam para as SPEC-0059 a SPEC-0062, que trocam os arquivos e os testes daqui. Ficam nesta spec o registro de acesso, o smoke e a conferência no servidor de verdade, com a lista das quatro. O servidor pode ir para o ar antes do teste da TV; abrir num bar, não. O agente entra no servidor quando a pessoa abre a chave, por 1 hora | A pessoa escolheu usar o servidor que já paga e publicar pelo GitHub Actions (ADR-0028). Sem soltar os arquivos, esta spec impediria as quatro de começar, e sem as quatro ela nunca fecharia | SPEC-0042, SPEC-0059, SPEC-0060, SPEC-0061, SPEC-0062 | thomas, 2027-01-01 |

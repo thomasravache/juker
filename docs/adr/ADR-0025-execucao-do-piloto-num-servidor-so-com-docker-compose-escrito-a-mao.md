@@ -15,6 +15,8 @@ enforced_by: Testes do pacote na SPEC-0035 e do ensaio na SPEC-0036
 
 # ADR-0025 — Execução do piloto num servidor só, com Docker Compose escrito à mão
 
+> **Mudou em 2027-01-01:** a publicação passa pelo GitHub Actions, com a imagem no GHCR e cada versão assinada pelo dono; no servidor, um Caddy comum atende a internet e o do pacote fica só por dentro (ADR-0028). O resto continua valendo.
+
 ## Contexto e Problema
 O ADR-0009 previu dois servidores, imagens publicadas no GHCR, deploy automático pelo GitHub Actions e um `docker-compose` gerado pelo Aspire. O piloto é um bar, com um desenvolvedor. A infraestrutura está parada há 85 dias à espera de conta e domínio, e a imagem publicada hoje é pública. Qual é o menor caminho seguro para pôr o Juker no ar e trazê-lo de volta quando algo falhar?
 
