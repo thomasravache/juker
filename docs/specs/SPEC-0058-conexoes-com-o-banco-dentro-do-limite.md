@@ -112,7 +112,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 753ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 224ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 23 aviso(s)) — 3f7ef84 | 2027-01-01 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:01:03.86); suítes afetadas 4/14: it_produto exit 0 (duration: 4s 767ms); pacote exit 0 (duration: 5m 52s 237ms); arquitetura exit 0 (duration: 4s 096ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 496755a | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 071ms) — 496755a | 2027-01-01 |
-| G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em 2ff3aff (ACH-01 major no teste; ACH-02 minor no texto); a correção está certa | 2027-01-01 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 496755a; ACH-01 resolvido, ACH-02 registrado, nenhum achado novo — 496755a | 2027-01-01 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -120,6 +120,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 2ff3aff (ACH-01 major no teste; ACH-02 minor no texto); a correção está certa — bcf74b7
+- G4 PASS 2027-01-01 — depois de 1 reprovação(ões)
 
 ## 9. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -130,7 +131,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
 | ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
 |---|---|---|---|---|---|---|---|---|
-| ACH-01 | 2027-01-01T09:56:51Z | review | major | teste-instavel | IT-01 falha com 2 respostas 500, mesmo com a correção, quando roda depois de um teste que derruba o Postgres: o SharedPackage.OnAirAsync espera o /health/ready, que usa outro grupo de conexões, e as do Juker ainda estão mortas |  |  |  |
+| ACH-01 | 2027-01-01T09:56:51Z | review | major | teste-instavel | IT-01 falha com 2 respostas 500, mesmo com a correção, quando roda depois de um teste que derruba o Postgres: o SharedPackage.OnAirAsync espera o /health/ready, que usa outro grupo de conexões, e as do Juker ainda estão mortas | teste:tests/Juker.IntegrationTests/Package/SharedPackage.cs | na ordem que falhava (um teste derruba o Postgres e o IT-01 vem depois): antes, em 2ff3aff, 148 respostas 404 e 2 respostas 500, em 2 de 2 rodadas; depois, em 496755a, 6 de 6 rodadas verdes de quem escreveu e a classe inteira 17/17 na mesma ordem, numa cópia do revisor (manual) | 2027-06-30 |
 | ACH-02 | 2027-01-01T09:56:52Z | review | minor | texto-impreciso | o limite vale por grupo de conexões, e o Juker tem dois: o dos módulos e o da conferência de saúde; o teto do processo é 20 + 20, não 20. Cabe nas 100, e o Caddy fecha /health para quem está fora |  |  |  |
 
 ## 10. Relatório de Entrega
