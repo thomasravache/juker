@@ -60,5 +60,5 @@
   };
 
   private RenderFragment List =>
-    @<SongList Model="@Model" Songs="@Songs" CanSing="@(!Karaoke)"><input type="hidden" name="q" value="@Query" /></SongList>;
+    @<SongList Model="@Model" Songs="@Songs" CanSing="@(Model.Rules.Karaoke && !Karaoke)"><input type="hidden" name="q" value="@Query" /></SongList>;
 }

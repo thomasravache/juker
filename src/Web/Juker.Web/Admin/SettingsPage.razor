@@ -49,6 +49,11 @@ else
         <Field Name="minutosRepetir" Label="Minutos até a mesma música poder ser pedida de novo" Value="@Form.RepeatMinutes" Hint="0 deixa repetir logo." Error="@ErrorOf(nameof(VenueSettings.RepeatMinutes))" inputmode="numeric" autocomplete="off" />
         <Field Name="votosTirar" Label="Votos contra que tiram a música da fila" Value="@Form.VotesToRemove" Hint="0 desliga." Error="@ErrorOf(nameof(VenueSettings.VotesToRemove))" inputmode="numeric" autocomplete="off" />
         <Field Name="buscas" Label="Buscas no YouTube por comanda, por noite" Value="@Form.ExternalSearchesPerComanda" Hint="0 desliga." Error="@ErrorOf(nameof(VenueSettings.ExternalSearchesPerComanda))" inputmode="numeric" autocomplete="off" />
+        @* A ajuda fica fora do rótulo: dentro dele, o leitor de tela a leria duas vezes. *@
+        <div>
+          <label class="karaoke"><input type="checkbox" name="karaoke" value="1" checked="@Form.Karaoke" aria-describedby="karaoke-dica" /> Modo karaokê</label>
+          <p id="karaoke-dica" class="field-hint">Desmarcado, as versões karaokê somem da busca e ninguém consegue pedir.</p>
+        </div>
         <Button Once="true" id="salvar">Salvar ajustes</Button>
       </form>
     </section>

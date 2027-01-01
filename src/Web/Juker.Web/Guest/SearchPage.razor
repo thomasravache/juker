@@ -8,17 +8,20 @@
 <script type="module" src="@Links["js/guest/search.js"]"></script>
 <GuestFrame Model="@Model" Tab="GuestTab.Search" Error="@Error">
   <GuestBands Model="@Model" />
-  <form method="post" action="@($"/b/{Model.Venue.Slug}/karaoke")">
-    <input type="hidden" name="ligado" value="@(Karaoke ? "0" : "1")" />
-    <input type="hidden" name="q" value="@Query" />
-    <Button Kind="@(Karaoke ? ButtonKind.Primary : ButtonKind.Plain)" Icon="mic" Once="true" role="switch" aria-checked="@(Karaoke ? "true" : "false")" id="modo-karaoke">
-      Modo karaokê
-      @if (Karaoke)
-      {
-        <Icon Name="check" />
-      }
-    </Button>
-  </form>
+  @if (Model.Rules.Karaoke)
+  {
+    <form method="post" action="@($"/b/{Model.Venue.Slug}/karaoke")">
+      <input type="hidden" name="ligado" value="@(Karaoke ? "0" : "1")" />
+      <input type="hidden" name="q" value="@Query" />
+      <Button Kind="@(Karaoke ? ButtonKind.Primary : ButtonKind.Plain)" Icon="mic" Once="true" role="switch" aria-checked="@(Karaoke ? "true" : "false")" id="modo-karaoke">
+        Modo karaokê
+        @if (Karaoke)
+        {
+          <Icon Name="check" />
+        }
+      </Button>
+    </form>
+  }
   <div>
     <form class="search" method="get" action="@($"/b/{Model.Venue.Slug}/buscar")" role="search">
       <Field Name="q" Label="Buscar música ou artista" Value="@Query" maxlength="80" enterkeyhint="search" autocomplete="off" />
