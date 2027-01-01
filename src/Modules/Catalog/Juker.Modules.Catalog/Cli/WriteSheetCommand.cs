@@ -49,7 +49,7 @@ internal sealed class WriteSheetCommand(IVideoLists lists) : IAdminCommand
             : null;
     }
 
-    // Sem a opção, a planilha sai sem gênero. Com ela vazia, não: quem a escreveu esqueceu o valor.
+    // Sem a opção, a planilha sai sem gênero. Vazia, ela é erro: quem a escreveu esqueceu o valor.
     private static Genres? ReadGenres(string? text)
     {
         if (text is null)
