@@ -42,17 +42,21 @@ public sealed class SheetGenreTests(PostgresFixture db)
         (await factory.ReadGenresAsync()).Should().HaveCount(45).And.OnlyContain(song => song.Genres == Genres.Rock);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData("rock,pop")]
+    [InlineData(" POP , Rock ")]
     [Trait("Spec", "SPEC-0056:IT-02")]
-    public async Task Varios_generos_vao_juntos_em_toda_linha()
+    public async Task Varios_generos_sao_lidos_como_na_planilha_e_vao_juntos_em_toda_linha(string typed)
     {
         using var youtube = new FakeHttpServer();
         await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
 
-        var (csv, _) = await factory.WriteSheetAsync("@jukerteste", "--house", "--genre", "rock,pop");
+        var (csv, _) = await factory.WriteSheetAsync("@jukerteste", "--limit", "3", "--house", "--genre", typed);
 
-        YouTubeShortcuts.Lines(csv).Skip(1).Should().HaveCountGreaterThan(1)
-            .And.OnlyContain(line => line.EndsWith(";sim;rock,pop", StringComparison.Ordinal));
+        YouTubeShortcuts.Lines(csv).Should().Equal(
+            GenreShortcuts.Header,
+            "Moda Inventada;Canal do João;clipe;https://youtu.be/videoAAAA01;4:38;sim;rock,pop",
+            "Baião Inventado;Trio Inventado;clipe;https://youtu.be/videoBBBB02;0:45;sim;rock,pop");
     }
 
     [Fact]
