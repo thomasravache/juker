@@ -3,6 +3,7 @@
 # que ele mesmo pôs e mudou: pode rodar quantas vezes quiser. O que tira acesso de alguém fica no docs/operations.md.
 #
 # Uso: sudo ./preparar-servidor.sh [app]    sem dizer o app, é o juker
+# Depois da primeira publicação, só serve o de /srv/apps: é o que veio de uma versão assinada.
 set -euo pipefail
 
 pacote="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
@@ -21,6 +22,16 @@ app="${1:-juker}"
   falhar "Uso: sudo ./preparar-servidor.sh [app]. O nome do app só tem letras minúsculas, números e traço, e não pode ser entrada."
 [[ $EUID -eq 0 ]] || falhar "Rode com sudo."
 [[ -f "$pacote/entrada/compose.yaml" && -f "$pacote/geral.caddy" ]] || falhar "Falta a pasta entrada/ ao lado deste script. Nada foi mudado."
+if [[ "$pacote" != "$apps"/* ]]; then
+  # O publicar-app escreve aqui a versão no ar de cada app.
+  for situacao in /var/lib/publicar-app/*/situacao; do
+    [[ -f "$situacao" && "$(< "$situacao")" == *"no-ar=v"* ]] || continue
+    publicado="$(basename "$(dirname "$situacao")")"
+    instalado="$apps/$publicado/servidor/preparar-servidor.sh"
+    [[ ! -f "$instalado" ]] ||
+      falhar "Este servidor já recebe versões assinadas, e este arquivo não veio de uma. Rode: sudo $instalado${1:+ $1}. Nada foi mudado."
+  done
+fi
 
 passo=""
 temporaria="$(mktemp -d)"
@@ -140,9 +151,44 @@ Isto prepara este servidor para o app $app. O que já estiver certo fica como es
      Portas abertas hoje que vão fechar:$vao_fechar
   5. correções de segurança automáticas, com reinício às 07:00 quando precisar; horário de São Paulo; cópia do $app às 04:30
   6. rede entrada-$app, e a entrada nas portas 80 e 443. Se ela já está no ar, os sites param por uns 2 segundos
+  7. publicação: os programas porteiro e publicar-app, quem assina as versões do $app e a chave que o GitHub usa
 FIM
 read -rp "Digite PREPARAR para continuar: " resposta || true
 [[ "$resposta" == PREPARAR ]] || falhar "Nada foi mudado."
+
+# 7. As três respostas vêm antes de tudo: com uma torta, nada muda. Nenhuma delas é segredo.
+configuracao="/etc/apps/$app"
+casa="$(getent passwd publicador | cut -d: -f6 || true)"
+chaves="${casa:=/home/publicador}/.ssh/authorized_keys"
+# O começo da linha da chave que só fala deste app.
+do_app="restrict,command=\"/usr/local/bin/porteiro $app\" "
+perguntar() { # o que é, o valor de hoje
+  [[ -z "$2" ]] || echo "Hoje: $2"
+  read -rp "$1: " resposta || true
+}
+# Uma chave pública ed25519 inteira, sem nada na frente. O nome que vem depois dela não é usado.
+ler_chave() { # o que é, a de hoje
+  perguntar "$1" "$2"
+  [[ "$resposta" =~ ^(ssh-ed25519\ AAAAC3NzaC1lZDI1NTE5AAAAI[A-P][A-Za-z0-9+/]{42})(\ .*)?$ ]] ||
+    falhar "Passo 7: isso não é uma chave pública ed25519, que é uma linha com ssh-ed25519 e mais 68 letras. Nada foi mudado."
+  chave="${BASH_REMATCH[1]}"
+}
+
+echo "Para o passo 7, três respostas:"
+perguntar "Repositório do $app no GitHub, como dono/nome" \
+  "$(sed -nE 's|^repositorio=https://github\.com/(.*)\.git$|\1|p' "$configuracao/app.conf" 2> /dev/null || true)"
+repositorio="$resposta"
+[[ "$repositorio" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._-]*$ && "$repositorio" != *.git ]] ||
+  falhar "Passo 7: digite só o dono e o nome do repositório, como bar/juker. Nada foi mudado."
+ler_chave "Chave pública de quem assina, a que o publicar criar-chave mostrou" \
+  "$(sed -n 's/^publicar namespaces="git" //p' "$configuracao/assinantes" 2> /dev/null || true)"
+de_quem_assina="$chave"
+ler_chave "Chave pública que o GitHub vai usar, a do arquivo .pub" \
+  "$({ grep -F "$do_app" "$chaves" 2> /dev/null || true; } | cut -d ' ' -f 3-)"
+do_github="$chave"
+# Com a mesma nas duas pontas, quem tivesse a conta do GitHub também assinaria.
+[[ "$de_quem_assina" != "$do_github" ]] ||
+  falhar "Passo 7: a chave de quem assina e a do GitHub são a mesma, e precisam ser duas. Nada foi mudado."
 
 # --- Os passos ---
 
@@ -172,9 +218,9 @@ instalar() {
 
 # Põe um arquivo no lugar de outro, só se for diferente, e diz qual. Quem lê nunca vê um pela metade.
 mudou=""
-por() {
+por() { # arquivo, lugar, permissão
   if [[ -f "$2" && ! -L "$2" ]] && cmp -s -- "$1" "$2"; then return 0; fi
-  install -o root -g root -m 644 -- "$1" "$2.novo"
+  install -o root -g root -m "${3:-644}" -- "$1" "$2.novo"
   mv -fT -- "$2.novo" "$2"
   mudou=sim
   echo "Novo: $2"
@@ -351,6 +397,35 @@ if ! subir_entrada; then
     subir_entrada || echo "A entrada de antes também não subiu." >&2
   fi
   falhar "A entrada não ficou no ar.$dica_do_docker"
+fi
+
+passo=7
+instalado git || instalar git
+por "$pacote/servidor/porteiro.sh" /usr/local/bin/porteiro 755
+por "$pacote/servidor/publicar-app.sh" /usr/local/sbin/publicar-app 755
+install -d -m 755 /etc/apps "$configuracao"
+printf '%s\n' "repositorio=https://github.com/$repositorio.git" "imagem=ghcr.io/${repositorio,,}" > "$temporaria/app.conf"
+echo "publicar namespaces=\"git\" $de_quem_assina" > "$temporaria/assinantes"
+por "$temporaria/app.conf" "$configuracao/app.conf"
+por "$temporaria/assinantes" "$configuracao/assinantes"
+
+# O único poder da conta que publica, sem senha. O publicar-app recusa todo pedido que não conhece.
+mkdir -p /etc/sudoers.d
+echo "publicador ALL=(root) NOPASSWD: /usr/local/sbin/publicar-app" > "$temporaria/sudo"
+por "$temporaria/sudo" /etc/sudoers.d/publicar-app 440
+
+# A casa dela passa a ser do root: dona da pasta, ela trocaria a linha da chave, ou o que a shell lê antes do porteiro.
+[[ ! -L "$casa" && ! -L "$casa/.ssh" ]] || falhar "A pasta $casa, ou a .ssh dela, é um link. Confira o que é e mude-a de lugar."
+chown -hR root "$casa"
+chmod -R go-w "$casa"
+install -d -m 755 "$casa/.ssh"
+# Uma linha por app. As dos outros ficam como estão.
+if ! grep -qsxF "$do_app$do_github" "$chaves"; then
+  { grep -vF "$do_app" "$chaves" 2> /dev/null || true; echo "$do_app$do_github"; } > "$temporaria/chaves"
+  por "$temporaria/chaves" "$chaves"
+fi
+if [[ "$(grep -cF "$do_github" "$chaves")" != 1 ]]; then
+  echo "Aviso: essa chave do GitHub já é a de outro app, e o SSH só usa a primeira linha dela. Crie uma para cada app e rode de novo." >&2
 fi
 passo=""
 
