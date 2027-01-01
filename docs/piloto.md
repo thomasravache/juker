@@ -56,10 +56,10 @@ Celular: ______________________ Playlist: ______________________
 - Ponha esse celular na internet pelo menos uma vez por mês. Sem isso, a playlist baixada some.
 
 ## Músicas novas
-Quem cuida do servidor põe a chave do YouTube no `.env` e roda os dois comandos na pasta `deploy`, uma vez para cada playlist nova. No lugar de `rock`, vai o nome do bar que aparece no link do cliente, depois de `/b/`. Entre um e outro, confira a planilha `casa.csv`.
+Quem cuida do servidor põe a chave do YouTube no `.env` e roda os dois comandos no servidor, em `/srv/apps/juker`, uma vez para cada playlist nova. No lugar de `rock`, vai o nome do bar que aparece no link do cliente, depois de `/b/`. Entre um e outro, confira a planilha `casa.csv`, que fica na pasta pessoal dessa conta.
 ```text
-docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > casa.csv
-docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < casa.csv
+sudo docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > ~/casa.csv
+sudo docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < ~/casa.csv
 ```
 Para dizer o gênero da playlist inteira, escreva `--genre sertanejo` no primeiro comando, depois de `--kind clipe`. Com mais de um, separe por vírgula: `--genre sertanejo,forro`. Se o gênero não existir, o comando mostra a lista dos que existem. O bar que vai mostrar só alguns gêneros precisa disso em toda playlist: nele, música sem gênero não aparece.
 
@@ -69,14 +69,14 @@ Para dizer o gênero da playlist inteira, escreva `--genre sertanejo` no primeir
 Peça na hora, a quem cuida do servidor, uma senha nova para o usuário dessa pessoa. O acesso dela acaba na mesma hora.
 
 ## Para quem cuida do servidor
-Rode tudo na pasta `deploy`. Atualize só com o bar fechado.
-- `./preparar.sh`: pergunta o endereço e o contato e cria o `.env`. Só na primeira vez.
-- `./atualizar.sh`: copia os dados, põe a versão nova no ar e volta para a anterior se a nova não funcionar.
-- `./copia.sh`: guarda uma cópia dos dados em `copias/`. Ficam as 14 mais novas.
-- `./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump`: troca os dados de agora pelos dessa cópia.
-- `docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana`: senha nova para `ana`.
-- `docker compose exec -T juker dotnet Juker.Host.dll admin test-alert`: manda uma mensagem de teste para o endereço dos avisos e diz se ela chegou. O endereço fica em `JUKER_ALERTS_URL`, no `.env`: depois de mudá-lo, rode `docker compose up -d` antes do teste.
-- `docker compose exec -T juker dotnet Juker.Host.dll admin forget --venue rock --date AAAA-MM-DD --comanda 12`: apaga os pedidos, o bloqueio e as entradas da comanda 12 naquela noite, quando o cliente pede. A data é a do dia em que a noite começou, também para o que aconteceu de madrugada. Nas cópias de segurança, os dados somem em até 30 dias.
-- `docker compose up -d`: rode depois de mudar o `.env`. Não exporte essas variáveis no terminal: elas valeriam mais que o arquivo. `docker compose logs juker`: mostra o que o Juker registrou.
-- Faltou luz durante uma restauração? O Juker não liga sozinho: rode `docker compose up -d`. Os dados são os de antes ou os da cópia, nunca pela metade. Confira quais e, se precisar, restaure de novo.
-- Faltou luz durante uma atualização? Rode `./atualizar.sh` de novo.
+Rode tudo no servidor, em `/srv/apps/juker`. Atualize só com o bar fechado.
+- `sudo ./preparar.sh servidor`: pergunta o endereço e o contato, cria o `.env` e põe o site na entrada. Só na primeira vez.
+- `sudo ./atualizar.sh juker:AAAAMMDD-HHMMSS`: copia os dados, põe essa versão no ar e volta para a anterior se a nova não funcionar.
+- `sudo ./copia.sh`: guarda uma cópia dos dados em `copias/`. Ficam as 14 mais novas.
+- `sudo ./restaurar.sh copias/juker-AAAA-MM-DD-HHMM.dump`: troca os dados de agora pelos dessa cópia.
+- `sudo docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana`: senha nova para `ana`.
+- `sudo docker compose exec -T juker dotnet Juker.Host.dll admin test-alert`: manda uma mensagem de teste para o endereço dos avisos e diz se ela chegou. O endereço fica em `JUKER_ALERTS_URL`, no `.env`: depois de mudá-lo, rode `sudo docker compose up -d` antes do teste.
+- `sudo docker compose exec -T juker dotnet Juker.Host.dll admin forget --venue rock --date AAAA-MM-DD --comanda 12`: apaga os pedidos, o bloqueio e as entradas da comanda 12 naquela noite, quando o cliente pede. A data é a do dia em que a noite começou, também para o que aconteceu de madrugada. Nas cópias de segurança, os dados somem em até 30 dias.
+- `sudo docker compose up -d`: rode depois de mudar o `.env`. Não exporte essas variáveis no terminal: elas valeriam mais que o arquivo. `sudo docker compose logs juker`: mostra o que o Juker registrou.
+- Faltou luz durante uma restauração? O Juker não liga sozinho: rode `sudo docker compose up -d`. Os dados são os de antes ou os da cópia, nunca pela metade. Confira quais e, se precisar, restaure de novo.
+- Faltou luz durante uma atualização? Rode o mesmo comando da atualização de novo.
