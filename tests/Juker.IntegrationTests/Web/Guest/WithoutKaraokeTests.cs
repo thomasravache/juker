@@ -164,22 +164,24 @@ public sealed class WithoutKaraokeTests(PostgresFixture db)
         await ShouldListAsync(phone, results, Playback, Video, Lyrics);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [Trait("Spec", "SPEC-0055:IT-02")]
-    public async Task A_pagina_de_uma_busca_de_karaoke_antiga_nao_lista_mais_o_karaoke()
+    public async Task A_pagina_de_uma_busca_de_karaoke_antiga_nao_lista_nada(bool isRequested)
     {
-        // Dado a página da busca de karaokê em que a comanda 12 achou o vídeo que pediu
+        // Dado a página de uma busca de karaokê, com um vídeo que ninguém pediu ou que, pedido, já é karaokê
         using var youtube = new ScriptedYouTube().Finds("Evidências karaokê", Video);
         await using var site = await OpenAsync(youtube);
         using var phone = await site.EnterAsync(12);
-        var results = await RequestToSingAsync(site, phone);
+        var results = isRequested ? await RequestToSingAsync(site, phone) : (await SearchToSingAsync(phone)).Results;
         await ShouldListAsync(phone, results, Video);
 
-        // Quando o bar desliga o karaokê, então a mesma página, aberta de novo, não o tem
+        // Quando o bar desliga o karaokê, então a mesma página, aberta de novo, não lista nada: o servidor recusaria o pedido
         await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: false);
         await ShouldListAsync(phone, results);
 
-        // E, com o karaokê de volta, ele volta
+        // E, com o karaokê de volta, o vídeo volta
         await site.Factory.SetVenueKaraokeAsync(site.Rock, karaoke: true);
         await ShouldListAsync(phone, results, Video);
     }
