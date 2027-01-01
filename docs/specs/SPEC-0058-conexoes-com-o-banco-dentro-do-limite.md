@@ -50,8 +50,9 @@ No `deploy/compose.yaml`, a conexão do Juker ganha `;Maximum Pool Size=20`. Com
 
 **Por que o limite menor não trava o Juker:** quem segura uma conexão e espera outra pode travar todos. Por isso a revisão da SPEC-0020 pediu para não reduzir o limite (ACH-04). Conferido agora no código:
 
-- só a batida da TV e o "Pular" do painel usam duas conexões ao mesmo tempo. Há uma TV por bar, e ela só manda uma batida depois de a anterior responder ou de desistir dela;
-- o pedido de música busca no catálogo antes de esperar a vez, e por isso usa uma conexão de cada vez. O CH-01 prende isso.
+- com o Juker no ar, só a batida da TV e o "Pular" do painel usam duas conexões ao mesmo tempo. Há uma TV por bar, e ela só manda uma batida depois de a anterior responder ou de desistir dela;
+- o pedido de música busca no catálogo antes de esperar a vez, e por isso usa uma conexão de cada vez. O CH-01 prende isso;
+- a busca no YouTube solta a conexão antes de esperar a resposta.
 
 A mesma rodada, com só 3 conexões, também passou inteira sem erro.
 
