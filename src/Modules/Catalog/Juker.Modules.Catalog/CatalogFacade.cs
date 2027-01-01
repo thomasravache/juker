@@ -8,6 +8,7 @@ using Juker.Modules.Catalog.Features.ListSearchMisses;
 using Juker.Modules.Catalog.Features.MarkUnplayable;
 using Juker.Modules.Catalog.Features.SearchSongs;
 using Juker.Modules.Catalog.Features.SetBanned;
+using Juker.Modules.Catalog.Features.SuggestSongs;
 using Juker.SharedKernel;
 
 namespace Juker.Modules.Catalog;
@@ -19,6 +20,7 @@ namespace Juker.Modules.Catalog;
 internal sealed class CatalogFacade(
     TenantScope tenant,
     IQueryHandler<SearchSongsQuery, IReadOnlyList<MediaItem>> search,
+    IQueryHandler<SuggestSongsQuery, IReadOnlyList<MediaItem>> suggest,
     IQueryHandler<FindSongQuery, MediaItem?> find,
     IQueryHandler<GetHousePlaylistQuery, IReadOnlyList<MediaItem>> getHousePlaylist,
     ICommandHandler<MarkUnplayableCommand, bool> markUnplayable,
@@ -36,10 +38,11 @@ internal sealed class CatalogFacade(
         return (await search.Handle(new SearchSongsQuery(venue, text, karaokeOnly, countMiss), cancellationToken).ConfigureAwait(false)).Value;
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): lança NotImplementedException até a implementação
-    public Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
+    public async Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await suggest.Handle(new SuggestSongsQuery(venue, karaokeOnly), cancellationToken).ConfigureAwait(false)).Value;
+    }
 
     public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
     {

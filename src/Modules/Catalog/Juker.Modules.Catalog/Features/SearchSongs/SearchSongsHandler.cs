@@ -40,7 +40,7 @@ internal sealed class SearchSongsHandler(
         }
 
         var songs = await playable.ToListAsync(ct).ConfigureAwait(false);
-        var found = SongSearch.Find(query.Text, query.KaraokeOnly, songs);
+        var found = SongSearch.Find(query.Text, query.KaraokeOnly, [.. songs.Where(song => RequestRule.Allows(song, rules))]);
         if (found.Count == 0 && query.CountMiss)
         {
             LogNothingFound(logger, query.Venue.Value, query.KaraokeOnly, OnOneLine(SongSearch.Trim(query.Text)), null);

@@ -26,7 +26,10 @@ internal sealed class ExternalResultsReader(CatalogDbContext db, TimeProvider ti
     public async Task<int> CountLeftAsync(GuestIdentity guest, VenueRules rules, CancellationToken ct) =>
         Math.Max(0, rules.ExternalSearchesPerComanda - await CountUsedAsync(guest, ct).ConfigureAwait(false));
 
-    /// <summary>A busca com as músicas que ainda tocam neste bar, na ordem do fornecedor.</summary>
+    /// <summary>
+    /// A busca com as músicas que a comanda ainda pode pedir neste bar, na ordem do fornecedor. O resultado guardado vale para todos
+    /// os bares: a regra de cada um entra só aqui, na leitura.
+    /// </summary>
     public async Task<ExternalResults> ReadAsync(ExternalSearch search, GuestIdentity guest, VenueRules rules, CancellationToken ct)
     {
         var mediaIds = search.MediaIds ?? [];
@@ -34,11 +37,14 @@ internal sealed class ExternalResultsReader(CatalogDbContext db, TimeProvider ti
             .Where(item => mediaIds.Contains(item.MediaId) && item.Playable && item.Duration <= rules.MaxVideoDuration)
             .ToListAsync(ct)
             .ConfigureAwait(false);
+
+        // O vídeo de uma busca de karaokê é pedido como karaokê, mesmo que ninguém o tenha marcado ainda.
+        var allowed = songs.Where(song => RequestRule.Allows(search.Karaoke ? song with { Kind = MediaKind.Karaoke } : song, rules));
         var left = await CountLeftAsync(guest, rules, ct).ConfigureAwait(false);
         return new ExternalResults(
             search.Id,
             search.Text,
-            [.. songs.OrderBy(song => Array.IndexOf(mediaIds, song.MediaId)).Select(song => song.WithThumbnail())],
+            [.. allowed.OrderBy(song => Array.IndexOf(mediaIds, song.MediaId)).Select(song => song.WithThumbnail())],
             left,
             search.Karaoke);
     }

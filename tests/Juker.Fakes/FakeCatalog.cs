@@ -1,13 +1,18 @@
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Juker.Fakes;
 
 /// <summary>Catálogo e playlist da casa em memória. A busca acha o texto dentro do título ou do artista.</summary>
-public sealed class FakeCatalog : ICatalogModule
+/// <param name="scopes">De onde vêm as regras do bar. Nulo, todo bar tem as regras de um bar novo.</param>
+public sealed class FakeCatalog(IServiceScopeFactory? scopes = null) : ICatalogModule
 {
     private const int MinSearchLength = 2;
     private const int MaxResults = 20;
+
+    private static readonly VenueRules NewVenue = new() { ComandaMin = 1, ComandaMax = 300 };
 
     private readonly Lock _lock = new();
     private readonly List<MediaItem> _media = [];
@@ -61,41 +66,52 @@ public sealed class FakeCatalog : ICatalogModule
         }
     }
 
-    public Task<IReadOnlyList<MediaItem>> SearchAsync(
+    public async Task<IReadOnlyList<MediaItem>> SearchAsync(
         VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
         var wanted = text.Trim();
         if (wanted.Length < MinSearchLength)
         {
-            return Task.FromResult<IReadOnlyList<MediaItem>>([]);
+            return [];
         }
 
+        var rules = await GetRulesAsync(venue, cancellationToken);
         lock (_lock)
         {
-            return Task.FromResult<IReadOnlyList<MediaItem>>(
+            return
             [
                 .. _media
                     .Select(media => InVenue(venue, media))
-                    .Where(media => media.Playable && (!karaokeOnly || media.Kind == MediaKind.Karaoke))
+                    .Where(media => media.Playable && Allows(media, rules) && (!karaokeOnly || media.Kind == MediaKind.Karaoke))
                     .Where(media => media.Title.Contains(wanted, StringComparison.OrdinalIgnoreCase)
                         || media.Artist.Contains(wanted, StringComparison.OrdinalIgnoreCase))
                     .Take(MaxResults),
-            ]);
+            ];
         }
     }
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): o membro novo do dublê chega com os testes dele
-    public Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
-#pragma warning restore MA0025
-
-    public Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken)
     {
+        var rules = await GetRulesAsync(venue, cancellationToken);
+        var house = await GetHousePlaylistAsync(venue, cancellationToken);
+        return
+        [
+            .. house
+                .Where(media => media.Duration <= rules.MaxVideoDuration && Allows(media, rules))
+                .Where(media => !karaokeOnly || media.Kind == MediaKind.Karaoke)
+                .Take(MaxResults),
+        ];
+    }
+
+    public async Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)
+    {
+        var rules = await GetRulesAsync(venue, cancellationToken);
         lock (_lock)
         {
-            var media = _media.Find(media => media.MediaId == mediaId);
-            return Task.FromResult(media is null ? null : InVenue(venue, media));
+            return _media.Find(media => media.MediaId == mediaId) is { } media
+                ? InVenue(venue, Allows(media, rules) ? media : media with { Playable = false })
+                : null;
         }
     }
 
@@ -127,6 +143,9 @@ public sealed class FakeCatalog : ICatalogModule
 
         return Task.CompletedTask;
     }
+
+    /// <summary>O que o cliente do bar pode pedir, pela mesma regra do módulo: o dublê só enxerga os contratos, e ela não está neles.</summary>
+    internal static bool Allows(MediaItem media, VenueRules rules) => rules.Karaoke || media.Kind != MediaKind.Karaoke;
 
     /// <summary>A música de fora passa a ser karaokê. Quem decide é o <see cref="FakeExternalCatalog"/>.</summary>
     internal void MarkKaraoke(Guid mediaId)
@@ -189,6 +208,9 @@ public sealed class FakeCatalog : ICatalogModule
             return Task.FromResult<IReadOnlyList<SearchMiss>>([.. _searchMisses.GetValueOrDefault((venue, night), []).Take(limit)]);
         }
     }
+
+    private Task<VenueRules> GetRulesAsync(VenueId venue, CancellationToken cancellationToken) =>
+        scopes is null ? Task.FromResult(NewVenue) : scopes.GetRulesAsync(venue, cancellationToken);
 
     // A música como este bar a vê: a vetada não toca.
     private MediaItem InVenue(VenueId venue, MediaItem media) =>

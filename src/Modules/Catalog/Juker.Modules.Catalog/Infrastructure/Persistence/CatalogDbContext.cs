@@ -71,6 +71,13 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
     /// <summary>Só as do catálogo do bar, que uma pessoa importou.</summary>
     public IQueryable<MediaItem> CatalogItems => ToItems(Media.Where(media => !media.IsExternal));
 
+    /// <summary>A playlist da casa do bar da requisição, na ordem dela, só com o que toca lá.</summary>
+    public IQueryable<MediaItem> HouseItems => HousePlaylist
+        .Join(Items, entry => entry.MediaId, item => item.MediaId, (entry, item) => new { entry.Position, Item = item })
+        .Where(entry => entry.Item.Playable)
+        .OrderBy(entry => entry.Position)
+        .Select(entry => entry.Item);
+
     /// <summary>
     /// Espera a vez até o fim da transação: importação, resposta de busca ou de link, conferência, veto e limpeza não disputam as mesmas músicas.
     /// </summary>
