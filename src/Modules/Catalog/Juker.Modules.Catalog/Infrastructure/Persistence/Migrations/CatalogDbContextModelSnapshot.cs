@@ -143,6 +143,10 @@ namespace Juker.Modules.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("external_id");
 
+                    b.Property<int>("Genres")
+                        .HasColumnType("integer")
+                        .HasColumnName("genres");
+
                     b.Property<DateTimeOffset>("ImportedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("imported_at");

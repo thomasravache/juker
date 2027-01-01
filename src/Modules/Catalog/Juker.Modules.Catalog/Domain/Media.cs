@@ -1,4 +1,5 @@
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Venues.Contracts;
 
 namespace Juker.Modules.Catalog.Domain;
 
@@ -31,6 +32,12 @@ internal sealed class Media
 
     public MediaKind Kind { get; private set; }
 
+    /// <summary>
+    /// Os gêneros que a planilha deu (SPEC-0056). A que veio de fora nasce sem nenhum, e só a importação muda o que está aqui: a
+    /// busca, o link e a conferência não mexem.
+    /// </summary>
+    public Genres Genres { get; private set; }
+
     public TimeSpan Duration { get; private set; }
 
     /// <summary>Falso quando o vídeo não toca mais em bar nenhum.</summary>
@@ -58,12 +65,14 @@ internal sealed class Media
     public int TvFailures { get; private set; }
 
     /// <summary>Recebe os dados da planilha e volta a tocar, se estava fora do ar. A conferência recomeça do zero.</summary>
-    public void Import(string title, string artist, MediaKind kind, TimeSpan duration, DateTimeOffset now)
+    /// <param name="genres">Os gêneros da linha, no lugar dos que a música tinha. Nulo, de planilha sem a coluna, não mexe neles.</param>
+    public void Import(string title, string artist, MediaKind kind, TimeSpan duration, Genres? genres, DateTimeOffset now)
     {
         Title = title;
         Artist = artist;
         Kind = kind;
         Duration = duration;
+        Genres = genres ?? Genres;
         Available = true;
         IsExternal = false;
         ImportedAt = now;

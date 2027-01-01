@@ -7,7 +7,8 @@ namespace Juker.Modules.Catalog.Infrastructure.Sheet;
 /// <param name="LineErrors">
 /// O que o comando mostra quando há linhas com erro: o texto das 20 primeiras e, no fim, quantas são. Vazia: nenhuma.
 /// </param>
-public sealed record SongSheet(IReadOnlyList<SheetSong> Songs, IReadOnlyList<string> LineErrors)
+/// <param name="HasGenres">Se a planilha tem a coluna <c>genero</c> (SPEC-0056). Sem ela, a importação não mexe no gênero.</param>
+public sealed record SongSheet(IReadOnlyList<SheetSong> Songs, IReadOnlyList<string> LineErrors, bool HasGenres)
 {
     private const int MaxCharacters = 5_000_000;
     private const int MaxSongs = 5_000;
@@ -56,7 +57,7 @@ public sealed record SongSheet(IReadOnlyList<SheetSong> Songs, IReadOnlyList<str
             : lines.HasHouse && !hasVenue ? HouseWithoutVenue
             : null;
         return error is null
-            ? Result<SongSheet>.Success(new SongSheet(lines.Songs, Show(lines.Errors)))
+            ? Result<SongSheet>.Success(new SongSheet(lines.Songs, Show(lines.Errors), lines.HasGenres))
             : Result<SongSheet>.Failure(error);
     }
 
