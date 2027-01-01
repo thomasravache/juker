@@ -38,12 +38,12 @@ public sealed class SettingsKaraokeTests : AdminTestContext
             .ContainSingle(text => string.Equals(text.Id, box.GetAttribute("aria-describedby"), StringComparison.Ordinal), "a caixa cita a ajuda").Subject;
         Panel.TextOf(help).Should().Be(Help);
 
-        // E vai com as outras regras, depois das buscas no YouTube
+        // E vai com as outras regras, depois das buscas no YouTube e antes dos gêneros (SPEC-0057)
         var form = box.Closest("form");
         form.Should().NotBeNull();
         form.GetAttribute("action").Should().Be("/admin/ajustes");
         form.QuerySelectorAll("input[name]").Select(input => input.GetAttribute("name")).SkipWhile(name => name is not "buscas")
-            .Should().Equal("buscas", "karaoke");
+            .Should().Equal(["buscas", "karaoke", .. Enumerable.Repeat("genero", 14), "qualquerGenero"]);
     }
 
     [Fact]
