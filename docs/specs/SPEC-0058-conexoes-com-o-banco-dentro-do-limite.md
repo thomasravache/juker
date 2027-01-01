@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: false
 security: [recurso-caro]
-status: approved
+status: in-progress
 created: 2027-01-01
 parent:
 depends_on: [SPEC-0035]
