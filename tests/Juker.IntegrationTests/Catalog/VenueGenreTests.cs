@@ -131,6 +131,32 @@ public sealed class VenueGenreTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0057:IT-02")]
+    public async Task Busca_de_karaoke_no_YouTube_tambem_deixa_de_fora_a_do_catalogo_que_o_bar_nao_toca()
+    {
+        // Dado uma busca de karaokê que acha dois vídeos novos e três músicas do catálogo, num bar de rock que aceita o YouTube
+        const string InCatalog = "Nome no YouTube";
+        using var youtube = new ScriptedYouTube().Finds(
+            "Boate Azul karaokê",
+            new("defora00001", "Primeira de Fora"),
+            new("sambakarao1", InCatalog),
+            new("semgenero01", InCatalog),
+            new("rockkaraok1", InCatalog),
+            new("defora00002", "Última de Fora"));
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var (rock, samba) = await OpenBarsAsync(factory);
+        await factory.SetVenueGenresAsync(rock, Genres.Rock, externalSongsOfAnyGenre: true);
+
+        // Então ele vê os novos e o rock, e o outro bar, que toca de tudo, vê os cinco da mesma busca guardada
+        (await FindAsync(rock)).Should().Equal("Primeira de Fora", "Trovoada (Karaokê)", "Última de Fora");
+        (await FindAsync(samba)).Should().Equal("Primeira de Fora", "Batucada (Karaokê)", "Mormaço", "Trovoada (Karaokê)", "Última de Fora");
+        youtube.Searches.Should().ContainSingle();
+
+        async Task<IEnumerable<string>> FindAsync(VenueInfo venue) =>
+            (await factory.FindOutsideAsync(venue, comanda: 12, "Boate Azul", karaoke: true)).Items.Select(song => song.Title);
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0057:IT-03")]
     public async Task Sugestao_so_traz_os_generos_do_bar_e_a_playlist_da_casa_continua_inteira()
     {
