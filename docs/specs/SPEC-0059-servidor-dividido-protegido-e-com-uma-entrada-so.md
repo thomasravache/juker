@@ -12,7 +12,7 @@ depends_on: []
 consumes_contract: []
 contract_version: 1
 # breaking: "o que quebra para consumidores e como migrar"   # só se houver quebra; vai para o PR e pede `!` no título
-touches: ["deploy/**", "docs/operations.md", "docs/ci.md", "tests/Juker.CiTests/Server/**", "tests/Juker.IntegrationTests/Package/**"]
+touches: ["deploy/**", "docs/operations.md", "docs/piloto.md", "docs/ci.md", "tests/Juker.CiTests/Server/**", "tests/Juker.IntegrationTests/Package/**"]
 adrs: [ADR-0025, ADR-0028]
 external: []
 size: M
@@ -29,41 +29,42 @@ O servidor que Thomas já paga passa a receber vários apps. Um Caddy só atende
 **Motivação:** o `cloud-init.yaml` da SPEC-0006 só serve para servidor novo. Um servidor que já existe precisa chegar às mesmas regras sem derrubar o que está nele, e alguém precisa conferir se elas continuam valendo.
 
 **Objetivos (dentro do escopo):**
-- `deploy/servidor/preparar-servidor.sh`, para servidor novo ou já em uso.
+- `deploy/servidor/preparar-servidor.sh`, para servidor novo ou já em uso, e para cada app que entrar.
 - `deploy/servidor/conferir-servidor.sh`, que só lê.
-- `deploy/entrada/`, o Caddy comum, com um arquivo por site.
+- `deploy/entrada/`, o Caddy comum, com um arquivo por site e o registro de acesso de 6 meses de cada um.
 - Juker e Postgres com menos poderes e com teto de memória.
-- Em `docs/operations.md`, como proteger o acesso e trocar o Ubuntu, um passo por vez.
+- Em `docs/operations.md`, um passo por vez: proteger o acesso, trocar o Ubuntu, a revisão do mês e ligar o domínio.
 
 **Não-objetivos (fora do escopo):**
-- Publicar uma versão (SPEC-0060); copiar e vigiar (SPEC-0061).
+- Publicar uma versão (SPEC-0060); copiar (SPEC-0061); painel e avisos (SPEC-0062).
 - Apagar arquivo, conta, volume ou app que já está no servidor: isso é feito com a pessoa, item por item.
-- Mudar ou publicar os outros apps do servidor.
-- Comprar domínio.
+- Publicar os outros apps do servidor.
+- Bloqueio automático por endereço: num bar, todos os celulares chegam com o mesmo.
+- Comprar o domínio: quem compra é a pessoa, com o roteiro.
 
 ## 3. Dependências
 - **Implementações necessárias:** N/A — o pacote das SPEC-0035 e SPEC-0006 já está na `main`.
 - **Contratos consumidos:** N/A
-- **Pré-requisitos externos:** nenhum para construir e testar. Para usar: o nome grátis apontado para o servidor e o console do provedor à mão, para o caso de perder o acesso.
+- **Pré-requisitos externos:** nenhum para construir e testar. Para usar: um nome apontado para o servidor e o console do provedor à mão, para o caso de perder o acesso.
 
 ## 4. Decisão Arquitetural
 **Contexto:** ADR-0028. Segue os scripts de `deploy/` (Bash, `comum.bash`, textos em português) e o desenho já aprovado para outro app de Thomas, para os dois usarem o mesmo padrão. O Caddy comum foi ensaiado nesta máquina em 01/01/2027, com 150 celulares e nenhum erro.
 
-**Decisão:** `preparar-servidor.sh` só acrescenta. O que tira acesso de alguém fica no roteiro, com uma segunda conexão aberta. A entrada usa o endereço público do servidor; um app que só atende em `127.0.0.1` continua como está.
+**Decisão:** `preparar-servidor.sh` só acrescenta, e atualiza o que ele mesmo pôs. O que tira acesso de alguém fica no roteiro, com uma segunda conexão aberta. Cada app divide com a entrada uma rede só dele, criada uma vez, e por isso um app não enxerga o outro.
 
 **Justificativa:** um script que tira acessos sozinho pode trancar a pessoa do lado de fora.
 
 **Desvio do padrão existente:** o Caddy do pacote deixa de atender a internet no servidor, e a pasta passa de `/opt/juker/deploy` para `/srv/apps/juker`. Aprovado pelo ADR-0028.
 
-**Alternativas descartadas:** reinstalar o servidor (apaga tudo, pode ter taxa e não traz um Ubuntu mais novo); Ansible (mais uma ferramenta para um servidor só); o Caddy do Juker direto nas portas públicas (o segundo app não teria como entrar).
+**Alternativas descartadas:** reinstalar o servidor (apaga tudo, pode ter taxa e não traz um Ubuntu mais novo); Ansible (mais uma ferramenta para um servidor só); o Caddy do Juker direto nas portas públicas (o segundo app não teria como entrar); uma rede só para todos os apps (um alcançaria o outro).
 
 **ADRs:** ADR-0025 e ADR-0028.
 
 ## 5. Requisitos Não-Funcionais
 - **Desempenho e escala:** Juker e Postgres com até 512 MB cada um. No ensaio de 01/01/2027, com esse teto, 150 celulares não tiveram erro.
 - **Segurança:** ver 6.2.
-- **Privacidade e dados pessoais:** nenhum script mostra segredo. O registro de acesso de 6 meses continua no volume do Juker.
-- **Disponibilidade e resiliência:** rodar de novo não muda o que já está certo. Os outros apps não reiniciam.
+- **Privacidade e dados pessoais:** nenhum script mostra ou abre um segredo; o que confere diz só que ele existe. Quem recebe o cliente é a entrada, então o registro de acesso de 6 meses passa para um volume dela, com os mesmos campos e o mesmo prazo. Nenhum outro registro dela diz quem era o cliente.
+- **Disponibilidade e resiliência:** rodar de novo não mexe no que já está certo. Os outros apps não reiniciam; a entrada para por uns 2 segundos quando entra um app novo. Ela volta sozinha depois de um reinício, mesmo que a rede interna de um app tenha sido refeita.
 - **Acessibilidade (UI):** N/A — nenhuma tela muda.
 - **Custo:** zero.
 
@@ -71,30 +72,44 @@ O servidor que Thomas já paga passa a receber vários apps. Um Caddy só atende
 **Interface:** dois scripts em `deploy/servidor/`, a pasta `deploy/entrada/` e o `compose.yaml` do pacote
 
 ```text
-sudo ./preparar-servidor.sh          mostra a lista e só faz depois de "PREPARAR"; outra resposta: "Nada foi mudado."
+sudo ./preparar-servidor.sh [app]    app = juker se não disser; mostra a lista, com cada porta aberta hoje que vai fechar,
+                                     e só faz depois de "PREPARAR"; outra resposta: "Nada foi mudado."
   1. Docker 27 ou mais e Compose v2: instala se não houver; se houver um mais antigo, para e diz
   2. conta `publicador`: sem senha, sem sudo geral e fora do grupo docker
-  3. /srv/apps, /srv/apps/juker e /srv/apps/entrada: do root, 750
+  3. /srv/apps, /srv/apps/<app> e /srv/apps/entrada: do root, 750, e o grupo sudo entra para ler;
+     na primeira vez, a do Juker recebe os arquivos de deploy/ do clone em que o script está;
+     a de outro app nasce vazia, porque os arquivos vêm do repositório dele
   4. firewall: libera a porta do SSH que está em uso, 80 e 443 em TCP, e só depois liga
-  5. correções de segurança automáticas, com reinício às 07:00; fuso America/Sao_Paulo
-  6. a rede `entrada` e o Caddy comum, em JUKER_IPV4:80 e JUKER_IPV4:443
+     (porta publicada pelo Docker passa por fora dele: quem acusa é o conferir-servidor.sh)
+  5. correções de segurança automáticas, com reinício às 07:00; fuso America/Sao_Paulo;
+     horário da cópia às 04:30, como root, que não faz nada enquanto o app não tiver servidor/copia-diaria.sh
+  6. rede `entrada-<app>`, sem saída para a internet, e o Caddy comum nas portas 80 e 443, também em IPv6;
+     porta ocupada por outro programa: para e diz qual
+  rodar de novo: troca só o que mudou nos arquivos ao lado do script, e diz o quê
   saída: 0 = feito | 1 = recusado ou falhou, com o passo
 
 sudo ./conferir-servidor.sh          só lê; uma linha por item: ok | aviso | grave, e o que fazer
   saída: 0 = tudo certo | 1 = há aviso | 2 = há grave
 
-deploy/entrada/   compose.yaml, Caddyfile e sites/*.caddy (um por app)
-deploy/site.caddy o bloco do site do Juker, usado pelo Caddyfile do pacote e pela entrada, para existir num lugar só
+sudo ./preparar.sh servidor          em /srv/apps/juker: pergunta o nome do site e o contato, escreve o .env, põe o site na entrada
+                                     e a recarrega; sem a palavra "servidor", continua como hoje
+
+deploy/entrada/                compose.yaml e Caddyfile, o Caddy comum
+/srv/apps/entrada/sites/       para cada app, um arquivo com o nome do site e uma cópia do miolo dele
+deploy/site.caddy              o miolo do site do Juker; o Caddyfile do pacote e a entrada usam este mesmo arquivo
+deploy/geral.caddy             as opções gerais, que tiram dos registros quem era o cliente; também usado pelos dois
+deploy/compose.servidor.yaml   põe o Juker na rede `entrada-juker` e faz ele acreditar no endereço que vem dela;
+                               só vale no servidor, pelo COMPOSE_FILE do .env
 ```
 
 | `conferir-servidor.sh` olha | Nível |
 |---|---|
 | entrada por senha no SSH; root entrando por SSH | grave |
-| alguém no grupo `docker`, ou `sudo` sem senha além do que as SPEC-0060 e SPEC-0061 declaram | grave |
-| contêiner privilegiado ou com `docker.sock` | grave |
-| firewall desligado | grave |
-| porta pública além da do SSH, 80 e 443 | grave |
-| reinício pendente; correções automáticas desligadas | aviso |
+| alguém no grupo `docker`, ou `sudo` sem senha além da linha da SPEC-0060 | grave |
+| contêiner privilegiado, ou com `docker.sock` além do filtro da SPEC-0062 | grave |
+| firewall desligado; porta pública além da do SSH, 80 e 443 | grave |
+| chave privada de SSH, ou login de ferramenta de desenvolvimento, guardados numa conta | grave |
+| reinício pendente; correções automáticas ou cópia das 04:30 desligadas; versão nova do Docker esperando | aviso |
 | Ubuntu a menos de 6 meses do fim do suporte padrão | aviso |
 | menos de 10 GB de disco livre | aviso |
 
@@ -102,12 +117,21 @@ deploy/site.caddy o bloco do site do Juker, usado pelo Caddyfile do pacote e pel
 |---|---|
 | `juker` | `cap_drop: ALL`, `no-new-privileges`, raiz só de leitura com `/tmp` em memória, `mem_limit: 512m` |
 | `postgres` | `no-new-privileges`, `mem_limit: 512m` |
+| a entrada | a mesma imagem do Caddy do pacote, só o poder de abrir as portas 80 e 443, `no-new-privileges`, `mem_limit: 256m` |
 
-O `.env` do servidor usa `JUKER_DOMAIN=localhost`, `JUKER_PUBLIC_URL` com o endereço de verdade e as portas do Caddy do pacote em `127.0.0.1`. O endereço da entrada é `JUKER_SITE`, no `.env` da pasta `entrada`. Serve qualquer nome apontado para o servidor, como um do DuckDNS. `nip.io` e `sslip.io` são recusados, porque quem os mantém pede para não usar em produção.
+O `.env` do servidor tem `JUKER_DOMAIN=localhost`, `JUKER_PUBLIC_URL` com o endereço de verdade, a sub-rede de `entrada-juker` e as portas do Caddy do pacote em `127.0.0.1`. O nome do site fica também em `entrada/sites/juker.caddy`. Serve qualquer nome apontado para o servidor, e trocar de nome é mudar essas duas linhas.
 
-O `cloud-init.yaml` sai: `preparar-servidor.sh` serve também para um servidor novo.
+A entrada sobe mesmo sem nenhum site e só enxerga a própria pasta. O `preparar.sh servidor` e cada publicação copiam para lá o miolo do site; a pasta do app, com o `.env` e as cópias, nunca é montada nela. O registro de acesso fica em `/registros/<app>/acesso.log`, no volume dela, e é de lá que o roteiro lê.
 
-`docs/operations.md` ganha "Proteger o acesso" (senha para `thomas`, fim do `sudo` sem senha, saída do grupo `docker`, fim da entrada como root) e "Trocar o Ubuntu" (22.04 para 24.04, antes da primeira publicação). Cada passo tem a conferência e a volta. O agente só entra no servidor quando a pessoa pede, a cada vez, e nunca lê o `.env`.
+O roteiro deixa de usar o `cloud-init.yaml`: `preparar-servidor.sh` serve também para um servidor novo. O arquivo sai na SPEC-0060, junto com o `publicar.sh` de hoje, que ainda o leva. Até a SPEC-0060 e a SPEC-0061 os trocarem, o `publicar.sh` e o `baixar-copia.sh` passam a usar a pasta nova, e o `publicar.sh` leva também os arquivos novos do Caddy.
+
+`docs/operations.md` ganha, cada um com a conferência e a volta:
+- **Proteger o acesso:** chave SSH com senha, aberta com `ssh-add -t 1h` só quando for para o agente entrar; senha para a conta de quem cuida do servidor, fim do `sudo` sem senha, saída do grupo `docker`, fim da entrada como root.
+- **Trocar o Ubuntu:** de 22.04 para 24.04, antes da primeira publicação.
+- **Todo mês, com o bar fechado:** atualizar o Docker, que a correção automática não alcança, e rodar `sudo /srv/apps/juker/servidor/preparar-servidor.sh`, que atualiza a entrada.
+- **Domínio:** registrar no Registro.br com a proteção em duas etapas, apontar o nome e renovar.
+
+Os comandos do roteiro e do `docs/piloto.md` passam a usar `/srv/apps/juker` e `sudo`, e a planilha da playlist vai para a pasta pessoal. O agente nunca lê o `.env`.
 
 **Design:** N/A — sem interface
 
@@ -116,22 +140,27 @@ O `cloud-init.yaml` sai: `preparar-servidor.sh` serve também para um servidor n
 ### 6.1 Mapa de Comportamentos
 | Cenário | Condição / Entrada | Resultado esperado | Testes |
 |---|---|---|---|
-| Servidor limpo | Ubuntu 24.04, resposta `PREPARAR` | os seis passos feitos | IT-01 |
-| Servidor em uso | outro app no ar em `127.0.0.1` | o app não reinicia e continua respondendo | IT-01 |
-| Rodar de novo, ou responder outra coisa | segunda vez; `sim` | nada muda | IT-01 |
-| Docker antigo | versão 26 | para no passo 1, sem mudar nada | IT-01 |
+| Servidor limpo | Ubuntu 24.04, resposta `PREPARAR` | os seis passos feitos; a entrada sobe sem nenhum site | IT-01 |
+| Servidor em uso | outro app no ar em `127.0.0.1`, e uma porta aberta | a lista mostra a porta que vai fechar; o app não reinicia e continua respondendo | IT-01 |
+| Segundo app | `preparar-servidor.sh outro` | pasta vazia e rede novas; o primeiro não reinicia | IT-01 |
+| Rodar de novo, ou responder outra coisa | nada mudou; entrada mais nova ao lado do script; `sim` | nada muda; só a entrada é trocada, e ele diz; nada muda | IT-01 |
+| Docker antigo; porta 80 ocupada | versão 26; outro programa na porta | para no passo 1 ou no 6 e diz por quê | IT-01 |
 | Cada linha de `conferir` | certo e errado | nível e texto certos | UT-01 |
+| Site do Juker | `preparar.sh servidor` com nome e contato | `.env` certo, senha do banco sorteada e o site na entrada | IT-02 |
+| Nome recusado | `203.0.113.10`, `https://meubar.com.br`, vazio | para e diz por quê | UT-02 |
 | Dois sites na entrada | Juker e um app de exemplo | cada nome abre o seu; rotas internas do Juker dão 404 | IT-02 |
-| Endereço do cliente | dois celulares pela entrada | cada um tem o próprio limite de tentativas, e o registro guarda o endereço de cada um | IT-02 |
+| Endereço do cliente | dois celulares pela entrada, em IPv4 e em IPv6 | cada um tem o próprio limite de tentativas | IT-02 |
+| Registro de acesso | pedidos aos dois sites, com o Juker no ar e parado | cada app tem o seu, com hora, endereço e porta; nenhum endereço de cliente fora dele | IT-02 |
+| Rede do Juker refeita | `docker compose down` e `up -d` na pasta do Juker | a entrada volta a achar o Juker sem ninguém mexer nela | IT-02 |
 | Pacote com menos poderes | noite ensaiada no pacote | tudo funciona com os limites ligados | IT-03 |
-| Nome recusado | `juker.203.0.113.10.nip.io` | para e diz por quê | UT-02 |
 
 ### 6.2 Casos de Abuso
 | Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
 |---|---|---|---|---|---|
-| AB-01 | acesso | um app tenta falar com o banco do Juker pela rede da entrada | sem caminho; o Juker alcança o próprio banco | ADR-0028 | IT-02 |
+| AB-01 | acesso | um app tenta falar com o Juker, ou com o banco dele, por dentro do servidor | sem caminho; a entrada alcança o Juker, e o Juker alcança o próprio banco | ADR-0028 | IT-02 |
 | AB-02 | acesso | quem chama pela entrada manda `X-Forwarded-For` falso para fugir do limite | vale o endereço da conexão | ADR-0022 | IT-02 |
 | AB-03 | acesso | o processo do Juker tenta gravar fora de `/tmp` ou ganhar poderes | recusado pelo contêiner | ADR-0028 | IT-03 |
+| AB-04 | acesso | quem invadir a entrada, que é quem fala com a internet, tenta ler o `.env` ou as cópias de um app | a pasta do app não está nela | ADR-0028 | IT-02 |
 
 ### 6.3 Propriedades
 Nenhuma — são arquivos de configuração e scripts, com poucos casos, todos escritos nos testes.
@@ -139,27 +168,27 @@ Nenhuma — são arquivos de configuração e scripts, com poucos casos, todos e
 ## 7. Artefato B — Plano de Testes (TDD)
 
 ### 7.1 Testes de Caracterização
-- N/A — os testes de pacote das SPEC-0035 e SPEC-0006 já prendem o `compose.yaml` e o `Caddyfile`. O `ComposeFileTests` passa a conferir os limites novos, e o `CloudInitTests` sai junto com o arquivo.
+- N/A — os testes de pacote das SPEC-0035 e SPEC-0006 já prendem o `compose.yaml`, o `Caddyfile` e o `preparar.sh`. O `ComposeFileTests` passa a conferir os limites novos e a imagem igual nos dois Caddies; `OperationsGuideTests`, `PackageFilesTests`, `PublishScriptTests`, `DownloadBackupTests` e `ServerPackageTests` acompanham a pasta, os comandos, os arquivos e o lugar do registro.
 
 ### 7.2 Testes Unitários
-- **UT-01** — Dadas saídas gravadas de `sshd -T`, `ufw`, `docker`, `getent` e `df`, certas e erradas, quando `conferir-servidor.sh` as lê, então cada linha da tabela sai no nível certo, e o código de saída é o do pior nível.
-- **UT-02** — Dados nomes válidos, `nip.io`, `sslip.io`, um número de IP e um vazio, quando a entrada é configurada, então só os válidos passam.
+- **UT-01** — Dadas saídas gravadas de `sshd -T`, `ufw`, `docker`, `apt`, `getent` e `df`, e pastas de conta com e sem chave privada, quando `conferir-servidor.sh` as lê, então cada linha da tabela sai no nível certo, o código de saída é o do pior nível e nenhum conteúdo de segredo aparece.
+- **UT-02** — Dados nomes válidos, um número de IP, um com `https://`, um com espaço e um vazio, quando a entrada é configurada, então só os válidos passam.
 - **UT-03** — Dados os scripts novos, quando lidos, então são executáveis, passam em `bash -n` e não contêm `userdel`, `volume rm`, `prune`, `down -v` nem `rm -rf`.
 
 ### 7.3 Testes de Integração
-- **IT-01** — Dados um contêiner Ubuntu 24.04 limpo e outro com um app de exemplo no ar, quando `preparar-servidor.sh` recebe `sim`, depois `PREPARAR` e roda de novo, então a primeira vez não muda nada, a segunda faz os seis passos e a terceira não muda nada; o app de exemplo não reinicia. Com Docker 26 falso, para no passo 1.
-- **IT-02** — Dados o pacote e um app de exemplo atrás da entrada, quando os dois nomes são pedidos, então cada um responde o seu; `/health/ready` e `/_test/ping` dão 404; dois clientes têm limites separados, mesmo com `X-Forwarded-For` falso; o registro de acesso tem o endereço de cada um; e o app de exemplo não alcança o Postgres do Juker.
+- **IT-01** — Dados um contêiner Ubuntu 24.04 limpo e outro com um app de exemplo no ar e uma porta aberta, quando `preparar-servidor.sh` recebe `sim`, depois `PREPARAR`, roda de novo, roda com uma entrada mais nova e roda para um segundo app, então a primeira vez não muda nada, a segunda faz os seis passos, a terceira não muda nada, a quarta troca só a entrada e a quinta só acrescenta, com o horário da cópia do segundo app; a lista mostra a porta que vai fechar, e o app de exemplo não reinicia. Com Docker 26 falso, para no passo 1; com a porta 80 ocupada, no 6.
+- **IT-02** — Dados o pacote preparado com `preparar.sh servidor` e um app de exemplo atrás da entrada, quando os dois nomes são pedidos, então cada um responde o seu; `/health/ready` e `/_test/ping` dão 404; dois clientes têm limites separados, em IPv4 e em IPv6, mesmo com `X-Forwarded-For` falso; o registro de acesso de cada app tem só os pedidos dele, com o endereço de cada cliente, e nenhum endereço aparece nos outros registros da entrada, nem com o Juker parado; o app de exemplo não alcança o Juker nem o Postgres dele; de dentro da entrada, não se acha o `.env` nem as cópias de nenhum app; e, com a rede do Juker refeita, o site volta sem mexer na entrada.
 - **IT-03** — Dado o pacote no ar com os limites, quando a jornada curta da noite roda, então passa; gravar na raiz do contêiner falha; e `docker inspect` mostra teto de memória e nenhum poder extra.
 
 ### 7.4 Testes de Contrato
-- N/A — as SPEC-0060 e SPEC-0061 dependem desta já implementada, e os testes de integração delas usam estes scripts.
+- N/A — as SPEC-0060, SPEC-0061 e SPEC-0062 dependem desta já implementada, e os testes de integração delas usam estes scripts.
 
 ### 7.5 Testes E2E
 - N/A — nenhuma jornada de tela muda; a noite no pacote é coberta pelo IT-03.
 
 ### 7.6 Outros
 - `bash tools/ci/ci-tools.sh shellcheck` nos scripts novos, sem aviso.
-- **No servidor de verdade (G6):** `conferir-servidor.sh` sem nenhum grave; os outros apps respondendo antes e depois; da máquina de Thomas, só as portas do SSH, 80 e 443 respondem; `sudo reboot` e tudo volta sozinho.
+- **No servidor de verdade, com a pessoa (lista da SPEC-0006):** `conferir-servidor.sh` sem nenhum grave; o que já estava no ar responde antes e depois; da máquina de Thomas, só as portas do SSH, 80 e 443 respondem.
 
 **Dublês e dados de teste:** contêiner Ubuntu com systemd simulado por comandos falsos no `PATH`, como o `ssh` falso da SPEC-0006; app de exemplo de uma página.
 
@@ -169,7 +198,7 @@ Nenhuma — são arquivos de configuração e scripts, com poucos casos, todos e
 - **Estratégia:** nesta ordem, com a pessoa: cópia do que for valioso, limpeza, troca do Ubuntu, `preparar-servidor.sh`, "Proteger o acesso" e `conferir-servidor.sh`.
 - **Dados/schema:** N/A — nenhum dado do Juker existe lá ainda.
 - **Compatibilidade:** nesta máquina o pacote continua igual, com o próprio Caddy.
-- **Observabilidade:** `conferir-servidor.sh` todo mês; o vigia da SPEC-0061.
+- **Observabilidade:** `conferir-servidor.sh` todo mês; o painel e os avisos da SPEC-0062.
 - **Rollback:** `docker compose down` na pasta `entrada` tira o Caddy comum; cada passo de acesso diz como voltar. Quem decide é a pessoa.
 - **Etapas de migração/coexistência:** N/A
 
