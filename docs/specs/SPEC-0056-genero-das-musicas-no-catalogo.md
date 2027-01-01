@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: false
 security: none
-status: in-progress
+status: implemented
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: []
@@ -189,20 +189,20 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: lista e planilha**
-- [ ] Red: UT-01, UT-02 e UT-03 com a tag `SPEC-0056:<ID>`, falhando porque não há gênero
-- [ ] Green: `Genres`, `GenreList`, leitura e escrita da coluna
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02 e UT-03 com a tag `SPEC-0056:<ID>`, falhando porque não há gênero
+- [x] Green: `Genres`, `GenreList`, leitura e escrita da coluna
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: banco e comandos**
-- [ ] Red: IT-01 e IT-02 falhando porque o gênero não é gravado
-- [ ] Green: migration, importação, `--genre` e exemplos nos documentos
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-01 e IT-02 falhando porque o gênero não é gravado
+- [x] Green: migration, importação, `--genre` e exemplos nos documentos
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6 N/A: não há ambiente no ar; o deploy é a SPEC-0006
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -215,8 +215,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 3d08c74, 0 blocker/major, 1 minor corrigido em af0745a; 43 mutações, 42 pegas — af0745a | 2026-12-31 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:59.46); test exit 0 (duration: 10m 04s 847ms); test_integration exit 0 (duration: 9m 33s 187ms); test_e2e exit 0 (duration: 7m 44s 285ms); arch_test exit 0 (duration: 4s 564ms); security_scan exit 0 ([90m12:13AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — f142e02 | 2027-01-01 |
 | H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-01 |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2027-01-01 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — b3bf73d (árvore suja) | 2027-01-01 |
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -233,37 +233,48 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A planilha do catálogo aceita uma sétima coluna, `genero`, com um ou mais dos 14 gêneros da lista. O `import-catalog` guarda o gênero de cada música e avisa no fim quantas ficaram sem. O `youtube-csv` ganha `--genre`, que marca a playlist inteira de uma vez. Planilha antiga, sem a coluna, continua valendo e não apaga gênero já gravado. Nada muda nas telas: o filtro do bar chega com a SPEC-0057.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `efdbafd`, `e44133b` e `328f4fb`; esqueleto em `598299b`; código em `4853a2a`, `f1467b4`, `b7f127f`, `0f28487`, `91b7bcd`, `3d08c74` e `af0745a`.
+
+- `Genres` e `GenreList`, em `Venues.Contracts`, são a única lista: a planilha, o comando e os textos de erro saem dela.
+- Uma migration que só acrescenta: `catalog.media.genres`, um número, 0 por padrão no banco. A versão anterior do Juker continua gravando.
+- "Sem a coluna" mantém o gênero da música; "célula vazia" o tira. Por isso o `youtube-csv` sem `--genre` não escreve a coluna.
+- Busca, link e conferência diária não mexem no gênero.
+- A revisão quebrou o código de 43 jeitos, e os testes pegaram 42. O que escapou, a vírgula sobrando em "rock,", o contrato não define.
+- "forró" e "AXÉ" foram importados dentro da imagem que vai para o servidor: a leitura sem acento depende dela.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Dá o resultado escrito lá; os 14 gêneros têm o texto, o nome e o número do contrato, e cada um lido de volta é ele mesmo | PASS | `GenreListTests.cs`; CI 53077593601 do PR 64 |
+| UT-02 | Cada linha traz o gênero dela; com o de seis, nenhuma linha traz gênero e a planilha diz que não tem a coluna; "roque" na linha 3 dá "Linha 3: gênero inválido. Use… | PASS | `SongSheetGenreTests.cs`; CI 53077593601 do PR 64 |
+| UT-03 | O cabeçalho termina em `;genero` e as duas linhas em `;rock,pop`; sem gênero, o texto é idêntico ao de hoje | PASS | `SheetWriterGenreTests.cs`; CI 53077593601 do PR 64 |
+| IT-01 | A saída termina em "Sem gênero: 1." e o banco tem os gêneros certos; a mesma planilha com seis colunas não muda nenhum; com sete e a célula de "Evidências" vazia, só… | PASS | `ExternalGenreTests.cs`, `ImportGenreTests.cs`; CI 53077593601 do PR 64 |
+| IT-02 | Todas as músicas ficam com Rock; o número de chamadas ao YouTube é o mesmo de sem a opção; com `--genre roque` e com `--genre ""`, sai o erro, com código 1 e nenhuma… | PASS | `SheetGenreTests.cs`; CI 53077593601 do PR 64 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — nenhuma chamada a mais ao YouTube com `--genre` (IT-02); planilha de seis colunas e a saída de hoje iguais (UT-02, UT-03); migration compatível com a versão anterior (guarda de migrations)
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — `docs/piloto.md` explica o `--genre`; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — O exemplo de `--genre` no `docs/operations.md` entra no PR de versão do épico, para não cruzar com a SPEC-0006, que espera o servidor.
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 64, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+O exemplo de `--genre` no `docs/operations.md` entra no PR de versão do épico, para não cruzar com a SPEC-0006, que espera o servidor.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0056`. -->
