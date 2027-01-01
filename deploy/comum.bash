@@ -142,3 +142,18 @@ ler_regra() {
     regra_alvos+="$protocolo"
   fi
 }
+
+# A regra que o ler_regra leu vale para esta porta, em TCP? Um nome que o ufw não explica conta como sim.
+alcanca() { # porta
+  local alvo faixa
+  [[ -n "$regra_alvos" ]] || return 0
+  for alvo in $regra_alvos; do
+    [[ "$alvo" != */udp ]] || continue
+    alvo="${alvo%/tcp}"
+    [[ "$alvo" =~ ^[0-9:,]+$ ]] || return 0
+    for faixa in ${alvo//,/ }; do
+      if (($1 >= ${faixa%:*} && $1 <= ${faixa#*:})); then return 0; fi
+    done
+  done
+  return 1
+}

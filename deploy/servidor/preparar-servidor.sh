@@ -81,44 +81,33 @@ firewall_ligado() { [[ "$(ufw status 2> /dev/null)" == "Status: active"* ]]; }
 # Ligado, mas aberto por padrão, ele só parece fechado.
 firewall_fechado() { firewall_ligado && [[ "$(ufw status verbose)" =~ Default:\ (deny|reject)\ \(incoming\) ]]; }
 
-# A regra que o ler_regra leu vale para esta porta, em TCP? Um nome que o ufw não explica conta como sim.
-alcanca() { # porta
-  local alvo faixa
-  [[ -n "$regra_alvos" ]] || return 0
-  for alvo in $regra_alvos; do
-    [[ "$alvo" != */udp ]] || continue
-    alvo="${alvo%/tcp}"
-    [[ "$alvo" =~ ^[0-9:,]+$ ]] || return 0
-    for faixa in ${alvo//,/ }; do
-      if (($1 >= ${faixa%:*} && $1 <= ${faixa#*:})); then return 0; fi
-    done
-  done
-  return 1
-}
-
 # No ufw vale a primeira regra que serve: uma antiga que fecha o SSH ganharia da que este script põe depois dela. A que fecha só
 # para um endereço não muda nada num firewall já ligado, mas ligá-lo com ela pode tirar você, se o endereço for o seu.
-# De uma que já abre o SSH para todos, guarda como ela é: uma "limit", que segura quem tenta muitas senhas, continua "limit".
+# Uma que já abre para todos só a porta do SSH fica como é. De uma que abre também outras portas, e que um dia alguém apaga por
+# causa delas, só se aproveita a ação: uma "limit", que segura quem tenta muitas senhas, pede outra "limit" só para o SSH.
 ssh_restrito=""
 declare -A regra_do_ssh
 conferir_regras() {
-  local regra porta
+  local regra porta sozinha junta
   ssh_restrito="" regra_do_ssh=()
   for porta in $ssh; do
+    sozinha="" junta=""
     while IFS= read -r regra; do
       ler_regra "$regra"
       if [[ -z "$regra_acao" ]] || ! alcanca "$porta"; then continue; fi
       if [[ "$regra_acao" == @(allow|limit) ]]; then
         # Só vale a que diz a porta e não fala de endereço, de placa de rede nem de um nome que o ufw não explica.
         if [[ "$regra_alvos" =~ ^[0-9] && ! "${regra%% comment *}" =~ \ (from|to|on)\  ]]; then
-          regra_do_ssh[$porta]="${regra_do_ssh[$porta]:-${regra#ufw }}"
+          if [[ "${regra_alvos%/tcp}" == "$porta" ]]; then sozinha="${sozinha:-${regra#ufw }}"; fi
+          junta="${junta:-$regra_acao $porta/tcp}"
         fi
       elif [[ "$regra_de" == any ]] || ! firewall_ligado; then
         regra="${regra%% comment *}"
         falhar "Passo 4: uma regra antiga do firewall fecha o SSH: ${regra#ufw }. Tire com: sudo ufw delete ${regra#ufw }. Depois rode de novo."
       fi
     done <<< "$(ufw show added 2> /dev/null)"
-    [[ -n "${regra_do_ssh[$porta]:-}" ]] || ssh_restrito=sim
+    regra_do_ssh[$porta]="${sozinha:-$junta}"
+    [[ -n "$junta" ]] || ssh_restrito=sim
   done
 }
 conferir_regras

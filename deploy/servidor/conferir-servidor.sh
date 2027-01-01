@@ -139,7 +139,8 @@ else
 fi
 
 # São públicas: as do Docker, que passam por fora do firewall, as que ele libera e, sem ele, todas.
-permitidas=" $(portas_do_ssh | paste -sd ' ') 80 443 "
+ssh="$(portas_do_ssh)"
+permitidas=" ${ssh//$'\n'/ } 80 443 "
 a_mais="" conselho=""
 somar() { # porta, e de onde ela vem
   [[ "$permitidas" == *" $1 "* ]] || a_mais+="$1 ($2)"$'\n'
@@ -171,7 +172,16 @@ if [[ "$firewall" == "Status: active"* ]]; then
       for porta in ${portas//,/ }; do somar "$porta" "regra do firewall"; done
     done
     regra="${regra%% comment *}"
-    [[ "$a_mais" == "$antes" ]] || conselho+=" Do firewall: sudo ufw delete ${regra#ufw }."
+    [[ "$a_mais" != "$antes" ]] || continue
+    conselho+=" Do firewall:"
+    # Apagada sozinha, ela fecharia também o SSH.
+    for porta in $ssh; do
+      if alcanca "$porta"; then
+        conselho+=" primeiro rode o preparar-servidor.sh, porque esta regra também abre o SSH, e só depois"
+        break
+      fi
+    done
+    conselho+=" sudo ufw delete ${regra#ufw }."
   done <<< "$(ufw show added)"
 fi
 if [[ -z "$firewall_certo" ]]; then
