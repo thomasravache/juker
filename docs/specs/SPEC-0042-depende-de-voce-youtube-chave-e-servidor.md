@@ -11,7 +11,7 @@ external: []
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:43d6eb214942dbc7eefb87469733de4584c84efaf692fda20cc8cfdfc3a73b31;emendas=0
+approved_contract: sha256:88601ff6d6693f8daebdc8c1897fa2f3ece6a6d037ab465c8932b3f4d3d6bd28;emendas=1
 ---
 
 # SPEC-0042 — Depende de você: YouTube, chave e servidor (Épico)
@@ -87,4 +87,4 @@ Uma aprovação humana cobre o épico e as specs filhas apresentadas junto com e
 <!-- Mudança em spec aprovada: uma linha por emenda. -->
 | Versão | Data | Mudança | Motivo | Specs impactadas | Aprovado por |
 |---|---|---|---|---|---|
-| escopo | 2027-01-01 | Entram as SPEC-0059 a SPEC-0062: servidor dividido, publicação pelo GitHub Actions com assinatura, cópia fora do servidor e painel. Elas podem ser construídas no piloto automático. A SPEC-0006 fica com a conferência no servidor de verdade | O dono escolheu usar o servidor que já paga e publicar pelo GitHub Actions (ADR-0028) | SPEC-0006 | pendente |
+| escopo | 2027-01-01 | Entram as SPEC-0059 a SPEC-0062: servidor dividido, publicação pelo GitHub Actions com assinatura, cópia fora do servidor e painel. Elas podem ser construídas no piloto automático. A SPEC-0006 fica com a conferência no servidor de verdade | O dono escolheu usar o servidor que já paga e publicar pelo GitHub Actions (ADR-0028) | SPEC-0006 | thomas, 2027-01-01 |

@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: proposed
+status: approved
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: []
@@ -16,8 +16,10 @@ touches: ["deploy/**", "docs/operations.md", "docs/piloto.md", "docs/ci.md", "te
 adrs: [ADR-0025, ADR-0028]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2027-01-01
+approved_via: chat
+approved_contract: sha256:8a9175027fa20504b2cd74d0229c4f44b4da3fa61aa124e36c31f13c766a3dd0;emendas=0
 ---
 
 # SPEC-0059 — Servidor dividido, protegido e com uma entrada só

@@ -18,7 +18,7 @@ size: M
 approved_by: thomas
 approved_at: 2026-12-24
 approved_via: chat
-approved_contract: sha256:e55a9c4988e11a10164c788c3fe1ad4180f0502192efd902487e2102e312f0c8;emendas=3
+approved_contract: sha256:466b58fff08078d439b9cf08bfbdc334bc02745ea2c9c199965d1a1b2d314a40;emendas=4
 ---
 
 # SPEC-0006 — Servidor, domínio e segredos
@@ -345,4 +345,4 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | escopo | 2026-09-30 | Recebe as verificações em ambiente real das SPECs 0007, 0008 e 0009 | CD e ambientes adiados por decisão do fundador; testes locais e CI primeiro | SPEC-0007, SPEC-0008, SPEC-0009 | thomas — autorização prévia no chat (2026-09-30: "deixar a infra de fora… optar pela recomendação"), confirmada por thomas no chat em 2026-10-13 |
 | 2 | 2026-12-24 | Um servidor só com o pacote da SPEC-0035, cópia diária e cópia fora do servidor, verificação de fora e registro de acesso no Caddy por 6 meses, com data, hora, endereço e porta; saem staging, deploy.yml, GHCR e bucket | O piloto é um bar; a infraestrutura estava parada no IMP-01 à espera de contas que deixaram de ser necessárias | nenhuma | thomas, 2026-12-24 |
 | 3 | 2026-12-29 | O `publicar.sh` manda também o `comum.bash`; o `ComposeFileTests` passa a conferir o volume `registros` | O `comum.bash` nasceu em 26/12 e três scripts precisam dele no servidor; o volume é do registro de acesso desta spec (IMP-02) | nenhuma | thomas, 2026-12-29 |
-| 4 | 2027-01-01 | Servidor, publicação, cópias e verificação de fora passam para as SPEC-0059 a SPEC-0062, que trocam os arquivos e os testes daqui. Ficam nesta spec o registro de acesso, o smoke e a conferência no servidor de verdade, com a lista das quatro. O servidor pode ir para o ar antes do teste da TV; abrir num bar, não. O agente entra no servidor quando a pessoa abre a chave, por 1 hora | A pessoa escolheu usar o servidor que já paga e publicar pelo GitHub Actions (ADR-0028). Sem soltar os arquivos, esta spec impediria as quatro de começar, e sem as quatro ela nunca fecharia | SPEC-0042, SPEC-0059, SPEC-0060, SPEC-0061, SPEC-0062 | pendente |
+| 4 | 2027-01-01 | Servidor, publicação, cópias e verificação de fora passam para as SPEC-0059 a SPEC-0062, que trocam os arquivos e os testes daqui. Ficam nesta spec o registro de acesso, o smoke e a conferência no servidor de verdade, com a lista das quatro. O servidor pode ir para o ar antes do teste da TV; abrir num bar, não. O agente entra no servidor quando a pessoa abre a chave, por 1 hora | A pessoa escolheu usar o servidor que já paga e publicar pelo GitHub Actions (ADR-0028). Sem soltar os arquivos, esta spec impediria as quatro de começar, e sem as quatro ela nunca fecharia | SPEC-0042, SPEC-0059, SPEC-0060, SPEC-0061, SPEC-0062 | thomas, 2027-01-01 |

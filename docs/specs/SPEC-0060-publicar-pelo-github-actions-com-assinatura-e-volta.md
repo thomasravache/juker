@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, integracao]
-status: proposed
+status: approved
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: [SPEC-0059]
@@ -16,8 +16,10 @@ touches: [".github/workflows/**", "AGENTS.md", "deploy/**", "docs/operations.md"
 adrs: [ADR-0016, ADR-0025, ADR-0028]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2027-01-01
+approved_via: chat
+approved_contract: sha256:a0528693e97dd15b6d4e3b59cc73d457a585c1b7414b58c42dd5e84029efeafa;emendas=0
 ---
 
 # SPEC-0060 — Publicar pelo GitHub Actions com assinatura e volta

@@ -1,7 +1,7 @@
 ---
 id: ADR-0028
 title: Publicação pelo GitHub Actions num servidor dividido, só com ferramentas grátis
-status: proposed
+status: accepted
 origin: user
 date: 2027-01-01
 pillars: [entrega, resiliencia, segredos-dados, observabilidade]

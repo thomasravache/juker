@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, integracao]
-status: proposed
+status: approved
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: [SPEC-0059]
@@ -16,8 +16,10 @@ touches: ["deploy/painel/**", "deploy/servidor/**", "docs/operations.md", "tests
 adrs: [ADR-0010, ADR-0025, ADR-0028]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2027-01-01
+approved_via: chat
+approved_contract: sha256:0bc899713caf801c55f5a1404c80edc5637d28b88667acd5e236c0fcdb8f15e8;emendas=0
 ---
 
 # SPEC-0062 — Painel do servidor e avisos de fora

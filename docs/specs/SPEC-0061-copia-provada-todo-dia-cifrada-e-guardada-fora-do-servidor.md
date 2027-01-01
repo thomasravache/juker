@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario, integracao]
-status: proposed
+status: approved
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: [SPEC-0059]
@@ -16,8 +16,10 @@ touches: ["deploy/**", "docs/operations.md", "src/Web/Juker.Web/Guest/PrivacyPag
 adrs: [ADR-0018, ADR-0025, ADR-0028]
 external: []
 size: M
-approved_by:
-approved_at:
+approved_by: thomas
+approved_at: 2027-01-01
+approved_via: chat
+approved_contract: sha256:7f67cb651f055e39409dbec6eb1b74f9650fe8298c995db6d722aed036d89df5;emendas=0
 ---
 
 # SPEC-0061 — Cópia provada todo dia, cifrada e guardada fora do servidor
