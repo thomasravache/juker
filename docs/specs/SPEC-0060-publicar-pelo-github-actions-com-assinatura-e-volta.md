@@ -12,7 +12,7 @@ depends_on: [SPEC-0059]
 consumes_contract: []
 contract_version: 1
 # breaking: "o que quebra para consumidores e como migrar"   # só se houver quebra; vai para o PR e pede `!` no título
-touches: [".github/workflows/**", "AGENTS.md", "deploy/**", "docs/operations.md", "docs/ci.md", "tests/Juker.CiTests/**", "tests/Juker.IntegrationTests/Package/**"]
+touches: [.github/workflows/**, AGENTS.md, deploy/**, docs/operations.md, docs/ci.md, tests/Juker.CiTests/Juker.CiTests.csproj, tests/Juker.CiTests/Publishing/**, tests/Juker.CiTests/Server/**, tests/Juker.CiTests/Tooling/**, tests/Juker.CiTests/Workflows/**, tests/Juker.IntegrationTests/Package/**]
 adrs: [ADR-0016, ADR-0025, ADR-0028]
 external: []
 size: M
