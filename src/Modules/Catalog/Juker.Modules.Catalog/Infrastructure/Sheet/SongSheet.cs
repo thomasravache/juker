@@ -56,10 +56,8 @@ public sealed record SongSheet(IReadOnlyList<SheetSong> Songs, IReadOnlyList<str
             : lines.Count == 0 ? NoSongs
             : lines.HasHouse && !hasVenue ? HouseWithoutVenue
             : null;
-
-        // Esqueleto do contrato (SPEC-0056): o cabeçalho com a coluna genero ainda é recusado.
         return error is null
-            ? Result<SongSheet>.Success(new SongSheet(lines.Songs, Show(lines.Errors), HasGenres: false))
+            ? Result<SongSheet>.Success(new SongSheet(lines.Songs, Show(lines.Errors), lines.HasGenres))
             : Result<SongSheet>.Failure(error);
     }
 

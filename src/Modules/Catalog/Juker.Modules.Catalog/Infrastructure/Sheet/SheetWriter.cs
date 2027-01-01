@@ -22,27 +22,27 @@ public static class SheetWriter
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(videos);
 
-        if (genres is not Genres.None)
-        {
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0056): lança NotImplementedException até a implementação
-            throw new NotImplementedException();
-#pragma warning restore MA0025
-        }
-
         // O CsvWriter não põe o BOM quando escreve num TextWriter.
         writer.Write(ByteOrderMark);
         using var csv = CsvWriter.Create(writer, new CsvWriterOptions { Separator = ';' }, leaveOpen: true);
-        WriteLine(csv, SheetLines.Header);
+
+        // Sem gênero, a coluna nem sai: vazia, ela tiraria na importação o gênero que a música já tem.
+        var hasGenres = genres is not Genres.None;
+        string[] genre = hasGenres ? [GenreList.Write(genres)] : [];
+        WriteLine(csv, hasGenres ? SheetLines.HeaderWithGenres : SheetLines.Header);
         foreach (var video in videos)
         {
             WriteLine(
                 csv,
-                AsText(video.Title),
-                AsText(video.Channel),
-                SheetKind.Write(kind),
-                $"https://youtu.be/{video.Id}",
-                video.Duration!.Value.ToString(@"m\:ss", CultureInfo.InvariantCulture),
-                house ? "sim" : "");
+                [
+                    AsText(video.Title),
+                    AsText(video.Channel),
+                    SheetKind.Write(kind),
+                    $"https://youtu.be/{video.Id}",
+                    video.Duration!.Value.ToString(@"m\:ss", CultureInfo.InvariantCulture),
+                    house ? "sim" : "",
+                    .. genre,
+                ]);
         }
     }
 
