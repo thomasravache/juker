@@ -27,6 +27,9 @@ internal sealed class SearchScreen(IPage page) : GuestScreen(page)
     public ILocator SingButton(string title, string artist) =>
         SongOf(title, artist).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cantar esta" });
 
+    /// <summary>A linha embaixo do campo, com os gêneros que o bar escolheu (SPEC-0057).</summary>
+    public ILocator VenueGenres => Page.GetByText("Este bar toca:");
+
     /// <summary>A linha do leitor de tela, com quantas músicas a busca trouxe (SPEC-0054). Quem vê a tela não a vê.</summary>
     public ILocator Summary => Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "música" });
 

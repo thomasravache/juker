@@ -89,6 +89,8 @@ internal static partial class VenuesShortcuts
             VotesToRemove = rules.VotesToRemove,
             ExternalSearchesPerComanda = rules.ExternalSearchesPerComanda,
             Karaoke = rules.Karaoke,
+            Genres = rules.Genres,
+            ExternalSongsOfAnyGenre = rules.ExternalSongsOfAnyGenre,
         };
     }
 
@@ -101,6 +103,15 @@ internal static partial class VenuesShortcuts
         var settings = await factory.ReadSettingsAsync(venue.Slug);
         (await factory.UpdateSettingsAsync(new StaffIdentity(Guid.NewGuid(), venue.Id, "Ana"), settings with { Karaoke = karaoke }))
             .Error.Should().BeNull();
+    }
+
+    /// <summary>A equipe escolhe os gêneros do bar, sem mexer nas outras regras (SPEC-0057).</summary>
+    public static async Task SetVenueGenresAsync(
+        this JukerApiFactory factory, VenueInfo venue, Genres genres, bool externalSongsOfAnyGenre = false)
+    {
+        var settings = await factory.ReadSettingsAsync(venue.Slug);
+        var chosen = settings with { Genres = genres, ExternalSongsOfAnyGenre = externalSongsOfAnyGenre };
+        (await factory.UpdateSettingsAsync(new StaffIdentity(Guid.NewGuid(), venue.Id, "Ana"), chosen)).Error.Should().BeNull();
     }
 
     public static Task<Result<string>> ChangePasswordAsync(

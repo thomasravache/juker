@@ -1,5 +1,6 @@
 using Juker.Infrastructure;
 using Juker.Modules.Catalog.Contracts;
+using Juker.Modules.Catalog.Features.CountByGenre;
 using Juker.Modules.Catalog.Features.FindSong;
 using Juker.Modules.Catalog.Features.GetHealth;
 using Juker.Modules.Catalog.Features.GetHousePlaylist;
@@ -27,6 +28,7 @@ internal sealed class CatalogFacade(
     ICommandHandler<SetBannedCommand, bool> setBanned,
     IQueryHandler<ListBannedQuery, IReadOnlyList<MediaItem>> listBanned,
     IQueryHandler<GetHealthQuery, CatalogHealth> getHealth,
+    IQueryHandler<CountByGenreQuery, GenreCounts> countByGenre,
     IQueryHandler<ListSearchMissesQuery, IReadOnlyList<SearchMiss>> listMisses) : ICatalogModule
 {
     public async Task<IReadOnlyList<MediaItem>> SearchAsync(
@@ -75,6 +77,12 @@ internal sealed class CatalogFacade(
     {
         tenant.Use(venue);
         return (await getHealth.Handle(new GetHealthQuery(), cancellationToken).ConfigureAwait(false)).Value;
+    }
+
+    public async Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken)
+    {
+        tenant.Use(venue);
+        return (await countByGenre.Handle(new CountByGenreQuery(), cancellationToken).ConfigureAwait(false)).Value;
     }
 
     public async Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(

@@ -27,12 +27,15 @@ internal sealed class VenueCommand(
     private readonly Option<string> _externalSearches = new("--external-searches") { Description = "Buscas no YouTube por comanda em cada noite, de 0 a 50" };
     private readonly Option<string> _votesToRemove = new("--votes-to-remove") { Description = "Votos contra que tiram a música da fila, de 0 a 50; 0 desliga" };
     private readonly Option<string> _karaoke = new("--karaoke") { Description = "Se o bar tem karaokê: sim ou nao" };
+    private readonly Option<string> _genres = new("--genres") { Description = "Os gêneros que o cliente pode pedir, separados por vírgula, ou todos" };
+    private readonly Option<string> _externalAnyGenre = new("--external-any-genre") { Description = "Com gêneros escolhidos, se o bar aceita também músicas do YouTube, de qualquer gênero: sim ou nao" };
 
     public Command Create(AdminConsole console)
     {
         var command = new Command("venue", "Cria o bar ou muda as regras da noite, e mostra como ficou")
         {
             _slug, _name, _comandas, _maxPending, _maxMinutes, _repeatMinutes, _nightCutoff, _externalSearches, _votesToRemove, _karaoke,
+            _genres, _externalAnyGenre,
         };
         command.SetAction((parse, ct) => RunAsync(parse, console, ct));
         return command;
@@ -50,10 +53,14 @@ internal sealed class VenueCommand(
         var externalSearches = Check(parse, _externalSearches, OptionLimits.ExternalSearches);
         var votesToRemove = Check(parse, _votesToRemove, OptionLimits.VotesToRemove);
         var karaoke = Check(parse, _karaoke, OptionLimits.Karaoke);
+        var genres = Check(parse, _genres, OptionLimits.Genres);
+        var externalAnyGenre = Check(parse, _externalAnyGenre, OptionLimits.ExternalAnyGenre);
 
-        // Só o primeiro erro, na ordem da tabela da SPEC-0011; depois a opção da SPEC-0014, a da SPEC-0019 e a da SPEC-0055.
+        // Só o primeiro erro, na ordem da tabela da SPEC-0011; depois a opção da SPEC-0014, a da SPEC-0019, a da SPEC-0055 e as
+        // duas da SPEC-0057.
         var error = slug.Error ?? name?.Error ?? comandas?.Error ?? maxPending?.Error ?? maxMinutes?.Error
-            ?? repeatMinutes?.Error ?? nightCutoff?.Error ?? externalSearches?.Error ?? votesToRemove?.Error ?? karaoke?.Error;
+            ?? repeatMinutes?.Error ?? nightCutoff?.Error ?? externalSearches?.Error ?? votesToRemove?.Error ?? karaoke?.Error
+            ?? genres?.Error ?? externalAnyGenre?.Error;
         if (error is not null)
         {
             return await console.RefuseAsync(error).ConfigureAwait(false);
@@ -70,6 +77,8 @@ internal sealed class VenueCommand(
             ExternalSearches = externalSearches?.Value,
             VotesToRemove = votesToRemove?.Value,
             Karaoke = karaoke?.Value,
+            Genres = genres?.Value,
+            ExternalSongsOfAnyGenre = externalAnyGenre?.Value,
         };
         var saved = await saveVenue.Handle(new SaveVenueCommand(slug.Value, changes), ct).ConfigureAwait(false);
         if (saved.IsFailure)

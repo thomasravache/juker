@@ -18,6 +18,12 @@ internal static partial class SettingsSteps
     /// <summary>A caixa "Modo karaokê", que só vai no envio quando está marcada (SPEC-0055).</summary>
     public const string Karaoke = "karaoke";
 
+    /// <summary>As 14 caixas de "Gêneros que o bar toca": cada uma marcada manda o gênero dela (SPEC-0057).</summary>
+    public const string Genre = "genero";
+
+    /// <summary>A caixa que aceita músicas do YouTube de qualquer gênero (SPEC-0057).</summary>
+    public const string AnyGenre = "qualquerGenero";
+
     // Tem um símbolo que o Juker nunca sorteia: não é a senha de ninguém.
     public const string WrongPassword = "0000-0000-0000-0000";
 
@@ -27,6 +33,9 @@ internal static partial class SettingsSteps
         ("nome", "Bar do Rock"), ("comandaDe", 1), ("comandaAte", 300), ("porComanda", 3), ("minutosMusica", 10), ("minutosRepetir", 60),
         ("votosTirar", 5), ("buscas", 5), (Karaoke, 1),
     ];
+
+    // As caixas só vão no envio quando estão marcadas.
+    private static readonly string[] Boxes = [Karaoke, Genre, AnyGenre];
 
     public static async Task<PanelPage> OpenSettingsAsync(this PanelClient panel) => (await panel.GetAsync(Address)).ShouldBeOk();
 
@@ -47,17 +56,25 @@ internal static partial class SettingsSteps
         panel.SendAsync(Address, FormOf(page, changes));
 
     /// <summary>O formulário das regras como esta página o mandaria, depois destas mudanças.</summary>
-    public static (string Name, object Value)[] FormOf(PanelPage page, params (string Name, object Value)[] changes) =>
-    [
-        .. Defaults.Select(field => field.Name).Append(Seen).Except(changes.Select(change => change.Name), StringComparer.Ordinal)
-            .Where(name => name is not Karaoke || page.IsChecked(Karaoke) is true)
-            .Select(name => (name, (object)(page.ValueOf(name) ?? ""))),
-        .. changes,
-    ];
+    public static (string Name, object Value)[] FormOf(PanelPage page, params (string Name, object Value)[] changes)
+    {
+        var changed = changes.Select(change => change.Name).ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. Defaults.Select(field => field.Name).Append(Seen).Except(Boxes, StringComparer.Ordinal).Except(changed, StringComparer.Ordinal)
+                .Select(name => (name, (object)(page.ValueOf(name) ?? ""))),
+            .. Boxes.Except(changed, StringComparer.Ordinal).SelectMany(name => page.CheckedIn(name).Select(value => (name, (object)value))),
+            .. changes,
+        ];
+    }
 
     /// <summary>O mesmo formulário com a caixa "Modo karaokê" desmarcada: o navegador não manda o campo.</summary>
     public static (string Name, object Value)[] WithoutKaraoke(PanelPage page, params (string Name, object Value)[] changes) =>
         [.. FormOf(page, changes).Where(field => field.Name is not Karaoke)];
+
+    /// <summary>O mesmo formulário com todos os gêneros, e a caixa do YouTube de qualquer gênero, desmarcados.</summary>
+    public static (string Name, object Value)[] WithoutGenres(PanelPage page, params (string Name, object Value)[] changes) =>
+        [.. FormOf(page, changes).Where(field => field.Name is not (Genre or AnyGenre))];
 
     public static void ShouldBeSaved(this PanelPage page) => page.ShouldGoTo($"{Address}?feito=ajustes");
 

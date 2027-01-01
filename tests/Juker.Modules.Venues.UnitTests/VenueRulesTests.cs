@@ -66,6 +66,32 @@ public sealed class VenueRulesTests
         Rules(new TimeOnly(6, 0)).AcceptsComanda(comanda).Should().Be(accepted);
     }
 
+    // As buscas por comanda, os gêneros do bar, a caixa "de qualquer gênero" e se o bar tem músicas de fora.
+    [Theory]
+    [InlineData(5, Genres.None, false, true)]
+    [InlineData(1, Genres.None, true, true)]
+    [InlineData(1, Genres.Rock, true, true)]
+    [InlineData(5, Genres.Rock | Genres.Pop, true, true)]
+    [InlineData(5, Genres.Rock, false, false)]
+    [InlineData(1, Genres.Rock | Genres.Pop, false, false)]
+    [InlineData(0, Genres.None, false, false)]
+    [InlineData(0, Genres.None, true, false)]
+    [InlineData(0, Genres.Rock, false, false)]
+    [InlineData(0, Genres.Rock, true, false)]
+    [Trait("Spec", "SPEC-0057:UT-01")]
+    public void Musica_de_fora_pede_busca_e_ou_nenhum_genero_ou_a_de_qualquer_genero(int searches, Genres genres, bool ofAnyGenre, bool has)
+    {
+        // Dado as regras de um bar, quando se pergunta se ele tem músicas de fora, então as três contam juntas
+        var rules = Rules(new TimeOnly(6, 0)) with
+        {
+            ExternalSearchesPerComanda = searches,
+            Genres = genres,
+            ExternalSongsOfAnyGenre = ofAnyGenre,
+        };
+
+        rules.HasExternalSongs.Should().Be(has);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0032:UT-05")]
     public void A_noite_nunca_volta_no_tempo_e_todo_instante_vem_antes_do_fim_dela()

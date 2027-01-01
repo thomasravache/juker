@@ -33,14 +33,17 @@ internal sealed class SearchSongsHandler(
         }
 
         var rules = await venues.GetRulesAsync(query.Venue, ct).ConfigureAwait(false);
-        var playable = db.CatalogItems.Where(item => item.Playable && item.Duration <= rules.MaxVideoDuration);
+        var playable = db.CatalogSongs
+            .OfGenres(rules.Genres)
+            .Where(song => song.Item.Playable && song.Item.Duration <= rules.MaxVideoDuration);
         if (query.KaraokeOnly)
         {
-            playable = playable.Where(item => item.Kind == MediaKind.Karaoke);
+            playable = playable.Where(song => song.Item.Kind == MediaKind.Karaoke);
         }
 
         var songs = await playable.ToListAsync(ct).ConfigureAwait(false);
-        var found = SongSearch.Find(query.Text, query.KaraokeOnly, [.. songs.Where(song => RequestRule.Allows(song, rules))]);
+        var allowed = songs.Where(song => RequestRule.Allows(song, rules)).Select(song => song.Item);
+        var found = SongSearch.Find(query.Text, query.KaraokeOnly, [.. allowed]);
         if (found.Count == 0 && query.CountMiss)
         {
             LogNothingFound(logger, query.Venue.Value, query.KaraokeOnly, OnOneLine(SongSearch.Trim(query.Text)), null);

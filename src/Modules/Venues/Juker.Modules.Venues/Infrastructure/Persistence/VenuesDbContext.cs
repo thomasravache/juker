@@ -1,4 +1,5 @@
 using Juker.Infrastructure;
+using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Domain;
 using Juker.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,8 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
                 rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
                 rules.Property(entity => entity.VotesToRemove).HasDefaultValue(5).ValueGeneratedNever();
                 rules.Property(entity => entity.Karaoke).HasDefaultValue(true).ValueGeneratedNever();
+                rules.Property(entity => entity.Genres).HasDefaultValue(Genres.None).ValueGeneratedNever();
+                rules.Property(entity => entity.ExternalSongsOfAnyGenre).HasDefaultValue(false).ValueGeneratedNever();
             });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });

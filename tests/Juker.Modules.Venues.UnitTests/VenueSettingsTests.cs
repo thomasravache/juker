@@ -29,6 +29,8 @@ public sealed class VenueSettingsTests
         VotesToRemove = 5,
         ExternalSearchesPerComanda = 5,
         Karaoke = true,
+        Genres = Genres.None,
+        ExternalSongsOfAnyGenre = false,
     };
 
     [Theory]
@@ -129,6 +131,8 @@ public sealed class VenueSettingsTests
             VotesToRemove = -1,
             ExternalSearchesPerComanda = 51,
             Karaoke = true,
+            Genres = Genres.None,
+            ExternalSongsOfAnyGenre = false,
         }.FindErrors();
 
         errors.ToDictionary(error => error.Key, error => string.Join('|', error.Value), StringComparer.Ordinal)

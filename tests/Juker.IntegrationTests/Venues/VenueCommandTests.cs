@@ -14,6 +14,7 @@ public sealed class VenueCommandTests(PostgresFixture db)
     [Fact]
     [Trait("Spec", "SPEC-0011:IT-01")]
     [Trait("Spec", "SPEC-0055:IT-01")]
+    [Trait("Spec", "SPEC-0057:IT-04")]
     public async Task Bar_criado_pelo_comando_e_achado_com_as_regras_padrao()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -36,6 +37,7 @@ public sealed class VenueCommandTests(PostgresFixture db)
               Buscas no YouTube por comanda: 5
               Votos contra que tiram a música da fila: 5
               Modo karaokê: ligado
+              Gêneros: todos
 
             Link do cliente: /b/rock
             Equipe: ninguém ainda
@@ -104,6 +106,7 @@ public sealed class VenueCommandTests(PostgresFixture db)
     [Fact]
     [Trait("Spec", "SPEC-0011:IT-02")]
     [Trait("Spec", "SPEC-0055:IT-01")]
+    [Trait("Spec", "SPEC-0057:IT-04")]
     public async Task Regra_alterada_pelo_comando_vale_na_leitura_seguinte_e_repetir_da_no_mesmo()
     {
         await using var factory = new JukerApiFactory(db);
@@ -132,6 +135,7 @@ public sealed class VenueCommandTests(PostgresFixture db)
               Buscas no YouTube por comanda: 5
               Votos contra que tiram a música da fila: 5
               Modo karaokê: ligado
+              Gêneros: todos
 
             Link do cliente: /b/rock
             Equipe: ninguém ainda

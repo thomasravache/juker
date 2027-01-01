@@ -136,6 +136,11 @@ main {
   margin: 0;
 }
 
+.guest-content .venue-genres {
+  margin-top: 0.5rem;
+  color: var(--color-text-soft);
+}
+
 /* O que não é a música vai para baixo dela, com os botões no fim da linha, também quando ela quebra em duas. */
 .guest-content .song-extra {
   flex: 1 0 100%;

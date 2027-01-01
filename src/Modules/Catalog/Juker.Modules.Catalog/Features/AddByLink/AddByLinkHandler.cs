@@ -53,13 +53,13 @@ internal sealed class AddByLinkHandler(
         }
 
         var rules = await venues.GetRulesAsync(guest.Venue, ct).ConfigureAwait(false);
-        if (song is not { Playable: true } || !RequestRule.Allows(song, rules))
+        if (song is not { Item.Playable: true } || !RequestRule.Allows(song, rules))
         {
             return Result<MediaItem>.Failure(LinkErrors.MediaUnavailable);
         }
 
-        return song.Duration <= rules.MaxVideoDuration
-            ? Result<MediaItem>.Success(song.WithThumbnail())
+        return song.Item.Duration <= rules.MaxVideoDuration
+            ? Result<MediaItem>.Success(song.Item.WithThumbnail())
             : Result<MediaItem>.Failure(LinkErrors.MediaTooLong);
     }
 

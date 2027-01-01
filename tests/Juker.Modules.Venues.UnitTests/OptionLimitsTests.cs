@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
+using Juker.Modules.Venues.Contracts;
 using Juker.Modules.Venues.Domain;
 using Juker.SharedKernel;
 using Xunit;
@@ -22,6 +23,9 @@ public sealed class OptionLimitsTests
     private const string NightCutoffError = "--night-cutoff vai de 00:00 a 11:59, como 06:00.";
     private const string ExternalSearchesError = "--external-searches vai de 0 a 50.";
     private const string KaraokeError = "--karaoke aceita sim ou nao.";
+    private const string GenresError =
+        "--genres aceita todos ou rock, pop, sertanejo, samba, mpb, forro, funk, rap, eletronica, reggae, axe, brega, gospel e blues-jazz.";
+    private const string ExternalAnyGenreError = "--external-any-genre aceita sim ou nao.";
     private const string UserNameError =
         "Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen.";
 
@@ -175,6 +179,39 @@ public sealed class OptionLimitsTests
     [InlineData("talvez")]
     [Trait("Spec", "SPEC-0055:UT-02")]
     public void Karaoke_recusado(string text) => Refused(OptionLimits.Karaoke(text), KaraokeError);
+
+    // Os gêneros são lidos como na planilha: sem ligar para acento, maiúscula, ordem e espaço nas pontas.
+    [Theory]
+    [InlineData("rock,blues-jazz", Genres.Rock | Genres.BluesJazz)]
+    [InlineData(" Blues-Jazz , ROCK ", Genres.Rock | Genres.BluesJazz)]
+    [InlineData("forró", Genres.Forro)]
+    [InlineData("todos", Genres.None)]
+    [Trait("Spec", "SPEC-0057:UT-03")]
+    public void Generos_aceitos(string text, Genres genres) => Accepted(OptionLimits.Genres(text), genres);
+
+    // Na planilha, a célula vazia é "sem gênero". Aqui ela é engano: quem quer tocar de tudo escreve "todos", e sozinho.
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("roque")]
+    [InlineData("rock,roque")]
+    [InlineData("todos,rock")]
+    [Trait("Spec", "SPEC-0057:UT-03")]
+    public void Generos_recusados(string text) => Refused(OptionLimits.Genres(text), GenresError);
+
+    [Theory]
+    [InlineData("sim", true)]
+    [InlineData("nao", false)]
+    [Trait("Spec", "SPEC-0057:UT-03")]
+    public void Musicas_do_YouTube_de_qualquer_genero_aceitas(string text, bool ofAnyGenre) =>
+        Accepted(OptionLimits.ExternalAnyGenre(text), ofAnyGenre);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("talvez")]
+    [Trait("Spec", "SPEC-0057:UT-03")]
+    public void Musicas_do_YouTube_de_qualquer_genero_recusadas(string text) =>
+        Refused(OptionLimits.ExternalAnyGenre(text), ExternalAnyGenreError);
 
     private static void Accepted<T>(Result<T> result, T value)
     {

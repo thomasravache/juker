@@ -101,6 +101,8 @@ public sealed class VenueSettingsTests(PostgresFixture db)
             VotesToRemove = 0,
             ExternalSearchesPerComanda = 9,
             Karaoke = true,
+            Genres = Genres.None,
+            ExternalSongsOfAnyGenre = false,
         };
 
         (await factory.UpdateSettingsAsync(await SignInAnaAsync(factory), settings)).Error.Should().BeNull();

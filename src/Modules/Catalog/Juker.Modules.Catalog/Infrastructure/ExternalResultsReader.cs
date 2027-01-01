@@ -33,13 +33,16 @@ internal sealed class ExternalResultsReader(CatalogDbContext db, TimeProvider ti
     public async Task<ExternalResults> ReadAsync(ExternalSearch search, GuestIdentity guest, VenueRules rules, CancellationToken ct)
     {
         var mediaIds = search.MediaIds ?? [];
-        var songs = await db.Items
-            .Where(item => mediaIds.Contains(item.MediaId) && item.Playable && item.Duration <= rules.MaxVideoDuration)
+        var songs = await db.Songs
+            .Where(song => mediaIds.Contains(song.Item.MediaId) && song.Item.Playable && song.Item.Duration <= rules.MaxVideoDuration)
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
         // O vídeo de uma busca de karaokê é pedido como karaokê, mesmo que ninguém o tenha marcado ainda.
-        var allowed = songs.Where(song => RequestRule.Allows(search.Karaoke ? song with { Kind = MediaKind.Karaoke } : song, rules));
+        var allowed = songs
+            .Where(song => RequestRule.Allows(
+                search.Karaoke ? song with { Item = song.Item with { Kind = MediaKind.Karaoke } } : song, rules))
+            .Select(song => song.Item);
         var left = await CountLeftAsync(guest, rules, ct).ConfigureAwait(false);
         return new ExternalResults(
             search.Id,

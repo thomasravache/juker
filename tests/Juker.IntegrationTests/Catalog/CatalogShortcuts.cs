@@ -99,6 +99,9 @@ internal static class CatalogShortcuts
     public static Task<CatalogHealth> GetHealthAsync(this JukerApiFactory factory, VenueInfo venue) =>
         factory.CallAsync((catalog, ct) => catalog.GetHealthAsync(venue.Id, ct));
 
+    public static Task<GenreCounts> CountByGenreAsync(this JukerApiFactory factory, VenueInfo venue) =>
+        factory.CallAsync((catalog, ct) => catalog.CountByGenreAsync(venue.Id, ct));
+
     /// <summary>O que o bar procurou e não achou nesta noite, até o limite da página.</summary>
     public static Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(
         this JukerApiFactory factory, VenueInfo venue, DateOnly night, int limit = 10) =>

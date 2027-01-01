@@ -5,7 +5,7 @@ tier: full
 type: feature
 user_facing: true
 security: [acesso, recurso-caro]
-status: approved
+status: in-progress
 created: 2026-12-30
 parent: SPEC-0053
 depends_on: [SPEC-0055, SPEC-0056]
@@ -219,10 +219,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 9fe83cd | 2026-12-30 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 7/14: unit_venues exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); unit_catalog exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); web exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 848ms); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 23 aviso(s)) — 2046d1e | 2027-01-01 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:58.14); suítes afetadas 7/14: unit_venues exit 0 (duration: 2s 416ms); unit_catalog exit 0 (duration: 2s 461ms); web exit 0 (duration: 11s 213ms); it_produto exit 0 (duration: 4s 751ms); e2e exit 0 (duration: 8m 00s 280ms); arquitetura exit 0 (duration: 3s 884ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 25 aviso(s)); lint exit 0 () — 6c804df | 2027-01-01 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 937ms) — 6c804df | 2027-01-01 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 6c804df, 0 blocker/major, 2 minor cobertos por testes em 7a102aa; 50 mutações, 45 pegas, e 3 das que escaparam ganharam teste — 7a102aa | 2027-01-01 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -232,6 +232,13 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-01T05:59:53Z | review | minor | regra-sem-teste | AddByLinkHandler.cs:56: o gênero podia sair da conferência do link e nenhum teste falhava, porque a tela é respondida pela fila, com o mesmo texto. Nada errado entra na fila. A corrigir com um teste que chama o módulo direto. | teste:tests/Juker.IntegrationTests/Catalog/VenueGenreTests.cs | Link_de_musica_do_catalogo_segue_o_genero_dela_mesmo_no_bar_que_aceita_o_YouTube: falha sem o gênero na conferência do link; verde em 7a102aa (manual) | 2027-06-30 |
+| ACH-02 | 2027-01-01T05:59:54Z | review | minor | regra-sem-teste | SearchSongsHandler.cs:37 e SuggestSongsHandler.cs:19: sem o filtro de gênero no banco nenhum teste falhava, porque a regra na memória dá o mesmo resultado. A seção 5 cita o IT-01 como prova. A corrigir com um teste que olha a consulta. | teste:tests/Juker.IntegrationTests/Catalog/VenueGenreTests.cs | A_musica_que_o_bar_nao_toca_nem_chega_a_ser_lida_do_banco: falha sem o filtro na busca e sem ele nas sugestões, um por vez; verde em 7a102aa (manual) | 2027-06-30 |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

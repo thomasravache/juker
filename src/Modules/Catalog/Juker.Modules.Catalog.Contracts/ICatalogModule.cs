@@ -44,6 +44,9 @@ public interface ICatalogModule
     /// <summary>A situação das músicas importadas, vista por este bar.</summary>
     Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken);
 
+    /// <summary>As músicas importadas que tocam neste bar: não vetadas e no ar. A que tem dois gêneros conta nos dois.</summary>
+    Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken);
+
     /// <summary>Os textos procurados naquela noite que não acharam nada, os mais buscados primeiro.</summary>
     Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(VenueId venue, DateOnly night, int limit, CancellationToken cancellationToken);
 }

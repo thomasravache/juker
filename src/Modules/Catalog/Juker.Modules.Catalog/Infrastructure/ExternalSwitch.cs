@@ -16,6 +16,6 @@ internal sealed class ExternalSwitch(CatalogDbContext db, IVenuesModule venues, 
 
     public async Task<bool> IsEnabledAsync(VenueId venue, CancellationToken ct) =>
         IsConfigured
-        && (await venues.GetRulesAsync(venue, ct).ConfigureAwait(false)).ExternalSearchesPerComanda > 0
+        && (await venues.GetRulesAsync(venue, ct).ConfigureAwait(false)).HasExternalSongs
         && !await db.ExternalRefusals.AnyAsync(ct).ConfigureAwait(false);
 }

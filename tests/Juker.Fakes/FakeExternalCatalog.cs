@@ -59,7 +59,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     }
 
     public async Task<bool> IsEnabledAsync(VenueId venue, CancellationToken cancellationToken) =>
-        IsOn(venue, (await scopes.GetRulesAsync(venue, cancellationToken)).ExternalSearchesPerComanda);
+        IsOn(venue, await scopes.GetRulesAsync(venue, cancellationToken));
 
     public Task SetEnabledAsync(VenueId venue, bool enabled, CancellationToken cancellationToken)
     {
@@ -94,7 +94,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         ArgumentNullException.ThrowIfNull(text);
         var rules = await scopes.GetRulesAsync(guest.Venue, cancellationToken);
         var limit = rules.ExternalSearchesPerComanda;
-        if (!IsOn(guest.Venue, limit))
+        if (!IsOn(guest.Venue, rules))
         {
             return Refuse<ExternalResults>(Off);
         }
@@ -105,6 +105,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         }
 
         var wanted = Trim(text);
+        var catalog = await GetCatalogAsync();
         lock (_lock)
         {
             if (wanted.Length < MinSearchLength)
@@ -137,7 +138,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
                 _searches.Add(search);
             }
 
-            return Result<ExternalResults>.Success(Read(search, guest, rules));
+            return Result<ExternalResults>.Success(Read(search, guest, rules, catalog));
         }
     }
 
@@ -146,12 +147,13 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         ArgumentNullException.ThrowIfNull(guest);
         var rules = await scopes.GetRulesAsync(guest.Venue, cancellationToken);
         var isTonight = rules.NightOf(time.GetUtcNow()) == guest.Night;
+        var catalog = await GetCatalogAsync();
         lock (_lock)
         {
             return isTonight
-                && IsOn(guest.Venue, rules.ExternalSearchesPerComanda)
+                && IsOn(guest.Venue, rules)
                 && _searches.Find(made => made.Id == searchId && IsOf(made, guest)) is { } search
-                    ? Read(search, guest, rules)
+                    ? Read(search, guest, rules, catalog)
                     : null;
         }
     }
@@ -178,8 +180,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
             }
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        (scope.ServiceProvider.GetRequiredService<ICatalogModule>() as FakeCatalog)?.MarkKaraoke(mediaId);
+        (await GetCatalogAsync())?.MarkKaraoke(mediaId);
     }
 
     public async Task<Result<MediaItem>> AddByLinkAsync(GuestIdentity guest, string link, CancellationToken cancellationToken)
@@ -187,7 +188,7 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(link);
         var rules = await scopes.GetRulesAsync(guest.Venue, cancellationToken);
-        if (!IsOn(guest.Venue, rules.ExternalSearchesPerComanda))
+        if (!IsOn(guest.Venue, rules))
         {
             return Refuse<MediaItem>(Off);
         }
@@ -261,21 +262,22 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     private static bool IsOf(Search search, GuestIdentity guest) =>
         search.Venue == guest.Venue && search.Night == guest.Night && search.Comanda == guest.Comanda;
 
-    private bool IsOn(VenueId venue, int limit)
+    private bool IsOn(VenueId venue, VenueRules rules)
     {
         lock (_lock)
         {
-            return IsConfigured && limit > 0 && !_off.Contains(venue);
+            return IsConfigured && rules.HasExternalSongs && !_off.Contains(venue);
         }
     }
 
     private int Left(GuestIdentity guest, int limit) => Math.Max(0, limit - _searches.Count(search => search.Spent && IsOf(search, guest)));
 
-    private ExternalResults Read(Search search, GuestIdentity guest, VenueRules rules)
+    private ExternalResults Read(Search search, GuestIdentity guest, VenueRules rules, FakeCatalog? catalog)
     {
         // Como no módulo: o vídeo de uma busca de karaokê é pedido como karaokê, mesmo sem a marca.
         var allowed = _results.GetValueOrDefault(search.Text, [])
-            .Where(item => FakeCatalog.Allows(search.Karaoke ? item with { Kind = MediaKind.Karaoke } : item, rules));
+            .Where(item => FakeCatalog.Allows(
+                search.Karaoke ? item with { Kind = MediaKind.Karaoke } : item, catalog?.GenresOf(item.MediaId), rules));
         return new ExternalResults(
             search.Id, search.Text, [.. allowed], Left(guest, rules.ExternalSearchesPerComanda), search.Karaoke);
     }
@@ -284,6 +286,13 @@ public sealed class FakeExternalCatalog(TimeProvider time, IServiceScopeFactory 
     {
         await using var scope = scopes.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IComandaBlocks>().IsBlockedAsync(guest.Venue, guest.Comanda, cancellationToken);
+    }
+
+    // O catálogo registrado, se também é um dublê: é ele que sabe os gêneros das músicas que alguém importou.
+    private async Task<FakeCatalog?> GetCatalogAsync()
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return scope.ServiceProvider.GetRequiredService<ICatalogModule>() as FakeCatalog;
     }
 
     private async Task<MediaItem?> FindInCatalogAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken)

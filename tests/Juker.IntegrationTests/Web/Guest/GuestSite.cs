@@ -79,8 +79,9 @@ internal sealed class GuestSite : IAsyncDisposable
 
     public async Task ImportAsync(IEnumerable<SheetSong> songs, VenueInfo? venue = null)
     {
-        var lines = songs.Select(song => $"{song.Title};{song.Artist};{song.Kind};juker{++_songs:D6};{song.Duration};{(song.House ? "sim" : "")}");
-        await Factory.ImportAsync(CatalogShortcuts.Sheet([.. lines]), (venue ?? Rock).Slug);
+        var lines = songs.Select(song =>
+            $"{song.Title};{song.Artist};{song.Kind};juker{++_songs:D6};{song.Duration};{(song.House ? "sim" : "")};{song.Genre}");
+        await Factory.ImportAsync(GenreShortcuts.Sheet([.. lines]), (venue ?? Rock).Slug);
     }
 
     public Task<MediaItem> SongAsync(string title, VenueInfo? venue = null) => Factory.SearchByTitleAsync(venue ?? Rock, title);

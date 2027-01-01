@@ -23,7 +23,8 @@ main {
 
 .show-password,
 .agree,
-.karaoke {
+.karaoke,
+.genre {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -33,7 +34,8 @@ main {
 
 .show-password input,
 .agree input,
-.karaoke input {
+.karaoke input,
+.genre input {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
@@ -347,6 +349,30 @@ main > .band {
   grid-column: 1 / -1;
 }
 
+/* Sem o min-width, o fieldset não encolhe para menos que o conteúdo, e a tela estreita rolaria de lado. */
+.genres {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.genres legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.genre-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+/* No celular, o nome pode ocupar duas linhas, e sem isto ele encostaria no de baixo. */
+.genre {
+  padding: 0.25rem 0;
+}
+
 .settings-foot {
   margin-top: 2.5rem;
 }
@@ -415,6 +441,13 @@ main > .band {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding-left: 1.25rem;
+}
+
+/* No tablet em pé cabe mais uma coluna de gêneros. */
+@media (min-width: 48rem) {
+  .genre-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* No tablet deitado e no computador, a fila vai para a direita. */
