@@ -240,7 +240,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 4/14: it_produto exit 0 (verde: duration: 4s 804ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 101ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit) — 6c53007 | 2027-01-01 |
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:14.06); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 858ms); pacote exit 0 (duration: 7m 00s 548ms); arquitetura exit 0 (duration: 4s 237ms); ci exit 0 (duration: 33s 422ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 01a8313 | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 3s 968ms) — 01a8313 | 2027-01-01 |
-| G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 | 2027-01-01 |
+| G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em 74ca50f; 1 major, ACH-24; ACH-19 a ACH-23 fechados | 2027-01-01 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
@@ -248,11 +248,14 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ### Histórico de reprovações
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 — 2dacf64
+- G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 01a8313; 1 major e 4 minor, ACH-19 a ACH-23 — 4736027
+- G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 74ca50f; 1 major, ACH-24; ACH-19 a ACH-23 fechados — 4736027
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+| IMP-01 | 2027-01-01 | G4 | falha | 3 reprovações seguidas no G4. Das três rodadas, as duas últimas acharam um problema sério criado pela correção da rodada anterior; falta o ACH-24 (regra do firewall que libera o SSH junto com outra porta). Falta a pessoa autorizar mais uma rodada. | três rodadas de teste, correção e revisão com os programas reais do Ubuntu 24.04; ACH-01 a ACH-12, ACH-14 a ACH-16 e ACH-18 a ACH-23 fechados, segundo o revisor | thomas |  |  |
 
 ## Registro de Achados
 <!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
@@ -276,6 +279,12 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-16 | 2027-01-01T17:21:49Z | review | minor | falso-ok | conferir-servidor.sh: blocos Match por endereço do SSH não são vistos |  |  |  |
 | ACH-17 | 2027-01-01T17:21:49Z | review | minor | spec-lacuna | o grupo lxd, que costuma dar os poderes do root, não é conferido nem citado no roteiro; não reproduzido |  |  |  |
 | ACH-18 | 2027-01-01T17:21:49Z | review | minor | bloqueio-de-acesso | com o ufw sem IPv6, quem está ligado só por IPv6 seria cortado; não reproduzido |  |  |  |
+| ACH-19 | 2027-01-01T18:49:08Z | review | major | falso-ok | conferir-servidor.sh: um bloco Match que fecha a senha ou o root só para uma conta ou um endereço esconde que o SSH aceita de todos os outros, e a linha sai ok; veio da correção do ACH-16 |  |  |  |
+| ACH-20 | 2027-01-01T18:49:08Z | review | minor | leitura-como-root | conferir-servidor.sh: com a pasta .ssh ou .docker de uma conta sendo um link, o root abre arquivos escolhidos por ela, até dispositivos |  |  |  |
+| ACH-21 | 2027-01-01T18:49:08Z | review | minor | acesso-alargado | preparar-servidor.sh: uma regra que limita as tentativas de SSH vira liberação simples, sem aviso |  |  |  |
+| ACH-22 | 2027-01-01T18:49:08Z | review | minor | roteiro-incompleto | docs/operations.md: o erro de um arquivo de site mostra /etc/caddy, um caminho que não existe no servidor |  |  |  |
+| ACH-23 | 2027-01-01T18:49:08Z | review | minor | mensagem-errada | preparar-servidor.sh: o motivo dado para recusar o ufw sem IPv6 está errado; recusar está certo |  |  |  |
+| ACH-24 | 2027-01-01T18:49:09Z | review | major | bloqueio-de-acesso | preparar-servidor.sh: uma regra que libera o SSH junto com outra porta conta como a do SSH, e o comando que o conferir sugere para fechar a outra porta fecha também o SSH; veio da correção do ACH-21 |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
