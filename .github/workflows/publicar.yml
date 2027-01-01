@@ -1,0 +1,120 @@
+# Leva ao servidor um pedido de quem publica: pôr no ar uma versão já assinada, voltar para a anterior ou dizer a situação
+# (SPEC-0060, ADR-0028). Quem o chama é o comando "publicar", no computador da pessoa; voltar e situacao são pedidos aqui, à mão.
+#
+# O registro é público: cada passo só escreve linhas "resposta: <frase>", e a frase é uma da tabela da SPEC-0060. Nada do que o ssh
+# reclama aparece, porque mostraria o endereço do servidor. Quem confere a assinatura é o servidor, e não este workflow.
+name: publicar
+# O publicar acha a própria execução por este título.
+run-name: ${{ inputs.acao }} ${{ inputs.versao }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: O que pedir ao servidor
+        type: choice
+        options: [situacao, voltar, publicar]
+        default: situacao
+        required: true
+      versao:
+        description: "Só para publicar: a versão assinada, como v1.2.0"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# Um pedido por vez. O que já começou nunca é cancelado no meio.
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: producao
+    steps:
+      - name: Falar com o servidor
+        id: servidor
+        env:
+          PUBLICAR_CHAVE: ${{ secrets.PUBLICAR_CHAVE }}
+          PUBLICAR_SERVIDOR: ${{ secrets.PUBLICAR_SERVIDOR }}
+          PUBLICAR_KNOWN_HOSTS: ${{ secrets.PUBLICAR_KNOWN_HOSTS }}
+          ACAO: ${{ inputs.acao }}
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          shopt -s extglob
+          n='@(0|[1-9]*([0-9]))'
+          v="v$n.$n.$n"
+
+          pedido="$ACAO"
+          [[ "$ACAO" != publicar ]] || pedido="publicar $VERSAO"
+
+          # A chave fica num arquivo só durante a conexão.
+          umask 077
+          pasta="$(mktemp -d "$RUNNER_TEMP/ssh.XXXXXXXX")"
+          trap 'rm -rf -- "$pasta"' EXIT
+          printf '%s\n' "$PUBLICAR_CHAVE" > "$pasta/chave"
+          printf '%s\n' "$PUBLICAR_KNOWN_HOSTS" > "$pasta/conhecidos"
+
+          # PUBLICAR_SERVIDOR é conta@endereço:porta. Um IPv6 vem entre colchetes, que o ssh não quer.
+          porta="${PUBLICAR_SERVIDOR##*:}"
+          destino="${PUBLICAR_SERVIDOR%:*}"
+          destino="${destino//[\[\]]/}"
+
+          # O ssh pode falhar ou a resposta pode ser uma recusa: quem diz o que houve é a frase.
+          resposta="$(ssh -F /dev/null -T -i "$pasta/chave" -p "$porta" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$pasta/conhecidos" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            -- "$destino" "$pedido" < /dev/null 2> /dev/null)" || true
+
+          certo=""
+          # shellcheck disable=SC2027,SC2254 # o $v é o modelo de uma versão, e não um texto
+          case "$resposta" in
+            "Versão "$v" no ar.")
+              certo=sim
+              versao="${resposta#Versão }"
+              echo "no_ar=${versao% no ar.}" >> "$GITHUB_OUTPUT"
+              ;;
+            "A versão "$v" já está no ar." | \
+              "No ar: "$v". Anterior: "$v"." | \
+              "No ar: "$v". Não há anterior." | \
+              "Nada no ar ainda.") certo=sim ;;
+            "A versão "$v" não ficou pronta. Continua no ar a "$v"." | \
+              "Nenhuma versão ficou pronta. Entre no servidor." | \
+              "Pedido recusado." | \
+              "Falta preparar o servidor. Nada mudou." | \
+              "Não consegui falar com o GitHub. Nada mudou." | \
+              "Essa versão não existe." | \
+              "Essa versão não tem a assinatura de quem publica." | \
+              "Essa versão não está na main." | \
+              "Essa versão não é mais nova que a última. Publique de novo, com outro número, ou use voltar." | \
+              "Não consegui baixar a imagem dessa versão. Nada mudou." | \
+              "Os arquivos dessa versão têm um erro. Nada mudou." | \
+              "A cópia do banco falhou. Nada mudou." | \
+              "Menos de 5 GB livres. Nada mudou." | \
+              "Já há uma publicação ou uma cópia em andamento." | \
+              "Não há versão anterior." | \
+              "A última troca foi cortada no meio. Publique de novo, ou use voltar.") ;;
+            *) resposta="Não sei o que aconteceu no servidor. Peça a situação." ;;
+          esac
+          echo "resposta: $resposta"
+          [[ -n "$certo" ]]
+
+      # O site pode levar alguns segundos para voltar. A página da saúde é só de dentro.
+      - name: Conferir o site de fora
+        if: steps.servidor.outputs.no_ar != ''
+        env:
+          SITE: ${{ vars.PUBLICAR_SITE }}
+          VERSAO: ${{ steps.servidor.outputs.no_ar }}
+        run: |
+          codigo() { curl -q -s -o /dev/null -w '%{http_code}' --max-time 10 "${SITE%/}$1" 2> /dev/null || true; }
+
+          for _ in 1 2 3 4 5 6; do
+            if [[ "$(codigo /) $(codigo /privacidade) $(codigo /health/ready)" == "200 200 404" ]]; then exit 0; fi
+            sleep 5
+          done
+          echo "resposta: Versão $VERSAO no ar, mas o site não respondeu de fora."
+          exit 1
