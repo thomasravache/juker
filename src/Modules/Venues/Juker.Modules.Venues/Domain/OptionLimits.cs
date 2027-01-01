@@ -75,9 +75,17 @@ public static class OptionLimits
     public static Result<int> VotesToRemove(string text) =>
         Number(text, votes => Valid with { VotesToRemove = votes }, "--votes-to-remove vai de 0 a 50.");
 
-#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0055): lança NotImplementedException até a implementação
-    public static Result<bool> Karaoke(string text) => throw new NotImplementedException();
-#pragma warning restore MA0025
+    public static Result<bool> Karaoke(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return text.ToLowerInvariant() switch
+        {
+            "sim" => Result<bool>.Success(true),
+            "nao" or "não" => Result<bool>.Success(false),
+            _ => Result<bool>.Failure(Invalid("--karaoke aceita sim ou nao.")),
+        };
+    }
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)

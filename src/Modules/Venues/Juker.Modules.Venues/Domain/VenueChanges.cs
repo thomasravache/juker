@@ -20,4 +20,6 @@ internal sealed record VenueChanges
     public int? ExternalSearches { get; init; }
 
     public int? VotesToRemove { get; init; }
+
+    public bool? Karaoke { get; init; }
 }

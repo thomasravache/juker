@@ -37,6 +37,7 @@ public static class CommandOutput
               Virada da noite: {rules.NightCutoff:HH:mm}
               Buscas no YouTube por comanda: {rules.ExternalSearchesPerComanda}
               Votos contra que tiram a música da fila: {rules.VotesToRemove}{(rules.VotesToRemove == 0 ? " (desligado)" : "")}
+              Modo karaokê: {(rules.Karaoke ? "ligado" : "desligado")}
 
             Link do cliente: {publicUrl}/b/{venue.Slug}
             Equipe: {team}
