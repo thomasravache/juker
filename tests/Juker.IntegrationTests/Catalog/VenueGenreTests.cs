@@ -1,8 +1,12 @@
 using AwesomeAssertions;
+using Juker.IntegrationTests.Cli;
+using Juker.IntegrationTests.Queue;
 using Juker.IntegrationTests.Venues;
 using Juker.Modules.Catalog.Contracts;
 using Juker.Modules.Venues.Contracts;
 using Juker.TestKit;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Juker.IntegrationTests.Catalog;
@@ -109,6 +113,31 @@ public sealed class VenueGenreTests(PostgresFixture db)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("Spec", "SPEC-0057:IT-01")]
+    public async Task A_musica_que_o_bar_nao_toca_nem_chega_a_ser_lida_do_banco(bool suggestions)
+    {
+        // Dado um samba que dá erro em quem o lê, porque o tipo dele no banco não existe
+        await using var factory = new JukerApiFactory(db);
+        var (rock, samba) = await OpenBarsAsync(factory);
+        await factory.SetVenueGenresAsync(rock, Genres.Rock);
+        await ModuleTables.ExecuteAsync(
+            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("juker")!,
+            "UPDATE catalog.media SET kind = 'inexistente' WHERE external_id = 'sambaclipe1'",
+            TestContext.Current.CancellationToken);
+
+        // Quando o bar que toca de tudo busca ou pede as sugestões, então dá o erro
+        await FluentActions.Awaiting(() => ReadAsync(samba)).Should().ThrowAsync<InvalidOperationException>();
+
+        // E no bar de rock não dá: o filtro roda no banco, que só entrega as dele
+        (await ReadAsync(rock)).Should().BeEquivalentTo("Trovoada", "Trovoada (Karaokê)", "Purpurina");
+
+        Task<IEnumerable<string>> ReadAsync(VenueInfo venue) =>
+            suggestions ? factory.SuggestTitlesAsync(venue) : factory.SearchTitlesAsync(venue, "juker");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [Trait("Spec", "SPEC-0057:IT-02")]
     public async Task A_musica_que_o_bar_nao_toca_continua_existindo_e_nao_pode_ser_pedida(bool externalSongsOfAnyGenre)
     {
@@ -154,6 +183,28 @@ public sealed class VenueGenreTests(PostgresFixture db)
 
         async Task<IEnumerable<string>> FindAsync(VenueInfo venue) =>
             (await factory.FindOutsideAsync(venue, comanda: 12, "Boate Azul", karaoke: true)).Items.Select(song => song.Title);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0057:IT-02")]
+    public async Task Link_de_musica_do_catalogo_segue_o_genero_dela_mesmo_no_bar_que_aceita_o_YouTube()
+    {
+        // Dado um bar de rock que aceita músicas do YouTube de qualquer gênero
+        using var youtube = new ScriptedYouTube();
+        await using var factory = new JukerApiFactory(db).UseYouTube(youtube);
+        var (rock, samba) = await OpenBarsAsync(factory);
+        await factory.SetVenueGenresAsync(rock, Genres.Rock, externalSongsOfAnyGenre: true);
+
+        // Então o link de um samba do catálogo, ou de uma música sem gênero, não vale nele e vale no bar que toca de tudo
+        foreach (var code in new[] { "sambaclipe1", "semgenero01" })
+        {
+            (await factory.AddByLinkAsync(rock, 12, LinkShortcuts.LinkTo(code))).Error.Should().Be(QueueErrors.MediaUnavailable);
+            (await factory.PasteAsync(samba, 12, LinkShortcuts.LinkTo(code))).ExternalId.Should().Be(code);
+        }
+
+        // E o de um rock do catálogo vale, tudo sem consulta ao YouTube
+        (await factory.PasteAsync(rock, 12, LinkShortcuts.LinkTo("rockclipe01"))).Title.Should().Be("Trovoada");
+        youtube.Operations.Should().BeEmpty();
     }
 
     [Fact]
