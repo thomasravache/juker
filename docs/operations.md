@@ -170,7 +170,7 @@ Na primeira vez em que você usar o nome no lugar do número, o `ssh` pergunta d
 1. Com `sudo nano /srv/apps/juker/.env`, mude o nome em `JUKER_PUBLIC_URL=`, que começa com `https://`. Salve com Ctrl+O e Enter, e feche com Ctrl+X.
 2. Com `sudo nano /srv/apps/entrada/sites/juker.caddy`, mude o nome que vem antes da chave `{`.
 3. Rode `cd /srv/apps/juker` e `sudo docker compose up -d`.
-4. Rode `cd /srv/apps/entrada` e `sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Apareceu a palavra `error`? **Não saia assim.** Os sites ainda abrem, com a configuração de antes, mas o próximo reinício derrubaria todos. A mensagem diz o arquivo e a linha: conserte e rode de novo, ou volte como está abaixo.
+4. Rode `cd /srv/apps/entrada` e `sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Apareceu a palavra `error`? **Não saia assim.** Os sites ainda abrem, com a configuração de antes, mas o próximo reinício derrubaria todos. A mensagem diz o arquivo e a linha, com a pasta como o Caddy a vê: `/etc/caddy/sites` é a `/srv/apps/entrada/sites` do servidor. Conserte e rode de novo, ou volte como está abaixo.
 5. Confira: o nome novo abre no celular, fora do Wi-Fi, sem aviso de certificado. Troque também o endereço no atalho da TV.
 
 Para voltar, ponha o nome antigo nas duas linhas e repita os passos 3 e 4, até o passo 4 não mostrar `error`. Não apague o nome antigo antes de o novo funcionar.
@@ -395,7 +395,7 @@ O Docker e a entrada, no servidor. Os apps param por alguns segundos:
 
 1. O provedor faz snapshot? Faça um: é o jeito mais fácil de voltar.
 2. Rode `sudo apt update` e depois `sudo apt full-upgrade`. Leia a lista e confirme.
-3. Atualize a entrada com a linha abaixo e digite `PREPARAR`. Ela diz qual arquivo trocou; sem novidade, nada muda.
+3. Atualize a entrada com a linha abaixo e digite `PREPARAR`. Ela diz qual arquivo trocou; sem novidade, nada muda. Mas ela abre o SSH de novo para qualquer endereço: se você o limita a alguns, limite outra vez depois.
    ```bash
    sudo /srv/apps/juker/servidor/preparar-servidor.sh
    ```

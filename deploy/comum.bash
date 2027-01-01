@@ -87,11 +87,12 @@ portas_abertas() {
   done
 }
 
-# A configuração que vale no SSH. O sshd só responde com a pasta dele em /run, que no Ubuntu 24.04 some num reinício e só volta na
-# primeira conexão. E, com um bloco Match, só se souber tudo sobre uma conexão: estes endereços são inventados.
+# A configuração do SSH que vale para todos, sem nenhum bloco Match. O sshd só responde com a pasta dele em /run, que no Ubuntu
+# 24.04 some num reinício e só volta na primeira conexão. Ele ignora o bloco que pede um dado que não recebeu, menos o de porta
+# (LocalPort), que o faz parar: por isso vai uma porta, e é uma em que o SSH não atende.
 configuracao_do_ssh() {
   [[ -d /run/sshd ]] || mkdir -m 755 /run/sshd
-  sshd -T -C user=root,host=exemplo,addr=203.0.113.1,laddr=203.0.113.2,lport=22 2> /dev/null
+  sshd -T -C lport=65535 2> /dev/null
 }
 
 # As portas em que o SSH atende: a da configuração, a do programa que está no ar e a do systemd, que no Ubuntu 24.04 abre a

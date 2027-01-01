@@ -73,7 +73,7 @@ for outro in iptables-persistent netfilter-persistent; do
   fi
 done
 if [[ -f /etc/default/ufw ]] && ! grep -qiE '^IPV6="?yes' /etc/default/ufw; then
-  falhar "Passo 4: o firewall daqui não cuida do IPv6, e por ele tudo ficaria aberto. Em /etc/default/ufw, troque para IPV6=yes, rode sudo ufw reload e depois este script de novo. Nada foi mudado."
+  falhar "Passo 4: o firewall daqui não cuida do IPv6: ligado, ele fecha tudo o que chega por lá, e quem só entra por IPv6 ficaria do lado de fora. Em /etc/default/ufw, troque para IPV6=yes, rode sudo ufw reload e depois este script de novo. Nada foi mudado."
 fi
 ssh="$(portas_do_ssh)"
 [[ -n "$ssh" ]] || falhar "Passo 4: não achei a porta do SSH. Sem ela, o firewall deixaria você do lado de fora. Nada foi mudado."
@@ -98,22 +98,27 @@ alcanca() { # porta
 
 # No ufw vale a primeira regra que serve: uma antiga que fecha o SSH ganharia da que este script põe depois dela. A que fecha só
 # para um endereço não muda nada num firewall já ligado, mas ligá-lo com ela pode tirar você, se o endereço for o seu.
+# De uma que já abre o SSH para todos, guarda como ela é: uma "limit", que segura quem tenta muitas senhas, continua "limit".
 ssh_restrito=""
+declare -A regra_do_ssh
 conferir_regras() {
-  local regra porta aberta
+  local regra porta
+  ssh_restrito="" regra_do_ssh=()
   for porta in $ssh; do
-    aberta=""
     while IFS= read -r regra; do
       ler_regra "$regra"
       if [[ -z "$regra_acao" ]] || ! alcanca "$porta"; then continue; fi
       if [[ "$regra_acao" == @(allow|limit) ]]; then
-        [[ "$regra_de" != any || "$regra" == *" in on "* ]] || aberta=sim
+        # Só vale a que diz a porta e não fala de endereço, de placa de rede nem de um nome que o ufw não explica.
+        if [[ "$regra_alvos" =~ ^[0-9] && ! "${regra%% comment *}" =~ \ (from|to|on)\  ]]; then
+          regra_do_ssh[$porta]="${regra_do_ssh[$porta]:-${regra#ufw }}"
+        fi
       elif [[ "$regra_de" == any ]] || ! firewall_ligado; then
         regra="${regra%% comment *}"
         falhar "Passo 4: uma regra antiga do firewall fecha o SSH: ${regra#ufw }. Tire com: sudo ufw delete ${regra#ufw }. Depois rode de novo."
       fi
     done <<< "$(ufw show added 2> /dev/null)"
-    [[ -n "$aberta" ]] || ssh_restrito=sim
+    [[ -n "${regra_do_ssh[$porta]:-}" ]] || ssh_restrito=sim
   done
 }
 conferir_regras
@@ -237,8 +242,9 @@ if ! instalado ufw; then
   conferir_regras
 fi
 # Primeiro libera, e só depois liga: o contrário deixaria a pessoa do lado de fora.
+# A regra que já abre o SSH é só repetida: o ufw não a põe de novo, mas completa o IPv6, se faltar. O xargs entende as aspas dela.
 for porta in $ssh 80 443; do
-  ufw allow "$porta/tcp" > /dev/null
+  xargs ufw <<< "${regra_do_ssh[$porta]:-allow $porta/tcp}" > /dev/null
 done
 if ! firewall_fechado; then
   ufw default deny incoming > /dev/null

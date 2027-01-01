@@ -185,25 +185,35 @@ fi
 
 # --- Segredos de quem desenvolve: o servidor não é lugar para eles ---
 
-# O começo de um arquivo que qualquer conta pode ter posto ali: não segue link, e não espera por um que nunca responde.
-ler() { dd if="$1" iflag=nofollow,nonblock bs=64k count=1 status=none 2> /dev/null | tr -d '\0' || true; }
+# Nestas pastas, a conta põe o que quiser, e quem abre é o root: nada aqui passa por um link, nem no caminho.
+
+# O começo dos arquivos comuns de uma pasta. O -execdir abre cada um de dentro dela, mesmo que alguém a troque no meio.
+ler() { # pasta, nome
+  find "$1" -maxdepth 1 -type f -name "$2" -execdir dd if={} iflag=nofollow,nonblock bs=64k count=1 status=none \; 2> /dev/null || true
+}
+tem() { # casa, caminho de um arquivo nela
+  local pasta="$1" resto="$2"
+  while [[ "$resto" == */* ]]; do
+    pasta+="/${resto%%/*}"
+    resto="${resto#*/}"
+    [[ ! -L "$pasta" ]] || return 1
+  done
+  [[ -e "$pasta/$resto" ]]
+}
 
 com_chave="" com_login=""
 while IFS=: read -r conta _ _ _ _ casa _; do
   [[ -d "$casa" ]] || continue
   # Só o nome da conta sai daqui: o do arquivo é ela quem escolhe.
-  for arquivo in "$casa"/.ssh/{*,.*}; do
-    nome="${arquivo##*/}"
-    if [[ ("$nome" == id_* && "$nome" != *.pub) || "$(ler "$arquivo")" == *"-----BEGIN "*"PRIVATE KEY-----"* ]]; then
-      com_chave+="$conta"$'\n'
-      break
-    fi
-  done
+  if [[ -n "$(find "$casa/.ssh" -maxdepth 1 -name 'id_*' ! -name '*.pub' -print -quit 2> /dev/null)" ||
+    "$(ler "$casa/.ssh" '*' | grep -ac -- '-----BEGIN .*PRIVATE KEY-----')" != 0 ]]; then
+    com_chave+="$conta"$'\n'
+  fi
   for arquivo in .config/gh/hosts.yml .git-credentials .config/git/credentials .claude/.credentials.json .codex/auth.json; do
-    if [[ -e "$casa/$arquivo" ]]; then com_login+="$conta ($arquivo)"$'\n'; fi
+    if tem "$casa" "$arquivo"; then com_login+="$conta ($arquivo)"$'\n'; fi
   done
   # Este existe também sem login nenhum: o que conta é ter algo em "auths".
-  if [[ "$(ler "$casa/.docker/config.json" | tr -d '[:space:]')" == *'"auths":{"'* ]]; then com_login+="$conta (.docker/config.json)"$'\n'; fi
+  if [[ "$(ler "$casa/.docker" config.json | tr -d '[:space:]\0')" == *'"auths":{"'* ]]; then com_login+="$conta (.docker/config.json)"$'\n'; fi
 done <<< "$(getent passwd)"
 conferir grave "nenhuma chave privada de SSH guardada aqui" "há chave privada de SSH na conta" "${com_chave%$'\n'}" \
   "Troque essa chave onde ela é usada e apague-a daqui."
