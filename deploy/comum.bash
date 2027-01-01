@@ -1,4 +1,4 @@
-# O que atualizar.sh, copia.sh e restaurar.sh têm em comum. Não se roda sozinho: eles leem este arquivo.
+# O que os scripts do pacote e os do servidor têm em comum. Não se roda sozinho: eles leem este arquivo.
 # shellcheck shell=bash
 
 falhar() {
@@ -6,8 +6,8 @@ falhar() {
   exit 1
 }
 
-# Só um dos três roda por vez. A reserva é um flock na própria pasta, pelo descritor 9, e acaba com o script, até quando ele
-# morre. O copia.sh chamado por outro script recebe o descritor dele e passa.
+# Só um entre atualizar.sh, copia.sh e restaurar.sh roda por vez. A reserva é um flock na própria pasta, pelo descritor 9, e
+# acaba com o script, até quando ele morre. O copia.sh chamado por outro script recebe o descritor dele e passa.
 reservar() {
   flock -n 9 || falhar "Outro comando do Juker está rodando nesta pasta. Espere ele terminar e tente de novo."
 }
@@ -24,7 +24,7 @@ entrar_na_pasta() {
 
   # Vale o que está no .env: o Compose daria preferência a uma variável de mesmo nome exportada no terminal de quem chamou.
   unset JUKER_DOMAIN JUKER_CONTACT JUKER_DB_PASSWORD JUKER_IMAGE JUKER_PUBLIC_URL YOUTUBE_API_KEY JUKER_ALERTS_URL \
-    JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6
+    JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6 JUKER_ENTRADA_V4 JUKER_ENTRADA_V6 COMPOSE_FILE
 }
 
 # docker compose. Com protegido=sim, ele vai até o fim mesmo com Ctrl+C ou terminal fechado: roda em outra sessão, porque
