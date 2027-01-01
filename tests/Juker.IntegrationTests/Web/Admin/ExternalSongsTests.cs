@@ -4,6 +4,7 @@ using Juker.IntegrationTests.Catalog;
 using Juker.IntegrationTests.Queue;
 using Juker.IntegrationTests.Venues;
 using Juker.IntegrationTests.Web.Guest;
+using Juker.Modules.Venues.Contracts;
 using Juker.SharedKernel;
 using Juker.TestKit;
 using Juker.TestKit.Access;
@@ -140,6 +141,35 @@ public sealed class ExternalSongsTests(PostgresFixture db)
         await site.Factory.RunOkAsync("venue", "--slug", "rock", "--external-searches", "3");
         await ShouldBeCheckedAsync(ana, isChecked: true);
         (await phone.GetAsync($"/b/rock/{BuscarWithText}")).Text.Should().Contain("Restam 3 de 3 buscas nesta noite.");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0057:IT-02")]
+    public async Task Com_genero_escolhido_a_caixa_so_aparece_no_bar_que_aceita_qualquer_genero_e_ai_ela_continua_mandando()
+    {
+        using var youtube = new ScriptedYouTube();
+        await using var site = await GuestSite.OpenAsync(db, factory => factory.UseYouTube(youtube));
+        using var ana = await EnterPanelAsync(site, "rock", "ana");
+        using var phone = await site.EnterAsync(12);
+        await ShouldBeCheckedAsync(ana, isChecked: true);
+
+        // Quando o bar passa a tocar só rock, então não há o que ligar nem desligar
+        await site.Factory.SetVenueGenresAsync(site.Rock, Genres.Rock);
+        foreach (var address in new[] { "/admin", "/admin/trecho" })
+        {
+            var panel = (await ana.GetAsync(address)).ShouldBeOk();
+            panel.Text.Should().Contain("Pausar pedidos").And.NotContain(Accept);
+            panel.Html.Should().NotContain("role=\"checkbox\"");
+        }
+
+        // Quando ele aceita o YouTube de qualquer gênero, então a caixa volta, e quem desmarca desliga
+        await site.Factory.SetVenueGenresAsync(site.Rock, Genres.Rock, externalSongsOfAnyGenre: true);
+        await ShouldBeCheckedAsync(ana, isChecked: true);
+        (await ana.SendAsync("/admin/youtube", ("aceitar", "0"))).ShouldGoTo("/admin");
+        await ShouldBeCheckedAsync(ana, isChecked: false);
+        (await phone.GetAsync($"/b/rock/{BuscarWithText}")).ShouldBeOk().Buttons.Should().NotContain(Search);
+        (await phone.SendAsync("/b/rock/youtube", ("q", "Boate Azul"))).ShouldRefuse(ExternalShortcuts.Off.Message);
+        youtube.Operations.Should().BeEmpty();
     }
 
     // A página e o trecho ao vivo mostram a mesma caixa.
