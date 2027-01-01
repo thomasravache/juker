@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Juker.IntegrationTests.Harness;
 using Juker.IntegrationTests.Tooling;
 using Xunit;
@@ -576,6 +577,44 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
         }
     }
 
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0058:IT-01")]
+    public async Task Cento_e_cinquenta_acessos_juntos_esperam_o_banco_travado_e_a_copia_entra_logo_depois()
+    {
+        // Dado o pacote no ar, com a tabela dos bares travada por 4 segundos
+        const int Visits = 150;
+        var package = await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        using var client = package.CreateClient();
+        var address = $"/b/nao-existe-{PackageFolder.RandomLetters()}";
+        var locking = package.SqlAsync(
+            "BEGIN; LOCK TABLE venues.venues IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(4); COMMIT;", CancellationToken.None);
+        try
+        {
+            var locked = await BarPackage.WaitUntilAsync(
+                () => IsVenuesLockedAsync(package), TimeSpan.FromSeconds(30), Cancellation, every: TimeSpan.FromMilliseconds(100));
+            locked.Should().BeTrue("a trava precisa valer antes de os acessos chegarem");
+
+            // Quando 150 acessos chegam no mesmo instante a um bar que não existe, e o copia.sh roda logo depois
+            var statuses = await Task.WhenAll(Enumerable.Range(0, Visits).Select(async _ =>
+            {
+                using var response = await GetAsync(client, address, encoding: null);
+                return response.StatusCode;
+            }));
+            var backup = await package.Folder.RunAsync("copia.sh", [], Cancellation);
+
+            // Então os 150 recebem 404, nenhum recebe 500, e a cópia está na pasta
+            using var both = new AssertionScope();
+            statuses.CountBy(status => (int)status).Should().BeEquivalentTo([KeyValuePair.Create(404, Visits)]);
+            backup.ExitCode.Should().Be(0, "a cópia precisa entrar no banco. Tela:\n{0}", backup.Screen);
+            Names(package.Folder.Backups).Should().ContainSingle().Which.Should().MatchRegex(BackupFile());
+        }
+        finally
+        {
+            // O pacote é de toda a classe: a trava acaba aqui, dê certo ou não.
+            await locking;
+        }
+    }
+
     private static async Task ShouldRefuseRestoreAsync(BarPackage package, string[] arguments, string answers, string message)
     {
         var result = await package.Folder.RunAsync("restaurar.sh", arguments, Cancellation, answers);
@@ -668,6 +707,10 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
     // A tabela lenta está entrando no banco novo neste momento.
     private static async Task<bool> IsRestoringAsync(BarPackage package) => await package.SqlAsync(
         "select 1 from pg_stat_activity where datname = 'juker_nova' and wait_event = 'PgSleep'", Cancellation) is ["1"];
+
+    private static async Task<bool> IsVenuesLockedAsync(BarPackage package) => await package.SqlAsync(
+        "select 1 from pg_locks where relation = 'venues.venues'::regclass and mode = 'AccessExclusiveLock' and granted",
+        Cancellation) is ["1"];
 
     private static Task<string> ImageOnAirAsync(BarPackage package) => package.InspectAsync("juker", "{{.Config.Image}}", Cancellation);
 
