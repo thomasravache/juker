@@ -10,7 +10,7 @@ created: 2027-01-01
 parent:
 depends_on: [SPEC-0035]
 consumes_contract: []
-touches: ["deploy/compose.yaml", "tests/Juker.IntegrationTests/Package/**"]
+touches: ["deploy/compose.yaml", "tests/Juker.IntegrationTests/Package/**", "tests/Juker.IntegrationTests/Queue/**"]
 adrs: [ADR-0025]
 external: []
 size: S
@@ -20,17 +20,21 @@ approved_at:
 
 # SPEC-0058 — Conexões com o banco dentro do limite
 
-
 ## 1. Problema
-Quando o banco trava por uns segundos, ou quando muitos celulares chegam no mesmo instante, clientes recebem erro 500 em vez de esperar.
+Quando muitos celulares chegam no mesmo instante, ou quando o banco trava por uns segundos, clientes recebem erro 500 em vez de esperar.
 
-Achado em 01/01/2027, no ensaio do pacote nesta máquina, antes de qualquer servidor:
+Achado em 01/01/2027, no ensaio do pacote nesta máquina, antes de qualquer servidor. Foram 150 celulares, o painel e a TV, com um processador para o Juker e um para o banco, como numa VPS pequena. Duas rodadas de cada:
 
-- Com a tabela dos bares travada por 4 segundos, como faria um disco lento, 150 pedidos no mesmo instante deram **52 erros 500**. Os outros 98 foram atendidos.
-- Com 150 clientes entrando no mesmo instante, sem nada travado, uma de quatro rajadas deu 18 erros.
-- Depois das rajadas, o Juker segura as conexões por minutos. As duas tentativas de atualizar nessa hora pararam com "A cópia falhou. Nada foi atualizado."
+| No mesmo instante | Hoje | Com o limite de 20 |
+|---|---|---|
+| 150 clientes entram no bar, sem nada travado | 31 e 28 recebem erro | nenhum |
+| 150 pedem uma música, com a fila travada por 4 segundos | 23 e 24 recebem erro | nenhum |
+| 150 abrem a fila, com os bares travados por 4 segundos | 21 e 24 recebem erro | nenhum |
+| Batidas da TV com erro, na rodada inteira | 2 e 6 | nenhuma |
 
-**No bar,** acontece quando todos os celulares voltam juntos, depois de uma queda da internet ou de uma atualização, ou quando o disco do servidor engasga numa noite cheia. Com o banco respondendo bem, 150 celulares usam poucas conexões e nada falha.
+A trava imita um disco lento. Depois dessas rajadas, o Juker segura as conexões por minutos, e a cópia dos dados pode não entrar no banco. Duas tentativas de atualizar pararam nessa hora com "A cópia falhou. Nada foi atualizado."
+
+**No bar,** acontece quando todos os celulares voltam juntos, depois de uma queda da internet ou de uma atualização, ou quando o disco do servidor engasga numa noite cheia. Com os celulares espalhados no tempo, 150 deles usam poucas conexões e nada falha.
 
 **Esperado:** quem passa do limite espera uma vaga, e a cópia e a atualização sempre conseguem entrar no banco.
 
@@ -42,21 +46,22 @@ Nenhum teste pegava: o Postgres dos testes aceita 500 (`tests/Juker.TestKit/Post
 ## 3. Mudança Proposta
 No `deploy/compose.yaml`, a conexão do Juker ganha `;Maximum Pool Size=20`. Com as 20 ocupadas, o pedido seguinte espera uma vaga por até 15 segundos, que é o padrão do Npgsql.
 
-**Por que 20,** medido no mesmo ensaio:
+**Por que 20:** com 50 ou com 20, 300 clientes entraram no mesmo instante quase no mesmo tempo (700 e 744 ms), e o banco ficou com 173 e 104 MB, contra 285 MB de hoje. No pior momento das rodadas havia 22 conexões, contando a da trava. Com um comando de administração, que tem o mesmo limite, e a cópia ao mesmo tempo, ainda sobra metade das 100.
 
-| Conexões do Juker | Entrada mais demorada, com 300 no mesmo instante | Memória do banco depois das rajadas |
-|---|---|---|
-| 100, como hoje | 672 ms | 285 MB |
-| 50 | 700 ms | 173 MB |
-| 20 | 744 ms | 104 MB |
+**Por que o limite menor não trava o Juker:** quem segura uma conexão e espera outra pode travar todos. Por isso a revisão da SPEC-0020 pediu para não reduzir o limite (ACH-04). Conferido agora no código:
 
-Um comando de administração tem o mesmo limite. Com ele e a cópia ao mesmo tempo, são no máximo 41 das 100.
+- só a batida da TV e o "Pular" do painel usam duas conexões ao mesmo tempo. Há uma TV por bar, e ela só manda uma batida depois de a anterior responder ou de desistir dela;
+- o pedido de música busca no catálogo antes de esperar a vez, e por isso usa uma conexão de cada vez. O CH-01 prende isso.
+
+A mesma rodada, com só 3 conexões, também passou inteira sem erro.
+
+**Rever o número** com 10 bares ou mais no mesmo servidor, porque a TV de cada um usa duas conexões.
 
 **Não muda:** o limite do Postgres, o código do Juker, as telas e os scripts. O Aspire continua sem o limite, porque só serve para desenvolver.
 
 **Descartado:** aumentar o limite do Postgres gasta mais memória e só adia o problema. Pôr o número no código o separaria do banco, que é definido neste mesmo arquivo.
 
-**Padrão seguido:** a conexão já montada em `deploy/compose.yaml` e os testes de `tests/Juker.IntegrationTests/Package/RunningPackageTests.cs`.
+**Padrão seguido:** a conexão já montada em `deploy/compose.yaml`, e os testes `RunningPackageTests.cs`, da pasta `tests/Juker.IntegrationTests/Package`, e `TogetherTests.cs`, da pasta `tests/Juker.IntegrationTests/Queue`.
 
 **Rollback:** voltar a linha e rodar `./atualizar.sh` com a mesma imagem. Não há dado novo.
 
@@ -65,15 +70,15 @@ Um comando de administração tem o mesmo limite. Com ele e a cópia ao mesmo te
 ### Casos de Abuso
 | Caso | Gatilho | Tentativa | Resultado que bloqueia | Requisito | Testes |
 |---|---|---|---|---|---|
-| AB-01 | recurso-caro | Uma pessoa manda 150 pedidos no mesmo instante para derrubar o banco | Os pedidos dela esperam na fila. Nenhum recebe 500, e a cópia roda logo depois | v5.0.0-15.2.2 | IT-01 |
+| AB-01 | recurso-caro | Uma pessoa abre 150 páginas no mesmo instante para derrubar o banco | Os acessos dela esperam uma vaga. Nenhum recebe 500, e a cópia roda logo depois | v5.0.0-15.2.2 | IT-01 |
 
 ### Propriedades
 Nenhuma — o limite é um número fixo, sem cálculo.
 
 ## 4. Plano de Testes (TDD)
-- Caracterização: N/A — o pacote já é preso pelos testes da SPEC-0035.
+- **CH-01** — Dado o Juker inteiro, com só 3 conexões com o banco, quando 20 comandas pedem músicas diferentes no mesmo instante, então os 20 pedidos entram na fila.
 - Unidade: N/A — a mudança é de configuração, e só o pacote no ar a prova.
-- **IT-01** — Dado o pacote no ar, com a tabela dos bares travada por 4 segundos, quando 150 pedidos chegam no mesmo instante ao endereço de um bar que não existe, então os 150 recebem 404 e nenhum recebe 500; e o `./copia.sh`, rodado logo depois, termina com a cópia pronta.
+- **IT-01** — Dado o pacote no ar, com a tabela dos bares travada por 4 segundos, quando 150 acessos chegam no mesmo instante ao endereço de um bar que não existe, então os 150 recebem 404 e nenhum recebe 500; e o `./copia.sh`, rodado logo depois, termina com a cópia pronta.
 - E2E: N/A — nenhuma tela muda, e o defeito só existe no pacote, que é onde o IT-01 roda.
 
 ## 5. Questões em Aberto
@@ -89,7 +94,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
-| G0 Spec | PASS | validate: 0 erro(s) — 984848c | 2027-01-01 |
+| G0 Spec | PASS | validate: 0 erro(s) — 20bec45 (árvore suja) | 2027-01-01 |
 | G1 Red | PENDING | | |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
