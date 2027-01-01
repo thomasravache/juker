@@ -36,12 +36,15 @@ trap 'exit 1' INT TERM HUP
 # --- O que já está aqui. Até a pergunta, nada muda ---
 
 # 1. Um Docker antigo não é trocado: isso reiniciaria os apps que estão no ar.
+dica_do_docker=""
 conferir_docker() {
   local versao
   versao="$(docker version --format '{{.Server.Version}}')" || falhar "Passo 1: o Docker está instalado, mas não responde."
   if [[ ! "$versao" =~ ^([0-9]+)\. ]] || ((BASH_REMATCH[1] < 27)); then
     falhar "Passo 1: o Docker daqui é o $versao, e precisa ser o 27 ou mais novo. Atualize-o com os apps parados e rode de novo."
   fi
+  # O 27 nem sempre acha um endereço IPv6 para uma rede nova.
+  [[ "$versao" != 27.* ]] || dica_do_docker=" Se o erro fala em rede ou IPv6, atualize o Docker, que é o $versao, com os apps parados, e rode de novo."
 }
 tem_docker=""
 if command -v docker > /dev/null; then
@@ -49,8 +52,8 @@ if command -v docker > /dev/null; then
   conferir_docker
 fi
 
-# 6. As portas 80 e 443 são da entrada.
-ocupantes="$(portas_abertas)" || falhar "Não consegui ver as portas abertas. Nada foi mudado."
+# 6. As portas 80 e 443 são da entrada, também no 127.0.0.1.
+ocupantes="$(portas_abertas todas)" || falhar "Não consegui ver as portas abertas. Nada foi mudado."
 for porta in 80 443; do
   if [[ -n "$tem_docker" ]]; then
     while IFS='|' read -r projeto nome; do
@@ -63,12 +66,63 @@ for porta in 80 443; do
   [[ -z "$dono" ]] || falhar "Passo 6: a porta $porta está ocupada pelo programa $dono. Pare-o e rode de novo. Nada foi mudado."
 done
 
-# 4. Com o firewall já ligado, nada fecha agora. A porta publicada pelo Docker passa por fora dele e também não fecha.
+# 4. Nenhuma regra de firewall que já existe pode sumir, nem deixar você do lado de fora.
+for outro in iptables-persistent netfilter-persistent; do
+  if instalado "$outro" && ! instalado ufw; then
+    falhar "Passo 4: o firewall daqui é o $outro, e instalar o ufw o removeria, com as regras dele. Passe as regras para o ufw e rode de novo. Nada foi mudado."
+  fi
+done
+if [[ -f /etc/default/ufw ]] && ! grep -qiE '^IPV6="?yes' /etc/default/ufw; then
+  falhar "Passo 4: o firewall daqui não cuida do IPv6, e por ele tudo ficaria aberto. Em /etc/default/ufw, troque para IPV6=yes, rode sudo ufw reload e depois este script de novo. Nada foi mudado."
+fi
 ssh="$(portas_do_ssh)"
 [[ -n "$ssh" ]] || falhar "Passo 4: não achei a porta do SSH. Sem ela, o firewall deixaria você do lado de fora. Nada foi mudado."
 firewall_ligado() { [[ "$(ufw status 2> /dev/null)" == "Status: active"* ]]; }
-vao_fechar=" nenhuma"
-if ! firewall_ligado; then
+# Ligado, mas aberto por padrão, ele só parece fechado.
+firewall_fechado() { firewall_ligado && [[ "$(ufw status verbose)" =~ Default:\ (deny|reject)\ \(incoming\) ]]; }
+
+# A regra que o ler_regra leu vale para esta porta, em TCP? Um nome que o ufw não explica conta como sim.
+alcanca() { # porta
+  local alvo faixa
+  [[ -n "$regra_alvos" ]] || return 0
+  for alvo in $regra_alvos; do
+    [[ "$alvo" != */udp ]] || continue
+    alvo="${alvo%/tcp}"
+    [[ "$alvo" =~ ^[0-9:,]+$ ]] || return 0
+    for faixa in ${alvo//,/ }; do
+      if (($1 >= ${faixa%:*} && $1 <= ${faixa#*:})); then return 0; fi
+    done
+  done
+  return 1
+}
+
+# No ufw vale a primeira regra que serve: uma antiga que fecha o SSH ganharia da que este script põe depois dela. A que fecha só
+# para um endereço não muda nada num firewall já ligado, mas ligá-lo com ela pode tirar você, se o endereço for o seu.
+ssh_restrito=""
+conferir_regras() {
+  local regra porta aberta
+  for porta in $ssh; do
+    aberta=""
+    while IFS= read -r regra; do
+      ler_regra "$regra"
+      if [[ -z "$regra_acao" ]] || ! alcanca "$porta"; then continue; fi
+      if [[ "$regra_acao" == @(allow|limit) ]]; then
+        [[ "$regra_de" != any || "$regra" == *" in on "* ]] || aberta=sim
+      elif [[ "$regra_de" == any ]] || ! firewall_ligado; then
+        regra="${regra%% comment *}"
+        falhar "Passo 4: uma regra antiga do firewall fecha o SSH: ${regra#ufw }. Tire com: sudo ufw delete ${regra#ufw }. Depois rode de novo."
+      fi
+    done <<< "$(ufw show added 2> /dev/null)"
+    [[ -n "$aberta" ]] || ssh_restrito=sim
+  done
+}
+conferir_regras
+
+aviso_do_ssh="" vao_fechar=" nenhuma"
+if firewall_fechado; then
+  [[ -z "$ssh_restrito" ]] || aviso_do_ssh=$'\n     Hoje o SSH só aceita alguns endereços, e vai aceitar qualquer endereço'
+else
+  # Com o firewall já fechado, nada mais fecha. A porta publicada pelo Docker passa por fora dele e também não fecha.
   # As que já têm uma regra continuam abertas. As três de UDP lá embaixo são as que o Ubuntu usa para pegar o próprio endereço e
   # achar vizinhos: o ufw nunca as fecha.
   liberadas="$(ufw show added 2> /dev/null | sed -nE 's/^ufw (allow|limit) (in )?([0-9]+(\/(tcp|udp))?)( comment .*)?$/\3/p' || true)"
@@ -78,7 +132,7 @@ if ! firewall_ligado; then
     $3 == "docker-proxy" || $2 in fica || $2 "/" $1 in fica { next }
     $1 == "udp" && ($2 == 68 || $2 == 546 || $2 == 5353) { next }
     !vista[$1 $2]++ { print "       " $2 ($1 == "udp" ? "/udp" : "") " (" $3 ")" }
-  ' <<< "$ocupantes")"
+  ' <<< "$(portas_abertas)")"
   # Uma por linha, embaixo do título; sem nenhuma, na mesma linha.
   if [[ -n "$vao_fechar" ]]; then vao_fechar=$'\n'"$vao_fechar"; else vao_fechar=" nenhuma"; fi
 fi
@@ -88,7 +142,7 @@ Isto prepara este servidor para o app $app. O que já estiver certo fica como es
   1. Docker e Compose: instala, se não houver
   2. conta publicador: sem senha, sem sudo e fora do grupo docker
   3. pastas $apps, $apps/$app e $entrada: do root, e só o grupo sudo lê
-  4. firewall ligado, aberto só para o SSH (${ssh//$'\n'/, }) e para o site (80 e 443)
+  4. firewall ligado, aberto só para o SSH (${ssh//$'\n'/, }) e para o site (80 e 443)$aviso_do_ssh
      Portas abertas hoje que vão fechar:$vao_fechar
   5. correções de segurança automáticas, com reinício às 07:00 quando precisar; horário de São Paulo; cópia do $app às 04:30
   6. rede entrada-$app, e a entrada nas portas 80 e 443. Se ela já está no ar, os sites param por uns 2 segundos
@@ -98,11 +152,25 @@ read -rp "Digite PREPARAR para continuar: " resposta || true
 
 # --- Os passos ---
 
+# Um servidor recém-criado ainda faz a primeira atualização, e o DPkg::Lock::Timeout não espera pela trava da lista.
+atualizar_lista() {
+  local fim=$((SECONDS + 300)) erro="$temporaria/erro" avisou=""
+  until apt-get update -q 2> "$erro"; do
+    if [[ "$(< "$erro")" != *"Could not get lock"* ]] || ((SECONDS >= fim)); then
+      cat "$erro" >&2
+      return 1
+    fi
+    [[ -n "$avisou" ]] || echo "O Ubuntu está no meio de outra atualização. Esperando por ela, até 5 minutos."
+    avisou=sim
+    sleep 5
+  done
+}
+
 lista_nova=""
 # Nunca troca a versão de um pacote que já está aqui, nem reinicia serviço: os apps continuam no ar.
 instalar() {
   if [[ -z "$lista_nova" ]]; then
-    apt-get -o DPkg::Lock::Timeout=300 update -q
+    atualizar_lista || falhar "Não consegui atualizar a lista de pacotes do Ubuntu."
     lista_nova=sim
   fi
   NEEDRESTART_MODE=l apt-get -o DPkg::Lock::Timeout=300 install -q -y --no-upgrade "$@"
@@ -125,7 +193,7 @@ if [[ -z "$tem_docker" ]]; then
 elif ! docker compose version > /dev/null 2>&1; then
   # Cada Docker tem o seu pacote do Compose: o do Ubuntu e o do site do Docker.
   compose_do_docker=docker-compose-v2
-  ! dpkg -s docker-ce > /dev/null 2>&1 || compose_do_docker=docker-compose-plugin
+  ! instalado docker-ce || compose_do_docker=docker-compose-plugin
   instalar "$compose_do_docker"
 fi
 docker compose version > /dev/null
@@ -163,19 +231,23 @@ fi
 install -d -m 755 "$entrada/sites"
 
 passo=4
-dpkg -s ufw > /dev/null 2>&1 || instalar ufw
+if ! instalado ufw; then
+  instalar ufw
+  # Um ufw que já esteve aqui deixa as regras antigas.
+  conferir_regras
+fi
 # Primeiro libera, e só depois liga: o contrário deixaria a pessoa do lado de fora.
 for porta in $ssh 80 443; do
   ufw allow "$porta/tcp" > /dev/null
 done
-if ! firewall_ligado; then
+if ! firewall_fechado; then
   ufw default deny incoming > /dev/null
-  ufw --force enable > /dev/null
-  echo "Ligado: o firewall"
+  firewall_ligado || ufw --force enable > /dev/null
+  echo "Ligado: o firewall, fechado para o que não está liberado"
 fi
 
 passo=5
-dpkg -s unattended-upgrades > /dev/null 2>&1 || instalar unattended-upgrades
+instalado unattended-upgrades || instalar unattended-upgrades
 # O número alto faz este arquivo valer mais que os do próprio Ubuntu.
 cat > "$temporaria/apt" << 'FIM'
 // Do preparar-servidor.sh: correções de segurança automáticas, com reinício às 07:00 quando precisar.
@@ -219,9 +291,22 @@ por "$temporaria/timer" "/etc/systemd/system/$app-copia.timer"
 systemctl enable --quiet --now "$app-copia.timer"
 
 passo=6
+# Antes de mexer na entrada, a configuração nova é provada num contêiner à parte, com os sites de todos os apps: um arquivo
+# quebrado de um deles derrubaria os outros.
+prova="$temporaria/prova"
+mkdir "$prova"
+cp -r "$pacote/entrada/Caddyfile" "$pacote/geral.caddy" "$entrada/sites" "$prova/"
+imagem="$(sed -nE 's/^ +image: +//p' "$pacote/entrada/compose.yaml")"
+if ! docker run --rm --network none --tmpfs /registros --tmpfs /data --tmpfs /config -v "$prova:/etc/caddy:ro" "$imagem" \
+  caddy validate --config /etc/caddy/Caddyfile > "$temporaria/erro" 2>&1; then
+  # Só os erros, com a pasta daqui no lugar da que o Caddy vê.
+  sed -E "/^\{\"level\":\"(info|warn)\"/d; s/^\{\"level\":\"error\",\"ts\":[0-9.]+,\"msg\":\"(.*)\"\}\$/\1/; s|/etc/caddy|$entrada|g" "$temporaria/erro" >&2
+  falhar "A configuração da entrada não passou na prova. Nada mudou nela, e os sites continuam como estavam. Conserte o arquivo e rode de novo."
+fi
+
 rede="entrada-$app"
 if ! docker network inspect "$rede" > /dev/null 2>&1; then
-  docker network create --internal --ipv6 "$rede" > /dev/null
+  docker network create --internal --ipv6 "$rede" > /dev/null || falhar "O Docker não criou a rede $rede.$dica_do_docker"
   echo "Nova: a rede $rede"
 fi
 [[ "$(docker network inspect --format '{{.Internal}} {{.EnableIPv6}}' "$rede")" == "true true" ]] ||
@@ -270,7 +355,7 @@ if ! subir_entrada; then
     done
     subir_entrada || echo "A entrada de antes também não subiu." >&2
   fi
-  falhar "A entrada não ficou no ar."
+  falhar "A entrada não ficou no ar.$dica_do_docker"
 fi
 passo=""
 

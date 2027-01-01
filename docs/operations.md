@@ -67,7 +67,7 @@ Agora crie a sua conta nele. No lugar de `203.0.113.10`, ponha o IPv4 do servido
 **Preparar.** Vale para o novo e para o que já está em uso. O script mostra o que vai fazer e só faz depois do seu sim. Ele não derruba os apps que estão no ar.
 
 1. No servidor, traga o código: `git clone`, um espaço e o endereço do repositório do Juker no GitHub. Depois, `cd juker`.
-2. Rode `sudo ./deploy/servidor/preparar-servidor.sh`. Ele mostra seis passos e, no passo 4, cada porta aberta hoje que vai fechar.
+2. Rode `sudo ./deploy/servidor/preparar-servidor.sh`. Ele mostra seis passos e, no passo 4, cada porta aberta hoje que vai fechar. Se o SSH só aceita alguns endereços, avisa que vai aceitar qualquer um.
 3. Alguma dessas portas faz falta? Responda `não` e fale com o agente. Está tudo certo? Digite `PREPARAR`.
 4. No fim aparece `Pronto: o servidor está preparado para o app juker`. Se ele parar antes, diz em que passo e por quê: conserte e rode de novo, quantas vezes precisar.
 5. Em outra janela, prove que você ainda entra, com `ssh maria@203.0.113.10`.
@@ -75,7 +75,7 @@ Agora crie a sua conta nele. No lugar de `203.0.113.10`, ponha o IPv4 do servido
 
 Agora siga "Proteger o acesso", que termina com a conferência.
 
-**Outro app no mesmo servidor:** rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` com o nome dele no fim. Ele ganha pasta vazia, rede e horário de cópia, e os outros continuam no ar. Só a entrada para, por uns 2 segundos.
+**Outro app no mesmo servidor:** rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` com o nome dele no fim. Ele ganha pasta vazia, rede e horário de cópia, e os outros continuam no ar. Só a entrada para, por uns 2 segundos. Um arquivo com erro em `/srv/apps/entrada/sites` faz o script parar antes de mexer nela, e ele diz qual é.
 
 **Como voltar.** Para tirar só a entrada do ar, rode `cd /srv/apps/entrada` e `sudo docker compose down`. Para abrir de novo uma porta que fechou, `sudo ufw allow 3000/tcp`, com o número dela.
 
@@ -170,10 +170,10 @@ Na primeira vez em que você usar o nome no lugar do número, o `ssh` pergunta d
 1. Com `sudo nano /srv/apps/juker/.env`, mude o nome em `JUKER_PUBLIC_URL=`, que começa com `https://`. Salve com Ctrl+O e Enter, e feche com Ctrl+X.
 2. Com `sudo nano /srv/apps/entrada/sites/juker.caddy`, mude o nome que vem antes da chave `{`.
 3. Rode `cd /srv/apps/juker` e `sudo docker compose up -d`.
-4. Rode `cd /srv/apps/entrada` e `sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+4. Rode `cd /srv/apps/entrada` e `sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Apareceu a palavra `error`? **Não saia assim.** Os sites ainda abrem, com a configuração de antes, mas o próximo reinício derrubaria todos. A mensagem diz o arquivo e a linha: conserte e rode de novo, ou volte como está abaixo.
 5. Confira: o nome novo abre no celular, fora do Wi-Fi, sem aviso de certificado. Troque também o endereço no atalho da TV.
 
-Para voltar, ponha o nome antigo nas duas linhas e repita os passos 3 e 4. Não apague o nome antigo antes de o novo funcionar.
+Para voltar, ponha o nome antigo nas duas linhas e repita os passos 3 e 4, até o passo 4 não mostrar `error`. Não apague o nome antigo antes de o novo funcionar.
 
 ## Primeira publicação
 

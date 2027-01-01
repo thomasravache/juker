@@ -61,8 +61,11 @@ esperar() {
   done
 }
 
-# As portas que alguém atende fora do próprio servidor, uma por linha: tipo, porta, programa e processo. Quem dá nome ao
-# programa pode ser qualquer conta: daqui só saem letras, números, ponto e traço.
+# O pacote está mesmo aqui? O dpkg -s também diz que sim para um removido que deixou a configuração.
+instalado() { [[ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2> /dev/null)" == installed ]]; }
+
+# As portas que alguém atende, uma por linha: tipo, porta, programa e processo. Só com a palavra "todas" entram as que atendem
+# apenas o próprio servidor. Quem dá nome ao programa pode ser qualquer conta: daqui só saem letras, números, ponto e traço.
 portas_abertas() {
   local tipo saida atende porta endereco quem programa processo
   for tipo in tcp udp; do
@@ -72,7 +75,7 @@ portas_abertas() {
       porta="${atende##*:}"
       endereco="${atende%:*}"
       endereco="${endereco//[\[\]]/}"
-      [[ ! "${endereco%%%*}" =~ ^(127\.|::1$|::ffff:127\.) ]] || continue
+      [[ "${1:-}" == todas || ! "${endereco%%%*}" =~ ^(127\.|::1$|::ffff:127\.) ]] || continue
       programa="" processo=""
       if [[ "$quem" =~ \(\(\"(.*)\",pid=([0-9]+) ]]; then
         programa="${BASH_REMATCH[1]%%\"*}"
@@ -84,12 +87,19 @@ portas_abertas() {
   done
 }
 
+# A configuração que vale no SSH. O sshd só responde com a pasta dele em /run, que no Ubuntu 24.04 some num reinício e só volta na
+# primeira conexão. E, com um bloco Match, só se souber tudo sobre uma conexão: estes endereços são inventados.
+configuracao_do_ssh() {
+  [[ -d /run/sshd ]] || mkdir -m 755 /run/sshd
+  sshd -T -C user=root,host=exemplo,addr=203.0.113.1,laddr=203.0.113.2,lport=22 2> /dev/null
+}
+
 # As portas em que o SSH atende: a da configuração, a do programa que está no ar e a do systemd, que no Ubuntu 24.04 abre a
 # porta no lugar dele. Um programa só vale como SSH se for do root: o nome, qualquer conta pode usar.
 portas_do_ssh() {
   local tipo porta programa processo
   {
-    { sshd -T 2> /dev/null || true; } | sed -n 's/^port //p'
+    { configuracao_do_ssh || true; } | sed -n 's/^port //p'
     while read -r tipo porta programa processo; do
       if [[ "$tipo $programa" == "tcp sshd" && -O "/proc/$processo" ]]; then echo "$porta"; fi
     done <<< "$(portas_abertas)"
@@ -97,4 +107,37 @@ portas_do_ssh() {
       systemctl show ssh.socket --property=Listen | sed -nE 's/.*[:=]([0-9]+) \(Stream\)$/\1/p'
     fi
   } | sort -un
+}
+
+# Separa uma linha do "ufw show added" em regra_acao, regra_de (de quem) e regra_alvos (as portas, como "22/tcp 80"). Sem alvo, a
+# regra vale para todas as portas. O que não trata de quem chega ao servidor, como "route" e "out", fica sem ação.
+# shellcheck disable=SC2034 # quem usa estas três é o script que chama
+ler_regra() {
+  local palavras nome="" protocolo="" i
+  read -ra palavras <<< "${1%% comment *}"
+  regra_acao="${palavras[1]:-}" regra_de=any regra_alvos=""
+  [[ "$regra_acao" == @(allow|limit|deny|reject) && "${palavras[2]:-}" != out ]] || regra_acao=""
+  for ((i = 2; i < ${#palavras[@]}; i++)); do
+    case "${palavras[i]}" in
+      in | log | log-all | app) ;;
+      on | to) i=$((i + 1)) ;;
+      proto) protocolo="/${palavras[++i]}" ;;
+      port) regra_alvos="${palavras[++i]}" ;;
+      from)
+        regra_de="${palavras[++i]}"
+        # A porta de quem chama não diz nada das daqui.
+        [[ "${palavras[i + 1]:-}" != port ]] || i=$((i + 2))
+        ;;
+      *) nome+="${nome:+ }${palavras[i]}" ;;
+    esac
+  done
+  if [[ "$nome" =~ ^[0-9:,]+(/[a-z]+)?$ ]]; then
+    regra_alvos="$nome"
+  elif [[ -n "$nome" ]]; then
+    # Um programa que o ufw conhece, como OpenSSH ou 'Nginx Full'. Se ele não disser as portas, fica o nome.
+    regra_alvos="$(ufw app info "${nome//\'/}" 2> /dev/null | sed -n '/^Ports\{0,1\}:/,$ s/^  //p' | paste -sd ' ' || true)"
+    regra_alvos="${regra_alvos:-$nome}"
+  elif [[ -n "$regra_alvos" ]]; then
+    regra_alvos+="$protocolo"
+  fi
 }

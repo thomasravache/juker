@@ -34,25 +34,35 @@ terminou=""
 trap '[[ -n "$terminou" ]] || { grave "a conferência parou no meio: os itens que faltam não foram vistos"; exit 2; }' EXIT
 
 mapfile -t contas < <(getent passwd | cut -d: -f1)
-mapfile -t com_terminal < <(getent passwd | awk -F: '$7 !~ /(nologin|false)$/ { print $1 }')
 
 # --- Quem entra ---
 
-# A regra pode mudar de uma conta para outra, num bloco Match: por isso pergunta conta por conta.
-com_senha="" root_entra="" sem_resposta=""
-for conta in "${com_terminal[@]}"; do
-  regras="$(sshd -T -C "user=$conta,host=exemplo,addr=203.0.113.1" 2> /dev/null)" || sem_resposta=sim
-  if [[ $'\n'"$regras"$'\n' == *$'\n'@(password|kbdinteractive)"authentication yes"$'\n'* ]]; then com_senha+="$conta"$'\n'; fi
-  if [[ "$conta" == root && $'\n'"$regras"$'\n' != *$'\npermitrootlogin no\n'* ]]; then root_entra=sim; fi
-done
-if [[ -n "$sem_resposta" ]]; then
+# O que os blocos Match mudam para uma conta ou um endereço, também nos arquivos do Include. Cada um vale por cima do resto.
+blocos_match() { # arquivo, e "sim" se ele já está dentro de um bloco
+  local dentro="${2:-}" nome valor incluido
+  [[ -f "$1" ]] || return 0
+  while read -r nome valor || [[ -n "$nome" ]]; do
+    case "${nome,,}" in
+      match) dentro=sim ;;
+      include) for incluido in $valor; do blocos_match "$incluido" "$dentro"; done ;;
+      *) [[ -z "$dentro" ]] || echo "${nome,,} ${valor,,}" ;;
+    esac
+  done < <(tr '="' '  ' < "$1")
+}
+if ! regras="$(configuracao_do_ssh)"; then
   grave "SSH: não consegui ler a configuração, e não sei se ele aceita senha nem se o root entra. Rode: sudo sshd -t"
 else
-  conferir grave "SSH não aceita senha, só chave" "SSH aceita senha" "${com_senha%$'\n'}" "Veja \"Proteger o acesso\" no roteiro."
-  if [[ -z "$root_entra" ]]; then
-    ok "root não entra por SSH"
+  regras+=$'\n'"$(cd /etc/ssh && blocos_match sshd_config)"
+  onde="Veja \"Proteger o acesso\" no roteiro. Se lá já está tudo feito, procure um bloco Match nos arquivos de /etc/ssh."
+  if [[ -n "$(awk '$1 ~ /^(password|kbdinteractive|challengeresponse)authentication$/ && $2 == "yes"' <<< "$regras")" ]]; then
+    grave "SSH aceita senha. $onde"
   else
-    grave "root entra por SSH. Veja \"Proteger o acesso\" no roteiro."
+    ok "SSH não aceita senha, só chave"
+  fi
+  if [[ -n "$(awk '$1 == "permitrootlogin" && $2 != "no"' <<< "$regras")" ]]; then
+    grave "root entra por SSH. $onde"
+  else
+    ok "root não entra por SSH"
   fi
 fi
 
@@ -128,43 +138,72 @@ else
   grave "firewall desligado, ou aberto por padrão. Rode de novo o preparar-servidor.sh e confira com: sudo ufw status verbose"
 fi
 
-# São públicas: as que o firewall libera para qualquer um, as do Docker, que passam por fora dele e, sem firewall, todas.
+# São públicas: as do Docker, que passam por fora do firewall, as que ele libera e, sem ele, todas.
 permitidas=" $(portas_do_ssh | paste -sd ' ') 80 443 "
-a_mais=""
-somar() { # porta e de onde ela vem
-  [[ "$permitidas" == *" $1 "* ]] || a_mais+="$1${2:+ ($2)}"$'\n'
+a_mais="" conselho=""
+somar() { # porta, e de onde ela vem
+  [[ "$permitidas" == *" $1 "* ]] || a_mais+="$1 ($2)"$'\n'
 }
 while read -r porta nome; do [[ -z "$porta" ]] || somar "$porta" "$nome"; done <<< "$publicadas"
-while IFS= read -r linha; do
-  [[ "$linha" =~ ^(.*[^ ])\ +(ALLOW|LIMIT)\ IN\ +Anywhere ]] || continue
-  alvo="${BASH_REMATCH[1]}"
-  portas=""
-  for parte in $alvo; do
-    if [[ "$parte" =~ ^([0-9]+([,:][0-9]+)*)(/(tcp|udp))?$ ]]; then portas="${BASH_REMATCH[1]}"; fi
-  done
-  # Uma regra sem porta libera todas.
-  for porta in ${portas//,/ }; do somar "$porta" "regra do firewall"; done
-  [[ -n "$portas" ]] || somar todas "regra do firewall"
-done <<< "$firewall"
+[[ -z "$a_mais" ]] || conselho=" Do Docker: tire a porta do compose.yaml, ou ponha 127.0.0.1: na frente dela."
+
+# Uma rede enorme é quase qualquer um, menos as que só existem por dentro: 10.0.0.0/8 e, em IPv6, as que começam com f.
+de_muitos() { # de quem é a regra
+  local maior=8
+  case "$1" in
+    any) return 0 ;;
+    10.* | f*) return 1 ;;
+    *:*/*) maior=31 ;;
+    */*) ;;
+    *) return 1 ;;
+  esac
+  ((${1#*/} <= maior))
+}
+if [[ "$firewall" == "Status: active"* ]]; then
+  while IFS= read -r regra; do
+    ler_regra "$regra"
+    if [[ "$regra_acao" != @(allow|limit) ]] || ! de_muitos "$regra_de"; then continue; fi
+    antes="$a_mais"
+    for alvo in ${regra_alvos:-todas}; do
+      # O site e o SSH só usam TCP.
+      if [[ "$alvo" == */udp ]]; then somar "$alvo" "regra do firewall"; continue; fi
+      portas="${alvo%/tcp}"
+      for porta in ${portas//,/ }; do somar "$porta" "regra do firewall"; done
+    done
+    regra="${regra%% comment *}"
+    [[ "$a_mais" == "$antes" ]] || conselho+=" Do firewall: sudo ufw delete ${regra#ufw }."
+  done <<< "$(ufw show added)"
+fi
 if [[ -z "$firewall_certo" ]]; then
   while read -r _ porta programa _; do [[ -z "$porta" ]] || somar "$porta" "$programa"; done <<< "$(portas_abertas)"
 fi
 if [[ -z "$a_mais" ]]; then
   ok "nenhuma porta pública além das do SSH, 80 e 443"
 else
-  grave "há porta pública a mais: $(sort -u <<< "${a_mais%$'\n'}" | paste -sd ';' | sed 's/;/, /g'). Se é do Docker, tire ou ponha 127.0.0.1: na frente dela no compose.yaml. Se é regra do firewall: sudo ufw delete allow PORTA"
+  grave "há porta pública a mais: $(sort -u <<< "${a_mais%$'\n'}" | paste -sd ';' | sed 's/;/, /g').$conselho"
 fi
 
 # --- Segredos de quem desenvolve: o servidor não é lugar para eles ---
+
+# O começo de um arquivo que qualquer conta pode ter posto ali: não segue link, e não espera por um que nunca responde.
+ler() { dd if="$1" iflag=nofollow,nonblock bs=64k count=1 status=none 2> /dev/null | tr -d '\0' || true; }
 
 com_chave="" com_login=""
 while IFS=: read -r conta _ _ _ _ casa _; do
   [[ -d "$casa" ]] || continue
   # Só o nome da conta sai daqui: o do arquivo é ela quem escolhe.
-  if [[ -n "$(find "$casa/.ssh/" -maxdepth 1 -name 'id_*' ! -name '*.pub' -print -quit 2> /dev/null)" ]]; then com_chave+="$conta"$'\n'; fi
-  for arquivo in .config/gh/hosts.yml .git-credentials .claude/.credentials.json; do
+  for arquivo in "$casa"/.ssh/{*,.*}; do
+    nome="${arquivo##*/}"
+    if [[ ("$nome" == id_* && "$nome" != *.pub) || "$(ler "$arquivo")" == *"-----BEGIN "*"PRIVATE KEY-----"* ]]; then
+      com_chave+="$conta"$'\n'
+      break
+    fi
+  done
+  for arquivo in .config/gh/hosts.yml .git-credentials .config/git/credentials .claude/.credentials.json .codex/auth.json; do
     if [[ -e "$casa/$arquivo" ]]; then com_login+="$conta ($arquivo)"$'\n'; fi
   done
+  # Este existe também sem login nenhum: o que conta é ter algo em "auths".
+  if [[ "$(ler "$casa/.docker/config.json" | tr -d '[:space:]')" == *'"auths":{"'* ]]; then com_login+="$conta (.docker/config.json)"$'\n'; fi
 done <<< "$(getent passwd)"
 conferir grave "nenhuma chave privada de SSH guardada aqui" "há chave privada de SSH na conta" "${com_chave%$'\n'}" \
   "Troque essa chave onde ela é usada e apague-a daqui."
@@ -185,6 +224,9 @@ fi
 ligado() { systemctl is-enabled --quiet "$1" 2> /dev/null && systemctl is-active --quiet "$1"; }
 configuracao="$(apt-config dump)"
 correcoes=sim
+instalado unattended-upgrades || correcoes=""
+# Sem valor, a chave geral vale como ligada.
+[[ "$configuracao" != *'APT::Periodic::Enable "0"'* ]] || correcoes=""
 for nome in Update-Package-Lists Unattended-Upgrade; do
   [[ "$configuracao" =~ APT::Periodic::$nome\ \"([^\"]*)\" && "${BASH_REMATCH[1]}" != @(|0) ]] || correcoes=""
 done
@@ -192,7 +234,7 @@ for unidade in apt-daily.timer apt-daily-upgrade.timer; do ligado "$unidade" || 
 if [[ -n "$correcoes" ]]; then
   ok "correções de segurança automáticas ligadas"
 else
-  aviso "correções de segurança automáticas desligadas. Rode de novo o preparar-servidor.sh."
+  aviso "correções de segurança automáticas desligadas. Rode de novo o preparar-servidor.sh. Se continuar, procure APT::Periodic::Enable com 0 em /etc/apt/apt.conf.d."
 fi
 
 # Cada pasta de /srv/apps é um app, menos a entrada e o painel, que não têm dados para copiar.
