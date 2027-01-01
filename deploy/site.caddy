@@ -1,0 +1,60 @@
+# O miolo do site do Juker: compressão, endereços internos fechados e o registro de acesso. Quem dá o nome ao site é quem lê este
+# arquivo: o Caddyfile do pacote ou, no servidor, a entrada.
+
+# O registro de acesso que a lei manda guardar por 6 meses: só a hora, o endereço e a porta da conexão. O resto sai daqui.
+log juker {
+	output file /registros/juker/acesso.log {
+		roll_size 5MiB
+		# Sem estes dois, o Caddy guardaria 10 pedaços por 90 dias.
+		roll_keep 10000
+		roll_keep_for 184d
+	}
+	format filter {
+		wrap json {
+			time_format rfc3339
+		}
+		request>client_ip delete
+		request>proto delete
+		request>method delete
+		request>host delete
+		request>uri delete
+		request>headers delete
+		request>transfer_encoding delete
+		request>tls delete
+		bytes_read delete
+		user_id delete
+		duration delete
+		size delete
+		status delete
+		resp_headers delete
+	}
+}
+
+encode zstd gzip {
+	# O padrão, 512, deixaria de fora a página inicial.
+	minimum_length 256
+}
+
+@interno path /_test /_test/* /_diag /_diag/* /health /health/*
+respond @interno 404
+
+reverse_proxy juker:8080
+
+# O navegador não tenta de novo sozinho depois de um erro, e a TV ligada nessa hora ficaria parada.
+handle_errors 502 503 504 {
+	header Content-Type "text/html; charset=utf-8"
+	header Cache-Control no-store
+	@abrir method GET
+	header @abrir Refresh 5
+	vars aviso "Volte e tente de novo em 1 minuto."
+	vars @abrir aviso "Esta página tenta de novo sozinha."
+	respond <<HTML
+		<!doctype html>
+		<html lang="pt-BR">
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width">
+		<title>Juker</title>
+		<p style="margin:20vh 2rem;font:1.5rem sans-serif;text-align:center">O Juker está voltando. {vars.aviso}</p>
+		</html>
+		HTML {err.status_code}
+}

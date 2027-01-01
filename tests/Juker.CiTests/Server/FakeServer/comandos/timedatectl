@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# O fuso fica onde o Ubuntu o guarda.
+set -euo pipefail
+fuso() { readlink /etc/localtime | sed 's|.*/zoneinfo/||'; }
+case "$*" in
+  "set-timezone "*) ln -sfn "/usr/share/zoneinfo/${*: -1}" /etc/localtime; echo "${*: -1}" > /etc/timezone ;;
+  *--value*) fuso ;;
+  *show*) echo "Timezone=$(fuso)" ;;
+  *) echo "                Time zone: $(fuso) (-03, -0300)" ;;
+esac

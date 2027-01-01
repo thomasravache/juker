@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Mostra como o servidor de mentira está: arquivos, donos, permissões, contas e o que os comandos falsos guardaram. Dois retratos
+# iguais são um servidor em que nada mudou. As listas de chamadas ficam de fora, porque só perguntar não muda nada.
+set -euo pipefail
+find /etc /srv /home /root /usr/local /var/lib/apt /var/lib/dpkg/status /falso/estado ! -path '/falso/estado/*chamadas' ! -path /falso/estado/docker-erros \
+  -printf '%p %y %m %u:%g %l\n' | LC_ALL=C sort
+find /etc /srv /home /root /usr/local /var/lib/dpkg/status /falso/estado -type f ! -path '/falso/estado/*chamadas' ! -path /falso/estado/docker-erros \
+  -exec sha256sum {} + | LC_ALL=C sort -k 2

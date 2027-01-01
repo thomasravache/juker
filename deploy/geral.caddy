@@ -1,0 +1,35 @@
+# As opções gerais do Caddy: as do pacote e as da entrada do servidor, que usam este mesmo arquivo.
+# Não ligue trusted_proxies: sem ele, o Caddy joga fora o X-Forwarded-* de quem chama e escreve o próprio.
+
+# O que sai de todo registro do Caddy: nada que diga quem era o cliente.
+(sem_cliente) {
+	format filter {
+		request>remote_ip delete
+		request>remote_port delete
+		request>client_ip delete
+		request>headers delete
+		# "write tcp 172.30.0.2:443->203.0.113.9:50000: broken pipe": o endereço de quem sumiu vem depois da seta.
+		error regexp `->\S+` `->(oculto):`
+	}
+}
+
+{
+	servers {
+		# A porta UDP do HTTP/3 não é publicada.
+		protocols h1 h2
+	}
+
+	log {
+		# O acesso só vai para o registro de cada site. O pedido com outro nome não vai para registro nenhum: o Caddy responde
+		# vazio, e ele não chega a nenhum app.
+		exclude http.log.error http.log.access
+		import sem_cliente
+	}
+
+	# O erro que o handle_errors responde sai em DEBUG: sem este registro à parte, a queda de um app não apareceria.
+	log erros {
+		include http.log.error
+		level DEBUG
+		import sem_cliente
+	}
+}

@@ -5,7 +5,7 @@ namespace Juker.IntegrationTests.Package;
 
 /// <summary>
 /// O servidor do bar numa pasta desta máquina, alcançado por um <c>ssh</c> falso na frente do <c>PATH</c>. Ele anota o destino e o
-/// comando, troca <c>/opt/juker/deploy</c> pela pasta e roda o comando aqui, só com as variáveis que o servidor teria. O
+/// comando, troca <c>/srv/apps/juker</c> pela pasta e roda o comando aqui, só com as variáveis que o servidor teria. O
 /// <c>docker</c> do servidor também anota as chamadas, mas é o de verdade. Nada sai desta máquina: o destino usa um nome que
 /// nunca existe, e a pasta pessoal de quem roda o script é temporária.
 /// </summary>
@@ -40,7 +40,7 @@ internal sealed class FakeServer : IDisposable
         no_servidor() {
           cd "$casa" && env -i HOME="$casa" PATH="$programas:$PATH" LANG=C.UTF-8 COMPOSE_PROJECT_NAME="$projeto" \
             ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONFIG:+DOCKER_CONFIG="$DOCKER_CONFIG"} \
-            bash -c "${comando//\/opt\/juker\/deploy/"$pasta"}"
+            bash -c "${comando//\/srv\/apps\/juker/"$pasta"}"
         }
         if [[ "$modo" == Normal ]]; then
           no_servidor
@@ -114,7 +114,7 @@ internal sealed class FakeServer : IDisposable
         Connection = ConnectionMode.Normal;
     }
 
-    /// <summary>A pasta que faz o papel de <c>/opt/juker/deploy</c>.</summary>
+    /// <summary>A pasta que faz o papel de <c>/srv/apps/juker</c>.</summary>
     public string Deploy { get; }
 
     public string EnvFile => Path.Combine(Deploy, ".env");

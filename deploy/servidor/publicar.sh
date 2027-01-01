@@ -39,15 +39,16 @@ no_servidor() {
 
 # Só o que está nesta lista sai daqui. No servidor, os arquivos só são trocados depois que o pacote chegou inteiro.
 codigo=0
-tar -czf - compose.yaml Caddyfile .env.exemplo comum.bash ./*.sh servidor/cloud-init.yaml servidor/*.sh |
-  no_servidor 'cd /opt/juker/deploy || exit 1
+tar -czf - compose.yaml compose.servidor.yaml Caddyfile site.caddy geral.caddy .env.exemplo comum.bash ./*.sh \
+  entrada/compose.yaml entrada/Caddyfile servidor/cloud-init.yaml servidor/*.sh |
+  no_servidor 'cd /srv/apps/juker || exit 1
     trap "rm -f .chegando.tgz" EXIT
     cat > .chegando.tgz && tar -tzf .chegando.tgz > /dev/null && tar -xzf .chegando.tgz || exit 1
     [ -f .env ] || exit 3' || codigo=$?
 case "$codigo" in
   0) ;;
   3)
-    falhar "Os arquivos chegaram, mas falta o .env no servidor. Entre nele, rode /opt/juker/deploy/preparar.sh e publique de novo."
+    falhar "Os arquivos chegaram, mas falta o .env no servidor. Entre nele, rode sudo /srv/apps/juker/preparar.sh servidor e publique de novo."
     ;;
   *) falhar "Não consegui falar com $destino. Nada foi publicado." ;;
 esac
@@ -56,4 +57,4 @@ echo "Mandando a imagem $imagem. Pode levar alguns minutos."
 docker save "$imagem" | gzip | no_servidor "docker load" ||
   falhar "A imagem não chegou inteira. Nada foi trocado no servidor."
 
-no_servidor "/opt/juker/deploy/atualizar.sh '$imagem'" < /dev/null || exit 1
+no_servidor "/srv/apps/juker/atualizar.sh '$imagem'" < /dev/null || exit 1

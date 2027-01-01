@@ -158,7 +158,7 @@ public sealed class PublishScriptTests : IAsyncLifetime
 
         // Então ela para e diz o que fazer, sem mandar a imagem nem rodar o atualizar.sh de lá
         result.Error.Should().Contain(
-            "Os arquivos chegaram, mas falta o .env no servidor. Entre nele, rode /opt/juker/deploy/preparar.sh e publique de novo.");
+            "Os arquivos chegaram, mas falta o .env no servidor. Entre nele, rode sudo /srv/apps/juker/preparar.sh servidor e publique de novo.");
         result.ExitCode.Should().Be(1);
         ShouldHaveCalledOnlyTheServer();
         result.Screen.Should().NotContain("Falta o .env. Rode ./preparar.sh primeiro.", "é o que o atualizar.sh diria");
@@ -168,6 +168,9 @@ public sealed class PublishScriptTests : IAsyncLifetime
         var folder = _machine.Folder.Deploy;
         var expected = FakeServer.FilesOf(folder).Where(IsPublished).ToList();
         expected.Should().Contain(["servidor/cloud-init.yaml", "servidor/publicar.sh", "servidor/copia-diaria.sh", "servidor/baixar-copia.sh"]);
+        expected.Should().Contain(
+            ["site.caddy", "geral.caddy", "compose.servidor.yaml", "entrada/compose.yaml", "entrada/Caddyfile", "servidor/preparar-servidor.sh"],
+            "o servidor também precisa do que põe o site na entrada");
         var arrived = _server.Files();
         arrived.Should().Contain(expected);
         arrived.Except(expected, StringComparer.Ordinal).Should().BeSubsetOf(["comum.bash"], "a lista é do que vai, e nada mais escapa");
@@ -242,8 +245,9 @@ public sealed class PublishScriptTests : IAsyncLifetime
     }
 
     private static bool IsPublished(string file) =>
-        file is "compose.yaml" or "Caddyfile" or ".env.exemplo"
+        file is "compose.yaml" or "compose.servidor.yaml" or "Caddyfile" or "site.caddy" or "geral.caddy" or ".env.exemplo"
         || file.StartsWith("servidor/", StringComparison.Ordinal)
+        || file.StartsWith("entrada/", StringComparison.Ordinal)
         || (!file.Contains('/', StringComparison.Ordinal) && file.EndsWith(".sh", StringComparison.Ordinal));
 
     // Uma imagem pequena que está nesta máquina. Ela nunca sobe.

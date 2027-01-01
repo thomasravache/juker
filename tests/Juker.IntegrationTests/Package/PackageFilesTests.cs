@@ -33,18 +33,19 @@ public sealed partial class PackageFilesTests
         """,
         "google-chrome --kiosk --autoplay-policy=no-user-gesture-required --hide-crash-restore-bubble https://juker.meubar.com.br/tv",
         """
-        docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > casa.csv
+        sudo docker compose exec -T juker dotnet Juker.Host.dll admin youtube-csv --source "<link da playlist>" --kind clipe --house > ~/casa.csv
         """,
-        "docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < casa.csv",
+        "sudo docker compose exec -T juker dotnet Juker.Host.dll admin import-catalog --file - --venue rock < ~/casa.csv",
     ];
 
     [Fact]
     [Trait("Spec", "SPEC-0035:UT-01")]
     public async Task Exemplo_traz_todas_as_variaveis_sem_segredo_e_o_git_ignora_o_env_e_as_copias()
     {
-        // Dado as variáveis que o compose.yaml e o Caddyfile usam
-        var used = UsedVariables().Matches(ReadDeploy("compose.yaml"))
-            .Concat(UsedVariables().Matches(ReadDeploy("Caddyfile")))
+        // Dado as variáveis que o compose.yaml, o Caddyfile e os dois arquivos que ele lê usam
+        string[] readers = ["compose.yaml", "Caddyfile", "site.caddy", "geral.caddy"];
+        readers.Should().OnlyContain(file => File.Exists(Repository("deploy", file)), "o pacote e a entrada usam o mesmo miolo do site");
+        var used = readers.SelectMany(file => UsedVariables().Matches(ReadDeploy(file)))
             .Select(match => match.Groups["name"].Value)
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -117,6 +118,7 @@ public sealed partial class PackageFilesTests
         lines.Should().HaveCountLessThanOrEqualTo(90);
         lines.Where(line => line.StartsWith('#')).Select(line => line.TrimStart('#').Trim()).Should().Contain(GuideTitles);
         lines.Select(line => line.Trim()).Should().Contain(GuideCommands);
+        string.Join('\n', lines).Should().Contain("/srv/apps/juker").And.NotContain("/opt/juker");
         string.Join('\n', lines).Should().Contain("caiu tudo: toque no celular do bar a playlist que já está baixada");
     }
 
@@ -133,7 +135,7 @@ public sealed partial class PackageFilesTests
         Enumerable.Range(0, lines.Length).Select(start => string.Join('\n', lines.Skip(start).Take(3)))
             .Any(passage => PowerCut().IsMatch(passage)
                 && passage.Contains("restaura", StringComparison.OrdinalIgnoreCase)
-                && passage.Contains("`docker compose up -d`", StringComparison.Ordinal))
+                && passage.Contains("`sudo docker compose up -d`", StringComparison.Ordinal))
             .Should().BeTrue("com a luz de volta, o Juker parado pela restauração não liga sozinho: o guia manda rodar o comando");
     }
 

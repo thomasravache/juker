@@ -1,4 +1,5 @@
 # O pacote do bar: o Juker, o banco e o Caddy, que é o único que atende quem vem de fora.
+# No servidor, quem atende a internet é a entrada, e vale também o compose.servidor.yaml.
 # O que muda de um lugar para outro fica no .env.
 name: juker
 
@@ -16,6 +17,12 @@ services:
     image: "${JUKER_IMAGE:?rode ./atualizar.sh}"
     # A imagem é feita aqui ou trazida pronta, nunca baixada.
     pull_policy: never
+    # Nenhum poder a mais, e nada se grava fora do /tmp, que fica na memória.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 512m
     environment:
       # O Postgres aceita 100 conexões ao todo, e a cópia e os comandos de administração também precisam de lugar.
       ConnectionStrings__juker: "Host=postgres;Database=juker;Username=juker;Password=${JUKER_DB_PASSWORD:?rode ./preparar.sh};Maximum Pool Size=20"
@@ -32,6 +39,8 @@ services:
   postgres:
     <<: *comum
     image: postgres:18
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
     environment:
       POSTGRES_USER: juker
       POSTGRES_DB: juker
@@ -50,6 +59,7 @@ services:
 
   caddy:
     <<: *comum
+    # O mesmo do entrada/compose.yaml: os dois mudam juntos.
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
       JUKER_DOMAIN: "${JUKER_DOMAIN:?rode ./preparar.sh}"
@@ -58,6 +68,8 @@ services:
       - "${JUKER_HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./geral.caddy:/etc/caddy/geral.caddy:ro
+      - ./site.caddy:/etc/caddy/site.caddy:ro
       - caddy-dados:/data
       - caddy-config:/config
       # O registro de acesso, que fica 6 meses fora do banco e das cópias.

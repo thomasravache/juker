@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Faz o que o systemd faria com um serviço: confere as condições e roda o comando dele. Uso: rodar-unidade juker-copia.service
+set -euo pipefail
+arquivo="/etc/systemd/system/$1"
+instancia=""
+if [[ "$1" == *@*.service ]]; then
+  arquivo="/etc/systemd/system/${1%%@*}@.service"
+  instancia="${1#*@}"
+  instancia="${instancia%.service}"
+fi
+texto="$(sed "s|%i|$instancia|g; s|%I|$instancia|g" "$arquivo")"
+campo() { sed -n "s/^$1=//p" <<< "$texto"; }
+
+for caminho in $(campo ConditionPathExists); do [[ -e "$caminho" ]] || { echo pulado; exit 0; }; done
+for caminho in $(campo ConditionFileIsExecutable); do [[ -f "$caminho" && -x "$caminho" ]] || { echo pulado; exit 0; }; done
+usuario="$(campo User)"
+comando="$(campo ExecStart)"
+# O "-" na frente do comando diz ao systemd para não ligar para a falha.
+while [[ "$comando" == [-@:+!]* ]]; do comando="${comando:1}"; done
+cd /
+exec runuser -u "${usuario:-root}" -- bash -c "$comando"

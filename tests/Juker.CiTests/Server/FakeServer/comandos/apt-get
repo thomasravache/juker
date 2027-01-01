@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Instala de mentira: o comando pacote põe cada pedido na lista do dpkg, com os comandos dele. Com um número em lista-travada, o update
+# falha essas vezes.
+# Com -s, ou como apt e apt-cache, só diz o que há para atualizar: a linha "instalada nova" de docker-pacote.
+set -euo pipefail
+estado=/falso/estado
+nome="$(basename "$0")"
+echo "$nome $*" >> "$estado/chamadas"
+
+simula=""
+acao=""
+pedidos=()
+while (($#)); do
+  case "$1" in
+    -s | --simulate | --just-print | --dry-run | --no-act | --recon) simula=sim ;;
+    -o | -c | -t) shift ;;
+    -*) ;;
+    *) if [[ -z "$acao" ]]; then acao="$1"; else pedidos+=("$1"); fi ;;
+  esac
+  shift
+done
+read -r instalada nova < "$estado/docker-pacote" || true
+
+case "$nome $acao" in
+  "apt list")
+    echo "Listing... Done"
+    [[ "$instalada" == "$nova" ]] ||
+      echo "docker.io/noble-updates $nova amd64 [upgradable from: $instalada]"
+    ;;
+  "apt-cache policy")
+    printf 'docker.io:\n  Installed: %s\n  Candidate: %s\n' "$instalada" "$nova"
+    ;;
+  "apt-get upgrade" | "apt-get dist-upgrade" | "apt-get full-upgrade" | "apt-get install")
+    if [[ -n "$simula" ]]; then
+      [[ "$instalada" == "$nova" ]] ||
+        echo "Inst docker.io [$instalada] ($nova Ubuntu:24.04/noble-updates [amd64])"
+      exit 0
+    fi
+    for pacote in "${pedidos[@]}"; do
+      grep -qxF "$pacote" "$estado/pacotes" || pacote "$pacote" installed
+    done
+    ;;
+  *update)
+    # Outra atualização segura a lista: o DPkg::Lock::Timeout não vale para essa trava, e o comando falha na hora
+    trava="$(cat "$estado/lista-travada" 2> /dev/null || echo 0)"
+    if ((trava > 0)); then
+      echo $((trava - 1)) > "$estado/lista-travada"
+      echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4321 (apt-get)" >&2
+      echo "E: Unable to lock directory /var/lib/apt/lists/" >&2
+      exit 100
+    fi
+    echo sim > "$estado/lista-de-pacotes-nova"
+    ;;
+  *) echo "O $nome de mentira não faz isto: $acao" >&2; exit 1 ;;
+esac
