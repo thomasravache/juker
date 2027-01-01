@@ -13,7 +13,7 @@ internal sealed class ListBannedHandler(CatalogDbContext db) : IQueryHandler<Lis
     public async Task<Result<IReadOnlyList<MediaItem>>> Handle(ListBannedQuery query, CancellationToken ct)
     {
         var banned = await db.MediaBans
-            .Join(db.Items, ban => ban.MediaId, item => item.MediaId, (_, item) => item)
+            .Join(db.Songs, ban => ban.MediaId, song => song.Item.MediaId, (_, song) => song.Item)
             .ToListAsync(ct)
             .ConfigureAwait(false);
 

@@ -13,20 +13,16 @@ public static class RequestRule
     /// Se as regras do bar deixam o cliente pedir a música. Se ela toca e se cabe na duração máxima são outras perguntas, de quem
     /// chama.
     /// </summary>
-    // Esqueleto do contrato (SPEC-0057): ainda só a regra do karaokê, sem olhar os gêneros nem se a música veio de fora.
     public static bool Allows(KnownSong song, VenueRules rules)
-    {
-        ArgumentNullException.ThrowIfNull(song);
-
-        return Allows(song.Item, rules);
-    }
-
-    // Esqueleto do contrato (SPEC-0057): é de quem chama hoje, com a música sem os gêneros. Sai quando todos passarem a KnownSong.
-    public static bool Allows(MediaItem song, VenueRules rules)
     {
         ArgumentNullException.ThrowIfNull(song);
         ArgumentNullException.ThrowIfNull(rules);
 
-        return rules.Karaoke || song.Kind != MediaKind.Karaoke;
+        return (rules.Karaoke || song.Item.Kind != MediaKind.Karaoke) && IsOfVenueGenre(song, rules);
     }
+
+    // Sem gênero escolhido, o bar toca de tudo. O gênero da que veio de fora ninguém sabe: ela depende só da caixa do bar.
+    private static bool IsOfVenueGenre(KnownSong song, VenueRules rules) =>
+        rules.Genres == Genres.None
+        || (song.IsExternal ? rules.ExternalSongsOfAnyGenre : (song.Genres & rules.Genres) != Genres.None);
 }

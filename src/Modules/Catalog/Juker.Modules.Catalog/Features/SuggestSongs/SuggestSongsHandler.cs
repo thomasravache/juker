@@ -16,12 +16,13 @@ internal sealed class SuggestSongsHandler(CatalogDbContext db, IVenuesModule ven
     public async Task<Result<IReadOnlyList<MediaItem>>> Handle(SuggestSongsQuery query, CancellationToken ct)
     {
         var rules = await venues.GetRulesAsync(query.Venue, ct).ConfigureAwait(false);
-        var house = await db.HouseItems.ToListAsync(ct).ConfigureAwait(false);
+        var house = await db.HouseSongs.OfGenres(rules.Genres).ToListAsync(ct).ConfigureAwait(false);
         return Result<IReadOnlyList<MediaItem>>.Success(
         [
             .. house
-                .Where(song => song.Duration <= rules.MaxVideoDuration && RequestRule.Allows(song, rules))
-                .Where(song => !query.KaraokeOnly || song.Kind == MediaKind.Karaoke)
+                .Where(song => RequestRule.Allows(song, rules))
+                .Select(song => song.Item)
+                .Where(song => song.Duration <= rules.MaxVideoDuration && (!query.KaraokeOnly || song.Kind == MediaKind.Karaoke))
                 .Take(MaxSongs)
                 .Select(song => song.WithThumbnail()),
         ]);

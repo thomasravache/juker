@@ -11,7 +11,7 @@ internal sealed class GetHousePlaylistHandler(CatalogDbContext db) : IQueryHandl
 {
     public async Task<Result<IReadOnlyList<MediaItem>>> Handle(GetHousePlaylistQuery query, CancellationToken ct)
     {
-        var playlist = await db.HouseItems.ToListAsync(ct).ConfigureAwait(false);
-        return Result<IReadOnlyList<MediaItem>>.Success([.. playlist.Select(item => item.WithThumbnail())]);
+        var playlist = await db.HouseSongs.ToListAsync(ct).ConfigureAwait(false);
+        return Result<IReadOnlyList<MediaItem>>.Success([.. playlist.Select(song => song.Item.WithThumbnail())]);
     }
 }

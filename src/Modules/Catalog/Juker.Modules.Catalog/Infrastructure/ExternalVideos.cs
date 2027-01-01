@@ -13,12 +13,12 @@ internal sealed class ExternalVideos(CatalogDbContext db, IIdGenerator ids, Time
     /// A música deste vídeo como o bar da requisição a vê, se os dados dela ainda valem: a importada sempre, e a de fora até
     /// vencer. Nula se o fornecedor tem de ser consultado.
     /// </summary>
-    public Task<MediaItem?> FindKnownAsync(string code, CancellationToken ct)
+    public Task<KnownSong?> FindKnownAsync(string code, CancellationToken ct)
     {
         var oldest = time.GetUtcNow() - Media.ExternalValidity;
-        return db.Items
-            .Where(item => item.ExternalId == code
-                && db.Media.Any(media => media.Id == item.MediaId && (!media.IsExternal || media.ImportedAt >= oldest)))
+        return db.Songs
+            .Where(song => song.Item.ExternalId == code
+                && db.Media.Any(media => media.Id == song.Item.MediaId && (!media.IsExternal || media.ImportedAt >= oldest)))
             .SingleOrDefaultAsync(ct);
     }
 
