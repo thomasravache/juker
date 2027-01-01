@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Juker.Web.UnitTests.Guest;
 
-/// <summary>O "Modo karaokê" e o "Cantar esta" da tela Buscar (SPEC-0017, seção 6).</summary>
+/// <summary>O "Modo karaokê" e o "Cantar esta" da tela Buscar (SPEC-0017, seção 6), e o bar que não tem karaokê (SPEC-0055).</summary>
 [Trait("Category", "Unit")]
 public sealed class KaraokeTests : GuestTestContext
 {
@@ -225,6 +225,37 @@ public sealed class KaraokeTests : GuestTestContext
         none.FindSection(Suggestions).Should().BeNull();
         none.Text.Should().NotContain(NoVersion);
         some.Rows(Suggestions).Should().ContainSingle().Which.TextContent.Should().Contain("Boemia");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("evidencias")]
+    [Trait("Spec", "SPEC-0055:UT-03")]
+    public void Bar_com_karaoke_tem_o_modo_e_Cantar_esta_e_o_bar_sem_ele_nao_tem_nenhum_dos_dois(string? query)
+    {
+        var clip = Night.Song("Evidências");
+
+        // Com karaokê, tudo como sempre
+        var with = DrawSearchIn(karaoke: false, Night.Quiet, query, searchesLeft: 4, clip);
+        ModeOf(with).GetAttribute("aria-checked").Should().Be("false");
+        ToSing(with).Should().Equal("Evidências");
+
+        // Sem ele, a tela não fala em karaokê, nem na parte que muda enquanto a pessoa digita
+        var model = Night.Quiet.WithoutKaraoke();
+        foreach (var screen in new[]
+        {
+            DrawSearchIn(karaoke: false, model, query, searchesLeft: 4, clip),
+            DrawSearchFragment(model, query, searchesLeft: 4, karaoke: false, clip),
+        })
+        {
+            screen.All("[role='switch']").Should().BeEmpty();
+            screen.All("form[action$='/karaoke']").Should().BeEmpty();
+            screen.Text.Should().NotContainEquivalentOf("karaokê").And.NotContain(Sing);
+
+            // E o clipe continua lá, para pedir
+            screen.Songs().Should().ContainSingle();
+            screen.Buttons.Should().Contain("Pedir");
+        }
     }
 
     /// <summary>O texto que o "Cantar esta" de um clipe com este título envia, já com o modo ligado.</summary>

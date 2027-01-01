@@ -69,6 +69,10 @@ internal sealed partial class PanelPage
     public IReadOnlyList<string> ValuesOf(string field) =>
         [.. InputsNamed(field).Select(input => WebUtility.HtmlDecode(Value().Match(input).Groups["value"].Value))];
 
+    /// <summary>Se a caixa com este nome está marcada, ou nulo se a página não a tem.</summary>
+    public bool? IsChecked(string field) =>
+        InputsNamed(field).SingleOrDefault() is { } box ? Checked().IsMatch(QuotedValue().Replace(box, "")) : null;
+
     /// <summary>Os campos marcados como errados, na ordem da página.</summary>
     public IReadOnlyList<string> InvalidFields() =>
     [
@@ -119,6 +123,12 @@ internal sealed partial class PanelPage
 
     [GeneratedRegex("\\bvalue=\"(?<value>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Value();
+
+    [GeneratedRegex("\"[^\"]*\"", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex QuotedValue();
+
+    [GeneratedRegex("\\schecked\\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
+    private static partial Regex Checked();
 
     [GeneratedRegex("\\bname=\"(?<name>[^\"]*)\"", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1_000)]
     private static partial Regex Name();

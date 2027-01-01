@@ -39,6 +39,7 @@ internal sealed class Venue
             NightCutoff = changes.NightCutoff ?? Rules.NightCutoff,
             ExternalSearchesPerComanda = changes.ExternalSearches ?? Rules.ExternalSearchesPerComanda,
             VotesToRemove = changes.VotesToRemove ?? Rules.VotesToRemove,
+            Karaoke = changes.Karaoke ?? Rules.Karaoke,
         };
     }
 }

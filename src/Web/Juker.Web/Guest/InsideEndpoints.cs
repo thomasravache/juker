@@ -18,13 +18,12 @@ namespace Juker.Web.Guest;
 /// <summary>
 /// Buscar, também no YouTube (SPEC-0014), pedir, também por um link (SPEC-0046), acompanhar a fila e sair (SPEC-0024), votar
 /// (SPEC-0019) e pedir de novo (SPEC-0041). O bar, a comanda e o aparelho são sempre os da sessão; o Modo karaokê vem do cookie
-/// do aparelho (SPEC-0017). O trecho de Buscar responde a quem digita (SPEC-0054). Deu certo, 303; a regra recusou, 422, ou 429
-/// no limite da comanda, com a mesma tela e o texto do erro.
+/// do aparelho (SPEC-0017), e só vale se o bar tem karaokê (SPEC-0055). O trecho de Buscar responde a quem digita (SPEC-0054). Deu
+/// certo, 303; a regra recusou, 422, ou 429 no limite da comanda, com a mesma tela e o texto do erro.
 /// </summary>
 internal sealed class InsideEndpoints : IWebEndpoints
 {
     private const int MinQuery = 2;
-    private const int MaxSuggestions = 20;
     private const string SongNotFound = "Não achamos essa música.";
     private const string InvalidVote = "Voto inválido.";
 
@@ -65,7 +64,7 @@ internal sealed class InsideEndpoints : IWebEndpoints
             new { Model = model, Songs = songs, Query = text, SearchesLeft = left, Karaoke = karaoke });
     }
 
-    /// <summary>Liga ou desliga o modo e volta para a mesma busca. Outro valor não muda nada.</summary>
+    /// <summary>Liga ou desliga o modo e volta para a mesma busca. Outro valor não muda nada, nem ligar num bar sem karaokê.</summary>
     private static async Task<IResult> SwitchKaraokeAsync(
         HttpContext http, [AsParameters] GuestModules modules, GuestForm form, CancellationToken ct)
     {
@@ -73,7 +72,10 @@ internal sealed class InsideEndpoints : IWebEndpoints
         if (form.KaraokeSwitch is "1")
         {
             var rules = await modules.Venues.GetRulesAsync(venue.Id, ct).ConfigureAwait(false);
-            KaraokeCookie.TurnOn(http, venue, rules.NightOf(modules.Time.GetUtcNow()));
+            if (rules.Karaoke)
+            {
+                KaraokeCookie.TurnOn(http, venue, rules.NightOf(modules.Time.GetUtcNow()));
+            }
         }
         else if (form.KaraokeSwitch is "0")
         {
@@ -250,14 +252,14 @@ internal sealed class InsideEndpoints : IWebEndpoints
         var text = query?.Trim() is { Length: >= MinQuery } typed ? typed : null;
         var karaoke = IsKaraokeOn(http, modules, model.Rules);
         var songs = text is null
-            ? await SuggestAsync(modules.Catalog, model, karaoke, http.RequestAborted).ConfigureAwait(false)
+            ? await modules.Catalog.SuggestAsync(model.Venue.Id, karaoke, http.RequestAborted).ConfigureAwait(false)
             : await modules.Catalog.SearchAsync(model.Venue.Id, text, karaoke, countMiss, http.RequestAborted).ConfigureAwait(false);
         var left = await CountSearchesLeftAsync(modules.Externals, model, http.RequestAborted).ConfigureAwait(false);
         return (model, songs, text, left, karaoke);
     }
 
     private static bool IsKaraokeOn(HttpContext http, GuestModules modules, VenueRules rules) =>
-        KaraokeCookie.IsOn(http, rules.NightOf(modules.Time.GetUtcNow()));
+        rules.Karaoke && KaraokeCookie.IsOn(http, rules.NightOf(modules.Time.GetUtcNow()));
 
     // Nulo esconde o botão do YouTube e o campo do link.
     private static async Task<int?> CountSearchesLeftAsync(IExternalCatalog externals, GuestModel model, CancellationToken ct) =>
@@ -270,19 +272,6 @@ internal sealed class InsideEndpoints : IWebEndpoints
     {
         var model = await modules.ReadAsync(GuestOf(http), http.RequestAborted).ConfigureAwait(false);
         return new RazorComponentResult<ExternalResultsPage>(new { Model = model, Results = results, Error = error }) { StatusCode = status };
-    }
-
-    // A playlist da casa traz também as que passam do limite de duração, e o pedido delas seria recusado.
-    private static async Task<IReadOnlyList<MediaItem>> SuggestAsync(
-        ICatalogModule catalog, GuestModel model, bool karaoke, CancellationToken ct)
-    {
-        var house = await catalog.GetHousePlaylistAsync(model.Venue.Id, ct).ConfigureAwait(false);
-        return
-        [
-            .. house
-                .Where(song => song.Duration <= model.Rules.MaxVideoDuration && (!karaoke || song.Kind == MediaKind.Karaoke))
-                .Take(MaxSuggestions),
-        ];
     }
 
     private static async Task<IResult> QueuePageAsync(

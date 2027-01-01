@@ -26,6 +26,9 @@ public sealed record VenueRules
     /// <summary>O voto que baixa o saldo de um pedido para menos este número, ou para menos que isso, o tira da fila. Com 0, ninguém sai.</summary>
     public int VotesToRemove { get; init; } = 5;
 
+    /// <summary>Se o bar tem karaokê. Sem ele, o cliente não vê nem pede as versões karaokê; a TV e a fila não mudam.</summary>
+    public bool Karaoke { get; init; } = true;
+
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
     public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
 

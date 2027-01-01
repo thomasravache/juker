@@ -88,11 +88,20 @@ internal static partial class VenuesShortcuts
             RepeatMinutes = (int)rules.RepeatWindow.TotalMinutes,
             VotesToRemove = rules.VotesToRemove,
             ExternalSearchesPerComanda = rules.ExternalSearchesPerComanda,
+            Karaoke = rules.Karaoke,
         };
     }
 
     public static Task<Result> UpdateSettingsAsync(this JukerApiFactory factory, StaffIdentity staff, VenueSettings settings) =>
         factory.CallAsync((IVenuesModule venues, CancellationToken ct) => venues.UpdateAsync(staff, settings, ct));
+
+    /// <summary>A equipe liga ou desliga o karaokê do bar, sem mexer nas outras regras (SPEC-0055).</summary>
+    public static async Task SetVenueKaraokeAsync(this JukerApiFactory factory, VenueInfo venue, bool karaoke)
+    {
+        var settings = await factory.ReadSettingsAsync(venue.Slug);
+        (await factory.UpdateSettingsAsync(new StaffIdentity(Guid.NewGuid(), venue.Id, "Ana"), settings with { Karaoke = karaoke }))
+            .Error.Should().BeNull();
+    }
 
     public static Task<Result<string>> ChangePasswordAsync(
         this JukerApiFactory factory, StaffIdentity staff, string current, string keepToken) =>

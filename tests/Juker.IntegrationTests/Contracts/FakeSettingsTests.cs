@@ -20,6 +20,7 @@ public sealed class FakeSettingsTests(PostgresFixture db)
         RepeatMinutes = 0,
         VotesToRemove = 7,
         ExternalSearchesPerComanda = 1,
+        Karaoke = true,
     };
 
     [Fact]

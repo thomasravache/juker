@@ -23,6 +23,9 @@ public sealed record SettingsForm(
     // Fora de todos os limites: o que não é número recebe o erro do próprio campo.
     private const int NotANumber = -1;
 
+    /// <summary>Se a caixa "Modo karaokê" está marcada. O navegador não envia a desmarcada: sem ela, o bar fica sem karaokê (SPEC-0055).</summary>
+    public bool Karaoke { get; init; }
+
     /// <summary>
     /// O <c>visto</c>: o resumo das regras que a página mostrou ao abrir, para não salvar por cima da mudança de outra pessoa
     /// (SPEC-0050). Depois de um erro de campo, continua o que veio no formulário.
@@ -43,7 +46,10 @@ public sealed record SettingsForm(
             TextOf(rules.MaxVideoDuration.TotalMinutes),
             TextOf(rules.RepeatWindow.TotalMinutes),
             TextOf(rules.VotesToRemove),
-            TextOf(rules.ExternalSearchesPerComanda));
+            TextOf(rules.ExternalSearchesPerComanda))
+        {
+            Karaoke = rules.Karaoke,
+        };
         return form with { Seen = form.Summarize() };
     }
 
@@ -63,6 +69,7 @@ public sealed record SettingsForm(
             form["votosTirar"],
             form["buscas"])
         {
+            Karaoke = string.Equals(form["karaoke"], "1", StringComparison.Ordinal),
             Seen = form["visto"],
         };
     }
@@ -78,6 +85,7 @@ public sealed record SettingsForm(
         RepeatMinutes = NumberOf(RepeatMinutes),
         VotesToRemove = NumberOf(VotesToRemove),
         ExternalSearchesPerComanda = NumberOf(ExternalSearchesPerComanda),
+        Karaoke = Karaoke,
     };
 
     // Uma regra por linha, com o nome no fim: só ele poderia ter uma quebra de linha.
@@ -90,6 +98,7 @@ public sealed record SettingsForm(
         RepeatMinutes,
         VotesToRemove,
         ExternalSearchesPerComanda,
+        Karaoke ? "1" : "0",
         Name))));
 
     // Só algarismos, como no comando venue.

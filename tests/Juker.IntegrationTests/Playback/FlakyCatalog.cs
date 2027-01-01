@@ -18,6 +18,9 @@ internal sealed class FlakyCatalog(FakeCatalog catalog) : ICatalogModule
         VenueId venue, string text, bool karaokeOnly, bool countMiss, CancellationToken cancellationToken) =>
         catalog.SearchAsync(venue, text, karaokeOnly, countMiss, cancellationToken);
 
+    public Task<IReadOnlyList<MediaItem>> SuggestAsync(VenueId venue, bool karaokeOnly, CancellationToken cancellationToken) =>
+        catalog.SuggestAsync(venue, karaokeOnly, cancellationToken);
+
     public Task<MediaItem?> FindAsync(VenueId venue, Guid mediaId, CancellationToken cancellationToken) =>
         catalog.FindAsync(venue, mediaId, cancellationToken);
 

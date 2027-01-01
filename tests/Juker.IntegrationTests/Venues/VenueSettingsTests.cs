@@ -100,6 +100,7 @@ public sealed class VenueSettingsTests(PostgresFixture db)
             RepeatMinutes = 0,
             VotesToRemove = 0,
             ExternalSearchesPerComanda = 9,
+            Karaoke = true,
         };
 
         (await factory.UpdateSettingsAsync(await SignInAnaAsync(factory), settings)).Error.Should().BeNull();

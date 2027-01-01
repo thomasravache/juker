@@ -50,6 +50,7 @@ internal sealed class SaveSettingsHandler(VenuesDbContext db, ILogger<SaveSettin
                 RepeatWindow = TimeSpan.FromMinutes(settings.RepeatMinutes),
                 VotesToRemove = settings.VotesToRemove,
                 ExternalSearches = settings.ExternalSearchesPerComanda,
+                Karaoke = settings.Karaoke,
             });
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -70,6 +71,7 @@ internal sealed class SaveSettingsHandler(VenuesDbContext db, ILogger<SaveSettin
             (nameof(settings.RepeatMinutes), rules.RepeatWindow != TimeSpan.FromMinutes(settings.RepeatMinutes)),
             (nameof(settings.VotesToRemove), rules.VotesToRemove != settings.VotesToRemove),
             (nameof(settings.ExternalSearchesPerComanda), rules.ExternalSearchesPerComanda != settings.ExternalSearchesPerComanda),
+            (nameof(settings.Karaoke), rules.Karaoke != settings.Karaoke),
         ];
         return [.. fields.Where(field => field.Changed).Select(field => field.Field)];
     }

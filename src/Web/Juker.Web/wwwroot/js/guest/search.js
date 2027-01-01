@@ -55,8 +55,10 @@ function textOf(typed) {
 class TypedSearch {
   #field = /** @type {HTMLInputElement} */ (document.getElementById('q'));
   #address = /** @type {HTMLFormElement} */ (this.#field.form).action;
+  /** O texto que o "Modo karaokê" leva. O bar sem karaokê não tem o botão (SPEC-0055): fica um campo solto, que ninguém envia. */
   #karaokeText = /** @type {HTMLInputElement} */ (
-    /** @type {HTMLButtonElement} */ (document.getElementById('modo-karaoke')).form?.elements.namedItem('q'));
+    /** @type {HTMLButtonElement | null} */ (document.getElementById('modo-karaoke'))?.form?.elements.namedItem('q')
+      ?? document.createElement('input'));
   #summary = /** @type {HTMLElement} */ (document.getElementById('resumo'));
   #offline = /** @type {HTMLElement} */ (document.getElementById('sem-conexao'));
   #results = /** @type {HTMLElement} */ (document.querySelector('[data-resumo]'));

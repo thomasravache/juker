@@ -52,12 +52,12 @@ internal sealed class AddByLinkHandler(
             song = await known.FindKnownAsync(code, ct).ConfigureAwait(false);
         }
 
-        if (song is not { Playable: true })
+        var rules = await venues.GetRulesAsync(guest.Venue, ct).ConfigureAwait(false);
+        if (song is not { Playable: true } || !RequestRule.Allows(song, rules))
         {
             return Result<MediaItem>.Failure(LinkErrors.MediaUnavailable);
         }
 
-        var rules = await venues.GetRulesAsync(guest.Venue, ct).ConfigureAwait(false);
         return song.Duration <= rules.MaxVideoDuration
             ? Result<MediaItem>.Success(song.WithThumbnail())
             : Result<MediaItem>.Failure(LinkErrors.MediaTooLong);

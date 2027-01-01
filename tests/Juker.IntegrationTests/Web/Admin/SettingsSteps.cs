@@ -15,6 +15,9 @@ internal static partial class SettingsSteps
     /// <summary>O campo escondido com o resumo das regras que a página mostrou (SPEC-0050).</summary>
     public const string Seen = "visto";
 
+    /// <summary>A caixa "Modo karaokê", que só vai no envio quando está marcada (SPEC-0055).</summary>
+    public const string Karaoke = "karaoke";
+
     // Tem um símbolo que o Juker nunca sorteia: não é a senha de ninguém.
     public const string WrongPassword = "0000-0000-0000-0000";
 
@@ -22,7 +25,7 @@ internal static partial class SettingsSteps
     private static readonly (string Name, object Value)[] Defaults =
     [
         ("nome", "Bar do Rock"), ("comandaDe", 1), ("comandaAte", 300), ("porComanda", 3), ("minutosMusica", 10), ("minutosRepetir", 60),
-        ("votosTirar", 5), ("buscas", 5),
+        ("votosTirar", 5), ("buscas", 5), (Karaoke, 1),
     ];
 
     public static async Task<PanelPage> OpenSettingsAsync(this PanelClient panel) => (await panel.GetAsync(Address)).ShouldBeOk();
@@ -47,9 +50,14 @@ internal static partial class SettingsSteps
     public static (string Name, object Value)[] FormOf(PanelPage page, params (string Name, object Value)[] changes) =>
     [
         .. Defaults.Select(field => field.Name).Append(Seen).Except(changes.Select(change => change.Name), StringComparer.Ordinal)
+            .Where(name => name is not Karaoke || page.IsChecked(Karaoke) is true)
             .Select(name => (name, (object)(page.ValueOf(name) ?? ""))),
         .. changes,
     ];
+
+    /// <summary>O mesmo formulário com a caixa "Modo karaokê" desmarcada: o navegador não manda o campo.</summary>
+    public static (string Name, object Value)[] WithoutKaraoke(PanelPage page, params (string Name, object Value)[] changes) =>
+        [.. FormOf(page, changes).Where(field => field.Name is not Karaoke)];
 
     public static void ShouldBeSaved(this PanelPage page) => page.ShouldGoTo($"{Address}?feito=ajustes");
 

@@ -21,6 +21,7 @@ public sealed class OptionLimitsTests
     private const string RepeatMinutesError = "--repeat-minutes vai de 0 a 240.";
     private const string NightCutoffError = "--night-cutoff vai de 00:00 a 11:59, como 06:00.";
     private const string ExternalSearchesError = "--external-searches vai de 0 a 50.";
+    private const string KaraokeError = "--karaoke aceita sim ou nao.";
     private const string UserNameError =
         "Usuário inválido: use de 3 a 40 letras minúsculas sem acento, números, ponto ou hífen.";
 
@@ -160,6 +161,20 @@ public sealed class OptionLimitsTests
     [InlineData("99999999999")]
     [Trait("Spec", "SPEC-0014:IT-07")]
     public void Buscas_no_YouTube_recusadas(string text) => Refused(OptionLimits.ExternalSearches(text), ExternalSearchesError);
+
+    [Theory]
+    [InlineData("sim", true)]
+    [InlineData("SIM", true)]
+    [InlineData("nao", false)]
+    [InlineData("não", false)]
+    [Trait("Spec", "SPEC-0055:UT-02")]
+    public void Karaoke_aceito(string text, bool karaoke) => Accepted(OptionLimits.Karaoke(text), karaoke);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("talvez")]
+    [Trait("Spec", "SPEC-0055:UT-02")]
+    public void Karaoke_recusado(string text) => Refused(OptionLimits.Karaoke(text), KaraokeError);
 
     private static void Accepted<T>(Result<T> result, T value)
     {
