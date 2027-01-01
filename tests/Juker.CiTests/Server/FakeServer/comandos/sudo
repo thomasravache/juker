@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# sudo -l -U <conta>: o que ela pode, do arquivo sudo-<conta>. Quem não tem arquivo não pode nada.
+set -euo pipefail
+conta=""
+while (($#)); do
+  case "$1" in
+    -U | --other-user) conta="$2"; shift ;;
+    --other-user=*) conta="${1#*=}" ;;
+    -*) ;;
+    *) break ;;
+  esac
+  shift
+done
+[[ -n "$conta" ]] || exec "$@"
+if [[ -s "/falso/estado/sudo-$conta" ]]; then
+  printf 'Matching Defaults entries for %s on servidor:\n    env_reset, mail_badpass, use_pty\n\n%s\n%s\n' \
+    "$conta" "User $conta may run the following commands on servidor:" "$(sed 's|^|    |' "/falso/estado/sudo-$conta")"
+else
+  echo "User $conta is not allowed to run sudo on servidor."
+fi

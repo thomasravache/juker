@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Instala de mentira: cada pacote pedido vira uma linha em pacotes, e os comandos dele passam a existir.
+# Com -s, ou como apt e apt-cache, só diz o que há para atualizar: a linha "instalada nova" de docker-pacote.
+set -euo pipefail
+estado=/falso/estado
+nome="$(basename "$0")"
+echo "$nome $*" >> "$estado/chamadas"
+
+simula=""
+acao=""
+pedidos=()
+while (($#)); do
+  case "$1" in
+    -s | --simulate | --just-print | --dry-run | --no-act | --recon) simula=sim ;;
+    -o | -c | -t) shift ;;
+    -*) ;;
+    *) if [[ -z "$acao" ]]; then acao="$1"; else pedidos+=("$1"); fi ;;
+  esac
+  shift
+done
+read -r instalada nova < "$estado/docker-pacote" || true
+
+case "$nome $acao" in
+  "apt list")
+    echo "Listing... Done"
+    [[ "$instalada" == "$nova" ]] ||
+      echo "docker.io/noble-updates $nova amd64 [upgradable from: $instalada]"
+    ;;
+  "apt-cache policy")
+    printf 'docker.io:\n  Installed: %s\n  Candidate: %s\n' "$instalada" "$nova"
+    ;;
+  "apt-get upgrade" | "apt-get dist-upgrade" | "apt-get full-upgrade" | "apt-get install")
+    if [[ -n "$simula" ]]; then
+      [[ "$instalada" == "$nova" ]] ||
+        echo "Inst docker.io [$instalada] ($nova Ubuntu:24.04/noble-updates [amd64])"
+      exit 0
+    fi
+    for pacote in "${pedidos[@]}"; do
+      case "$pacote" in
+        docker.io | docker-ce)
+          groupadd -f docker
+          cp /falso/fonte/comandos/docker /usr/local/sbin/docker
+          chmod 755 /usr/local/sbin/docker
+          ;;
+        docker-compose-v2 | docker-compose-plugin) echo 2.40.3 > "$estado/compose-versao" ;;
+        ufw)
+          cp /falso/fonte/comandos/ufw /usr/local/sbin/ufw
+          chmod 755 /usr/local/sbin/ufw
+          ;;
+      esac
+      grep -qxF "$pacote" "$estado/pacotes" || echo "$pacote" >> "$estado/pacotes"
+    done
+    ;;
+  *update) echo sim > "$estado/lista-de-pacotes-nova" ;;
+  *) echo "O $nome de mentira não faz isto: $acao" >&2; exit 1 ;;
+esac

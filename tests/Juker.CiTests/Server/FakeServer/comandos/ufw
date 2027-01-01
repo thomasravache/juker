@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# O firewall: guarda as regras em firewall-regras, uma porta por linha, e existe firewall-ligado enquanto está ligado.
+set -euo pipefail
+estado=/falso/estado
+echo "ufw $*" >> "$estado/chamadas"
+
+mostrar() {
+  if [[ ! -e "$estado/firewall-ligado" ]]; then
+    echo "Status: inactive"
+    return
+  fi
+  echo "Status: active"
+  if [[ "${1:-}" == verbose ]]; then
+    printf 'Logging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n'
+  fi
+  local acao=ALLOW numero=0 regra ponta
+  [[ -z "${1:-}" ]] || acao="ALLOW IN"
+  printf '\n%-27s%-12s%s\n%-27s%-12s%s\n' To Action From -- ------ ----
+  for ponta in "" " (v6)"; do
+    while IFS= read -r regra; do
+      numero=$((numero + 1))
+      [[ "${1:-}" != numbered ]] || printf '[%2d] ' "$numero"
+      printf '%-27s%-12s%s\n' "$regra$ponta" "$acao" "Anywhere$ponta"
+    done < "$estado/firewall-regras"
+  done
+}
+
+while [[ "${1:-}" == --* ]]; do shift; done
+case "${1:-}" in
+  # Numa escrita só, como o de verdade: quem lê com grep -q fecha a saída na primeira linha que serve.
+  status) tela="$(mostrar "${2:-}")"; echo "$tela" ;;
+  show) sed 's|^|ufw allow |' "$estado/firewall-regras" ;;
+  enable) touch "$estado/firewall-ligado" ;;
+  disable) rm -f "$estado/firewall-ligado" ;;
+  allow | limit)
+    shift
+    pedido=" $* "
+    pedido="${pedido%% comment *} "
+    pedido="${pedido/ OpenSSH / 22/tcp }"
+    protocolo=""
+    [[ ! "$pedido" =~ (/| proto )(tcp|udp) ]] || protocolo="/${BASH_REMATCH[2]}"
+    [[ "$pedido" =~ \ ([0-9]+(,[0-9]+)*)[/\ ] ]] || { echo "ERROR: Could not find a profile matching '$*'" >&2; exit 1; }
+    for porta in ${BASH_REMATCH[1]//,/ }; do
+      grep -qxF "$porta$protocolo" "$estado/firewall-regras" || echo "$porta$protocolo" >> "$estado/firewall-regras"
+    done
+    ;;
+  default | logging | reload) ;;
+  *) echo "O ufw de mentira não faz isto: $*" >&2; exit 1 ;;
+esac

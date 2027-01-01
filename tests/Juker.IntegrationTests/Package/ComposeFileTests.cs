@@ -133,6 +133,116 @@ public sealed partial class ComposeFileTests
         document.RootElement.GetRawText().Should().NotContain("ASPNETCORE_ENVIRONMENT");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0059:IT-03")]
+    public async Task Juker_e_Postgres_tem_teto_de_memoria_e_nenhum_poder_a_mais()
+    {
+        using var folder = new PackageFolder();
+        using var document = await PreparedConfigAsync(folder);
+        var juker = document.RootElement.GetProperty("services").GetProperty("juker");
+        var postgres = document.RootElement.GetProperty("services").GetProperty("postgres");
+
+        Texts(juker, "cap_drop").Should().Equal("ALL");
+        Texts(juker, "cap_add").Should().BeEmpty();
+        Text(juker, "read_only").Should().Be("True", "a raiz é só de leitura");
+        Texts(juker, "tmpfs").Should().ContainSingle().Which.Should().MatchRegex("^/tmp(:|$)");
+        foreach (var service in (JsonElement[])[juker, postgres])
+        {
+            Texts(service, "security_opt").Should().ContainSingle().Which.Should().MatchRegex("^no-new-privileges([:=]true)?$");
+            Text(service, "mem_limit").Should().Be("536870912", "são 512 MB");
+            Text(service, "privileged").Should().BeOneOf("", "False");
+        }
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0059:IT-02")]
+    public async Task Entrada_usa_o_mesmo_Caddy_do_pacote_so_abre_as_portas_80_e_443_e_so_enxerga_a_propria_pasta()
+    {
+        using var folder = new PackageFolder();
+        var entry = Path.Combine(folder.Deploy, "entrada");
+        File.Exists(Path.Combine(entry, "compose.yaml")).Should().BeTrue("o Caddy comum é o deploy/entrada/compose.yaml");
+        using var package = await PreparedConfigAsync(folder);
+
+        // Dado a entrada sem nenhuma variável, como o preparar-servidor.sh a sobe
+        var config = await ChildProcess.RunAsync(
+            "docker", ["compose", "config", "--format", "json"], entry, TestContext.Current.CancellationToken);
+        config.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", config.Screen);
+        using var document = JsonDocument.Parse(config.Output);
+        document.RootElement.GetProperty("name").GetString().Should().Be("entrada");
+        var caddy = document.RootElement.GetProperty("services").EnumerateObject().Should().ContainSingle().Subject;
+        caddy.Name.Should().Be("caddy", "é o nome que o roteiro usa");
+
+        // Então ela é o mesmo Caddy, nas duas portas e em todos os endereços
+        Text(caddy.Value, "image").Should().Be(
+            Text(package.RootElement.GetProperty("services").GetProperty("caddy"), "image"), "as duas mudam juntas");
+        Ports(caddy.Value).Should().BeEquivalentTo("80:80/tcp", "443:443/tcp");
+        caddy.Value.GetProperty("ports").EnumerateArray().Select(port => Text(port, "host_ip")).Should().OnlyContain(address => address.Length == 0);
+        Text(caddy.Value, "restart").Should().Be("unless-stopped");
+
+        // E tem só o poder de abrir portas baixas, com teto de memória
+        Texts(caddy.Value, "cap_drop").Should().Equal("ALL");
+        Texts(caddy.Value, "cap_add").Should().Equal("NET_BIND_SERVICE");
+        Texts(caddy.Value, "security_opt").Should().ContainSingle().Which.Should().MatchRegex("^no-new-privileges([:=]true)?$");
+        Text(caddy.Value, "mem_limit").Should().Be("268435456", "são 256 MB");
+        Text(caddy.Value, "privileged").Should().BeOneOf("", "False");
+
+        // E nada de fora da pasta dela entra
+        var sources = caddy.Value.GetProperty("volumes").EnumerateArray()
+            .Where(volume => Text(volume, "type") is "bind")
+            .Select(volume => Path.GetFullPath(Text(volume, "source")))
+            .ToList();
+        sources.Should().NotBeEmpty().And.OnlyContain(
+            source => source == entry || source.StartsWith($"{entry}/", StringComparison.Ordinal), "a pasta de um app nunca é montada na entrada");
+        Volumes(caddy.Value).Should().Contain(volume => volume.EndsWith(":/registros", StringComparison.Ordinal), "os registros ficam num volume dela");
+
+        // E a rede dela, por onde chega quem vem de fora, tem IPv6
+        document.RootElement.GetProperty("networks").GetProperty("default").GetProperty("enable_ipv6").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0059:IT-02")]
+    public async Task No_servidor_so_o_Juker_entra_na_rede_da_entrada_e_acredita_no_endereco_que_vem_dela()
+    {
+        using var folder = new PackageFolder();
+        File.Exists(Path.Combine(folder.Deploy, "compose.servidor.yaml")).Should().BeTrue("é o que põe o Juker na rede da entrada");
+        using var outside = await PreparedConfigAsync(folder);
+        outside.RootElement.GetRawText().Should().NotContain("entrada-juker", "fora do servidor, o pacote continua como era");
+
+        // Dado o .env do servidor: o que o preparar.sh deixa em COMPOSE_FILE, e qualquer variável a mais que ele peça
+        folder.SetVariable("COMPOSE_FILE", "compose.yaml:compose.servidor.yaml");
+        foreach (var name in RequiredVariable().Matches(await File.ReadAllTextAsync(
+            Path.Combine(folder.Deploy, "compose.servidor.yaml"), TestContext.Current.CancellationToken)).Select(match => match.Groups["name"].Value))
+        {
+            if (string.IsNullOrEmpty(folder.Variable(name)))
+            {
+                folder.SetVariable(name, "192.0.2.0/24");
+            }
+        }
+
+        var config = await ConfigAsync(folder);
+        config.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", config.Error);
+        using var server = JsonDocument.Parse(config.Output);
+        var services = server.RootElement.GetProperty("services");
+
+        // Então a rede é a que o preparar-servidor.sh criou, e só o Juker está nela
+        var entry = server.RootElement.GetProperty("networks").EnumerateObject()
+            .Should().ContainSingle(network => Text(network.Value, "name") == "entrada-juker").Subject;
+        Text(entry.Value, "external").Should().Be("True", "a rede sobrevive ao docker compose down do Juker");
+        services.GetProperty("juker").GetProperty("networks").EnumerateObject().Select(network => network.Name)
+            .Should().BeEquivalentTo("default", entry.Name);
+        foreach (var other in (string[])["postgres", "caddy"])
+        {
+            services.GetProperty(other).GetProperty("networks").EnumerateObject().Select(network => network.Name).Should().Equal("default");
+        }
+
+        // E ele continua a acreditar também na rede do pacote
+        var before = Proxies(outside);
+        Proxies(server).Should().Contain(before).And.HaveCountGreaterThan(before.Length);
+
+        static string[] Proxies(JsonDocument config) => Text(
+            config.RootElement.GetProperty("services").GetProperty("juker").GetProperty("environment"), "Juker__TrustedProxies").Split(',');
+    }
+
     // O que o Compose entende do .env do preparar.sh, com uma imagem.
     private static async Task<JsonDocument> PreparedConfigAsync(PackageFolder folder)
     {
@@ -166,6 +276,12 @@ public sealed partial class ComposeFileTests
         ? [.. ports.EnumerateArray().Select(port => $"{port.GetProperty("published")}:{port.GetProperty("target")}/{port.GetProperty("protocol")}")]
         : [];
 
+    private static string Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) ? value.ToString() : "";
+
+    private static string[] Texts(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var values) ? [.. values.EnumerateArray().Select(value => value.ToString())] : [];
+
     // Só os volumes com nome: o Caddyfile entra como arquivo, do jeito que quem implementa escolher.
     private static string[] Volumes(JsonElement service) => service.TryGetProperty("volumes", out var volumes)
         ? [.. volumes.EnumerateArray()
@@ -175,4 +291,8 @@ public sealed partial class ComposeFileTests
 
     [GeneratedRegex(@"^caddy:2\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PinnedCaddy();
+
+    // ${NOME} sem valor padrão. $${NOME} é texto, não variável.
+    [GeneratedRegex(@"(?<!\$)\$\{(?<name>[A-Z][A-Z0-9_]*)(:?\?[^}]*)?\}", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RequiredVariable();
 }

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# sshd -T: a configuração que vale, do arquivo sshd.
+set -euo pipefail
+case "$*" in
+  -T*) cat /falso/estado/sshd ;;
+  -t) ;;
+  *) echo "O sshd de mentira só responde -T." >&2; exit 1 ;;
+esac

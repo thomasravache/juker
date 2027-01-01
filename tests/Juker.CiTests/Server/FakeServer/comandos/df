@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Um disco só, de 40 GB, com o espaço livre de disco-livre, em MB.
+set -euo pipefail
+livre="$(< /falso/estado/disco-livre)"
+bloco=1024 humano="" colunas="source,size,used,avail,pcent,target"
+while (($#)); do
+  case "$1" in
+    --output=*) colunas="${1#*=}" ;;
+    -B) bloco="$2"; shift ;;
+    -B*) bloco="${1#-B}" ;;
+    --block-size=*) bloco="${1#*=}" ;;
+    -m | -Pm | -mP) bloco=1M ;;
+    -k | -P | -Pk | -kP) ;;
+    -*h* | -*H*) humano=sim ;;
+  esac
+  shift
+done
+unidade=""
+case "$bloco" in
+  1 | 1024) ;;
+  K | 1K) bloco=1024 ;;
+  # Como o df: "M" mostra 10240M, e "1M", só o número.
+  M | 1M) [[ "$bloco" == 1* ]] || unidade=M; bloco=$((1024 * 1024)) ;;
+  G | 1G) [[ "$bloco" == 1* ]] || unidade=G; bloco=$((1024 * 1024 * 1024)) ;;
+  *) echo "df: bloco que o df de mentira não conhece: $bloco" >&2; exit 1 ;;
+esac
+[[ -z "$humano" ]] || { bloco=$((1024 * 1024 * 1024)); unidade=G; }
+# Como o df, arredonda para cima.
+valor() { echo "$((($1 * 1024 * 1024 + bloco - 1) / bloco))$unidade"; }
+total=40960
+declare -A linha=(
+  [source]=/dev/vda1 [size]="$(valor "$total")" [used]="$(valor $((total - livre)))" [avail]="$(valor "$livre")"
+  [pcent]="$((100 - livre * 100 / total))%" [target]=/
+)
+declare -A titulo=([source]=Filesystem [size]=Size [used]=Used [avail]=Avail [pcent]=Use% [target]="Mounted on")
+cabecalho="" valores=""
+for coluna in ${colunas//,/ }; do
+  cabecalho+="${titulo[$coluna]} "
+  valores+="${linha[$coluna]} "
+done
+printf '%s\n%s\n' "${cabecalho% }" "${valores% }"

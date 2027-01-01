@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# As unidades ligadas são nomes em unidades-ligadas. Só liga o que existe: um arquivo em /etc/systemd/system ou uma do Ubuntu.
+set -euo pipefail
+estado=/falso/estado
+echo "systemctl $*" >> "$estado/chamadas"
+do_ubuntu=" docker.service docker.socket containerd.service ssh.service ssh.socket ufw.service unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer cron.service systemd-timesyncd.service "
+
+agora=""
+quieto=""
+posicao=()
+for argumento in "$@"; do
+  case "$argumento" in
+    --now) agora=sim ;;
+    -q | --quiet) quieto=sim ;;
+    -*) ;;
+    *) posicao+=("$argumento") ;;
+  esac
+done
+comando="${posicao[0]:-list-units}"
+unidades=()
+for unidade in "${posicao[@]:1}"; do
+  [[ "$unidade" == *.* ]] || unidade="$unidade.service"
+  unidades+=("$unidade")
+done
+
+existe() {
+  local arquivo="$1"
+  [[ "$arquivo" != *@*.* ]] || arquivo="${arquivo%%@*}@.${arquivo##*.}"
+  [[ -e "/etc/systemd/system/$arquivo" || "$do_ubuntu" == *" $1 "* ]]
+}
+ligada() { grep -qxF -- "$1" "$estado/unidades-ligadas"; }
+dizer() { [[ -n "$quieto" ]] || echo "$1"; }
+
+case "$comando" in
+  daemon-reload | daemon-reexec) ;;
+  enable | start | restart | reenable | try-restart | reload | reload-or-restart)
+    for unidade in "${unidades[@]}"; do
+      existe "$unidade" || { echo "Failed to $comando unit: Unit $unidade not found." >&2; exit 1; }
+      [[ "$comando" == enable || "$comando" == reenable || "$unidade" != *.timer ]] || agora=sim
+      ligada "$unidade" || echo "$unidade" >> "$estado/unidades-ligadas"
+      [[ "$comando" != enable || "$unidade" != *.timer || -n "$agora" ]] || echo "$unidade" >> "$estado/so-no-proximo-reinicio"
+    done
+    ;;
+  disable | stop | mask)
+    for unidade in "${unidades[@]}"; do
+      grep -vxF -- "$unidade" "$estado/unidades-ligadas" > "$estado/.ligadas" || true
+      mv "$estado/.ligadas" "$estado/unidades-ligadas"
+    done
+    ;;
+  is-enabled | is-active)
+    sim=enabled nao=disabled
+    [[ "$comando" == is-enabled ]] || { sim=active; nao=inactive; }
+    codigo=0
+    for unidade in "${unidades[@]}"; do
+      if ligada "$unidade"; then
+        dizer "$sim"
+      elif [[ "$comando" == is-enabled ]] && ! existe "$unidade"; then
+        codigo=1
+        dizer not-found
+      else
+        codigo=1
+        dizer "$nao"
+      fi
+    done
+    exit "$codigo"
+    ;;
+  list-timers)
+    echo "NEXT                        LEFT     LAST                        PASSED  UNIT                     ACTIVATES"
+    grep '\.timer$' "$estado/unidades-ligadas" | while IFS= read -r unidade; do
+      [[ ${#unidades[@]} -eq 0 || " ${unidades[*]} " == *" $unidade "* ]] || continue
+      echo "Sat 2027-01-02 04:30:00 -03 16h left Fri 2027-01-01 04:30:00 -03 7h ago  $unidade ${unidade%.timer}.service"
+    done
+    ;;
+  show)
+    for unidade in "${unidades[@]}"; do
+      if ligada "$unidade"; then
+        printf 'LoadState=loaded\nActiveState=active\nUnitFileState=enabled\n'
+      else
+        printf 'LoadState=loaded\nActiveState=inactive\nUnitFileState=disabled\n'
+      fi
+    done
+    ;;
+  cat) for unidade in "${unidades[@]}"; do cat "/etc/systemd/system/$unidade"; done ;;
+  *) echo "O systemctl de mentira não faz isto: $*" >&2; exit 1 ;;
+esac

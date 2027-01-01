@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# A linha de comando do Docker é a de verdade, e quem responde é o docker.pl. Só o Compose é de mentira: anota o que recebeu e,
+# na pasta da entrada, faz de conta que ela sobe, com as portas 80 e 443.
+set -euo pipefail
+estado=/falso/estado
+echo "docker $*" >> "$estado/chamadas"
+case "${1:-}" in
+  --version | -v) echo "Docker version $(< "$estado/docker-versao"), build 0000000"; exit 0 ;;
+  compose) shift ;;
+  *) exec /falso/docker "$@" ;;
+esac
+if [[ ! -e "$estado/compose-versao" ]]; then
+  echo "docker: 'compose' is not a docker command." >&2
+  exit 1
+fi
+
+pasta="$PWD"
+subcomando=""
+while (($#)) && [[ -z "$subcomando" ]]; do
+  case "$1" in
+    --project-directory | -f | --file | -p | --project-name | --env-file | --profile | --progress)
+      [[ "$1" != --project-directory ]] || pasta="$2"
+      [[ "$1" != -f && "$1" != --file ]] || pasta="$(dirname "$2")"
+      shift
+      ;;
+    --project-directory=*) pasta="${1#*=}" ;;
+    --file=*) pasta="$(dirname "${1#*=}")" ;;
+    -*) ;;
+    *) subcomando="$1" ;;
+  esac
+  shift
+done
+if [[ "$subcomando" == version ]]; then
+  versao="$(< "$estado/compose-versao")"
+  if [[ " $* " == *" --short "* ]]; then echo "$versao"; else echo "Docker Compose version v$versao"; fi
+  exit 0
+fi
+pasta="$(readlink -f "$pasta")"
+printf '%s|%s\n' "$pasta" "$subcomando $*" >> "$estado/compose-chamadas"
+[[ "$pasta" == /srv/apps/entrada ]] || exit 0
+
+# O Compose só troca o contêiner quando a configuração muda, e não percebe sozinho um Caddyfile novo.
+configuracao() { find "$pasta" -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.yml' -o -name .env \) -print0 | sort -z | xargs -0 cat | sha256sum; }
+carregar() { sha256sum < "$pasta/Caddyfile" > "$estado/entrada-caddyfile"; }
+subir() {
+  configuracao > "$estado/entrada-configuracao"
+  carregar
+  echo "subiu" >> "$estado/entrada-subidas"
+  grep -q '^entrada-caddy-1|' "$estado/conteineres" && return
+  echo 'entrada-caddy-1|entrada|caddy|||0.0.0.0:80:80,[::]:80:80,0.0.0.0:443:443,[::]:443:443' >> "$estado/conteineres"
+  printf '%s\n' '0.0.0.0|80|docker-proxy|9001' '[::]|80|docker-proxy|9002' \
+    '0.0.0.0|443|docker-proxy|9003' '[::]|443|docker-proxy|9004' >> "$estado/portas"
+}
+descer() {
+  sed -i '/^entrada-caddy-1|/d' "$estado/conteineres"
+  sed -i '/|docker-proxy|900[1-4]$/d' "$estado/portas"
+}
+case "$subcomando" in
+  up | create)
+    [[ -f "$pasta/compose.yaml" ]] || { echo "no configuration file provided: not found" >&2; exit 14; }
+    if [[ " $* " == *" --force-recreate "* ]] || ! grep -q '^entrada-caddy-1|' "$estado/conteineres" ||
+      [[ "$(configuracao)" != "$(cat "$estado/entrada-configuracao" 2> /dev/null)" ]]; then
+      subir
+    fi
+    ;;
+  restart) subir ;;
+  down | stop | rm) descer ;;
+  exec) [[ " $* " != *" reload "* ]] || carregar ;;
+  ps)
+    if grep -q '^entrada-caddy-1|' "$estado/conteineres"; then
+      if [[ " $* " == *" -q "* || " $* " == *" --quiet "* ]]; then echo entrada-caddy-1; else echo "entrada-caddy-1  caddy  Up 2 hours"; fi
+    fi
+    ;;
+  config | pull | logs | run | images | ls) ;;
+  *) echo "O Compose de mentira não faz isto: $subcomando" >&2; exit 1 ;;
+esac
