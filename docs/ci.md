@@ -217,4 +217,5 @@ O passo a passo de quem publica está no `docs/operations.md`, em "Ligar a publi
 O `publicar.yml` só usa o ambiente `producao`, que só a `main` alcança, com os segredos `PUBLICAR_CHAVE`, `PUBLICAR_SERVIDOR` e
 `PUBLICAR_KNOWN_HOSTS` e a variável `PUBLICAR_SITE`. O registro dele é público e só recebe linhas `resposta: <frase>`, com as frases
 da SPEC-0060. Erro do `ssh` nunca aparece, porque mostraria o endereço do servidor; o detalhe fica no servidor, em
-`/var/log/publicar-app`. Uma execução vermelha quer dizer que a versão não entrou, ou que o site não respondeu de fora.
+`/var/log/publicar-app`. Uma execução vermelha quer dizer que o pedido não deu certo, que o
+site não respondeu de fora ou que não se sabe o que aconteceu: a frase diz qual, e `situacao` tira a dúvida.
