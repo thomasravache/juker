@@ -21,6 +21,8 @@ public sealed class FakeSettingsTests(PostgresFixture db)
         VotesToRemove = 7,
         ExternalSearchesPerComanda = 1,
         Karaoke = true,
+        Genres = Genres.None,
+        ExternalSongsOfAnyGenre = false,
     };
 
     [Fact]

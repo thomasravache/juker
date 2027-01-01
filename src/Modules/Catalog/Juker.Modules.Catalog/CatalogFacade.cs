@@ -77,6 +77,10 @@ internal sealed class CatalogFacade(
         return (await getHealth.Handle(new GetHealthQuery(), cancellationToken).ConfigureAwait(false)).Value;
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0057): lança NotImplementedException até a implementação
+    public Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     public async Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(
         VenueId venue, DateOnly night, int limit, CancellationToken cancellationToken)
     {

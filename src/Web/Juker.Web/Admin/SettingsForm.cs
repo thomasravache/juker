@@ -86,6 +86,10 @@ public sealed record SettingsForm(
         VotesToRemove = NumberOf(VotesToRemove),
         ExternalSearchesPerComanda = NumberOf(ExternalSearchesPerComanda),
         Karaoke = Karaoke,
+
+        // Esqueleto do contrato (SPEC-0057): a página ainda não tem as caixas.
+        Genres = Genres.None,
+        ExternalSongsOfAnyGenre = false,
     };
 
     // Uma regra por linha, com o nome no fim: só ele poderia ter uma quebra de linha.

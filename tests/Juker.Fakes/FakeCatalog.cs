@@ -39,6 +39,16 @@ public sealed class FakeCatalog(IServiceScopeFactory? scopes = null) : ICatalogM
         }
     }
 
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0057): os membros novos do dublê chegam com os testes deles
+    /// <summary>Acrescenta uma música importada com estes gêneros. A de <see cref="Add(MediaItem)"/> é importada e está sem gênero.</summary>
+    public void Add(MediaItem media, Genres genres) => throw new NotImplementedException();
+
+    /// <summary>Acrescenta uma música que veio de fora do catálogo: não tem gênero e não entra na contagem.</summary>
+    public void AddExternal(MediaItem media) => throw new NotImplementedException();
+
+    public Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken) => throw new NotImplementedException();
+#pragma warning restore MA0025
+
     /// <summary>Define a playlist da casa do bar, pelos códigos dos vídeos no fornecedor e nesta ordem.</summary>
     public void SetHousePlaylist(VenueId venue, params string[] videoIds)
     {

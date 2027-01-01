@@ -40,6 +40,9 @@ internal sealed class FlakyCatalog(FakeCatalog catalog) : ICatalogModule
 
     public Task<CatalogHealth> GetHealthAsync(VenueId venue, CancellationToken cancellationToken) => catalog.GetHealthAsync(venue, cancellationToken);
 
+    public Task<GenreCounts> CountByGenreAsync(VenueId venue, CancellationToken cancellationToken) =>
+        catalog.CountByGenreAsync(venue, cancellationToken);
+
     public Task<IReadOnlyList<SearchMiss>> ListSearchMissesAsync(
         VenueId venue, DateOnly night, int limit, CancellationToken cancellationToken) =>
         catalog.ListSearchMissesAsync(venue, night, limit, cancellationToken);

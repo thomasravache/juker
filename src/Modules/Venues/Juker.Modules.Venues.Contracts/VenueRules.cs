@@ -29,6 +29,22 @@ public sealed record VenueRules
     /// <summary>Se o bar tem karaokê. Sem ele, o cliente não vê nem pede as versões karaokê; a TV e a fila não mudam.</summary>
     public bool Karaoke { get; init; } = true;
 
+    /// <summary>Os gêneros que o cliente pode pedir. Sem nenhum, o bar toca de tudo. A TV e a fila não mudam.</summary>
+    public Genres Genres { get; init; }
+
+    /// <summary>
+    /// Se o bar aceita também as músicas de fora, que não têm gênero. Só importa com algum gênero escolhido: sem nenhum, ele já toca
+    /// de tudo.
+    /// </summary>
+    public bool ExternalSongsOfAnyGenre { get; init; }
+
+    /// <summary>
+    /// Se as regras do bar deixam pedir músicas de fora do catálogo: ele dá buscas e, com gênero escolhido, aceita as de qualquer
+    /// gênero. A chave da API e a caixa do painel são outras perguntas.
+    /// </summary>
+    // Esqueleto do contrato (SPEC-0057): a conta de antes dos gêneros.
+    public bool HasExternalSongs => ExternalSearchesPerComanda > 0;
+
     /// <summary>Se o número está na faixa de comandas do bar.</summary>
     public bool AcceptsComanda(int comanda) => comanda >= ComandaMin && comanda <= ComandaMax;
 

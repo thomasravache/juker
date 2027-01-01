@@ -27,6 +27,8 @@ public static class OptionLimits
         VotesToRemove = 0,
         ExternalSearchesPerComanda = 0,
         Karaoke = true,
+        Genres = Contracts.Genres.None,
+        ExternalSongsOfAnyGenre = false,
     };
 
     public static Result<string> Slug(string text) => IsIdentifier(text, "-")
@@ -86,6 +88,13 @@ public static class OptionLimits
             _ => Result<bool>.Failure(Invalid("--karaoke aceita sim ou nao.")),
         };
     }
+
+#pragma warning disable MA0025 // Esqueleto do contrato (SPEC-0057): lança NotImplementedException até a implementação
+    /// <summary>Os gêneros separados por vírgula, ou <c>todos</c> para o bar tocar de tudo.</summary>
+    public static Result<Genres> Genres(string text) => throw new NotImplementedException();
+
+    public static Result<bool> ExternalAnyGenre(string text) => throw new NotImplementedException();
+#pragma warning restore MA0025
 
     public static Result<string> UserName(string text) => IsIdentifier(text, ".-")
         ? Result<string>.Success(text)

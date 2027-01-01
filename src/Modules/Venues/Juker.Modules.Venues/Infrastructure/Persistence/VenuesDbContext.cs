@@ -72,6 +72,10 @@ internal sealed class VenuesDbContext(DbContextOptions<VenuesDbContext> options,
                 rules.Property(entity => entity.ExternalSearchesPerComanda).HasDefaultValue(5).ValueGeneratedNever();
                 rules.Property(entity => entity.VotesToRemove).HasDefaultValue(5).ValueGeneratedNever();
                 rules.Property(entity => entity.Karaoke).HasDefaultValue(true).ValueGeneratedNever();
+
+                // Esqueleto do contrato (SPEC-0057): as duas regras só vão para o banco com a migration delas.
+                rules.Ignore(entity => entity.Genres);
+                rules.Ignore(entity => entity.ExternalSongsOfAnyGenre);
             });
             venue.Navigation(entity => entity.Rules).IsRequired();
         });

@@ -89,6 +89,8 @@ internal static partial class VenuesShortcuts
             VotesToRemove = rules.VotesToRemove,
             ExternalSearchesPerComanda = rules.ExternalSearchesPerComanda,
             Karaoke = rules.Karaoke,
+            Genres = rules.Genres,
+            ExternalSongsOfAnyGenre = rules.ExternalSongsOfAnyGenre,
         };
     }
 

@@ -15,6 +15,15 @@ public sealed record SettingsModel
     /// <summary>Se nada foi salvo porque as regras mudaram depois que a página foi aberta (SPEC-0050).</summary>
     public bool ChangedMeanwhile { get; init; }
 
+    /// <summary>
+    /// Os gêneros em vigor: são eles que decidem os avisos do catálogo. Depois de um erro, os que a pessoa marcou continuam em
+    /// <see cref="Form"/> (SPEC-0057).
+    /// </summary>
+    public Genres Genres { get; init; }
+
+    /// <summary>Quantas músicas do catálogo tocam neste bar, por gênero (SPEC-0057).</summary>
+    public GenreCounts Counts { get; init; } = new(GenreList.All.ToDictionary(genre => genre.Genre, _ => 0), WithoutGenre: 0);
+
     /// <summary>As músicas vetadas, na ordem da tela.</summary>
     public required IReadOnlyList<MediaItem> Banned { get; init; }
 
