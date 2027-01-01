@@ -113,8 +113,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:01:03.86); suítes afetadas 4/14: it_produto exit 0 (duration: 4s 767ms); pacote exit 0 (duration: 5m 52s 237ms); arquitetura exit 0 (duration: 4s 096ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 496755a | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 071ms) — 496755a | 2027-01-01 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 496755a; ACH-01 resolvido, ACH-02 registrado, nenhum achado novo — 496755a | 2027-01-01 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:58.41); test exit 0 (duration: 10m 18s 687ms); test_integration exit 0 (duration: 9m 51s 580ms); test_e2e exit 0 (duration: 7m 42s 005ms); arch_test exit 0 (duration: 4s 011ms); security_scan exit 0 ([90m8:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — f890daa | 2027-01-01 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-01 |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
