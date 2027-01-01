@@ -5,7 +5,7 @@ tier: lite
 type: fix
 user_facing: false
 security: [recurso-caro]
-status: in-progress
+status: implemented
 created: 2027-01-01
 parent:
 depends_on: [SPEC-0035]
@@ -92,17 +92,17 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 7. Checklist de Implementação
 **Fase 0: caracterização**
-- [ ] CH-01 escrito, passando no código atual, com commit antes de qualquer mudança
+- [x] CH-01 escrito, passando no código atual, com commit antes de qualquer mudança
 
 **Fase 1: o limite**
-- [ ] Red: escrever o IT-01 com a tag `SPEC-0058:IT-01` e confirmar que falha pelo motivo certo
-- [ ] Green: `;Maximum Pool Size=20` na conexão do Juker, em `deploy/compose.yaml`
-- [ ] Validar: build, testes e arquitetura (G2 e G3)
+- [x] Red: escrever o IT-01 com a tag `SPEC-0058:IT-01` e confirmar que falha pelo motivo certo
+- [x] Green: `;Maximum Pool Size=20` na conexão do Juker, em `deploy/compose.yaml`
+- [x] Validar: build, testes e arquitetura (G2 e G3)
 
 **Fase 2: integração e entrega**
-- [ ] Review independente (G4)
-- [ ] Integração com a CI verde (G5) e H2
-- [ ] Relatório de Entrega (G7); CHANGELOG no PR de versão
+- [x] Review independente (G4)
+- [x] Integração com a CI verde (G5) e H2
+- [x] Relatório de Entrega (G7); CHANGELOG no PR de versão
 
 ## 8. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência. -->
@@ -113,10 +113,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:01:03.86); suítes afetadas 4/14: it_produto exit 0 (duration: 4s 767ms); pacote exit 0 (duration: 5m 52s 237ms); arquitetura exit 0 (duration: 4s 096ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — 496755a | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 071ms) — 496755a | 2027-01-01 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 496755a; ACH-01 resolvido, ACH-02 registrado, nenhum achado novo — 496755a | 2027-01-01 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:58.41); test exit 0 (duration: 10m 18s 687ms); test_integration exit 0 (duration: 9m 51s 580ms); test_e2e exit 0 (duration: 7m 42s 005ms); arch_test exit 0 (duration: 4s 011ms); security_scan exit 0 ([90m8:10AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — f890daa | 2027-01-01 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-01 |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2027-01-01 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 5ae43ca (árvore suja) | 2027-01-01 |
 
 ### Histórico de reprovações
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 2ff3aff (ACH-01 major no teste; ACH-02 minor no texto); a correção está certa — bcf74b7
@@ -138,28 +138,43 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Para status implemented o validate exige tudo preenchido, todo teste do plano com PASS + evidência e a Definição de Pronto marcada. -->
 
 ### O que foi entregue
+O Juker abre no máximo 20 conexões com o banco, em vez de até 100, que é tudo o que o Postgres aceita. Quando as 20 estão ocupadas, o pedido seguinte espera uma vaga, em vez de receber erro 500, e sobra lugar para a cópia e para os comandos de administração.
 
 ### Como foi feito
+Testes em `a4380af` (CH-01) e `3f7ef84` (IT-01); correção em `2ff3aff`; acerto do teste em `496755a`.
+
+- Uma linha no `deploy/compose.yaml`: `;Maximum Pool Size=20` na conexão do Juker. Nenhum código mudou.
+- O CH-01 prende que o pedido de música usa uma conexão de cada vez: com só 3 conexões, 20 comandas pedem juntas e todas entram. Passando a busca do catálogo para dentro da vez do bar, numa cópia, o teste falha.
+- A carga da seção 1, com 150 celulares, painel e TV, não teve nenhum erro com 20 nem com 3 conexões.
+- A revisão achou que o IT-01 dependia da ordem dos testes (ACH-01): agora o pacote dos testes espera também as conexões dos módulos, e não só as da conferência de saúde.
 
 ### Prova de Correção
-<!-- type fix: teste de regressão falhou antes (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+Antes, em `3f7ef84`: com a tabela dos bares travada por 4 segundos, 150 acessos juntos deram 98 respostas 404 e 52 respostas 500, igual em todas as rodadas (G1). Depois, em `2ff3aff`: as 150 dão 404, e a cópia seguinte fica pronta (G2). No cenário do IT-01, a cópia já entrava antes da correção: a falha dela só apareceu no ensaio descrito na seção 1, e a parte da cópia no teste guarda contra a volta do defeito.
 
 ### Verificação
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| CH-01 | Os 20 pedidos entram na fila | PASS | `FewConnectionsTests.cs`; CI 53126947484 do PR 68 |
+| IT-01 | Os 150 recebem 404 e nenhum recebe 500; e o `./copia.sh`, rodado logo depois, termina com a cópia pronta | PASS | `RunningPackageTests.cs`; CI 53126947484 do PR 68 |
 
 ### Definição de Pronto
-- [ ] Teste de regressão falhou antes e passa depois da correção
-- [ ] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão existente mantido
-- [ ] Disponível no ambiente-alvo via pipeline (G6)
-- [ ] Documentação/CHANGELOG atualizados quando aplicável (G7)
-- [ ] Outras ocorrências registradas como novas specs (ou nenhuma)
+- [x] Teste de regressão falhou antes e passa depois da correção
+- [x] Suíte completa, arquitetura e CI verdes (G2, G3, G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão existente mantido
+- [x] Disponível no ambiente-alvo via pipeline (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Documentação/CHANGELOG atualizados quando aplicável (G7) — a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Outras ocorrências registradas como novas specs (ou nenhuma) — Rever o limite com 10 bares ou mais no mesmo servidor, porque a TV de cada um usa duas conexões ao mesmo tempo. Banco travado por mais de 15 segundos continua dando erro: é o tempo que o pedido espera por uma vaga.
 
 ### Deploy
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 68, com merge commit.
 
 ### Pendências
+Rever o limite com 10 bares ou mais no mesmo servidor, porque a TV de cada um usa duas conexões ao mesmo tempo. Banco travado por mais de 15 segundos continua dando erro: é o tempo que o pedido espera por uma vaga.
+
+O limite vale por grupo de conexões, e o Juker tem dois: o dos módulos e o da conferência de saúde, que é fechada para quem está fora (ACH-02). Cabe nas 100.
+
+Se o banco reiniciar com o Juker no ar, os primeiros acessos que chegam juntos ainda podem receber erro, até as conexões mortas saírem. Já era assim antes e se resolve sozinho.
 
 ## 11. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda, aprovada pelo humano. -->

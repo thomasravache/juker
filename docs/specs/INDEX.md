@@ -5,7 +5,7 @@
 ## Saúde
 
 - Validação (G0): **0 erro(s), 22 aviso(s)** — rode `spec_graph.py validate`
-- Specs: approved 1, in-progress 2, implemented 45, deprecated 4
+- Specs: approved 1, in-progress 2, implemented 46, deprecated 4
 - Impedimentos: **2 aberto(s)**, 12 resolvido(s)
 
 ## Impedimentos Abertos
@@ -146,6 +146,7 @@ flowchart LR
 | [SPEC-0055](SPEC-0055-karaoke-ligado-ou-desligado-pelo-bar.md) | Karaokê ligado ou desligado pelo bar | full | feature | implemented | 2026-12-30 | SPEC-0053 | SPEC-0054 | — |
 | [SPEC-0056](SPEC-0056-genero-das-musicas-no-catalogo.md) | Gênero das músicas no catálogo | full | feature | implemented | 2026-12-30 | SPEC-0053 | — | — |
 | [SPEC-0057](SPEC-0057-generos-que-o-bar-toca.md) | Gêneros que o bar toca | full | feature | implemented | 2026-12-30 | SPEC-0053 | SPEC-0055, SPEC-0056 | — |
+| [SPEC-0058](SPEC-0058-conexoes-com-o-banco-dentro-do-limite.md) | Conexões com o banco dentro do limite | lite | fix | implemented | 2027-01-01 | — | SPEC-0035 | — |
 
 ## ADRs
 

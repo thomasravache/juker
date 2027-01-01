@@ -267,7 +267,7 @@ N/A — não há ambiente no ar até a SPEC-0006. Integrada à `main` pelo PR 62
 ### Pendências
 - Recarregar a página com um texto pela metade no endereço conta como procura sem resultado (ACH-02). É raro e só afeta a lista "Procuraram e não acharam"; a pessoa confirma se aceita.
 - Com o Juker fora do ar, o registro de erros do Caddy guarda o texto da busca, sem dizer de quem (ACH-03). Já acontecia antes desta entrega.
-- A digitação não foi testada no Safari do iPhone: os testes novos rodam no Chromium.
+- A digitação não foi testada num iPhone de verdade. Os testes rodam no Chromium e, desde o PR 67, cinco deles também no WebKit, o motor do Safari.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0054`. -->
