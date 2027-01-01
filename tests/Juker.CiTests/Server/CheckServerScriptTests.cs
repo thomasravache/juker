@@ -228,6 +228,32 @@ public sealed partial class CheckServerScriptTests
         run.Output.Should().Contain("sudo ufw delete allow 3000/tcp");
     }
 
+    [Theory]
+    [InlineData("22,3000/tcp")]
+    [InlineData("20:25/tcp")]
+    [Trait("Spec", "SPEC-0059:UT-01")]
+    public async Task Antes_de_mandar_apagar_a_regra_que_abre_o_SSH_manda_preparar_o_servidor(string ports)
+    {
+        // Dado um servidor em que só esta regra, que abre também outras portas, abre o SSH
+        var run = await CheckAsync($"sed -i '/^22\\/tcp$/d' /falso/estado/firewall-regras; ufw allow {ports}");
+
+        // Então a linha avisa antes do comando: quem só o copiasse ficaria do lado de fora
+        var line = Lines(run).Should().ContainSingle(line => line.Level == Serious, "a tela mostrou:\n{0}", run.Screen).Subject.Text;
+        var command = $"sudo ufw delete allow {ports}";
+        line.Should().Contain(command);
+        line[..line.IndexOf(command, StringComparison.Ordinal)].Should().Contain("preparar-servidor.sh").And.Contain("SSH");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0059:UT-01")]
+    public async Task Regra_que_nao_abre_o_SSH_pode_ser_apagada_sem_aviso()
+    {
+        var run = await CheckAsync("ufw allow 3000/tcp");
+
+        Lines(run).Should().ContainSingle(line => line.Level == Serious)
+            .Which.Text.Should().Contain("sudo ufw delete allow 3000/tcp").And.NotContain("preparar-servidor.sh");
+    }
+
     // Cada caso confere também que o script só lê e não mostra nenhum segredo.
     private static async Task<FakeServerRun> CheckAsync(string arrange)
     {
