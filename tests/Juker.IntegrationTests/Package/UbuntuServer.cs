@@ -95,7 +95,7 @@ internal sealed class UbuntuServer : IAsyncDisposable
         ChildProcess.RunAsync("docker", arguments, Path.GetTempPath(), cancellationToken);
 
     // A linha de comando do Docker desta máquina, que também roda no Ubuntu do contêiner.
-    private static string DockerProgram()
+    internal static string DockerProgram()
     {
         var found = Environment.GetEnvironmentVariable("PATH")!.Split(Path.PathSeparator)
             .Select(folder => Path.Combine(folder, "docker"))

@@ -21,7 +21,7 @@ tipo=""
 [[ "$opcoes" == *H* ]] || echo "${tipo:+Netid }State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process"
 while IFS='|' read -r endereco porta programa processo; do
   [[ -n "$porta" ]] || continue
-  [[ "$filtro" != *sport* || "$filtro " =~ [:\ ]$porta[\ \)] ]] || continue
+  [[ "$filtro" != *sport* || "$filtro " =~ [:\ ]${porta}[\ \)] ]] || continue
   [[ "$opcoes" != *4* || "$endereco" != *:* ]] || continue
   [[ "$opcoes" != *6* || "$endereco" == *:* ]] || continue
   outro="0.0.0.0:*"
