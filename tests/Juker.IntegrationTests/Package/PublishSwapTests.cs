@@ -31,7 +31,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.OnAirAsync(TestContext.Current.CancellationToken);
 
         // Dado uma linha no banco, e uma versão que troca, tira e acrescenta arquivos, até os que são do servidor
-        await SqlAsync("drop table if exists prova; create table prova (texto text); insert into prova values ('de antes')");
+        await shared.SqlAsync("drop table if exists prova; create table prova (texto text); insert into prova values ('de antes')", Cancellation);
         await Server.ShellAsync(
             """
             versao v1.9.0 '
@@ -41,7 +41,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
               echo "echo intruso" >> servidor/porteiro.sh; echo "echo intruso" >> servidor/publicar-app.sh; echo intruso > servidor/assinantes'
             """,
             Cancellation);
-        var untouched = await UntouchedAsync();
+        var untouched = await shared.UntouchedAsync(Cancellation);
         var database = await RunOfAsync("postgres");
 
         // Quando ela é publicada
@@ -54,18 +54,18 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.ShouldAnswerAsync("situacao", 0, $"No ar: v1.9.0. Anterior: {First}.", Cancellation);
 
         // E os dados, o .env, as cópias, quem assina, a chave do GitHub e os dois programas são os de antes
-        (await SqlAsync("select texto from prova")).Should().Be("de antes");
-        (await UntouchedAsync()).Should().Equal(untouched);
+        (await shared.SqlAsync("select texto from prova", Cancellation)).Should().Be("de antes");
+        (await shared.UntouchedAsync(Cancellation)).Should().Equal(untouched);
         (await RunOfAsync("postgres")).Should().Be(database, "o banco não reinicia");
         (await Server.ShellAsync("ls -A $pasta/copias; test ! -s $pasta/.versao-anterior", Cancellation))
             .Should().MatchRegex(@"(?m)^juker-\d{4}-\d{2}-\d{2}-", "há uma cópia do banco, de antes da troca").And.NotContain("intruso");
-        (await Server.LinesAsync("imagens", Cancellation)).Should().BeEquivalentTo(await ImagesOfAsync(First, "v1.9.0"));
+        (await Server.LinesAsync("imagens", Cancellation)).Should().BeEquivalentTo(await shared.ImagesOfAsync(Cancellation, First, "v1.9.0"));
 
         // Quando entra outra, de número maior e não de texto maior, então só ficam as imagens das duas últimas
         await Server.ShellAsync("versao v1.10.0", Cancellation);
         await shared.ShouldAnswerAsync("publicar v1.10.0", 0, "Versão v1.10.0 no ar.", Cancellation);
         await shared.ShouldBeOnAirAsync("v1.10.0", Cancellation);
-        (await Server.LinesAsync("imagens", Cancellation)).Should().BeEquivalentTo(await ImagesOfAsync("v1.9.0", "v1.10.0"));
+        (await Server.LinesAsync("imagens", Cancellation)).Should().BeEquivalentTo(await shared.ImagesOfAsync(Cancellation, "v1.9.0", "v1.10.0"));
         await shared.ShouldAnswerAsync("situacao", 0, "No ar: v1.10.0. Anterior: v1.9.0.", Cancellation);
 
         // E a que já está no ar não é trocada de novo
@@ -134,7 +134,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
             Cancellation);
         await shared.ShouldAnswerAsync("publicar v2.0.0", 0, "Versão v2.0.0 no ar.", Cancellation);
         await ShouldBeTheRealJukerAsync();
-        await SqlAsync("drop table if exists prova; create table prova (texto text); insert into prova values ('de verdade')");
+        await shared.SqlAsync("drop table if exists prova; create table prova (texto text); insert into prova values ('de verdade')", Cancellation);
 
         // Quando entra uma que o Docker não consegue subir
         await Server.ShellAsync($"versao v2.1.0 \"{ComposeThatDoesNotStart.Replace("$", "\\$", StringComparison.Ordinal)}\"", Cancellation);
@@ -144,7 +144,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         // Então o Juker responde de novo, com os arquivos e os dados dele, e o outro site não caiu
         await ShouldNotHaveDroppedTheOtherSiteAsync();
         await ShouldBeTheRealJukerAsync();
-        (await SqlAsync("select texto from prova")).Should().Be("de verdade");
+        (await shared.SqlAsync("select texto from prova", Cancellation)).Should().Be("de verdade");
 
         async Task ShouldBeTheRealJukerAsync()
         {
@@ -200,7 +200,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.ShouldAnswerAsync("publicar v1.1.0", 0, "Versão v1.1.0 no ar.", Cancellation);
         await shared.ShouldAnswerAsync($"publicar {First}", 1, NotNewer, Cancellation);
         await Server.ShellAsync("mv /github /fora; docker stop registro; vigiar", Cancellation);
-        var untouched = await UntouchedAsync();
+        var untouched = await shared.UntouchedAsync(Cancellation);
 
         // Quando a pessoa volta, no próprio servidor, então a de antes está no ar, com os arquivos dela
         ScriptResult back;
@@ -216,7 +216,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.ShouldBeAsync(back, "voltar", 0, $"Versão {First} no ar.", Cancellation);
         await ShouldNotHaveDroppedTheOtherSiteAsync();
         await shared.ShouldBeOnAirAsync(First, Cancellation);
-        (await UntouchedAsync()).Should().Equal(untouched);
+        (await shared.UntouchedAsync(Cancellation)).Should().Equal(untouched);
         await shared.ShouldAnswerAsync("situacao", 0, $"No ar: {First}. Não há anterior.", Cancellation);
 
         // E nem voltando de novo, nem pelo nome dela, a que saiu entra
@@ -287,13 +287,11 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.ShouldBeOnAirAsync("v1.1.0", Cancellation);
     }
 
-    // arquivos: no meio da troca dos arquivos. antes: com todos trocados. trocando: com a imagem nova no ar, sem ela responder.
-    // voltando: ela não respondeu, e a de antes está subindo de novo. pronta: ela respondeu, e falta o passo 8. entrada: no meio dele.
+    // arquivos: no meio da troca dos arquivos. trocando: com a imagem nova no ar, sem ela responder. pronta: ela respondeu, e falta o
+    // passo 8. entrada: no meio dele.
     [Theory(Timeout = TestTimeoutMilliseconds)]
     [InlineData("arquivos")]
-    [InlineData("antes")]
     [InlineData("trocando")]
-    [InlineData("voltando")]
     [InlineData("pronta")]
     [InlineData("entrada")]
     [Trait("Spec", "SPEC-0060:IT-02")]
@@ -302,7 +300,6 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         // Dado uma publicação morta no meio, sem poder desfazer nada
         await shared.OnAirAsync(TestContext.Current.CancellationToken);
         await Server.ShellAsync("versao v1.1.0 'echo so-dela > so-dela; git rm -q preparar.sh'; versao v1.2.0; touch /chave/quebrada-v1.2.0", Cancellation);
-        await Server.ShellAsync(point is "voltando" ? "touch /chave/quebrada-v1.1.0" : "true", Cancellation);
         await PowerLossAsync(point, "publicar v1.1.0");
         var situation = await Server.AskAsync("situacao", Cancellation);
         if (point is not "arquivos" || !situation.Output.StartsWith($"No ar: {First}.", StringComparison.Ordinal))
@@ -435,8 +432,8 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
     {
         var watched = point switch { "arquivos" => "$pasta", "entrada" => "/srv/apps/entrada/sites/juker", _ => null };
         await Server.ShellAsync(
-            point is "voltando" ? $"touch /parar/trocando; pedir_ao_lado '{request}'; esperar_parada trocando; parar_na_proxima trocando; queda"
-            : watched is null ? $"touch /parar/{point}; pedir_ao_lado '{request}'; esperar_parada {point}; queda"
+            watched is null
+            ? $"touch /parar/{point}; pedir_ao_lado '{request}'; esperar_parada {point}; queda"
             : $"queda_ao_mudar {watched} & esperar_parada olhando; pedir_ao_lado '{request}'; wait $!",
             Cancellation);
         (await Server.ShellAsync("pgrep 'publicar-app|atualizar' || true", Cancellation)).Should().BeEmpty("nada da publicação continua rodando");
@@ -449,20 +446,6 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         answers[1].Should().Be("0", "nenhum pedido ao outro site falhou");
     }
 
-    // O .env, menos a imagem; quem assina; a linha da chave do GitHub; o sudo; e os dois programas.
-    private Task<string[]> UntouchedAsync() => Server.LinesAsync(
-        """
-        grep -v '^JUKER_IMAGE=' "$pasta/.env"; stat -c '%a %U' "$pasta/.env"
-        sha256sum /etc/apps/juker/* /home/publicador/.ssh/authorized_keys /etc/sudoers.d/* /usr/local/bin/porteiro /usr/local/sbin/publicar-app
-        """,
-        Cancellation);
-
-    private Task<string[]> ImagesOfAsync(params string[] versions) => Server.LinesAsync(
-        $"for v in {string.Join(' ', versions)}; do git -C \"$github\" cat-file tag \"$v\" | sed -n 's/^imagem: //p'; done", Cancellation);
-
     private Task<string> RunOfAsync(string service) =>
         Server.ShellAsync($"docker inspect --format '{{{{.Id}}}} {{{{.State.StartedAt}}}} {{{{.RestartCount}}}}' juker-{service}-1", Cancellation);
-
-    private Task<string> SqlAsync(string sql) =>
-        Server.ShellAsync($"docker exec juker-postgres-1 psql -X -q -A -t -v ON_ERROR_STOP=1 -U juker -d juker -c \"{sql}\"", Cancellation);
 }

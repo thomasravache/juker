@@ -88,6 +88,24 @@ public sealed class SharedPublishServer : IAsyncLifetime
         images.Should().HaveCount(3).And.OnlyContain(image => image == images[0], "a imagem da etiqueta, a do .env e a que está rodando são a mesma");
     }
 
+    /// <summary>
+    /// O que uma publicação não toca: o <c>.env</c>, menos a linha da imagem, quem assina, a linha da chave do GitHub, a do <c>sudo</c>
+    /// e os dois programas.
+    /// </summary>
+    internal Task<string[]> UntouchedAsync(CancellationToken cancellationToken) => Server.LinesAsync(
+        """
+        grep -v '^JUKER_IMAGE=' "$pasta/.env"; stat -c '%a %U' "$pasta/.env"
+        sha256sum /etc/apps/juker/* /home/publicador/.ssh/authorized_keys /etc/sudoers.d/* /usr/local/bin/porteiro /usr/local/sbin/publicar-app
+        """,
+        cancellationToken);
+
+    /// <summary>As imagens que as etiquetas destas versões dizem.</summary>
+    internal Task<string[]> ImagesOfAsync(CancellationToken cancellationToken, params string[] versions) => Server.LinesAsync(
+        $"for v in {string.Join(' ', versions)}; do git -C \"$github\" cat-file tag \"$v\" | sed -n 's/^imagem: //p'; done", cancellationToken);
+
+    internal Task<string> SqlAsync(string sql, CancellationToken cancellationToken) => Server.ShellAsync(
+        $"docker exec juker-postgres-1 psql -X -q -A -t -v ON_ERROR_STOP=1 -U juker -d juker -c \"{sql}\"", cancellationToken);
+
     /// <summary>O fim do registro da última publicação.</summary>
     internal async Task<string> LogAsync(CancellationToken cancellationToken) => (await Server.RunAsync(
         "find /var/log/publicar-app -type f -printf '%T@ %p\\n' | sort -n | tail -n 1 | cut -d ' ' -f 2- | xargs -r tail -n 40", cancellationToken)).Screen;

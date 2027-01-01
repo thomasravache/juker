@@ -54,6 +54,7 @@ ligar_servidor() {
   git init -q --bare -b main /github/bar/juker.git
   git -C /github/bar/juker.git config uploadpack.allowFilter true
   git -C /github/bar/juker.git config uploadpack.allowAnySHA1InWant true
+  git -C /github/bar/juker.git config http.receivepack true
 
   # O clone da primeira instalação: o deploy/ de verdade, com o que o teste precisa mudar
   mkdir -p /codigo /chave /parar

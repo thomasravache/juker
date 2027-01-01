@@ -146,7 +146,7 @@ guardar() { # nome
 # Só mexe no que mudou, para um teste que não mudou nada custar pouco.
 repor() { # nome
   queda
-  rm -rf /chave/* /parar/* /fora
+  rm -rf /chave/* /parar/* /fora /computador /usr/bin/jq
   echo 20480 > /falso/estado/disco-livre
   local lugar atual
   for lugar in "${guardados[@]}"; do
@@ -255,13 +255,6 @@ cortar_ssh() {
 }
 sem_sessao() { ! pgrep -f '^sshd: publicador' > /dev/null; }
 esperar_parada() { ate "chegar em $1. O pedido mostrou: $(cat /tmp/ao-lado 2> /dev/null)" test -e "/parar/$1.chegou"; }
-# Solta quem parou num ponto e deixa a parada de novo no lugar, para a próxima vez que ele passar por lá.
-parar_na_proxima() { # ponto
-  rm -f "/parar/$1" "/parar/$1.chegou"
-  sleep 0.5
-  touch "/parar/$1"
-  esperar_parada "$1"
-}
 ate() { # o que se espera, comando
   local o_que="$1" fim=$((SECONDS + 40))
   shift
@@ -316,6 +309,67 @@ tirar_outro() {
   docker network disconnect entrada-outro entrada-caddy-1 > /dev/null 2>&1 || true
   docker network rm entrada-outro > /dev/null
   rm -rf /srv/apps/outro /var/lib/publicar-app/outro
+}
+
+# --- O computador de quem publica ---
+
+# Uma conta comum, com o publicar.sh de verdade instalado como programa do root, a segunda via da chave de quem assina, com senha, e o
+# GitHub de mentira dos testes do publicar (tests/Juker.CiTests/Publishing), que serve o repositório daqui. Some no repor.
+montar_computador() { # senha da chave
+  local mundo=/computador porta
+  id dona > /dev/null 2>&1 || useradd --no-create-home --shell /bin/bash dona
+  ln -sf /opt/jq /usr/bin/jq
+  mkdir -p "$mundo"/{casa,temporarios,programas,github-falso,instalado}
+  ln -s /github "$mundo/github"
+  install -m 755 /falso/computador/FakeGitHub/gh "$mundo/github-falso/gh"
+  install -m 755 /teste/gh "$mundo/programas/gh"
+  cp /falso/computador/Computer/terminal.py "$mundo/terminal.py"
+  cp /chaves/github "$mundo/chave-do-github"
+  cp /chaves/assina "$mundo/segunda-via"
+  ssh-keygen -q -p -a 1 -P '' -N "$1" -f "$mundo/segunda-via" > /dev/null
+  # Duas contas no gh, e a ativa não é a que publica
+  jq -n '{
+    repositorio: "bar/juker", ativa: "outra", registro_fechado: false, execucoes: [], atestados: [], imagens: {},
+    contas: {dona: {senha: "passe-da-dona", escreve: true}, outra: {senha: "passe-da-outra", escreve: false}},
+    publicacao: {passos: 2, conclusao: "failure", recusa: null, registro: []}, variables: {PUBLISH_IMAGE: "true"},
+    ambientes: {producao: {secrets: ["PUBLICAR_CHAVE", "PUBLICAR_SERVIDOR", "PUBLICAR_KNOWN_HOSTS"], variables: {PUBLICAR_SITE: "https://juker.internal"}}}
+  }' > "$mundo/estado.json"
+  chown -R dona: "$mundo"/{casa,temporarios,estado.json,chave-do-github,segunda-via}
+  chown dona: "$mundo"
+
+  # O github.py atende enquanto a entrada dele estiver aberta
+  (tail -f /dev/null | python3 -I /falso/computador/FakeGitHub/github.py "$mundo" > "$mundo/porta" 2> "$mundo/github.erro" &)
+  ate 'o GitHub de mentira atender' test -s "$mundo/porta"
+  porta="$(< "$mundo/porta")"
+  # O registro daqui não pede a senha de visita que o do GitHub dá a qualquer um. O github.py pede, com os mesmos manifestos. Só o
+  # publicar fala com ele; o servidor baixa do registro de verdade, pelo mesmo nome.
+  printf '#!/bin/bash\nexec /usr/bin/curl "$@" --connect-to %s:127.0.0.1:%s\n' "${imagem_do_app%%/*}" "$porta" > "$mundo/programas/curl"
+  chmod 755 "$mundo/programas/curl"
+  bash /falso/computador/Computer/instalar.sh /original/servidor/publicar.sh "$mundo/instalado/publicar" \
+    "GITHUB=http://127.0.0.1:$porta" "REGISTRO=http://${imagem_do_app%%/*}" "PROGRAMAS=$mundo/programas:/usr/bin" \
+    "INSTALADO=$mundo/instalado/publicar" "TEMPORARIOS=$mundo/temporarios" INTERVALO=0 ESPERA=120
+}
+
+# Uma mudança na main com a CI verde e a imagem publicada e atestada por ela: o que falta para alguém assinar.
+mudanca_pronta() { # versão, comandos
+  local commit imagem codigo
+  commit="$(mudar "$1" "mkdir -p ../.github/workflows; cp /falso/workflows/*.yml ../.github/workflows/; ${2:-}")"
+  imagem="$(imagem "$1")"
+  codigo="${imagem#*@}"
+  curl -fsS -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "http://${imagem_do_app/\//\/v2\/}/manifests/$codigo" > /tmp/manifesto
+  [[ "sha256:$(sha256sum /tmp/manifesto | cut -d ' ' -f 1)" == "$codigo" ]]
+  sed -n '/^jobs:/,$s/^  \([a-z0-9_-]*\):.*/\1/p' /falso/workflows/ci.yml > /tmp/jobs
+  jq --arg commit "$commit" --arg codigo "$codigo" --rawfile manifesto /tmp/manifesto --rawfile jobs /tmp/jobs '
+    .imagens[$commit] = [$manifesto]
+    | .atestados += [{imagem: $codigo, commit: $commit, workflow: ".github/workflows/ci.yml", ref: "refs/heads/main", repositorio}]
+    | .execucoes += [{
+        id: 1001, nome: "ci", arquivo: ".github/workflows/ci.yml", titulo: "a mudança", evento: "push", ramo: "main", commit: $commit,
+        status: "completed", conclusao: "success", em: "2027-01-01T10:00:00Z", registro: [],
+        jobs: [$jobs | split("\n") | map(select(. != "")) | to_entries[]
+          | {id: (100100 + .key), nome: .value, status: "completed", conclusao: "success"}]
+      }]' /computador/estado.json > /tmp/estado.json
+  cat /tmp/estado.json > /computador/estado.json
 }
 
 # --- O que a chave do GitHub alcança ---

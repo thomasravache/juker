@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+"""O gh do computador de quem publica, com um servidor de verdade atrás.
+
+Quem responde é o gh de mentira dos testes do publicar. A diferença é o publicar.yml: quando ele é chamado, o pedido vai por SSH ao
+servidor, com a chave do GitHub, e é a resposta do porteiro que entra no registro da execução.
+"""
+import json
+import os
+import subprocess
+import sys
+
+MUNDO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+ESTADO = os.path.join(MUNDO, "estado.json")
+SSH = [
+    "/usr/bin/ssh", "-i", f"{MUNDO}/chave-do-github", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no",
+    "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", "publicador@127.0.0.1",
+]
+
+codigo = subprocess.run([f"{MUNDO}/github-falso/gh", *sys.argv[1:]], check=False).returncode
+
+with open(ESTADO, encoding="utf-8") as arquivo:
+    dados = json.load(arquivo)
+chamadas = [execucao for execucao in dados["execucoes"] if "pedido" in execucao and not execucao["registro"]]
+for execucao in chamadas:
+    pedido = " ".join(filter(None, (execucao["pedido"]["acao"], execucao["pedido"].get("versao"))))
+    resposta = subprocess.run([*SSH, pedido], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, check=False)
+    linhas = resposta.stdout.splitlines() or ["(nada)"]
+    execucao["registro"] = [{"passo": "Falar com o servidor", "texto": f"resposta: {linha}"} for linha in linhas]
+    dados["publicacao"]["conclusao"] = "success" if resposta.returncode == 0 else "failure"
+if chamadas:
+    with open(f"{ESTADO}.novo", "w", encoding="utf-8") as novo:
+        json.dump(dados, novo)
+    os.replace(f"{ESTADO}.novo", ESTADO)
+sys.exit(codigo)

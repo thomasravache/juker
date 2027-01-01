@@ -113,6 +113,8 @@ internal sealed class PublishServer : IAsyncDisposable
                 "--volume", "/var/lib/docker", "--volume", "/var/lib/containerd",
                 "--volume", $"{Fixture}:/falso/publicacao:ro",
                 "--volume", $"{RepositoryPaths.Combine("tests", "Juker.CiTests", "Server", "FakeServer")}:/falso/fonte:ro",
+                "--volume", $"{RepositoryPaths.Combine("tests", "Juker.CiTests", "Publishing")}:/falso/computador:ro",
+                "--volume", $"{RepositoryPaths.Combine(".github", "workflows")}:/falso/workflows:ro",
                 "--volume", $"{_clone.Deploy}:/original:ro",
                 image, "sleep", "infinity",
             ],
