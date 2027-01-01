@@ -16,6 +16,9 @@ public sealed class PrepareUsedServerTests
     private const string Ready = "Pronto";
     private const string GoodPage = "sou o bom";
 
+    // O servidor em uso atende o SSH na 2222; com isto, volta para a de sempre.
+    private const string SshOn22 = "sed -i 's/^Port 2222$/Port 22/' /etc/ssh/sshd_config; sed -i 's/|2222|/|22|/' /falso/estado/portas";
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory]
@@ -25,8 +28,7 @@ public sealed class PrepareUsedServerTests
     public async Task Regra_antiga_que_fecha_o_SSH_nunca_deixa_a_pessoa_do_lado_de_fora(string rule)
     {
         // Dado o firewall desligado, com uma regra antiga, que vale antes das que vierem depois dela
-        await using var server = await UsedServerAsync($"ufw {rule}");
-        await server.ShellAsync("sed -i 's/^port 2222$/port 22/' /falso/estado/sshd; sed -i 's/|2222|/|22|/' /falso/estado/portas", Cancellation);
+        await using var server = await UsedServerAsync($"{SshOn22}; ufw {rule}");
         var start = await server.SnapshotAsync(Cancellation);
 
         var result = await server.RunAsync(Script, Cancellation, Yes);
@@ -41,6 +43,25 @@ public sealed class PrepareUsedServerTests
         result.ExitCode.Should().Be(1);
         result.Screen.Should().Contain(rule).And.NotContain(Ready);
         (await server.SnapshotAsync(Cancellation)).Should().Equal(start);
+    }
+
+    [Theory]
+    [InlineData("firewall ligado", "ufw --force enable")]
+    [InlineData("firewall desligado", "true")]
+    [Trait("Spec", "SPEC-0059:IT-01")]
+    public async Task Regra_que_limita_as_tentativas_no_SSH_continua_a_limitar(string firewall, string arrange)
+    {
+        // Dado um SSH que o firewall já protege de quem tenta muitas senhas seguidas
+        await using var server = await UsedServerAsync($"{SshOn22}; ufw limit 22/tcp; {arrange}");
+
+        await PrepareAsync(server);
+
+        // Então a regra não vira um allow, que tiraria essa proteção
+        (await server.LinesAsync("ufw show added | grep -w 22/tcp", Cancellation)).Should().Equal(["ufw limit 22/tcp"], firewall);
+
+        // E o SSH e o site atendem, com o firewall ligado
+        (await server.ShellAsync("ufw status verbose", Cancellation)).Should().Contain("Status: active").And.Contain("Default: deny (incoming)");
+        (await server.ShellAsync("passa 22; passa 80; passa 443", Cancellation)).Should().Be("sim\nsim\nsim");
     }
 
     [Fact]

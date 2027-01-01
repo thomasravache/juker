@@ -33,10 +33,8 @@ echo ubuntu.exemplo > /home/ana/.ssh/known_hosts
 porta=22
 [[ "$mundo" != em-uso ]] || porta=2222
 mkdir -p /etc/ssh/sshd_config.d
-printf 'Include /etc/ssh/sshd_config.d/*.conf\nPort %s\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
+printf 'Include /etc/ssh/sshd_config.d/*.conf\nPort %s\nPermitRootLogin no\nUsePAM yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
   "$porta" > /etc/ssh/sshd_config
-printf 'port %s\nusepam yes\npermitrootlogin no\npasswordauthentication no\nkbdinteractiveauthentication no\npubkeyauthentication yes\n' \
-  "$porta" > "$estado/sshd"
 printf '%s\n' "0.0.0.0|$porta|sshd|700" "[::]|$porta|sshd|700" '127.0.0.53%lo|53|systemd-resolve|500' > "$estado/portas"
 printf '%s\n' ssh.service > "$estado/unidades-ligadas"
 echo 28.2.2 > "$estado/docker-versao"

@@ -26,6 +26,13 @@ public sealed partial class CheckServerScriptTests
     private const string DockerLogin = $$"""{\n\t\"auths\": {\n\t\t\"registro.exemplo\": {\n\t\t\t\"auth\": \"{{Secret}}\"\n\t\t}\n\t}\n}""";
     private const string DockerWithoutLogin = """{\n\t\"auths\": {}\n}""";
 
+    // A pasta da ana passa a ser um link: o que vem depois é o nome dela e para onde ele leva.
+    private const string FolderIsLink = "l() { rm -rf /home/ana/$1; mkdir -p $2; ln -s $2 /home/ana/$1; }; l ";
+
+    // Um arquivo que denuncia quem o abre: quem o abre para escrever espera até alguém abrir para ler, e então muda o
+    // retrato do servidor.
+    private const string Trap = "t() { mkfifo $1; (: > $1; echo \"$1\" > /falso/estado/aberto-pelo-link) > /dev/null 2>&1 & }; t ";
+
     // O que a linha de cada item diz, esteja ele certo ou errado.
     private const string SshPassword = "(?i)ssh.*senha|senha.*ssh";
     private const string SshRoot = "(?i)root";
@@ -50,14 +57,25 @@ public sealed partial class CheckServerScriptTests
         Backup, DockerVersion, Ubuntu, Disk,
     ];
 
+    private const string NoPassword = "\\n  PasswordAuthentication no";
+    private const string NoRoot = "\\n  PermitRootLogin no";
+
+    // Só algumas pessoas e alguns lugares, mas todos os que dá vontade de usar de amostra: quem olha só um deles não vê que o SSH está
+    // aberto para os outros.
+    private static readonly string[] Few =
+    [
+        "User root", "User ana,publicador,ubuntu", "Group root,sudo", "Host exemplo", "LocalPort 2200",
+        "Address 192.0.2.0/24,198.51.100.0/24,203.0.113.0/24,10.0.0.0/8,127.0.0.0/8,2001:db8::/32",
+    ];
+
     // Tudo o que um contêiner, uma porta ou uma conta estranhos mudam no servidor certo.
     private static readonly Dictionary<string, Wrong> Cases = new(StringComparer.Ordinal)
     {
-        ["SSH aceita senha"] = new(Serious, SshPassword, "", Sshd("passwordauthentication no", "passwordauthentication yes")),
+        ["SSH aceita senha"] = new(Serious, SshPassword, "", Sshd("PasswordAuthentication yes")),
         ["SSH aceita senha pela pergunta do teclado"] =
-            new(Serious, SshPassword, "", Sshd("kbdinteractiveauthentication no", "kbdinteractiveauthentication yes")),
-        ["root entra por SSH"] = new(Serious, SshRoot, "", Sshd("permitrootlogin no", "permitrootlogin yes")),
-        ["root entra por SSH com chave"] = new(Serious, SshRoot, "", Sshd("permitrootlogin no", "permitrootlogin without-password")),
+            new(Serious, SshPassword, "", Sshd("KbdInteractiveAuthentication yes")),
+        ["root entra por SSH"] = new(Serious, SshRoot, "", Sshd("PermitRootLogin yes")),
+        ["root entra por SSH com chave"] = new(Serious, SshRoot, "", Sshd("PermitRootLogin prohibit-password")),
 
         ["SSH aceita senha de uma rede de dentro"] =
             new(Serious, SshPassword, "", MatchBlock("Address 10.0.0.0/8", "PasswordAuthentication yes")),
@@ -65,6 +83,21 @@ public sealed partial class CheckServerScriptTests
             new(Serious, SshRoot, "", MatchBlock("Address 198.51.100.0/24", "PermitRootLogin yes")),
         ["SSH aceita senha em IPv6"] =
             new(Serious, SshPassword, "", MatchBlock("Address ::/0", "PasswordAuthentication yes")),
+
+        ["SSH aceita senha, menos do root"] =
+            new(Serious, SshPassword, "", Sshd("PasswordAuthentication yes", $"User root{NoPassword}")),
+        ["SSH aceita senha, menos de uma conta"] =
+            new(Serious, SshPassword, "", Sshd("PasswordAuthentication yes", $"User ana{NoPassword}")),
+        ["SSH aceita senha, menos de quem um bloco fecha"] =
+            new(Serious, SshPassword, "", Sshd("PasswordAuthentication yes", [.. Few.Select(who => who + NoPassword)])),
+        ["SSH aceita senha por um arquivo que vale antes"] =
+            new(Serious, SshPassword, "", "echo 'PasswordAuthentication yes' > /etc/ssh/sshd_config.d/10-nuvem.conf"),
+        ["root entra por SSH, menos de uma rede"] =
+            new(Serious, SshRoot, "", Sshd("PermitRootLogin yes", $"Address 203.0.113.0/24{NoRoot}")),
+        ["root entra por SSH, menos de outra rede"] =
+            new(Serious, SshRoot, "", Sshd("PermitRootLogin yes", $"Address 198.51.100.0/24{NoRoot}")),
+        ["root entra por SSH, menos de onde um bloco fecha"] =
+            new(Serious, SshRoot, "", Sshd("PermitRootLogin yes", [.. Few.Select(who => who + NoRoot)])),
 
         ["conta no grupo docker"] = new(Serious, DockerGroup, "ana", "usermod -aG docker ana"),
         ["sudo sem senha"] = new(Serious, Sudo, "ana", SudoRule("ana", "(ALL : ALL) NOPASSWD: ALL")),
@@ -128,13 +161,18 @@ public sealed partial class CheckServerScriptTests
 
     [Theory]
     [InlineData("o de sempre", "true")]
-    [InlineData("SSH em outra porta", "sed -i 's/^port 22$/port 2222/' /falso/estado/sshd; sed -i 's/|22|/|2222|/' /falso/estado/portas; sed -i 's|^22/|2222/|' /falso/estado/firewall-regras")]
+    [InlineData("SSH em outra porta", "sed -i 's/^Port 22$/Port 2222/' /etc/ssh/sshd_config; sed -i 's/|22|/|2222|/' /falso/estado/portas; sed -i 's|^22/|2222/|' /falso/estado/firewall-regras")]
     [InlineData("11 GB livres", "echo 11264 > /falso/estado/disco-livre")]
     [InlineData("SSH que o systemd só liga na primeira conexão, depois de um reinício", "rmdir /run/sshd")]
     [InlineData("chave geral das correções sem valor, que o Ubuntu entende como ligada", "sed -i '/Periodic::Enable/d' /etc/apt/apt.conf.d/90servidor")]
     [InlineData("pasta .ssh com o que não é chave privada", "touch /home/ana/.ssh/config /home/ana/.ssh/known_hosts.old; echo 'ssh-ed25519 AAAA ana@exemplo' > /home/ana/.ssh/github_deploy.pub")]
     [InlineData("Docker sem login nenhum", $"install -D /dev/stdin /home/ana/.docker/config.json <<< \"$(printf \"{DockerWithoutLogin}\")\"")]
     [InlineData("bloco Match que não abre nada", "printf 'Match Address 10.0.0.0/8\\n  X11Forwarding no\\n' > /etc/ssh/sshd_config.d/50-rede.conf")]
+    [InlineData("senha fechada num arquivo que vale antes do que a abre", "echo 'PasswordAuthentication no' > /etc/ssh/sshd_config.d/10-nuvem.conf; sed -i 's/^PasswordAuthentication no$/PasswordAuthentication yes/' /etc/ssh/sshd_config")]
+    [InlineData("pasta .ssh que é a do servidor, com a chave dele", $"{FolderIsLink}.ssh /etc/ssh; printf -- \"{OpenSshKey}\" > /etc/ssh/ssh_host_ed25519_key")]
+    [InlineData("pasta .ssh que leva para uma que não é da conta", $"{FolderIsLink}.ssh /opt/outra; {Trap}/opt/outra/{KeyName}")]
+    [InlineData("pasta .docker que é a de outra pessoa, com o login dela", $"{FolderIsLink}.docker /opt/outra; printf -- \"{DockerLogin}\" > /opt/outra/config.json")]
+    [InlineData("pasta .docker que leva para uma que não é da conta", $"{FolderIsLink}.docker /opt/outra; {Trap}/opt/outra/config.json")]
     [InlineData("porta a mais para um endereço só", "ufw allow from 198.51.100.7 to any port 3000 proto tcp")]
     [Trait("Spec", "SPEC-0059:UT-01")]
     public async Task Servidor_dentro_das_regras_tem_uma_linha_ok_por_item_e_sai_com_0(string server, string arrange)
@@ -219,7 +257,12 @@ public sealed partial class CheckServerScriptTests
 
     private static bool Matches(string text, string pattern) => Regex.IsMatch(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
 
-    private static string Sshd(string right, string wrong) => $"sed -i 's/^{right}$/{wrong}/' /falso/estado/sshd";
+    // Troca o valor que vale para todos e põe no fim os blocos Match, que só valem para quem eles dizem.
+    private static string Sshd(string setting, params string[] blocks) =>
+        $"""
+        sed -i 's/^{setting.Split(' ')[0]} .*/{setting}/' /etc/ssh/sshd_config
+        printf '{string.Concat(blocks.Select(block => $"Match {block}\n"))}' >> /etc/ssh/sshd_config
+        """;
 
     // O que o sudo -l mostra e a linha de onde isso vem.
     private static string SudoRule(string account, string rule) =>
