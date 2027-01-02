@@ -10,7 +10,7 @@ namespace Juker.IntegrationTests.Package;
 
 /// <summary>
 /// Quem cuida das cópias: uma conta do computador, com o <c>buscar-copias.sh</c> do repositório numa pasta do código, a conta dela no B2
-/// falso e as duas verificações no serviço de sinal falso. O programa só tem o endereço do B2 trocado.
+/// falso e as duas verificações no serviço de sinal falso. O programa só tem trocados o endereço do B2 e as duas esperas.
 /// </summary>
 /// <remarks>
 /// Toda vez que o programa roda, o <c>strace</c> anota os programas que ele chama, e a tela e os argumentos são conferidos: nenhum segredo
@@ -21,6 +21,9 @@ internal sealed class BackupOwner : IAsyncDisposable
 {
     /// <summary>A primeira linha de um arquivo cifrado pelo <c>age</c>.</summary>
     private const string EncryptedHeader = "age-encryption.org/v1";
+
+    // O código de saída de quem o timeout precisou matar
+    private const int Killed = 137;
 
     private const string SecretIdentity = "AGE-SECRET-KEY-";
 
@@ -142,12 +145,12 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <param name="secondCopy">O arquivo da segunda via, que saiu do cofre.</param>
     public Task<ComputerSession> InstallAsync(string? secondCopy = null) => RunAsync(secondCopy is null ? ["instalar"] : ["instalar", secondCopy], Answers());
 
-    /// <summary>Troca o endereço do B2 no programa instalado.</summary>
+    /// <summary>Troca o endereço do B2 no programa instalado, e encurta as esperas dele por uma resposta e por um download parado.</summary>
     public async Task SetAddressAsync(string address)
     {
         // Quem escreve é o root; o arquivo continua sendo da pessoa
         await _computer.ShellAsync(
-            $"bash /falso/instalar.sh /codigo/deploy/servidor/buscar-copias.sh '{Program}' 'B2={address}' && chown {User}: '{Program}'", Cancellation);
+            $"bash /falso/instalar.sh /codigo/deploy/servidor/buscar-copias.sh '{Program}' 'B2={address}' ESPERA_RESPOSTA=5 ESPERA_PARADA=5 && chown {User}: '{Program}'", Cancellation);
     }
 
     /// <summary>Roda o programa num terminal de verdade, respondendo ao que ele pergunta.</summary>
@@ -177,7 +180,8 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary><c>buscar</c>, como o relógio o chama: sem terminal e sem ninguém para responder.</summary>
     public async Task<ComputerSession> FetchAsync()
     {
-        var result = await _computer.RunAsAsync(User, Environment, ["timeout", "120", "setsid", "--wait", .. Traced("buscar")], Cancellation);
+        var result = await _computer.RunAsAsync(User, Environment, ["timeout", "--signal=KILL", "60", "setsid", "--wait", .. Traced("buscar")], Cancellation);
+        result.ExitCode.Should().NotBe(Killed, "buscar termina sozinho, mesmo sem resposta. Tela:\n{0}", result.Screen);
         await ShouldHideSecretsAsync(result.Screen);
         return new ComputerSession(result.ExitCode, result.Screen, []);
     }

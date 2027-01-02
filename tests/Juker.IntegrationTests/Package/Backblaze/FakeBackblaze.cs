@@ -31,6 +31,9 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     public const string AuthorizeOperation = "b2_authorize_account";
     public const string ListOperation = "b2_list_file_versions";
     public const string DownloadOperation = "b2_download_file_by_id";
+
+    /// <summary>Para o <see cref="Hold"/>: o download começa, entrega metade dos bytes e para ali, com a conexão aberta.</summary>
+    public const string MiddleOfDownload = "b2_download_file_by_id, no meio";
     public const string UploadOperation = "b2_upload_file";
 
     /// <summary>Uma chamada que este falso não conhece. Um teste em que ela aparece não prova nada.</summary>
@@ -268,7 +271,8 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
             // Anota antes de responder: quem chamou pode acabar assim que ler a resposta, e o teste já vai olhar
             Record(StatusCodes.Status200OK, null);
-            await WriteAsync(http, reply.ContentType, reply.Body, reply.IsFile && CutsDownloads);
+            var stop = reply.IsFile ? _held.GetValueOrDefault(MiddleOfDownload)?.Task : null;
+            await WriteAsync(http, reply.ContentType, reply.Body, reply.IsFile && CutsDownloads, stop);
         }
         catch (B2Refusal refusal)
         {
@@ -280,7 +284,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
             Record(refusal.Status, refusal.Code);
             var error = new JsonObject { ["code"] = refusal.Code, ["message"] = refusal.Message, ["status"] = refusal.Status };
-            await WriteAsync(http, "application/json;charset=utf-8", Bytes(error), isCut: false);
+            await WriteAsync(http, "application/json;charset=utf-8", Bytes(error), isCut: false, stop: null);
         }
         catch (Exception gone) when (gone is OperationCanceledException or IOException or BadHttpRequestException)
         {
@@ -310,11 +314,11 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     }
 
     // O tamanho anunciado é sempre o do arquivo inteiro: é assim que quem baixa percebe o corte.
-    private static async Task WriteAsync(HttpContext http, string contentType, byte[] body, bool isCut)
+    private static async Task WriteAsync(HttpContext http, string contentType, byte[] body, bool isCut, Task? stop)
     {
         http.Response.ContentType = contentType;
         http.Response.ContentLength = body.Length;
-        if (!isCut)
+        if (!isCut && stop is null)
         {
             await http.Response.Body.WriteAsync(body, http.RequestAborted);
             return;
@@ -322,7 +326,14 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
         await http.Response.Body.WriteAsync(body.AsMemory(0, body.Length / 2), http.RequestAborted);
         await http.Response.Body.FlushAsync(http.RequestAborted);
-        http.Abort();
+        if (stop is null)
+        {
+            http.Abort();
+            return;
+        }
+
+        await stop.WaitAsync(http.RequestAborted);
+        await http.Response.Body.WriteAsync(body.AsMemory(body.Length / 2), http.RequestAborted);
     }
 
     private byte[] Bytes(JsonNode json) => Encoding.UTF8.GetBytes(json.ToJsonString(new JsonSerializerOptions { WriteIndented = !HasCompactJson }) + (HasCompactJson ? "" : "\n"));
