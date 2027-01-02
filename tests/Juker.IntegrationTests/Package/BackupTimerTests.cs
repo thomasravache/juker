@@ -25,40 +25,27 @@ public sealed partial class BackupTimerTests
         await using var server = await UbuntuServer.StartAsync("limpo", Cancellation);
         await PrepareAsync(server);
 
-        // Quando o systemd lê o que ficou gravado, então ele entende tudo, sem ressalva
-        var folder = Directory.CreateTempSubdirectory("juker-relogio-").FullName;
-        try
-        {
-            foreach (var unit in (string[])["juker-copia.timer", "juker-copia.service"])
-            {
-                // O caminho do script só existe no servidor
-                var text = await server.ShellAsync($"sed 's|^ExecStart=.*|ExecStart=/bin/true|' {Units}/{unit}", Cancellation);
-                await File.WriteAllTextAsync(Path.Combine(folder, unit), text + "\n", Cancellation);
-            }
+        // Quando o systemd lê o que ficou gravado, então ele entende tudo, sem ressalva. É o do Ubuntu do servidor, e não o desta máquina,
+        // que leria também as unidades dela. O caminho do script só existe no servidor
+        var units = await server.ShellAsync(
+            $"cd {Units} && sed -i 's|^ExecStart=.*|ExecStart=/bin/true|' juker-copia.service && tar -c juker-copia.timer juker-copia.service | base64",
+            Cancellation);
+        var verified = await VerifyAsync(units);
+        verified.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", verified.Screen);
+        verified.Screen.Trim().Should().BeEmpty("uma linha que o systemd não entende é ignorada, e o horário ficaria pela metade");
 
-            var verified = await ChildProcess.RunAsync(
-                "systemd-analyze",
-                ["verify", "--man=no", Path.Combine(folder, "juker-copia.timer"), Path.Combine(folder, "juker-copia.service")],
-                folder,
-                Cancellation);
-            verified.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", verified.Screen);
-            verified.Screen.Trim().Should().BeEmpty("uma linha que o systemd não entende é ignorada, e o horário ficaria pela metade");
-        }
-        finally
+        // E uma linha errada em qualquer um dos dois apareceria
+        foreach (var unit in (string[])["juker-copia.timer", "juker-copia.service"])
         {
-            Directory.Delete(folder, recursive: true);
+            (await VerifyAsync(units, $"sed -i '/^\\[Unit\\]/a Inventada=1' {unit}")).Screen.Should().Contain(unit).And.Contain("Inventada");
         }
 
         // E há um horário só: 04:30 em São Paulo, que é 07:30 em UTC, em três dias seguidos
         var timer = await server.LinesAsync($"sed -n '/^\\[Timer\\]/,/^\\[/p' {Units}/juker-copia.timer | grep =", Cancellation);
         var when = timer.Where(line => line.StartsWith("On", StringComparison.Ordinal)).Should().ContainSingle().Subject;
         when.Should().StartWith("OnCalendar=");
-        var calendar = await ChildProcess.RunAsync(
-            "systemd-analyze",
-            ["calendar", "--base-time=2027-01-02 12:00:00 UTC", "--iterations=3", when["OnCalendar=".Length..]],
-            Path.GetTempPath(),
-            Cancellation,
-            environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["TZ"] = "UTC", ["LC_ALL"] = "C" });
+        var calendar = await SharedPersonComputer.RunApartAsync(
+            $"LC_ALL=C TZ=UTC systemd-analyze calendar --base-time='2027-01-02 12:00:00 UTC' --iterations=3 '{when["OnCalendar=".Length..]}'", Cancellation);
         calendar.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", calendar.Screen);
         Moment().Matches(calendar.Output).Select(match => match.Value)
             .Should().Equal("2027-01-03 07:30:00 UTC", "2027-01-04 07:30:00 UTC", "2027-01-05 07:30:00 UTC");
@@ -93,13 +80,17 @@ public sealed partial class BackupTimerTests
         (await server.LinesAsync("grep '^apt-get ' /falso/estado/chamadas || true", Cancellation)).Should().BeEmpty();
     }
 
+    private static Task<ScriptResult> VerifyAsync(string units, string change = "true") => SharedPersonComputer.RunApartAsync(
+        $"set -e; cd {Units}; base64 -d | tar -x --no-same-owner; {change}; systemd-analyze verify --man=no {Units}/juker-copia.timer {Units}/juker-copia.service",
+        Cancellation,
+        units);
+
     private static async Task PrepareAsync(UbuntuServer server)
     {
         var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
         result.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", result.Screen);
     }
 
-    // O systemd de cada Ubuntu escreve o resto da linha do seu jeito.
     [GeneratedRegex(@"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Moment();
 }
