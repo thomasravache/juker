@@ -151,13 +151,15 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
         sent.Output.Should().Contain("Cópia enviada");
         ShouldSayTheAddressIsGone(sent);
         link.Signals.Lost.Should().ContainSingle("a cópia não falhou, e um segundo sinal diria que sim").Which.IsGood.Should().BeTrue();
+        link.Alerts.Calls.Should().BeEmpty("a cópia chegou");
 
-        // Quando um passo falha, então o motivo também aparece
+        // Quando um passo falha, então o motivo também aparece, e quem avisa, uma vez, é o endereço de antes
         link.Signals.Forget();
         await link.Backup.SetAsync(Cancellation, ("COPIA_CHAVE_PUBLICA", "age1-cortada"));
         var failed = await link.RunAsync(Cancellation);
         ShouldSayTheAddressIsGone(failed);
         link.Signals.Lost.Should().ContainSingle().Which.Body.Should().Be("cifra");
+        link.Alerts.Texts.Should().ContainSingle().Which.Should().StartWith("A cópia de segurança do Juker falhou");
         link.Arrived.Should().ContainSingle();
 
         static void ShouldSayTheAddressIsGone(ScriptResult result)
