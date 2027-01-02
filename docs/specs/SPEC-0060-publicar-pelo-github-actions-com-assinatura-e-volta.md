@@ -296,8 +296,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:46.54); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 769ms); pacote exit 0 (duration: 15m 36s 687ms); arquitetura exit 0 (duration: 3s 981ms); ci exit 0 (duration: 1m 28s 079ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 23 aviso(s)); lint exit 0 () — 55878ff | 2027-01-02 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 571ms) — 55878ff | 2027-01-02 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 55878ff, na terceira rodada; ACH-01 a ACH-08, ACH-10 a ACH-16 resolvidos; ACH-09 aceito como está; ACH-17 a ACH-19, minor, seguem para uma spec pequena; depois da revisão só mudou o teto de tempo de um job da CI — adb5d67 | 2027-01-02 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:01.45); test exit 0 (duration: 20m 23s 405ms); test_integration exit 0 (duration: 19m 31s 619ms); test_e2e exit 0 (duration: 7m 42s 030ms); arch_test exit 0 (duration: 3s 819ms); security_scan exit 0 ([90m3:42AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 31e2edf | 2027-01-02 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-02 |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
