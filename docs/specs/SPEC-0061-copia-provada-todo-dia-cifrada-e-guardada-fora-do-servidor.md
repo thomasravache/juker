@@ -266,6 +266,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-16 | 2027-01-02T10:58:32Z | review | minor | roteiro-incompleto | docs/operations.md: um passo prometido para o celular pede atalhos com Ctrl, que o teclado do celular não tem |  |  |  |
 | ACH-17 | 2027-01-02T10:58:33Z | review | minor | roteiro-incompleto | docs/operations.md: com roubo e servidor perdido juntos, faltam o aviso sobre os dados, as verificações novas do sinal e a nota sobre a assinatura nova |  |  |  |
 | ACH-18 | 2027-01-02T11:36:37Z | review | minor | roteiro-incompleto | docs/operations.md: no computador roubado, uma sessão SSH que o ladrão já tenha aberta continua valendo |  |  |  |
+| ACH-19 | 2027-01-02T12:41:45Z | ci | major | teste-depende-da-maquina | BackupTimerTests lia também as unidades do systemd da máquina, e JukerSchema os assemblies que outro teste carrega por um instante: 84 testes vermelhos na CI | teste:tests/Juker.IntegrationTests/Package/BackupTimerTests.cs | 4761012 roda o systemd-analyze no Ubuntu do servidor, sem rede, e cobra que uma linha errada nossa apareça; 9a7cee2 parte do Juker.Host: com Juker.ArchitectureTests carregado à parte, o erro da CI se repetiu antes e sumiu depois (manual) | 2027-07-01 |
+| ACH-20 | 2027-01-02T12:41:46Z | ci | minor | teste-depende-da-maquina | tests/Juker.TestKit/DbContextDiscovery.cs percorre tudo o que está no processo, e os testes que o usam podem cair do mesmo jeito (fora dos touches desta spec) |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
