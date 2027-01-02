@@ -16,6 +16,9 @@ public sealed class WhatGoesInTests
     private static readonly string[] Codes =
         ["\e[2K", "\e[1A", "\e]0;", "\a", "\b", "\r", "\u009b2K", "\u202e", "\u2066", "\u200f", "\u2028", "\u0085"];
 
+    // Os que o git aceita no nome de uma etiqueta.
+    private static readonly string[] CodesInNames = ["\u009b2K", "\u202e", "\u2066", "\u200f", "\u2028", "\u0085"];
+
     /// <summary>O que entrou na <c>main</c> depois da <c>v1.0.0</c>, e o número que isso pede.</summary>
     private static readonly Dictionary<string, (string[] Titles, string Number)> Numbers = new(StringComparer.Ordinal)
     {
@@ -157,7 +160,7 @@ public sealed class WhatGoesInTests
         var commit = await github.CommitAsync("fix: mudança escondida", ("src/a.cs", "a"));
         await github.PushAsync();
         github.MakeReady(commit);
-        await AddTagAsync(computer, kind, commit);
+        await AddTagAsync(computer, kind, "v9.9.9", commit);
         github.WorkflowWillSay(WorkflowLog.Answer("Versão v9.9.10 no ar."));
 
         // Quando a pessoa publica, então a mudança aparece, a etiqueta é avisada e o número passa dela
@@ -166,6 +169,57 @@ public sealed class WhatGoesInTests
         session.ExitCode.Should().Be(0, "tela:\n{0}", session.Screen);
         session.BeforePassword().Should().Contain("fix: mudança escondida").And.MatchRegex(@"v9\.9\.9\b");
         (await computer.ReadTagAsync("v9.9.10")).Commit.Should().Be(commit);
+    }
+
+    [Theory]
+    [MemberData(nameof(TagsThatDoNotCount))]
+    [Trait("Spec", "SPEC-0060:UT-02")]
+    public async Task Etiqueta_que_nao_vale_e_avisada_tambem_quando_o_numero_dela_e_menor_que_o_da_ultima(string kind)
+    {
+        // Dadas a v1.0.0, que vale, uma etiqueta de número menor que não vale e outra, menor ainda, que vale
+        await using var computer = await PublishingComputer.StartAsync();
+        var github = computer.GitHub;
+        var commit = await computer.ReleaseAsync("fix: conta certa");
+        await AddTagAsync(computer, kind, "v0.9.0", commit);
+        await github.TagAsync(computer.OpenKey, "v0.5.0", computer.FirstCommit);
+        github.WorkflowWillSay(WorkflowLog.Answer("Versão v1.0.1 no ar."));
+
+        var session = await computer.PublishAsync();
+
+        // Então só a que não vale é avisada, antes da senha, e nem a comparação nem o número mudam
+        session.ExitCode.Should().Be(0, "tela:\n{0}", session.Screen);
+        session.BeforePassword().Should().MatchRegex(@"\bv0\.9\.0\b").And.NotContain("v0.5.0").And.NotContain(PublishingComputer.FirstTitle);
+        (await computer.ReadTagAsync("v1.0.1")).Commit.Should().Be(commit);
+    }
+
+    [Theory]
+    [InlineData("fix: conta certa")]
+    [InlineData("feat: cardápio")]
+    [InlineData("feat!: outra entrada")]
+    [Trait("Spec", "SPEC-0060:UT-02")]
+    public async Task Etiqueta_no_maior_numero_para_antes_do_numero_e_da_senha_e_diz_qual_apagar(string title)
+    {
+        // Dada uma etiqueta sem assinatura depois da qual nenhum número cabe, e outras com código de terminal no nome
+        const string Highest = "v999999999.999999999.999999999";
+        await using var computer = await PublishingComputer.StartAsync();
+        var github = computer.GitHub;
+        var commit = await computer.ReleaseAsync(title);
+        string[] disguised = [.. CodesInNames.Select(code => $"{code}marca")];
+        string[] tags = [Highest, .. disguised.Select(code => $"{Highest}{code}")];
+        foreach (var tag in tags)
+        {
+            await github.TagAsync(key: null, tag, commit);
+        }
+
+        var session = await computer.PublishAsync();
+
+        // Então ele para com o motivo, a etiqueta e o que fazer, sem pedir o que não tem resposta certa
+        session.ExitCode.Should().Be(1, "tela:\n{0}", session.Screen);
+        session.Asked(Questions.Number).Should().BeFalse("nenhum número serviria. Tela:\n{0}", session.Screen);
+        session.Asked(Questions.Password).Should().BeFalse();
+        session.LastLines().Should().Contain(Highest).And.MatchRegex("(?i)apag").And.Contain("GitHub");
+        session.Screen.Should().NotContainAny(disguised);
+        await computer.ShouldHaveSentNothingAsync(["v1.0.0", .. tags]);
     }
 
     [Theory]
@@ -347,34 +401,33 @@ public sealed class WhatGoesInTests
         message.Should().EndWith($"@{FakeGitHubServer.DigestOf(shown)}");
     }
 
-    private static async Task AddTagAsync(PublishingComputer computer, string kind, string commit)
+    private static async Task AddTagAsync(PublishingComputer computer, string kind, string name, string commit)
     {
-        const string Name = "v9.9.9";
         var github = computer.GitHub;
         switch (kind)
         {
             case "sem assinatura":
-                await github.TagAsync(key: null, Name, commit);
+                await github.TagAsync(key: null, name, commit);
                 break;
             case "leve, sem mensagem":
-                await github.GitAsync("push", "--quiet", "origin", $"{commit}:refs/tags/{Name}");
+                await github.GitAsync("push", "--quiet", "origin", $"{commit}:refs/tags/{name}");
                 break;
             case "assinada com outra chave":
-                await github.TagAsync(await computer.NewKeyAsync("estranha"), Name, commit);
+                await github.TagAsync(await computer.NewKeyAsync("estranha"), name, commit);
                 break;
             case "assinada, com outro nome":
-                await github.RemoteGitAsync("update-ref", $"refs/tags/{Name}", "refs/tags/v1.0.0");
+                await github.RemoteGitAsync("update-ref", $"refs/tags/{name}", "refs/tags/v1.0.0");
                 break;
             case "assinada e mexida depois":
                 await github.RunInCloneAsync(
                     $"""
-                    changed="$(git cat-file tag v1.0.0 | sed 's/^object .*/object {commit}/; s/v1\.0\.0/{Name}/' | git hash-object -t tag -w --stdin)"
-                    git push -q origin "$changed:refs/tags/{Name}"
+                    changed="$(git cat-file tag v1.0.0 | sed 's/^object .*/object {commit}/; s/v1\.0\.0/{name}/' | git hash-object -t tag -w --stdin)"
+                    git push -q origin "$changed:refs/tags/{name}"
                     """);
                 break;
             case "assinada, fora da main":
                 var outside = await github.GitAsync("commit-tree", $"{commit}^{{tree}}", "-p", commit, "-m", "fix: fora");
-                await github.TagAsync(computer.OpenKey, Name, outside);
+                await github.TagAsync(computer.OpenKey, name, outside);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "etiqueta que o teste não conhece");
