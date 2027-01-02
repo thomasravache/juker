@@ -199,7 +199,8 @@ vale() { # etiqueta
     git merge-base --is-ancestor "refs/tags/$1^{commit}" "$commit" 2> /dev/null
 }
 
-# Acha a maior etiqueta que existe, para o número passar dela, e a última que vale, para comparar. Avisa das que não valem.
+# Acha a maior etiqueta que existe, para o número passar dela, e a última que vale, para comparar. Avisa de toda etiqueta que não
+# vale, também abaixo da última: ninguém além da pessoa devia criar uma.
 ler_versoes() {
   local etiqueta
   maior="" ultima=""
@@ -209,10 +210,10 @@ ler_versoes() {
     [[ "$etiqueta" =~ $NUMERO ]] || continue
     maior="${maior:-$etiqueta}"
     if vale "$etiqueta"; then
-      ultima="$etiqueta"
-      break
+      ultima="${ultima:-$etiqueta}"
+    else
+      echo "Aviso: a etiqueta $etiqueta existe no GitHub, mas não tem a sua assinatura ou está fora da main. Ela não conta."
     fi
-    echo "Aviso: a etiqueta $etiqueta existe no GitHub, mas não tem a sua assinatura ou está fora da main. Ela não conta."
   done < "$pasta/etiquetas"
 }
 
@@ -346,7 +347,8 @@ passa_de() { # o primeiro número é maior que o segundo?
   return 1
 }
 
-escolher_numero() {
+# O número que vem depois da maior etiqueta. Se ele não cabe no formato, nenhum outro é procurado: a pessoa precisa saber.
+sugerir_numero() {
   local partes
   IFS=. read -ra partes <<< "${maior#v}"
   if [[ -z "$maior" || (-z "$ultima" && "${partes[0]}" == 0) ]]; then
@@ -358,6 +360,14 @@ escolher_numero() {
       *) versao="v${partes[0]}.${partes[1]}.$((partes[2] + 1))" ;;
     esac
   fi
+  [[ ! "$versao" =~ $NUMERO ]] || return 0
+  # Uma versão assinada não se apaga: a comparação depende dela, e o servidor só aceita um número maior que o dela.
+  [[ "$maior" != "$ultima" ]] ||
+    falhar "Depois da $maior, o número seguinte não cabe. Ela é uma versão que você assinou: não a apague. Mostre esta frase ao agente. Nada foi publicado."
+  falhar "A etiqueta $maior não vale, e depois dela o número seguinte não cabe. Apague a $maior no GitHub, em Tags, e rode de novo. Nada foi publicado."
+}
+
+escolher_numero() {
   perguntar "Número da versão (Enter aceita $versao): "
   versao="${resposta:-$versao}"
   [[ "$versao" =~ $NUMERO ]] || falhar "O número é como v1.2.3. Nada foi publicado."
@@ -466,6 +476,7 @@ publicar() {
   else
     mostrar_mudancas
   fi
+  sugerir_numero
 
   echo
   echo "Conferindo o GitHub, a CI e a imagem."
