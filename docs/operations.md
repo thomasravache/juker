@@ -405,7 +405,7 @@ Só com o bar fechado, e com a `main` verde no CI.
 
 Uma vez só. No fim, toda madrugada o servidor manda uma cópia cifrada para fora, e este computador a busca sozinho. Sem isto, as cópias ficam só no servidor e se perdem junto com ele.
 
-São duas contas grátis. O **Backblaze B2** guarda as cópias, e ninguém consegue apagá-las antes de 14 dias, nem você. O **Healthchecks.io** avisa quando uma cópia não chega. Nenhum dos dois consegue abri-las: só a sua senha abre.
+São duas contas grátis. O **Backblaze B2** guarda as cópias com uma trava: nos primeiros 14 dias, ninguém apaga nem troca uma delas. Só fechar a conta do B2 apaga tudo antes, e por isso a senha dela também vale muito. O **Healthchecks.io** avisa quando uma cópia não chega. Nenhum dos dois consegue abri-las: só a sua senha abre.
 
 O agente não vê nenhuma chave, senha nem endereço daqui. Ele pode ficar ao lado e explicar o que aparece.
 
@@ -419,7 +419,8 @@ O agente não vê nenhuma chave, senha nem endereço daqui. Ele pode ficar ao la
 1. Crie a conta e ligue a verificação em duas etapas. Confira em **Integrations** se o aviso vai para um e-mail que você lê todo dia.
 2. Crie a verificação `copia`: período (**Period**) de 1 dia e tolerância (**Grace Time**) de 2 horas. Assim, ela avisa depois de 26 horas sem sinal do servidor.
 3. Crie a verificação `busca`: período de 1 dia e tolerância de 2 dias. Assim, ela avisa depois de 3 dias sem sinal deste computador.
-4. Cada uma tem um endereço, que começa com `https://hc-ping.com/`. Ele é segredo: quem o tem consegue calar o aviso.
+4. Ligue o lembrete. Em **Account Settings → Email Reports**, na parte **Ongoing reminders if any checks are down**, escolha **Remind me daily** e salve com **Save Changes**. Sem ele, chega um aviso só, na hora em que a verificação fica vermelha, e é fácil perdê-lo.
+5. Cada uma tem um endereço, que começa com `https://hc-ping.com/`. Ele é segredo: quem o tem consegue calar o aviso.
 
 **3. Este computador.** Nesta máquina:
 
@@ -459,13 +460,23 @@ Parou no meio? Rode de novo: ele continua de onde parou. A chave já estava cria
 
 **6. A chave mestra.** No site do B2, gere outra em **Application Keys → Generate New Master Application Key**. A que você digitou deixa de valer. Não precisa guardar a nova: quando precisar de uma, gere de novo.
 
-**Conferir tudo.** Um endereço de sinal errado não dá erro nenhum: a única prova é ver o sinal chegar. Por isso, olhe os dois no site:
+**Conferir tudo.** Dois endereços de sinal trocados, ou uma chave errada no servidor, não dão erro nenhum: a única prova é ver o sinal chegar e a cópia abrir.
 
 1. No servidor, faça uma cópia agora com `sudo systemctl start juker-copia.service`. Com a internet boa, leva poucos minutos. Depois, `sudo journalctl -u juker-copia.service -n 30` mostra `Cópia pronta`, `Cópia provada` e `Cópia enviada`.
 2. No Healthchecks.io, a verificação `copia` fica verde, com a hora de agora. Não ficou? Leia de novo o que o servidor mostrou. Apareceu `A cópia ficou só no servidor`? Falta no `.env` a linha que ele diz: refaça a parte 5. É outra coisa? Mostre ao agente.
 3. Nesta máquina, na pasta `deploy`, rode `./servidor/buscar-copias.sh buscar`. Ele termina em `Tudo certo` e diz o nome da cópia mais nova.
 4. No Healthchecks.io, a verificação `busca` também fica verde, com a hora de agora. Ficou verde a outra? Os endereços estão trocados: siga "Chaves do B2 e endereços de sinal", no título "Trocar segredos".
 5. Ainda nesta máquina, `systemctl --user list-timers juker-copias.timer` mostra a próxima busca, às 08:00. No servidor, `systemctl list-timers juker-copia.timer` mostra a próxima cópia, às 04:30.
+6. Prove que a cópia abre. Nesta máquina, na pasta `deploy`, rode a linha abaixo, que pega a mais nova, e digite a senha das cópias:
+   ```bash
+   ./servidor/buscar-copias.sh abrir "$(ls ~/juker-copias/juker-*.dump.age | tail -n 1)" ~/aberta.dump
+   ```
+   Ela termina em `Pronto`. Apareceu `Não abri`? O servidor está cifrando com a chave errada, e essas cópias não servem. Siga "Chaves do B2 e endereços de sinal", no título "Trocar segredos", e confira tudo de novo.
+7. Apague a cópia aberta com `rm ~/aberta.dump`.
+8. Este computador guardava cópias do jeito antigo, sem senha? Elas não somem sozinhas. Agora que a nova abre, apague-as com a linha abaixo. Se ela disser que o arquivo não existe, não havia nenhuma.
+   ```bash
+   rm ~/juker-copias/juker-*.dump
+   ```
 
 **Quando a busca roda.** Todo dia às 8 horas, com este computador ligado e a sua sessão aberta, ou seja, depois de você entrar com a sua senha. Bloquear a tela não atrapalha. Estava desligado, ou ninguém tinha entrado? Ela roda assim que você entrar.
 
@@ -480,34 +491,43 @@ O servidor copia os dados toda madrugada, às 04:30. Ele abre a cópia num banco
 | Onde | Como fica | Some |
 |---|---|---|
 | no servidor, em `/srv/apps/juker/copias` | aberta, e só o root lê | ficam as 14 mais novas |
-| no B2 | cifrada, e ninguém a apaga antes de 14 dias | sozinha, entre 22 e 24 dias |
+| no B2 | cifrada, e com a trava de 14 dias | sozinha, entre 22 e 24 dias |
 | nesta máquina, em `~/juker-copias` | cifrada, e só a sua senha abre | com 21 dias |
+
+A trava não encurta. Quem invadir o servidor pode, no máximo, fazer uma cópia sumir do B2 depois dos 14 dias, e a deste computador continua.
 
 A mais nova do servidor e a daqui não somem sozinhas. Uma cópia aberta tem dados de clientes: não mande para ninguém nem ponha em pasta compartilhada, e apague assim que terminar.
 
-**Chegou um aviso?** O Healthchecks.io diz qual verificação falhou. O nome do passo está no registro dela, no site: abra a linha vermelha mais nova. Sem nome nenhum, o sinal é que não chegou: veja se o servidor ou este computador está ligado e com internet. Se o servidor está sem a linha `COPIA_SINAL_URL`, o aviso dele chega pelo `JUKER_ALERTS_URL`, sem o nome do passo.
+**Chegou um aviso?** Ele chega uma vez, quando a verificação fica vermelha. Depois vem só o lembrete de cada dia, até ela voltar ao verde. O Healthchecks.io diz qual verificação falhou. O nome do passo está no registro dela, no site: abra a linha vermelha mais nova. Sem nome nenhum, o sinal é que não chegou: veja se o servidor ou este computador está ligado e com internet. Se o servidor está sem a linha `COPIA_SINAL_URL`, o aviso dele chega pelo `JUKER_ALERTS_URL`, sem o nome do passo.
+
+**Apareceu que um endereço de sinal não existe mais?** Alguém apagou a verificação no Healthchecks.io. A cópia está boa, mas ninguém recebe aviso se a próxima falhar:
+
+1. No site, crie a verificação de novo, como na parte 2 de "Ligar as cópias", e copie o endereço dela.
+2. A frase fala em `COPIA_SINAL_URL`? É a verificação `copia`. No servidor, abra `sudo nano /srv/apps/juker/.env`, troque o que vem depois de `COPIA_SINAL_URL=` e salve. Confira com `sudo systemctl start juker-copia.service`.
+3. A frase fala no sinal da busca? É a verificação `busca`. Nesta máquina, abra `nano ~/.config/juker-copias/configuracao`, troque o que vem depois de `sinal=`, sem mexer no resto, e salve. Confira com `./servidor/buscar-copias.sh buscar`, na pasta `deploy`.
+4. No site, a verificação nova fica verde.
 
 - `copia`: o servidor não conseguiu copiar o banco: ele estava parado, o disco encheu ou uma versão entrava no ar na mesma hora. No servidor, leia o motivo com `sudo journalctl -u juker-copia.service -n 30` e veja o espaço com `df -h /`. Faça outra cópia com `sudo systemctl start juker-copia.service`. Falhou de novo? Mostre ao agente no mesmo dia.
 - `prova`: a cópia foi feita, mas não abriu ou não ficou igual ao banco, e por isso não saiu do servidor. Faça outra com `sudo systemctl start juker-copia.service`. Falhou de novo? Não conte com a cópia desse dia nem apague as antigas, e mostre ao agente o que aparece com `sudo journalctl -u juker-copia.service -n 30`.
 - `cifra`: a cópia serve, mas o servidor não conseguiu cifrá-la. Leia o motivo com `sudo journalctl -u juker-copia.service -n 30`. Falta o `age`? Rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh`. É a `COPIA_CHAVE_PUBLICA`? Troque as chaves, em "Trocar segredos", que refaz as cinco linhas. Não é nenhum dos dois? Veja o espaço com `df -h /`.
-- `envia`: o servidor tentou por 30 minutos, e o B2 não recebeu. A cópia continua no servidor. Leia o motivo com `sudo journalctl -u juker-copia.service -n 30`. `401` é a chave, e `não é do balde` é a linha `COPIA_B2_BALDE`: nos dois, troque as chaves, em "Trocar segredos". `cap_exceeded` é o limite da conta: veja **Caps & Alerts** no site do B2. `não respondeu` é a internet ou o B2 fora do ar: espere. Depois, mande de novo com `sudo systemctl start juker-copia.service`.
-- `busca`: este computador não conseguiu buscar, e isso não se conserta sozinho. Rode `./servidor/buscar-copias.sh buscar` na pasta `deploy` e leia o motivo. É o disco? Libere espaço. É a chave ou o pedido recusado? Troque as chaves, em "Trocar segredos".
+- `envia`: o servidor tentou por 30 minutos, e o B2 não recebeu. A cópia continua no servidor. Leia o motivo com `sudo journalctl -u juker-copia.service -n 30`. `401` é a chave, e `não é do balde` é a linha `COPIA_B2_BALDE`: nos dois, troque as chaves, em "Trocar segredos". Termina em `cap_exceeded`? É o limite da conta, e trocar as chaves não resolve: os de uso voltam ao zero no dia seguinte. Repetiu no outro dia? Mostre ao agente a página **Caps & Alerts** do site do B2. `não respondeu` é a internet ou o B2 fora do ar: espere. Depois, mande de novo com `sudo systemctl start juker-copia.service`.
+- `busca`: este computador não conseguiu buscar, e isso não se conserta sozinho. Rode `./servidor/buscar-copias.sh buscar` na pasta `deploy` e leia o motivo. É o disco? Libere espaço. Termina em `cap_exceeded`? É o limite da conta, e trocar as chaves não resolve: os de uso voltam ao zero no dia seguinte. Repetiu no outro dia? Mostre ao agente a página **Caps & Alerts** do site do B2. É outra recusa do B2? Troque as chaves, em "Trocar segredos".
 - `recusada`: chegou do B2 um arquivo que não é uma cópia verdadeira, e ele não foi guardado aqui. Siga "Uma cópia recusada", logo abaixo.
-- `velha`: a cópia mais nova daqui tem mais de 2 dias. Veja primeiro a verificação `copia`: se ela está vermelha, o problema é no servidor. Está verde? Rode `./servidor/buscar-copias.sh buscar` e mostre ao agente.
+- `velha`: a cópia mais nova daqui tem mais de 2 dias, ou a que veio depois dela se estragou no disco. Veja primeiro a verificação `copia`: se ela está vermelha, o problema é no servidor. Está verde? Rode `./servidor/buscar-copias.sh buscar` e mostre ao agente.
 
 **Uma cópia recusada.** Rode `./servidor/buscar-copias.sh buscar` de novo. Terminou em `Tudo certo`? O arquivo só tinha se estragado no caminho, e acabou. Ela foi recusada de novo? Alguém pode estar usando a chave do B2 que fica no servidor:
 
 1. Não apague nenhuma cópia daqui. As verdadeiras continuam guardadas, também no B2.
 2. Chame o agente e confira quem entrou no servidor.
 3. Troque as chaves do B2, em "Trocar segredos".
-4. O aviso `recusada` se repete todo dia até o arquivo sair do B2. Ele sai sozinho em até 24 dias. Dá para apagá-lo antes no site, em **Browse Files**, mas só depois dos 14 dias da trava. Até lá, confira as boas com `ls -l ~/juker-copias`: a de hoje precisa estar lá.
+4. A busca recusa esse arquivo todo dia, e a verificação `busca` fica vermelha até ele sair do B2. Ele sai sozinho em até 24 dias. Dá para apagá-lo antes no site, em **Browse Files**, mas só depois dos 14 dias da trava. Enquanto ela está vermelha, um problema novo não gera outro aviso: toda semana, confira com `ls -l ~/juker-copias` se a cópia de hoje está lá.
 
 **O registro da busca** nesta máquina aparece com `journalctl --user -u juker-copias.service -n 30`. Ele não mostra segredo.
 
-**Abrir uma cópia.** Nesta máquina, na pasta `deploy`, com o nome da que você quer, que `ls ~/juker-copias` mostra:
+**Abrir uma cópia.** Nesta máquina, na pasta `deploy`, com o nome inteiro da que você quer, que `ls ~/juker-copias` mostra e termina em `.dump.age`:
 
 ```bash
-./servidor/buscar-copias.sh abrir ~/juker-copias/<nome da cópia>.dump.age ~/aberta.dump
+./servidor/buscar-copias.sh abrir ~/juker-copias/<nome da cópia> ~/aberta.dump
 ```
 
 Ele pede a senha das cópias e cria o `~/aberta.dump`, que serve para o `restaurar.sh`.
@@ -556,7 +576,7 @@ A meta é voltar em até 4 horas, com os dados da última madrugada.
 5. Nesta máquina, na pasta `deploy`, traga as cópias que faltam com `./servidor/buscar-copias.sh buscar`. Ele diz o nome da mais nova. O aviso de que ela está velha, aqui, é esperado. O servidor foi invadido? Escolha uma de antes da invasão.
 6. Abra a cópia, com o nome dela, e digite a senha das cópias:
    ```bash
-   ./servidor/buscar-copias.sh abrir ~/juker-copias/<nome da cópia>.dump.age ~/aberta.dump
+   ./servidor/buscar-copias.sh abrir ~/juker-copias/<nome da cópia> ~/aberta.dump
    ```
 7. Mande-a para a sua pasta pessoal do servidor com `scp ~/aberta.dump maria@juker.meubar.com.br:`.
 8. No servidor, em `/srv/apps/juker`, rode `sudo ./restaurar.sh ~/aberta.dump` e digite `RESTAURAR`. Deve aparecer que os dados dessa cópia estão no ar.
@@ -568,32 +588,120 @@ A meta é voltar em até 4 horas, com os dados da última madrugada.
 
 ## Perdi o computador
 
-O bar continua no ar, e o servidor continua mandando as cópias para o B2. Você precisa do cofre de senhas: a segunda via das duas chaves está nele.
+O bar continua no ar, e o servidor continua mandando as cópias para o B2. Você precisa do cofre de senhas: nele estão as senhas das contas e a segunda via das duas chaves. Siga só a lista do seu caso, na ordem.
 
-**O computador novo**, nesta ordem:
+**O computador foi roubado.** Quem o levou tem o disco: corte os acessos antes de arrumar outro. Os itens 1 a 5 são para agora, e dá para fazê-los de qualquer aparelho, até do celular:
 
-1. Instale o Git e o Docker, e traga o código com `git clone https://github.com/dono/juker.git`. Depois, `cd juker/deploy`.
-2. Crie outra chave SSH, como no título "Servidor". Para pô-la no servidor, entre pelo console do provedor com a sua conta e a senha dela, abra `nano ~/.ssh/authorized_keys`, cole a linha nova, apague a antiga e salve.
-3. Ponha de volta o programa `publicar` e a chave de assinar. Faça a parte 1 de "Ligar a publicação". Depois, tire a segunda via do cofre e rode `publicar criar-chave ~/Downloads/chave`, com o lugar em que o arquivo ficou.
-4. Ligue as cópias:
-   - Instale o que falta com `sudo apt install age curl jq`.
-   - Gere uma chave mestra no site do B2, como na parte 3 de "Ligar as cópias".
-   - Tire do cofre o arquivo `chave-das-copias.age` e rode, na pasta `deploy`, com o lugar em que ele ficou:
-     ```bash
-     ./servidor/buscar-copias.sh instalar ~/Downloads/chave-das-copias.age
-     ```
-   - Os endereços de sinal são os mesmos de antes: estão no site do Healthchecks.io.
-5. As chaves do B2 agora são outras, e as antigas não valem mais. **O servidor para de enviar até receber as novas.** Faça hoje mesmo as partes 5 e 6 de "Ligar as cópias" e, depois, "Conferir tudo".
-6. Apague as segundas vias que você tirou do cofre: `rm ~/Downloads/chave ~/Downloads/chave-das-copias.age`.
+1. Troque a senha do cofre e a do seu e-mail e, nos dois, saia de todos os aparelhos. Com um deles, dá para entrar em todo o resto.
+2. No site do GitHub, troque a senha. Em **Settings → Sessions**, tire o computador antigo. Em **Settings → Applications → Authorized OAuth Apps**, ache o **GitHub CLI** e escolha **Revoke**. Em **Settings → SSH and GPG keys**, apague as chaves dele, se houver.
+3. Troque a senha no provedor do servidor, no Registro.br, no Google, no Backblaze e no Healthchecks.io. Onde houver a opção, saia dos outros aparelhos.
+4. No site do B2, em **Application Keys**, apague a chave `juker-copias-le`, que estava no computador. A `juker-copias-grava` é a do servidor: deixe.
+5. Entre no servidor pelo console do provedor, com a sua conta e a senha dela. Abra `nano ~/.ssh/authorized_keys`, apague a linha da chave antiga com Ctrl+K, salve com Ctrl+O e Enter, e feche com Ctrl+X. Daqui até o item 7, só o console entra.
 
-**O computador foi roubado?** Faça tudo acima e, no mesmo dia, troque o que estava nele:
+Havia no computador uma cópia aberta, com nome que termina em `.dump`? Ou a senha das cópias era curta, ou estava anotada nele? Então conte com os dados dos clientes na mão de quem o levou: avise o dono do bar e fale com um advogado no mesmo dia.
 
-1. No site do GitHub, troque a senha e tire o acesso do computador antigo em **Settings → Sessions** e em **Settings → Applications → GitHub CLI**.
-2. Não ponha de volta a chave de assinar. No lugar do passo 3, crie outra com `publicar criar-chave`, sem nada depois, e guarde a segunda via.
-3. No servidor, rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` e cole a chave pública nova no lugar da de quem assina. Ele troca a linha do arquivo `assinantes`, e daí em diante a assinatura roubada não vale mais.
-4. Troque também a chave que o GitHub usa, em "Trocar segredos".
-5. As chaves do B2 já foram trocadas pelo passo 4. Quem levou o computador não abre as cópias sem a sua senha. Ela era curta, ou estava anotada nele? Siga "Senha das cópias", em "Trocar segredos".
-6. No Healthchecks.io, crie duas verificações novas e apague as antigas. Faça isso antes do passo 4, para já digitar os endereços novos.
+Com o computador novo na mão, e com o bar fechado:
+
+6. Faça "O computador novo", no fim deste título.
+7. Crie outra chave SSH e ponha-a no servidor, como em "A chave SSH nova", também no fim deste título.
+8. Ponha o programa `publicar`, pela parte 1 de "Ligar a publicação".
+9. Crie outra chave de assinar, porque a antiga foi levada: `publicar criar-chave`, sem nada depois. No cofre, troque a segunda via antiga, a senha e o arquivo `~/.config/publicar/chave`, pela nova.
+10. Crie outra chave do GitHub, pela parte 3 de "Ligar a publicação".
+11. Veja as duas chaves públicas novas com `cat ~/.config/publicar/chave.pub` e `cat ~/chave-do-github.pub`. Em outra janela, entre no servidor, rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` e digite `PREPARAR`. Repita o repositório que ele mostra e cole as duas chaves novas no lugar das antigas. Ele troca o arquivo `assinantes`, e daí em diante nenhuma das antigas vale.
+12. Nesta máquina, faça os itens 1, 2 e 7 da parte 6 de "Ligar a publicação" e, depois, o "Conferir tudo" dela. Na próxima vez, o `publicar juker` mostra a lista desde o começo e um aviso para cada versão antiga: é esperado.
+13. No Healthchecks.io, crie duas verificações novas, `copia` e `busca`, como na parte 2 de "Ligar as cópias", e apague as antigas.
+14. No site do B2, gere uma chave mestra, como no item 2 da parte 3 de "Ligar as cópias".
+15. Ligue as cópias, na pasta `deploy`, com os endereços novos do item 13. Escolha um dos dois jeitos:
+    - **A senha das cópias é longa e não estava no computador.** Tire do cofre o arquivo `chave-das-copias.age` e rode a linha abaixo, com o lugar em que ele ficou:
+      ```bash
+      ./servidor/buscar-copias.sh instalar ~/Downloads/chave-das-copias.age
+      ```
+    - **Ela era curta, ou estava anotada nele.** Apague também a chave `juker-copias-grava`, no site do B2. Depois, rode `./servidor/buscar-copias.sh instalar`, sem nada depois, e crie outra senha. Guarde a segunda via nova no cofre, pela parte 4 de "Ligar as cópias". Deixe a antiga lá por 30 dias, com um nome que diga isso: só ela abre as cópias de antes.
+16. **O servidor está sem mandar cópias até receber as chaves novas.** Faça em seguida as partes 5 e 6 de "Ligar as cópias" e, depois, o "Conferir tudo" dela.
+17. Tirou do cofre o arquivo `chave-das-copias.age`? Apague-o desta máquina com `rm ~/Downloads/chave-das-copias.age`.
+
+**O computador quebrou**, e ninguém mais pode ligá-lo:
+
+1. Faça "O computador novo", no fim deste título.
+2. Crie outra chave SSH e ponha-a no servidor, como em "A chave SSH nova", também no fim deste título.
+3. Ponha o programa `publicar`, pela parte 1 de "Ligar a publicação".
+4. Tire do cofre o arquivo da chave de assinar e ponha-a de volta com a linha abaixo, com o lugar em que ele ficou. Ela pede a senha dessa chave.
+   ```bash
+   publicar criar-chave ~/Downloads/chave
+   ```
+5. No site do B2, gere uma chave mestra, como no item 2 da parte 3 de "Ligar as cópias".
+6. Tire do cofre o arquivo `chave-das-copias.age` e ligue as cópias, na pasta `deploy`, com o lugar em que ele ficou:
+   ```bash
+   ./servidor/buscar-copias.sh instalar ~/Downloads/chave-das-copias.age
+   ```
+   Os endereços de sinal são os de antes: estão no site do Healthchecks.io.
+7. As chaves do B2 agora são outras. **O servidor está sem mandar cópias até receber as novas.** Faça em seguida as partes 5 e 6 de "Ligar as cópias" e, depois, o "Conferir tudo" dela.
+8. Apague desta máquina o que você tirou do cofre:
+   ```bash
+   rm ~/Downloads/chave ~/Downloads/chave-das-copias.age
+   ```
+
+**O computador novo.** Com o Ubuntu 24.04 ou mais novo, e o cofre de senhas já aberto nele:
+
+1. Instale os programas:
+   ```bash
+   sudo apt update
+   sudo apt install git curl nano openssh-client age jq docker.io docker-compose-v2 dotnet-sdk-10.0
+   ```
+2. Deixe a sua conta usar o Docker e reinicie o computador. É só nesta máquina: no servidor, ninguém fica nesse grupo.
+   ```bash
+   sudo usermod -aG docker "$USER"
+   sudo reboot
+   ```
+3. Confira com `docker ps`: aparece só uma linha de títulos, sem erro.
+4. Traga o código e entre na pasta `deploy`:
+   ```bash
+   cd ~
+   git clone https://github.com/dono/juker.git
+   cd juker/deploy
+   ```
+
+A prova de cada 3 meses e o teste de uma versão nova usam o Juker nesta máquina. Com tudo resolvido, ponha-o aqui, pela parte "Nesta máquina" de "Primeira publicação".
+
+**A chave SSH nova:**
+
+1. Nesta máquina, crie a chave com `ssh-keygen -t ed25519`. Aceite o lugar que ele sugere e digite uma senha para ela.
+2. Mostre a parte pública com `cat ~/.ssh/id_ed25519.pub`.
+3. Entre no servidor pelo console do provedor, com a sua conta e a senha dela. Abra `nano ~/.ssh/authorized_keys`, apague a linha da chave antiga, se ela ainda está lá, e ponha a nova, numa linha só. Salve com Ctrl+O e Enter, e feche com Ctrl+X.
+   O console não deixa colar? No site do GitHub, em **Settings → SSH and GPG keys**, cadastre a chave pública nova e deixe lá só ela. No console, rode a linha abaixo, com a sua conta do GitHub no lugar de `dono`. Ela troca o arquivo inteiro:
+   ```bash
+   curl -fsS https://github.com/dono.keys > ~/.ssh/authorized_keys
+   ```
+4. Ainda no console, veja a impressão digital do servidor com `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+5. Nesta máquina, rode `ssh maria@juker.meubar.com.br`. Ele mostra uma impressão digital: é igual à do console? Digite `yes`. Você deve entrar com a senha da chave nova.
+
+## Perdi o servidor e o computador
+
+Tudo volta do cofre de senhas, do GitHub e do B2. **Não deixe para depois:** ninguém mais manda cópias, e as que estão no B2 somem em cerca de 3 semanas. Sem a senha das cópias e o arquivo `chave-das-copias.age`, que estão no cofre, os dados não voltam.
+
+1. Foi roubo? Faça antes os itens 1 a 4 de "O computador foi roubado", no título "Perdi o computador".
+2. Faça "O computador novo", no mesmo título.
+3. Crie a chave SSH desta máquina, como em "A chave SSH", no título "Servidor".
+4. Ponha o programa `publicar`, pela parte 1 de "Ligar a publicação".
+5. Tire do cofre o arquivo da chave de assinar e rode `publicar criar-chave ~/Downloads/chave`, com o lugar em que ele ficou. Foi roubo? Crie outra com `publicar criar-chave`, sem nada depois, e guarde a segunda via.
+6. Crie outra chave do GitHub, pela parte 3 de "Ligar a publicação".
+7. Crie o servidor pelas partes "Servidor novo" e "Preparar" do título "Servidor". O item 1 de "Preparar" você já fez. As duas chaves públicas que o script pede aparecem nesta máquina com `cat ~/.config/publicar/chave.pub` e `cat ~/chave-do-github.pub`.
+8. Siga "Proteger o acesso". A chave SSH já tem senha: comece pela parte 2.
+9. No DNS do domínio, troque o valor do registro `A` pelo IPv4 novo. Se havia `AAAA`, troque pelo IPv6 novo ou apague. Espere uns 10 minutos e confira com `getent ahosts juker.meubar.com.br`: aparece o endereço novo.
+10. De "Primeira publicação", faça só a parte "No servidor". A chave do YouTube e o endereço dos avisos não estão no cofre? Crie outros, nos sites deles.
+11. Faça a parte 6 de "Ligar a publicação", inteira, com o endereço do servidor novo.
+12. Nesta máquina, rode `publicar juker`. Ele pergunta o repositório, `dono/juker`, e a conta, `dono`. Se ele perguntar se é para pôr a mesma versão no ar, digite `sim`. O site abre, ainda sem o bar.
+13. No site do B2, gere uma chave mestra, como no item 2 da parte 3 de "Ligar as cópias".
+14. Tire do cofre o arquivo `chave-das-copias.age`. Nesta máquina, na pasta `deploy`, rode a linha abaixo, com o lugar em que ele ficou. Os endereços de sinal estão no site do Healthchecks.io.
+    ```bash
+    ./servidor/buscar-copias.sh instalar ~/Downloads/chave-das-copias.age
+    ```
+15. Traga as cópias do B2 com `./servidor/buscar-copias.sh buscar`. O aviso de que a mais nova está velha, aqui, é esperado. Se ele falar só do B2 ou da internet, espere e rode de novo.
+16. Ponha os dados no servidor: faça os itens 6 a 11 de "Perdi o servidor".
+17. Ligue o envio: faça as partes 5 e 6 de "Ligar as cópias" e, depois, o "Conferir tudo" dela.
+18. Foi roubo, e a senha das cópias era curta ou estava no computador? Siga "Senha das cópias", no título "Trocar segredos".
+19. Apague desta máquina o que você tirou do cofre, com `rm ~/Downloads/chave-das-copias.age` e, se você a usou, `rm ~/Downloads/chave`.
+20. Apague o servidor antigo no site do provedor, se ele ainda estiver lá. Ele continua sendo cobrado.
 
 ## Trocar segredos
 

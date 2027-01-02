@@ -211,6 +211,43 @@ public sealed partial class OperationsGuideTests
         guide.Should().NotContain("SPEC-0061").And.NotContain("baixar-copia.sh").And.NotContain("scp maria@juker.meubar.com.br:juker-");
     }
 
+    [Theory]
+    [InlineData("busca")]
+    [InlineData("envia")]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Limite_da_conta_do_B2_esta_explicado_nos_dois_passos_que_ele_para(string step)
+    {
+        // O B2 tem mais de um: download_cap_exceeded, transaction_cap_exceeded, storage_cap_exceeded
+        ReadGuide().Split('\n').Where(line => StepLine().Match(line).Groups["step"].Value is var name && string.Equals(name, step, StringComparison.Ordinal))
+            .Should().ContainSingle().Which.Should().Contain("cap_exceeded");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Conferir_tudo_termina_abrindo_uma_copia()
+    {
+        var part = CheckEverything().Match(Section(ReadGuide(), "Ligar as cópias"));
+
+        part.Success.Should().BeTrue("'Ligar as cópias' tem a parte 'Conferir tudo'");
+        part.Value.Should().Contain("buscar-copias.sh abrir", "só uma cópia que abre prova que a senha e a chave servem");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_ensina_o_que_fazer_sem_o_servidor_e_sem_o_computador()
+    {
+        ReadGuide().Split('\n').Should().ContainSingle(line => LostBoth().IsMatch(line));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_nao_promete_que_o_aviso_se_repete_todo_dia()
+    {
+        // O Healthchecks.io avisa quando a verificação muda de estado. Repetir é com os lembretes, que a pessoa liga
+        DailyPromise().Matches(ReadGuide()).Select(match => match.Value).Where(promise => !promise.Contains("lembrete", StringComparison.OrdinalIgnoreCase))
+            .Should().BeEmpty();
+    }
+
     private static string ReadGuide() => File.ReadAllText(RepositoryPaths.Combine("docs", "operations.md"));
 
     // Do título até o próximo do mesmo nível.
@@ -239,6 +276,16 @@ public sealed partial class OperationsGuideTests
 
     [GeneratedRegex(@"\b(cat|less|nano|more|xclip|wl-copy)\b", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Show();
+
+    // Do título da parte até a parte seguinte, que também começa em negrito ou é um título
+    [GeneratedRegex(@"^(#+ |\*\*)Conferir tudo.*?(?=^(#+ |\*\*)|\z)", RegexOptions.ExplicitCapture | RegexOptions.Multiline | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex CheckEverything();
+
+    [GeneratedRegex(@"^#{2,3} Perdi o servidor e o computador\s*$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex LostBoth();
+
+    [GeneratedRegex(@"\baviso\b[^.\n]*(?<!\bnão )\bse repete\b[^.\n]*\b(todo dia|todos os dias|por dia)\b[^.\n]*", RegexOptions.ExplicitCapture | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DailyPromise();
 
     // Um item de lista, uma linha de tabela ou um parágrafo que começa pelo nome do passo, entre crases
     [GeneratedRegex(@"^\s*([-*|]\s*)?(\*\*)?`(?<step>[a-z]+)`(?<advice>.*)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]

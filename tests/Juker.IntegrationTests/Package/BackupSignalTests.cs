@@ -63,6 +63,32 @@ public sealed class BackupSignalTests(SharedPersonComputer computer)
         var result = await owner.FetchAsync();
 
         result.Screen.Should().NotContain(new Uri(owner.Signals.AddressFromContainer(owner.SearchCheck)).Authority);
+        result.Screen.Should().NotMatchRegex("(?i)não existe", "o serviço só está fora do ar");
         (await owner.CopiesHereAsync()).Should().ContainKey(copy.Name);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-03")]
+    public async Task Endereco_de_sinal_que_ja_nao_existe_e_dito_na_tela_mesmo_com_a_resposta_200()
+    {
+        // Dada a verificação da busca apagada no site
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        var copy = BackupFile.From(0.5);
+        owner.Send(copy);
+        owner.Signals.DeleteCheck(owner.SearchCheck);
+
+        // Quando a busca dá certo, então a cópia vem, mas ninguém vai saber das próximas falhas: a pessoa precisa consertar
+        var result = await owner.FetchAsync();
+        owner.Signals.Lost.Should().ContainSingle(ping => ping.IsGood && ping.Check == owner.SearchCheck);
+        await owner.ShouldHaveAsync(copy);
+        result.ShouldFail();
+        result.Screen.Should().MatchRegex("(?i)(sinal|endereço).*não existe|não existe.*(sinal|endereço)");
+
+        // E com uma falha, também
+        owner.B2.Fail(FakeBackblaze.AuthorizeOperation, 401, "unauthorized");
+        result = await owner.FetchAsync();
+        owner.Signals.Lost.Should().HaveCount(2).And.Subject.Last().Body.Should().Be("busca");
+        result.ShouldFail();
+        result.Screen.Should().MatchRegex("(?i)(sinal|endereço).*não existe|não existe.*(sinal|endereço)");
     }
 }

@@ -107,6 +107,9 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     /// <summary>Cada download acaba no meio, com a conexão cortada.</summary>
     public bool CutsDownloads { get; set; }
 
+    /// <summary>O B2 aceita a mudança do balde, responde 200, e a trava não fica. Quem só olha o status não percebe.</summary>
+    public bool ForgetsTheLock { get; set; }
+
     /// <summary>Numa internet lenta: quanto tempo leva cada download, que nunca para de andar. Nulo: o que levar.</summary>
     public TimeSpan? DownloadTime { get; set; }
 
@@ -555,7 +558,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
             fields.OptionalText("bucketType"),
             fields.Object("bucketInfo")?.ToJsonString(),
             fields.Flag("fileLockEnabled"),
-            (retention is not null, RetentionOf(retention)),
+            (retention is not null && !ForgetsTheLock, RetentionOf(retention)),
             RulesOf(fields),
             fields.Number("ifRevisionIs"));
         return Json(Describe(bucket, key));
