@@ -25,6 +25,15 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary>Quantos segundos o programa dos testes espera por uma resposta do B2 e por um download parado.</summary>
     public const int Patience = 5;
 
+    /// <summary>Para o <see cref="BreakAsync"/>: ninguém atende no endereço do B2.</summary>
+    public const string NoConnection = "sem conexão";
+
+    /// <summary>Para o <see cref="BreakAsync"/>: a pasta das cópias não deixa gravar.</summary>
+    public const string NoPermissionHere = "sem permissão para gravar aqui";
+
+    /// <summary>Para o <see cref="BreakAsync"/>, no lugar do status: o B2 recebe o pedido e fica calado.</summary>
+    public const int NeverAnswers = -1;
+
     // O código de saída de quem o timeout precisou matar
     private const int Killed = 137;
 
@@ -35,6 +44,7 @@ internal sealed class BackupOwner : IAsyncDisposable
 
     private readonly SharedPersonComputer _computer;
     private readonly bool _ownsServices;
+    private int _runs;
 
     private BackupOwner(SharedPersonComputer computer, FakeBackblaze b2, FakeSignals signals, bool ownsServices)
     {
@@ -67,6 +77,9 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary>A senha da chave que abre as cópias, sorteada.</summary>
     public string Password { get; init; } = $"frase {RandomNumberGenerator.GetHexString(12, lowercase: true)}";
 
+    /// <summary>As variáveis que esta pessoa já tinha exportado antes de chamar o programa.</summary>
+    public IReadOnlyDictionary<string, string> Exported { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     public string Copies => $"{Home}/juker-copias";
 
     public string Settings => $"{Home}/.config/juker-copias";
@@ -78,7 +91,7 @@ internal sealed class BackupOwner : IAsyncDisposable
 
     private string Program => $"{Home}/{Code}/deploy/servidor/buscar-copias.sh";
 
-    private Dictionary<string, string> Environment => new(StringComparer.Ordinal)
+    private Dictionary<string, string> Environment => new(Exported, StringComparer.Ordinal)
     {
         ["HOME"] = Home,
         ["USER"] = User,
@@ -159,9 +172,10 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary>Roda o programa num terminal de verdade, respondendo ao que ele pergunta.</summary>
     public async Task<ComputerSession> RunAsync(string[] arguments, params ComputerReply[] replies)
     {
+        var record = NewRecord();
         var request = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            comando = Traced(arguments),
+            comando = Traced(record, arguments),
             ambiente = Environment,
             pasta = Home,
             limite = 90,
@@ -175,7 +189,7 @@ internal sealed class BackupOwner : IAsyncDisposable
         var screen = root.GetProperty("tela").GetString()!;
         root.GetProperty("sem_resposta").GetString().Should().BeNull("o teste sabe responder a toda pergunta. Tela:\n{0}", screen);
         root.GetProperty("venceu").GetBoolean().Should().BeFalse("o programa termina em 90 s. Tela:\n{0}", screen);
-        await ShouldHideSecretsAsync(screen);
+        await ShouldHideSecretsAsync(screen, record);
         return new ComputerSession(
             root.GetProperty("saida").GetInt32(), screen, [.. root.GetProperty("respostas").EnumerateArray().Select(each => replies[each.GetProperty("regra").GetInt32()].When)]);
     }
@@ -183,9 +197,10 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary><c>buscar</c>, como o relógio o chama: sem terminal e sem ninguém para responder.</summary>
     public async Task<ComputerSession> FetchAsync()
     {
-        var result = await _computer.RunAsAsync(User, Environment, ["timeout", "--signal=KILL", "60", "setsid", "--wait", .. Traced("buscar")], Cancellation);
+        var record = NewRecord();
+        var result = await _computer.RunAsAsync(User, Environment, ["timeout", "--signal=KILL", "60", "setsid", "--wait", .. Traced(record, "buscar")], Cancellation);
         result.ExitCode.Should().NotBe(Killed, "buscar termina sozinho, mesmo sem resposta. Tela:\n{0}", result.Screen);
-        await ShouldHideSecretsAsync(result.Screen);
+        await ShouldHideSecretsAsync(result.Screen, record);
         return new ComputerSession(result.ExitCode, result.Screen, []);
     }
 
@@ -198,6 +213,41 @@ internal sealed class BackupOwner : IAsyncDisposable
         await _computer.ShellAsync($"pkill -KILL -u {User} -f 'buscar-copias.sh'; pkill -KILL -u {User} curl || true", Cancellation);
         await fetch;
         B2.Recover();
+    }
+
+    /// <summary>A partir de agora o B2, ou este computador, falha desta operação em diante, com este status.</summary>
+    public async Task BreakAsync(string operation, int status = 0, string code = "falha_do_teste")
+    {
+        switch (operation, status)
+        {
+            case (NoConnection, _):
+                await SetAddressAsync("http://127.0.0.1:9");
+                break;
+            case (NoPermissionHere, _):
+                await _computer.ShellAsync($"chown root {Copies} && chmod 755 {Copies}", Cancellation);
+                break;
+            case (_, NeverAnswers):
+                B2.Hold(operation);
+                break;
+            default:
+                B2.Fail(operation, status, code);
+                break;
+        }
+    }
+
+    /// <summary>Desfaz o <see cref="BreakAsync"/>.</summary>
+    public async Task RepairAsync()
+    {
+        B2.Recover();
+        await SetAddressAsync(B2.AddressFromContainer);
+        await _computer.ShellAsync($"chown {User} {Copies} && chmod 700 {Copies}", Cancellation);
+    }
+
+    /// <summary>Exatamente estas cópias aqui, com os bytes de quando foram feitas e só para a pessoa. Nenhum pedaço, nem escondido.</summary>
+    public async Task ShouldHaveAsync(params BackupFile[] copies)
+    {
+        var here = await CopiesHereAsync();
+        here.Should().BeEquivalentTo(copies.ToDictionary(copy => copy.Name, copy => ("600", copy.Hash), StringComparer.Ordinal));
     }
 
     /// <summary>As cópias deste computador: o nome, a permissão e o SHA-256 de cada arquivo da pasta, também dos escondidos.</summary>
@@ -225,6 +275,14 @@ internal sealed class BackupOwner : IAsyncDisposable
 
     /// <summary>Põe uma cópia que este computador já tinha, com a hora de agora no arquivo: a idade dela é a do nome.</summary>
     public Task PutCopyAsync(BackupFile copy) => PutAsync($"{Copies}/{copy.Name}", copy.Content);
+
+    /// <summary>Põe a cópia com um byte trocado no meio: o disco a estragou depois de ela chegar.</summary>
+    public Task PutDamagedCopyAsync(BackupFile copy)
+    {
+        byte[] damaged = [.. copy.Content];
+        damaged[damaged.Length / 2] ^= 1;
+        return PutAsync($"{Copies}/{copy.Name}", damaged);
+    }
 
     /// <summary>O servidor envia uma cópia, na hora dela, e o B2 marca a mesma hora.</summary>
     public B2Version Send(BackupFile copy, TimeSpan delay = default) => B2.AddFile(Bucket(), copy.Name, copy.Content, copy.At + delay);
@@ -308,14 +366,18 @@ internal sealed class BackupOwner : IAsyncDisposable
         }
     }
 
-    private string[] Traced(params string[] arguments) =>
-        ["/usr/bin/strace", "-f", "-qq", "-e", "trace=execve", "-e", "signal=none", "-s", "1000000", "-o", $"/tmp/programas-{User}", Program, .. arguments];
+    // Cada vez com o seu: duas podem rodar juntas.
+    private string NewRecord() => $"/tmp/programas-{User}-{Interlocked.Increment(ref _runs)}";
 
-    private async Task ShouldHideSecretsAsync(string screen)
+    // O -v mostra também o ambiente de cada programa, que outro programa da mesma pessoa consegue ler.
+    private string[] Traced(string record, params string[] arguments) =>
+        ["/usr/bin/strace", "-f", "-v", "-qq", "-e", "trace=execve", "-e", "signal=none", "-s", "1000000", "-o", record, Program, .. arguments];
+
+    private async Task ShouldHideSecretsAsync(string screen, string record)
     {
         ShouldHideSecrets(screen, "a tela");
-        var programs = await ShellAsync($"cat /tmp/programas-{User}; rm -f /tmp/programas-{User}");
-        programs.Should().Contain("buscar-copias.sh", "é a prova de que os programas são anotados. Tela:\n{0}", screen);
-        ShouldHideSecrets(programs, "a lista de processos");
+        var programs = await ShellAsync($"cat {record}; rm -f {record}");
+        programs.Should().Contain("buscar-copias.sh", "é a prova de que os programas são anotados. Tela:\n{0}", screen).And.Contain($"HOME={Home}");
+        ShouldHideSecrets(programs, "a lista de processos, com os argumentos e o ambiente de cada um,");
     }
 }

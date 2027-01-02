@@ -13,7 +13,13 @@ internal sealed record BackupFile(string Name, byte[] Content, DateTimeOffset At
     /// <summary>A cópia de tantos dias e horas atrás. Sem os bytes, são sorteados: quem busca não abre.</summary>
     public static BackupFile From(double daysAgo, byte[]? content = null)
     {
-        var at = TimeProvider.System.GetUtcNow().AddDays(-daysAgo);
+        return From(TimeSpan.FromDays(daysAgo), content);
+    }
+
+    /// <summary>A cópia desta idade. O nome só tem os minutos: ela nasce até 1 minuto mais velha.</summary>
+    public static BackupFile From(TimeSpan age, byte[]? content = null)
+    {
+        var at = TimeProvider.System.GetUtcNow() - age;
         content ??= RandomNumberGenerator.GetBytes(50_000);
         return new BackupFile(NameOf(TimeZoneInfo.ConvertTime(at, SaoPaulo).ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture), content), content, at);
     }
