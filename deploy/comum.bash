@@ -24,7 +24,8 @@ entrar_na_pasta() {
 
   # Vale o que está no .env: o Compose daria preferência a uma variável de mesmo nome exportada no terminal de quem chamou.
   unset JUKER_DOMAIN JUKER_CONTACT JUKER_DB_PASSWORD JUKER_IMAGE JUKER_PUBLIC_URL YOUTUBE_API_KEY JUKER_ALERTS_URL \
-    JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6 JUKER_ENTRADA_V4 JUKER_ENTRADA_V6 COMPOSE_FILE
+    JUKER_HTTP_PORT JUKER_HTTPS_PORT JUKER_SUBNET_V4 JUKER_SUBNET_V6 JUKER_ENTRADA_V4 JUKER_ENTRADA_V6 \
+    COPIA_CHAVE_PUBLICA COPIA_B2_BALDE COPIA_B2_CHAVE_ID COPIA_B2_CHAVE COPIA_SINAL_URL COMPOSE_FILE
 }
 
 # docker compose. Com protegido=sim, ele vai até o fim mesmo com Ctrl+C ou terminal fechado: roda em outra sessão, porque

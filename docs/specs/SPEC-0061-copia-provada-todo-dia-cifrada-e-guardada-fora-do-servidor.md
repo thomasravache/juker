@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, dados-usuario, integracao]
-status: approved
+status: in-progress
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: [SPEC-0059]
@@ -223,19 +223,51 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | Gate | Status | Evidência | Data |
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 8fccdf9 | 2027-01-01 |
-| G1 Red | PENDING | | |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
-| G5 Integração & CI | PENDING | | |
+| G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 148ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 25 aviso(s)) — 01bc8ca | 2027-01-02 |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.82); suítes afetadas 7/14: web exit 0 (duration: 10s 990ms); it_produto exit 0 (duration: 4s 787ms); pacote exit 0 (duration: 20m 42s 545ms); e2e exit 0 (duration: 7m 43s 841ms); arquitetura exit 0 (duration: 3s 880ms); ci exit 0 (duration: 1m 31s 711ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — e14c43f | 2027-01-02 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 190ms) — e14c43f | 2027-01-02 |
+| G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em dac4711, na segunda rodada, e confirmado em e14c43f; ACH-01 a ACH-12 e ACH-15 a ACH-17 fechados; ACH-13, ACH-14 e ACH-18, minor, vão para a pessoa como proposta — e14c43f | 2027-01-02 |
+| G5 Integração & CI | FAIL | a bateria local passou em 66097fb, mas a CI do PR 73 reprovou o job integration (84 de 1460): BackupTimerTests exigia tela vazia do systemd-analyze, e JukerSchema lia os assemblies que DiscoveredTests carrega por um instante; defeitos dos testes, não do produto | 2027-01-02 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2027-01-02 — revisor independente: CHANGES_REQUESTED em bbed149, primeira rodada; 1 major (ACH-01) e 13 minor — 6fb9f1f
+- G2 FAIL 2027-01-02 — build exit 0 (Time Elapsed 00:01:03.79); suítes afetadas 7/14: web exit 0 (duration: 11s 398ms); it_produto exit 0 (duration: 4s 796ms); pacote exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 7m 44s 755ms); arquitetura exit 0 (duration: 3s 978ms); ci exit 0 (duration: 1m 28s 598ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — dac4711
+- G2 PASS 2027-01-02 — depois de 1 reprovação(ões)
+- G4 PASS 2027-01-02 — depois de 1 reprovação(ões)
+- G5 FAIL 2027-01-02 — a bateria local passou em 66097fb, mas a CI do PR 73 reprovou o job integration (84 de 1460): BackupTimerTests exigia tela vazia do systemd-analyze, e JukerSchema lia os assemblies que DiscoveredTests carrega por um instante; defeitos dos testes, não do produto — 66097fb
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-02T09:20:00Z | review | major | prazo-de-dados | buscar-copias.sh: a limpeza das cópias com mais de 21 dias só roda quando a conversa com o B2 dá certo; com a chave recusada por dias, elas passam dos 30 dias prometidos | teste:tests/Juker.IntegrationTests/Package/BackupUpkeepTests.cs | vermelho em b66898c, verde em ab0415c; fechado pelo revisor repetindo a falha com o programa de verdade e um B2 dele (manual) | 2027-07-01 |
+| ACH-02 | 2027-01-02T09:20:00Z | review | minor | roteiro-incompleto | docs/operations.md: o Healthchecks.io avisa uma vez quando o estado muda, e o roteiro diz que o aviso se repete todo dia | teste:tests/Juker.CiTests/Server/OperationsGuideTests.cs | vermelho em b66898c, verde em c6a5d1c; conferido pelo revisor na documentação (manual) | 2027-07-01 |
+| ACH-03 | 2027-01-02T09:20:00Z | review | minor | falso-ok | com a chave pública errada no .env, os dois sinais saem bons para uma cópia que ninguém abre, e o roteiro não manda abrir uma para conferir | teste:tests/Juker.CiTests/Server/OperationsGuideTests.cs | vermelho em b66898c, verde em c6a5d1c; o revisor rodou o passo do roteiro (manual) | 2027-07-01 |
+| ACH-04 | 2027-01-02T09:20:01Z | review | minor | falso-ok | buscar-copias.sh: a cópia que já está no computador nunca é conferida de novo; uma estragada aqui continua dando sinal bom | teste:tests/Juker.IntegrationTests/Package/BackupUpkeepTests.cs | vermelho em b66898c, verde em ab0415c; fechado pelo revisor repetindo a falha (manual) | 2027-07-01 |
+| ACH-05 | 2027-01-02T09:20:02Z | review | minor | falso-ok | um endereço de sinal que não existe mais também responde 200, e os dois scripts não leem a resposta | teste:tests/Juker.IntegrationTests/Package/BackupSignalTests.cs | vermelho em b66898c e 5254c04, verde em ab0415c e 7bd8658; conferido pelo revisor nos dois lados (manual) | 2027-07-01 |
+| ACH-06 | 2027-01-02T09:20:02Z | review | minor | roteiro-incompleto | docs/operations.md: a ordem dos passos para computador roubado manda fazer antes o que já foi feito |  |  |  |
+| ACH-07 | 2027-01-02T09:20:03Z | review | minor | roteiro-incompleto | docs/operations.md: um limite da conta do B2 manda trocar as chaves, o que não resolve | teste:tests/Juker.CiTests/Server/OperationsGuideTests.cs | vermelho em b66898c, verde em c6a5d1c; conferido pelo revisor (manual) | 2027-07-01 |
+| ACH-08 | 2027-01-02T09:20:04Z | review | minor | roteiro-incompleto | docs/operations.md: Perdi o computador não diz como instalar o que falta, e não há o caso de perder o servidor e o computador juntos |  |  |  |
+| ACH-09 | 2027-01-02T09:20:05Z | review | minor | roteiro-incompleto | docs/operations.md: as cópias abertas que o baixar-copia.sh deixou no computador não vencem mais, e o roteiro não manda apagar |  |  |  |
+| ACH-10 | 2027-01-02T09:20:05Z | review | minor | regra-sem-teste | buscar-copias.sh: nenhum teste segura o endereço https do B2 e os tempos de espera | teste:tests/Juker.CiTests/Server/ServerScriptsTests.cs | falha com o defeito plantado e passa sem ele; repetido pelo revisor em dac4711 (manual) | 2027-07-01 |
+| ACH-11 | 2027-01-02T09:20:06Z | review | minor | regra-sem-teste | buscar-copias.sh: os prazos de 2 e de 21 dias podem mudar em um dia sem nenhum teste falhar | teste:tests/Juker.IntegrationTests/Package/BackupUpkeepTests.cs | falha com o defeito plantado e passa sem ele; repetido pelo revisor em dac4711 (manual) | 2027-07-01 |
+| ACH-12 | 2027-01-02T09:20:06Z | review | minor | comportamento-sem-teste | espera pelo Postgres ao ligar, reserva contra duas vezes ao mesmo tempo, limpeza dos nomes de segredo e conferência da trava não têm teste | teste:tests/Juker.IntegrationTests/Package/BackupProofTests.cs | falha com o defeito plantado e passa sem ele, nos dois lados; repetido pelo revisor em dac4711 (manual) | 2027-07-01 |
+| ACH-13 | 2027-01-02T09:20:06Z | review | minor | spec-lacuna | a chave que só grava pode esconder uma cópia no B2 e encurtar a guarda de 22 para cerca de 15 dias, nunca abaixo da trava de 14; a seção 4 diz que não pode encurtar |  |  |  |
+| ACH-14 | 2027-01-02T09:20:06Z | review | minor | mensagem-imprecisa | copia-diaria.sh: com o banco no ar sem nenhum bar, a cópia sai como provada, porque zero é igual a zero |  |  |  |
+| ACH-15 | 2027-01-02T10:58:31Z | review | minor | roteiro-incompleto | docs/operations.md: com uma cópia aberta nas mãos do ladrão, o roteiro não manda trocar as senhas da equipe nem diz que ela também está na cópia |  |  |  |
+| ACH-16 | 2027-01-02T10:58:32Z | review | minor | roteiro-incompleto | docs/operations.md: um passo prometido para o celular pede atalhos com Ctrl, que o teclado do celular não tem |  |  |  |
+| ACH-17 | 2027-01-02T10:58:33Z | review | minor | roteiro-incompleto | docs/operations.md: com roubo e servidor perdido juntos, faltam o aviso sobre os dados, as verificações novas do sinal e a nota sobre a assinatura nova |  |  |  |
+| ACH-18 | 2027-01-02T11:36:37Z | review | minor | roteiro-incompleto | docs/operations.md: no computador roubado, uma sessão SSH que o ladrão já tenha aberta continua valendo |  |  |  |
+| ACH-19 | 2027-01-02T12:41:45Z | ci | major | teste-depende-da-maquina | BackupTimerTests lia também as unidades do systemd da máquina, e JukerSchema os assemblies que outro teste carrega por um instante: 84 testes vermelhos na CI | teste:tests/Juker.IntegrationTests/Package/BackupTimerTests.cs | 4761012 roda o systemd-analyze no Ubuntu do servidor, sem rede, e cobra que uma linha errada nossa apareça; 9a7cee2 parte do Juker.Host: com Juker.ArchitectureTests carregado à parte, o erro da CI se repetiu antes e sumiu depois (manual) | 2027-07-01 |
+| ACH-20 | 2027-01-02T12:41:46Z | ci | minor | teste-depende-da-maquina | tests/Juker.TestKit/DbContextDiscovery.cs percorre tudo o que está no processo, e os testes que o usam podem cair do mesmo jeito (fora dos touches desta spec) |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->

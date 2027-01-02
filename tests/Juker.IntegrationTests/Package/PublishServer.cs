@@ -79,6 +79,18 @@ internal sealed class PublishServer : IAsyncDisposable
     public async Task CopyInAsync(string file, string target, CancellationToken cancellationToken) =>
         Succeeded(await DockerAsync(["cp", "--quiet", file, $"{_name}:{target}"], cancellationToken), $"cp {file}");
 
+    /// <summary>
+    /// Um servidor falso do teste, que atende numa porta de <c>127.0.0.1</c> desta máquina, passa a atender no mesmo endereço dentro do
+    /// servidor. Depois de uma queda de luz, quem liga a ponta de dentro de novo é o comando <c>abrir_porta</c>.
+    /// </summary>
+    public async Task<HostDoor> OpenDoorAsync(Uri address, CancellationToken cancellationToken)
+    {
+        address.Host.Should().Be("127.0.0.1", "o endereço precisa ser o mesmo dos dois lados");
+        var door = new HostDoor(Path.Combine(_clone.Elsewhere, $"{address.Port}"), address.Port);
+        await ShellAsync($"abrir_porta {address.Port}", cancellationToken);
+        return door;
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -116,6 +128,7 @@ internal sealed class PublishServer : IAsyncDisposable
                 "--volume", $"{RepositoryPaths.Combine("tests", "Juker.CiTests", "Publishing")}:/falso/computador:ro",
                 "--volume", $"{RepositoryPaths.Combine(".github", "workflows")}:/falso/workflows:ro",
                 "--volume", $"{_clone.Deploy}:/original:ro",
+                "--volume", $"{_clone.Elsewhere}:/portas",
                 image, "sleep", "infinity",
             ],
             cancellationToken);

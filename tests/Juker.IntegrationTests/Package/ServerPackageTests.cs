@@ -31,13 +31,12 @@ public sealed class ServerPackageTests(SharedPackage shared) : IClassFixture<Sha
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0006:IT-02")]
-    public async Task Publica_no_servidor_e_a_copia_baixada_refaz_o_bar_em_outro()
+    public async Task Publica_no_servidor_e_a_copia_guardada_fora_refaz_o_bar_em_outro()
     {
         // Dado a imagem já testada nesta máquina e um servidor só com os arquivos do pacote e o .env do preparar.sh
         var machine = await shared.OnAirAsync(TestContext.Current.CancellationToken);
         await machine.ComposeAsync(Cancellation, "stop");
         await using var bar = await PreparedAsync();
-        using var server = new FakeServer(bar.Folder);
         var env = EnvExceptImage(bar);
 
         // Quando ela entra no ar lá. O caminho até o servidor, pela versão assinada, está no PublishSwapTests
@@ -50,14 +49,12 @@ public sealed class ServerPackageTests(SharedPackage shared) : IClassFixture<Sha
         EnvExceptImage(bar).Should().Equal(env);
         File.GetUnixFileMode(bar.Folder.EnvFile).Should().Be(OnlyOwnerFile);
 
-        // Dado uma linha gravada lá, na cópia do dia, que é trazida para ~/juker-copias
+        // Dado uma linha gravada lá, na cópia do dia, que fica guardada fora do servidor
         await bar.SqlAsync("create table prova_0006 (texto text); insert into prova_0006 values ('fica')", Cancellation);
         var daily = await bar.Folder.RunAsync(DailyBackup, [], Cancellation);
         daily.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", daily.Screen);
-        var download = await server.RunAsync(machine.Folder, "baixar-copia.sh", [FakeServer.Destination], Cancellation);
-        download.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", download.Screen);
-        var copy = Directory.GetFiles(Path.Combine(server.MachineHome, "juker-copias")).Should().ContainSingle().Subject;
-        download.Output.Should().Contain($"Cópia guardada em {copy}");
+        var copy = Path.Combine(machine.Folder.Elsewhere, "aberta.dump");
+        File.Copy(Backups(bar).Should().ContainSingle().Subject, copy);
 
         // Quando o servidor se perde e um pacote novo, com outra senha, recebe essa cópia
         await bar.ComposeAsync(Cancellation, "stop");

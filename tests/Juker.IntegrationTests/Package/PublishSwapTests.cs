@@ -35,7 +35,7 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await Server.ShellAsync(
             """
             versao v1.9.0 '
-              git rm -q --cached ../README.md; git rm -q servidor/baixar-copia.sh
+              git rm -q --cached ../README.md; git rm -q servidor/conferir-servidor.sh
               mkdir novo; echo novo > novo/arquivo; printf "#!/bin/sh\n" > novo/programa; chmod 755 novo/programa
               mkdir -p copias; echo intruso > .env; echo intruso > .versao-anterior; echo intruso > copias/juker-intruso.dump
               echo "echo intruso" >> servidor/porteiro.sh; echo "echo intruso" >> servidor/publicar-app.sh; echo intruso > servidor/assinantes'

@@ -298,6 +298,13 @@ queda_ao_mudar() { # arquivo ou pasta
   queda
 }
 
+# Um servidor falso do teste, que atende fora deste contêiner, passa a atender aqui, no mesmo endereço.
+abrir_porta() { # porta
+  (setsid socat "TCP-LISTEN:$1,bind=127.0.0.1,reuseaddr,fork" "UNIX-CONNECT:/portas/$1" > /dev/null 2>&1 < /dev/null &)
+  ate "a porta $1 atender" porta_atende "$1"
+}
+porta_atende() { [[ -n "$(ss -Hltn "src 127.0.0.1:$1")" ]]; }
+
 # --- Pedidos que correm ao lado do teste ---
 
 pedir() { runuser -u publicador -- env -i HOME=/home/publicador PATH="$PATH" SSH_ORIGINAL_COMMAND="$1" /usr/local/bin/porteiro juker; }
