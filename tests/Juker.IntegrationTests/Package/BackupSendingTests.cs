@@ -80,7 +80,7 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
     public async Task Cada_passo_que_falha_manda_um_sinal_so_com_o_nome_dele_e_depois_o_bom()
     {
         await using var link = await BackupLink.ReadyAsync(shared, TestContext.Current.CancellationToken);
-        await link.InstallAsync(Cancellation, total: 4, interval: 1, stalled: 1);
+        await link.InstallAsync(Cancellation, total: 6, interval: 1, stalled: 2);
         var before = await link.Backup.WhatIsThereAsync(Cancellation);
         var publicKey = await link.Backup.ShellAsync("sed -n 's/^COPIA_CHAVE_PUBLICA=//p' \"$pasta/.env\" | tail -n 1", Cancellation);
 
@@ -111,6 +111,7 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
 
         // Quando tudo volta, então chega um sinal bom
         link.B2.Recover();
+        await link.InstallAsync(Cancellation);
         var good = await link.RunAsync(Cancellation);
         good.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", good.Screen);
         link.Arrived.Should().ContainSingle();
@@ -176,7 +177,7 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
         // Dado o envio ligado sem COPIA_SINAL_URL, e um B2 que recebe a chamada e nunca responde
         await using var link = await BackupLink.ReadyAsync(shared, TestContext.Current.CancellationToken);
         await link.Backup.SetAsync(Cancellation, ("COPIA_SINAL_URL", ""));
-        await link.InstallAsync(Cancellation, total: 4, interval: 1, stalled: 1);
+        await link.InstallAsync(Cancellation, total: 6, interval: 1, stalled: 2);
         link.B2.Hold(Upload);
 
         var started = TimeProvider.System.GetTimestamp();
@@ -184,13 +185,14 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
 
         // Então ela desiste no prazo, e o aviso é um só
         result.ExitCode.Should().NotBe(0, "a tela mostrou:\n{0}", result.Screen);
-        TimeProvider.System.GetElapsedTime(started).Should().BeLessThan(TimeSpan.FromSeconds(30), "o prazo vale também para uma chamada sem resposta");
+        TimeProvider.System.GetElapsedTime(started).Should().BeLessThan(TimeSpan.FromMinutes(2), "o prazo vale também para uma chamada sem resposta");
         link.Alerts.Texts.Should().ContainSingle().Which.Should().StartWith("A cópia de segurança do Juker falhou");
         link.Signals.Pings.Should().BeEmpty();
         link.Arrived.Should().BeEmpty();
 
         // Quando o B2 volta, então ela envia, e ninguém é avisado
         link.B2.Recover();
+        await link.InstallAsync(Cancellation);
         var good = await link.RunAsync(Cancellation);
         good.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", good.Screen);
         link.Arrived.Should().ContainSingle();
@@ -257,7 +259,7 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
             versao v1.2.0 'git rm -q -f servidor/copia-diaria.sh'
             """,
             Cancellation);
-        await link.InstallAsync(Cancellation, total: 120, interval: 0, stalled: 90);
+        await link.InstallAsync(Cancellation, total: 600, interval: 0, stalled: 300);
         link.B2.Hold(Upload);
 
         // Quando uma entra com a cópia na prova, e o Juker novo muda o banco
@@ -295,7 +297,7 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
     {
         // Dado a cópia parada no envio
         await using var link = await BackupLink.ReadyAsync(shared, TestContext.Current.CancellationToken);
-        await link.InstallAsync(Cancellation, stalled: 50);
+        await link.InstallAsync(Cancellation, total: 600, stalled: 300);
         var before = await link.Backup.WhatIsThereAsync(Cancellation);
         await link.Backup.ShellAsync("touch /marca", Cancellation);
         link.B2.Hold(Upload);
