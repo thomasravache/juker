@@ -295,11 +295,15 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 0 (verde: duration: 4s 813ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 564ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)) — 4511c94 | 2027-01-01 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | rodada 2 em 4cad079: 1 major e 3 minor (ACH-13 a ACH-16); os achados da rodada 1 confirmados como resolvidos | 2027-01-02 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
+
+### Histórico de reprovações
+- G4 FAIL 2027-01-02 — rodada 1 em d6a2525: 2 major e 10 minor (ACH-01 a ACH-12) — 685f4fa
+- G4 FAIL 2027-01-02 — rodada 2 em 4cad079: 1 major e 3 minor (ACH-13 a ACH-16); os achados da rodada 1 confirmados como resolvidos — 685f4fa
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
@@ -322,6 +326,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ACH-10 | 2027-01-02T01:53:56Z | review | minor | roteiro-incompleto | operations.md: a instalação do publicar não diz de qual pasta rodar; outro app no servidor não diz que o script pede repositório e chaves; falta dizer que versão assinada vale |  |  |  |
 | ACH-11 | 2027-01-02T01:53:56Z | review | minor | cache-na-publicacao | ci.yml: o job que publica e atesta a imagem usa cache de pacotes, que quem tem a conta inteira poderia adulterar |  |  |  |
 | ACH-12 | 2027-01-02T01:53:56Z | review | minor | spec-lacuna | publicar.sh: etiqueta sem assinatura abaixo da última versão válida não gera aviso |  |  |  |
+| ACH-13 | 2027-01-02T04:32:01Z | review | major | volta-presa-a-outro-app | publicar-app.sh: com um erro no arquivo de site de outro app, o voltar é desfeito e responde que nenhuma versão ficou pronta; nasceu da correção do ACH-06 |  |  |  |
+| ACH-14 | 2027-01-02T04:32:01Z | review | minor | regra-sem-teste | publicar-app.sh: nenhum teste prova que a entrada recarrega depois de uma troca cortada entre a cópia do site e a recarga |  |  |  |
+| ACH-15 | 2027-01-02T04:32:01Z | review | minor | acesso-ao-que-nao-e-seu | publicar-app.sh: se o Docker não responde na hora de ver se há um app posto à mão, uma primeira versão com defeito o tira do ar |  |  |  |
+| ACH-16 | 2027-01-02T04:32:01Z | review | minor | roteiro-incompleto | operations.md: trocar os programas do servidor não diz para digitar PREPARAR nem que é com o bar fechado |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
