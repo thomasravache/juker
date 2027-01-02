@@ -128,26 +128,33 @@ imagens() { docker image ls --digests --format '{{.Repository}}@{{.Digest}}' | {
 # O que uma recusa não pode mudar: os contêineres, os arquivos dos apps e da entrada, o que ela carregou e quem manda publicar.
 retrato() {
   docker ps --all --quiet --no-trunc | sort | xargs docker inspect --format '{{.Name}} {{.Id}} {{.State.StartedAt}} {{.RestartCount}} {{.State.Running}}'
+  arquivos_do_servidor
+  (cd /srv/apps/entrada && docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/config/ < /dev/null | sha256sum)
+}
+arquivos_do_servidor() {
   find /srv/apps /etc/apps /etc/sudoers.d /home/publicador /usr/local/bin /usr/local/sbin -path "$pasta/copias" -prune -o -printf '%p %y %m %u:%g %l\n' | sort
   find /srv/apps /etc/apps /etc/sudoers.d /home/publicador /usr/local/bin /usr/local/sbin -path "$pasta/copias" -prune -o -type f -exec sha256sum {} + | sort -k 2
-  (cd /srv/apps/entrada && docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/config/ < /dev/null | sha256sum)
 }
 
 # --- Guardar o servidor e voltar a ele ---
 
-# A pasta de cada um continua a mesma, porque a entrada a tem montada, e a trava é nela: só o que está dentro é trocado.
-guardados=(/srv/apps/juker /srv/apps/entrada /etc/apps /var/lib/publicar-app /var/log/publicar-app /github /trabalho)
+# A pasta de cada um continua a mesma, porque a entrada a tem montada, e a trava é nela: só o que está dentro é trocado. Aqui está
+# tudo o que uma publicação, ou o preparar-servidor.sh rodando de novo, muda.
+guardados=(
+  /srv/apps/juker /srv/apps/entrada /etc/apps /var/lib/publicar-app /var/log/publicar-app /github /trabalho
+  /home/publicador /etc/sudoers.d /usr/local/bin/porteiro /usr/local/sbin/publicar-app /etc/systemd/system /falso/estado
+)
 guardar() { # nome
   local existem=() lugar
   for lugar in "${guardados[@]}"; do [[ ! -e "$lugar" ]] || existem+=("$lugar"); done
   tar -C / -cf "/guardado-$1.tar" "${existem[@]}" 2> /dev/null
-  [[ "$1" == vazio ]] || { imagens > "/guardado-$1.imagens"; retrato > "/guardado-$1.retrato"; }
+  arquivos_do_servidor > "/guardado-$1.arquivos"
+  [[ "$1" == vazio ]] || imagens > "/guardado-$1.imagens"
 }
 # Só mexe no que mudou, para um teste que não mudou nada custar pouco.
 repor() { # nome
   queda
-  rm -rf /chave/* /parar/* /fora /computador /usr/bin/jq
-  echo 20480 > /falso/estado/disco-livre
+  rm -rf /chave/* /parar/* /fora /computador /usr/bin/jq /tmp/ao-lado
   local lugar atual
   for lugar in "${guardados[@]}"; do
     [[ ! -e "$lugar" ]] || find "$lugar" -mindepth 1 -delete
@@ -165,6 +172,8 @@ repor() { # nome
   for atual in $(imagens); do
     grep -qsxF "$atual" "/guardado-$1.imagens" || docker image rm -f "$atual" > /dev/null
   done
+  # O que escapasse daqui faria um teste depender do que rodou antes dele
+  diff "/guardado-$1.arquivos" <(arquivos_do_servidor) >&2 || { echo 'O repor não devolveu o servidor como era' >&2; exit 1; }
 }
 
 # --- Quem olha de fora e o azar ---
@@ -254,7 +263,9 @@ cortar_ssh() {
   ate 'a sessão do SSH fechar' sem_sessao
 }
 sem_sessao() { ! pgrep -f '^sshd: publicador' > /dev/null; }
-esperar_parada() { ate "chegar em $1. O pedido mostrou: $(cat /tmp/ao-lado 2> /dev/null)" test -e "/parar/$1.chegou"; }
+esperar_parada() { # ponto
+  (ate "chegar em $1" test -e "/parar/$1.chegou") || { echo "O pedido mostrou: $(cat /tmp/ao-lado 2> /dev/null || true)" >&2; exit 1; }
+}
 ate() { # o que se espera, comando
   local o_que="$1" fim=$((SECONDS + 40))
   shift
