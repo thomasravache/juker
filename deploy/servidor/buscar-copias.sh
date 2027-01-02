@@ -28,6 +28,8 @@ readonly NOVA_O_BASTANTE=$((2 * DIA))
 # Os intervalos como [a-z] valem só para as letras sem acento, e a ordem dos nomes é a das datas.
 export LC_ALL=C
 umask 077
+# Os segredos moram nestas variáveis. Uma de mesmo nome, exportada por quem chama, os levaria ao ambiente dos outros programas.
+unset resposta senha mestra passe grava le chave_do_b2 campo sinal sinal_copia sinal_busca
 
 falhar() {
   echo "$1" >&2
@@ -110,6 +112,8 @@ conversar() { # a linha secreta, argumentos do curl; o que não vai para um arqu
   elif [[ "$situacao" == @(408|429|5??) ]]; then
     desistir fora "O B2 não está atendendo agora (resposta $situacao)."
   elif [[ "$situacao" != 200 ]]; then
+    # Num download, a recusa foi para o arquivo.
+    [[ -n "$resposta" || ! -s "$pela_metade" ]] || resposta="$(head -c 2000 -- "$pela_metade" | tr -d '\0')"
     motivo="$(printf '%s' "$resposta" | jq -r '.code | strings' 2> /dev/null)" || true
     [[ "$motivo" =~ ^[a-z0-9_]+$ ]] || motivo="sem motivo"
     desistir busca "O B2 recusou a chave ou o pedido (resposta $situacao, $motivo)."
@@ -194,7 +198,7 @@ preparar_chave() { # segunda via, ou nada
   [[ -n "$origem" || ! -e "$chave" ]] || origem="$chave"
   pela_metade="$(mktemp "$guardados/.chave-XXXXXX")"
   if [[ -n "$origem" ]]; then
-    [[ "$origem" != "$chave" ]] || echo "Uma instalação que não terminou deixou a chave em $chave. Vou usar essa mesma."
+    [[ "$origem" != "$chave" ]] || echo "A chave que abre as cópias já está em $chave. Vou usar essa mesma."
     cat -- "$origem" > "$pela_metade"
     perguntar_segredo "Senha desta chave: "
     senha="$resposta"
@@ -209,7 +213,6 @@ preparar_chave() { # segunda via, ou nada
     { CHAVE="$pela_metade" com_senha 'age-keygen | age -p -a > "$CHAVE"' "$senha" "$senha" && ler_publica "$pela_metade"; } ||
       falhar "A chave não foi criada. Nada mudou."
   fi
-  # Nenhum segredo fica na memória além do preciso.
   unset senha resposta
   sync -- "$pela_metade"
   mv -fT -- "$pela_metade" "$chave"
@@ -291,17 +294,20 @@ guardar() { # sinal da cópia, sinal da busca
   } > "$para_o_servidor"
   apagar_chaves_antigas
 
-  # O caminho vai entre aspas, e o systemd lê de outro jeito estes três caracteres.
+  # O caminho vai entre aspas, e o systemd lê de outro jeito estes quatro caracteres. Quem o recebe é o bash: no lugar do programa, o
+  # systemd recusaria uma pasta com apóstrofo no nome.
   programa="$(readlink -f -- "${BASH_SOURCE[0]}")"
   programa="${programa//\\/\\\\}"
   programa="${programa//\"/\\\"}"
   programa="${programa//%/%%}"
+  programa="${programa//\$/\$\$}"
   mkdir -p -- "$relogios"
-  printf '%s\n' "[Unit]" "Description=Busca das cópias do Juker" "" "[Service]" "Type=oneshot" "ExecStart=\"$programa\" buscar" \
+  printf '%s\n' "[Unit]" "Description=Busca das cópias do Juker" "" "[Service]" "Type=oneshot" "ExecStart=/bin/bash \"$programa\" buscar" \
     > "$relogios/juker-copias.service"
   printf '%s\n' "[Unit]" "Description=Busca das cópias do Juker, todo dia" "" "[Timer]" "OnCalendar=$HORARIO" "Persistent=true" "" \
     "[Install]" "WantedBy=timers.target" > "$relogios/juker-copias.timer"
-  { systemctl --user daemon-reload && systemctl --user enable --quiet --now juker-copias.timer; } ||
+  # O "enable --now" diz que deu certo mesmo quando o relógio não liga.
+  { systemctl --user daemon-reload && systemctl --user enable --quiet juker-copias.timer && systemctl --user start juker-copias.timer; } ||
     falhar "O relógio da busca não ligou. Rode o instalar de novo."
 
   pela_metade="$(mktemp "$guardados/.configuracao-XXXXXX")"
@@ -322,7 +328,7 @@ ler_nome() { # nome; a hora fica em $feita
 
 # A cópia mais nova daqui: o nome em $mais_nova e a idade em $idade. Sem nenhuma, o nome fica vazio.
 achar_mais_nova() {
-  local arquivo
+  local arquivo feita
   mais_nova="" idade=0
   for arquivo in "$pasta"/juker-*.dump.age; do
     if [[ -e "$arquivo" && "${arquivo##*/}" > "$mais_nova" ]] && ler_nome "${arquivo##*/}"; then
@@ -439,7 +445,7 @@ buscar() {
     passo=recusada
   elif [[ -z "$mais_nova" ]] || ((idade > NOVA_O_BASTANTE)); then
     passo=velha
-    echo "A cópia mais nova daqui é ${mais_nova:-nenhuma}. Era para haver uma de até 2 dias." >&2
+    echo "Aqui não há cópia de até 2 dias. A mais nova: ${mais_nova:-nenhuma}." >&2
   elif [[ -n "$erro" ]]; then
     falhar "Não trouxe tudo. Amanhã a busca tenta de novo."
   fi
