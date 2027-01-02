@@ -294,12 +294,12 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
     [Trait("Spec", "SPEC-0061:IT-01")]
     public async Task No_servidor_de_verdade_ela_fala_com_o_B2_por_https_e_tenta_por_30_minutos()
     {
-        // Os outros testes trocam estas duas constantes: aqui vale o que está no repositório
+        // Os outros testes trocam estas constantes: aqui vale o que está no repositório
         await shared.OnAirAsync(TestContext.Current.CancellationToken);
 
         (await shared.Server.LinesAsync(
-            "sed -nE 's/^(readonly )?(B2|ESPERA)=//p' /original/servidor/copia-diaria.sh | tr -d \"\\\"'\"", Cancellation))
-            .Should().BeEquivalentTo("https://api.backblazeb2.com", "1800");
+            "sed -nE 's/^(readonly )?((B2|ESPERA|INTERVALO|SEM_RESPOSTA)=)/\\2/p' /original/servidor/copia-diaria.sh | tr -d \"\\\"'\"", Cancellation))
+            .Should().BeEquivalentTo("B2=https://api.backblazeb2.com", "ESPERA=1800", "INTERVALO=60", "SEM_RESPOSTA=60");
     }
 
     private static void ShouldNotTellOnTheBar(SignalPing ping) =>
