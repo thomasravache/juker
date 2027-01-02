@@ -436,7 +436,7 @@ Parou no meio? Rode de novo: ele continua de onde parou. A chave já estava cria
 
 **4. A segunda via.** Guarde no cofre de senhas a senha das cópias e, como anexo, o arquivo `~/.config/juker-copias/chave-das-copias.age`. **Sem os dois, ninguém abre as cópias**, nem você, nem o Backblaze.
 
-**5. O servidor.** Ele já foi preparado antes de existir esta parte? Rode nele, com o bar fechado, `sudo /srv/apps/juker/servidor/preparar-servidor.sh`, que instala o `age`. Depois:
+**5. O servidor.** Ele já foi preparado antes de existir esta parte? Publique a versão mais nova e, com o bar fechado, rode nele `sudo /srv/apps/juker/servidor/preparar-servidor.sh`, que instala o `age`. Depois:
 
 1. Nesta máquina, mande o arquivo com as cinco linhas para a sua pasta pessoal do servidor:
    ```bash
@@ -461,11 +461,11 @@ Parou no meio? Rode de novo: ele continua de onde parou. A chave já estava cria
 
 **Conferir tudo.** Um endereço de sinal errado não dá erro nenhum: a única prova é ver o sinal chegar. Por isso, olhe os dois no site:
 
-1. No servidor, faça uma cópia agora com `sudo systemctl start juker-copia.service`. Leva até 10 minutos.
-2. No Healthchecks.io, a verificação `copia` fica verde, com a hora de agora. Não ficou? No servidor, rode `sudo journalctl -u juker-copia.service -n 30` e mostre ao agente.
+1. No servidor, faça uma cópia agora com `sudo systemctl start juker-copia.service`. Com a internet boa, leva poucos minutos. Depois, `sudo journalctl -u juker-copia.service -n 30` mostra `Cópia pronta`, `Cópia provada` e `Cópia enviada`.
+2. No Healthchecks.io, a verificação `copia` fica verde, com a hora de agora. Não ficou? Leia de novo o que o servidor mostrou. Apareceu `A cópia ficou só no servidor`? Falta no `.env` a linha que ele diz: refaça a parte 5. É outra coisa? Mostre ao agente.
 3. Nesta máquina, na pasta `deploy`, rode `./servidor/buscar-copias.sh buscar`. Ele termina em `Tudo certo` e diz o nome da cópia mais nova.
 4. No Healthchecks.io, a verificação `busca` também fica verde, com a hora de agora. Ficou verde a outra? Os endereços estão trocados: siga "Chaves do B2 e endereços de sinal", no título "Trocar segredos".
-5. Ainda nesta máquina, `systemctl --user list-timers juker-copias.timer` mostra a próxima busca, às 08:00.
+5. Ainda nesta máquina, `systemctl --user list-timers juker-copias.timer` mostra a próxima busca, às 08:00. No servidor, `systemctl list-timers juker-copia.timer` mostra a próxima cópia, às 04:30.
 
 **Quando a busca roda.** Todo dia às 8 horas, com este computador ligado e a sua sessão aberta, ou seja, depois de você entrar com a sua senha. Bloquear a tela não atrapalha. Estava desligado, ou ninguém tinha entrado? Ela roda assim que você entrar.
 
@@ -485,12 +485,12 @@ O servidor copia os dados toda madrugada, às 04:30. Ele abre a cópia num banco
 
 A mais nova do servidor e a daqui não somem sozinhas. Uma cópia aberta tem dados de clientes: não mande para ninguém nem ponha em pasta compartilhada, e apague assim que terminar.
 
-**Chegou um aviso?** O Healthchecks.io diz qual verificação falhou. O nome do passo está no registro dela, no site: abra a linha vermelha mais nova. Sem nome nenhum, o sinal é que não chegou: veja se o servidor ou este computador está ligado e com internet.
+**Chegou um aviso?** O Healthchecks.io diz qual verificação falhou. O nome do passo está no registro dela, no site: abra a linha vermelha mais nova. Sem nome nenhum, o sinal é que não chegou: veja se o servidor ou este computador está ligado e com internet. Se o servidor está sem a linha `COPIA_SINAL_URL`, o aviso dele chega pelo `JUKER_ALERTS_URL`, sem o nome do passo.
 
-- `copia`: o servidor não conseguiu copiar o banco. Entre nele, rode `sudo journalctl -u juker-copia.service -n 30` e mostre ao agente no mesmo dia.
-- `prova`: a cópia foi feita, mas não abriu direito, e por isso não saiu do servidor. Não apague as antigas. Mostre ao agente no mesmo dia o que aparece com `sudo journalctl -u juker-copia.service -n 30`.
-- `cifra`: a cópia serve, mas o servidor não conseguiu cifrá-la. Falta o `age` nele, ou a linha `COPIA_CHAVE_PUBLICA` está errada. Refaça a parte 5 de "Ligar as cópias".
-- `envia`: o servidor tentou por 30 minutos, e o B2 não recebeu. Veja no site do B2 se a conta está em ordem e se algum limite foi atingido. Passou? A cópia da noite seguinte vai sozinha. Repetiu? Troque as chaves, em "Trocar segredos".
+- `copia`: o servidor não conseguiu copiar o banco: ele estava parado, o disco encheu ou uma versão entrava no ar na mesma hora. No servidor, leia o motivo com `sudo journalctl -u juker-copia.service -n 30` e veja o espaço com `df -h /`. Faça outra cópia com `sudo systemctl start juker-copia.service`. Falhou de novo? Mostre ao agente no mesmo dia.
+- `prova`: a cópia foi feita, mas não abriu ou não ficou igual ao banco, e por isso não saiu do servidor. Faça outra com `sudo systemctl start juker-copia.service`. Falhou de novo? Não conte com a cópia desse dia nem apague as antigas, e mostre ao agente o que aparece com `sudo journalctl -u juker-copia.service -n 30`.
+- `cifra`: a cópia serve, mas o servidor não conseguiu cifrá-la. Leia o motivo com `sudo journalctl -u juker-copia.service -n 30`. Falta o `age`? Rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh`. É a `COPIA_CHAVE_PUBLICA`? Troque as chaves, em "Trocar segredos", que refaz as cinco linhas. Não é nenhum dos dois? Veja o espaço com `df -h /`.
+- `envia`: o servidor tentou por 30 minutos, e o B2 não recebeu. A cópia continua no servidor. Leia o motivo com `sudo journalctl -u juker-copia.service -n 30`. `401` é a chave, e `não é do balde` é a linha `COPIA_B2_BALDE`: nos dois, troque as chaves, em "Trocar segredos". `cap_exceeded` é o limite da conta: veja **Caps & Alerts** no site do B2. `não respondeu` é a internet ou o B2 fora do ar: espere. Depois, mande de novo com `sudo systemctl start juker-copia.service`.
 - `busca`: este computador não conseguiu buscar, e isso não se conserta sozinho. Rode `./servidor/buscar-copias.sh buscar` na pasta `deploy` e leia o motivo. É o disco? Libere espaço. É a chave ou o pedido recusado? Troque as chaves, em "Trocar segredos".
 - `recusada`: chegou do B2 um arquivo que não é uma cópia verdadeira, e ele não foi guardado aqui. Siga "Uma cópia recusada", logo abaixo.
 - `velha`: a cópia mais nova daqui tem mais de 2 dias. Veja primeiro a verificação `copia`: se ela está vermelha, o problema é no servidor. Está verde? Rode `./servidor/buscar-copias.sh buscar` e mostre ao agente.
@@ -540,7 +540,7 @@ Ele pede a senha das cópias e cria o `~/aberta.dump`, que serve para o `restaur
 
 **Desligou o Juker de vez?** A cópia mais nova não some sozinha. Apague as que sobrarem:
 
-1. No servidor, `sudo rm -r /srv/apps/juker/copias`.
+1. No servidor, pare a cópia da madrugada com `sudo systemctl disable --now juker-copia.timer`. O `preparar-servidor.sh` liga essa cópia de novo, se você o rodar. Depois, apague as cópias com `sudo rm -r /srv/apps/juker/copias`.
 2. Nesta máquina, desligue a busca com `systemctl --user disable --now juker-copias.timer` e apague as cópias com `rm -r ~/juker-copias`.
 3. No site do B2, espere 24 dias: as cópias saem sozinhas. Depois, apague o balde e a conta.
 4. Apague as duas verificações do Healthchecks.io e, por último, `rm -r ~/.config/juker-copias` e a segunda via do cofre.
