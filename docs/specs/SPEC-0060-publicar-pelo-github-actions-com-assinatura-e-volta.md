@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso, integracao]
-status: in-progress
+status: implemented
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: [SPEC-0059]
@@ -268,24 +268,24 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 ## 11. Checklist de Implementação
 **Fase 1: servidor**
 - [x] Red: UT-03, IT-02, IT-03 e IT-04, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
-- [ ] Green: porteiro, `publicar-app`, as saídas do `atualizar.sh` e o passo 7 do `preparar-servidor.sh`
-- [ ] Refactor e validação (G2/G3)
+- [x] Green: porteiro, `publicar-app`, as saídas do `atualizar.sh` e o passo 7 do `preparar-servidor.sh`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: computador**
 - [x] Red: UT-02, UT-04, UT-05 e IT-01, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
-- [ ] Green: `publicar.sh` novo
-- [ ] Refactor e validação (G2/G3)
+- [x] Green: `publicar.sh` novo
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: GitHub Actions e roteiro**
 - [x] Red: UT-01, UT-06, UT-07 e o `OperationsGuideTests`, com a tag `SPEC-0060:<ID>`, falhando pelo motivo certo
-- [ ] Green: `publicar.yml`, o atestado no `ci.yml`, `docs/operations.md`, `docs/ci.md` e `AGENTS.md`; saem o `publicar.sh` antigo e o `cloud-init.yaml`
-- [ ] Refactor e validação (G2/G3)
+- [x] Green: `publicar.yml`, o atestado no `ci.yml`, `docs/operations.md`, `docs/ci.md` e `AGENTS.md`; saem o `publicar.sh` antigo e o `cloud-init.yaml`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -298,8 +298,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em 55878ff, na terceira rodada; ACH-01 a ACH-08, ACH-10 a ACH-16 resolvidos; ACH-09 aceito como está; ACH-17 a ACH-19, minor, seguem para uma spec pequena; depois da revisão só mudou o teto de tempo de um job da CI — adb5d67 | 2027-01-02 |
 | G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:01:01.45); test exit 0 (duration: 20m 23s 405ms); test_integration exit 0 (duration: 19m 31s 619ms); test_e2e exit 0 (duration: 7m 42s 030ms); arch_test exit 0 (duration: 3s 819ms); security_scan exit 0 ([90m3:42AM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — 31e2edf | 2027-01-02 |
 | H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-02 |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2027-01-02 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — e878938 (árvore suja) | 2027-01-02 |
 
 ### Histórico de reprovações
 - G4 FAIL 2027-01-02 — rodada 1 em d6a2525: 2 major e 10 minor (ACH-01 a ACH-12) — 685f4fa
@@ -339,38 +339,56 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+A publicação do Juker pelo GitHub Actions, com a assinatura da pessoa. No computador, `publicar juker` mostra o que mudou desde a última versão, confere a CI e a origem da imagem, pede a senha e assina. O `publicar.yml` só leva o pedido. No servidor, o `porteiro` aceita três pedidos (publicar, voltar e situação), e o `publicar-app` confere a assinatura, troca a versão e devolve a anterior se a nova não ficar pronta. O `preparar-servidor.sh` ganhou o passo 7, que liga tudo isso. O `docs/operations.md` ensina a ligar, publicar, voltar e desligar.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes de `b525900` a `c99aa83`, e os da revisão em `5f131f5`, `0238ab7`, `31165e2`, `281fcdc`, `0605a53`, `af2255f`, `972ad9c`, `5363df0` e `55878ff`; código em `6250857`, `20d2af6`, `9209497`, `c0cd26f`, `527ef92`, `f73f999`, `900943b`, `a28f5c8`, `f73c2a5`, `4cad079`, `68c7143` e `103c899`.
+
+- A chave do GitHub só fala com o `porteiro`: não abre terminal, túnel nem cópia de arquivos.
+- A etiqueta assinada leva o código da imagem. Renomeada, adulterada, de outra chave, de outro app ou fora da `main`, é recusada, e cada assinatura vale uma troca só.
+- Os arquivos de uma versão são conferidos pelo Compose e pelo Caddy antes de tocar no que está no ar.
+- O registro do Actions é público e só recebe as frases da tabela; o detalhe fica no servidor, só para o root.
+- Uma troca cortada no meio aparece na situação, e o voltar a resolve. O revisor cortou a troca em 72 pontos, e a versão, os arquivos e o estado bateram em todos.
+- Os testes sobem um servidor inteiro num contêiner, com Docker, SSH, sudo e git de verdade. O GitHub é de mentira.
+- O G4 reprovou duas vezes (ACH-01 a ACH-16) e aprovou na terceira.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | `publicar.yml` só dispara à mão, só usa o ambiente `producao` a partir da `main`, tem `concurrency` sem cancelar e nenhuma permissão além das mínimas; os segredos só… | PASS | `OperationsGuideTests.cs`, `ImageAttestationTests.cs`, `PublishWorkflowContractTests.cs`, `WorkflowLintTests.cs`; CI 53256604778 do PR 72 |
+| UT-02 | Tudo aparece, pelo título do PR e não pelo nome do ramo; o que pede atenção sai à parte; e o número segue o maior tipo e passa de qualquer etiqueta. Sem nada novo, só… | PASS | `WhatGoesInTests.cs`; CI 53256604778 do PR 72 |
+| UT-03 | Só os três certos passam | PASS | `DoorkeeperScriptTests.cs`, `ServerScriptsTests.cs`; CI 53256604778 do PR 72 |
+| UT-04 | Nenhuma etiqueta é enviada, nenhum workflow é chamado e a frase diz o motivo; e o atestado é pedido com o `ci.yml`, a `main` e o commit que vai ser assinado | PASS | `FakeGitHubTests.cs`, `RefusalToSignTests.cs`; CI 53256604778 do PR 72 |
+| UT-05 | Nada disso é usado, a etiqueta sai com a chave certa e pela conta do app, e a conta ativa continua a mesma; `publicar atualizar` instala o da última versão assinada,… | PASS | `InstalledProgramTests.cs`, `SigningKeyTests.cs`; CI 53256604778 do PR 72 |
+| UT-06 | Mostra a frase e sai com 0 no ar, 3 quando a de antes continua e 4 quando nenhuma ficou pronta, o site não respondeu de fora ou a conexão falhou | PASS | `ServerAnswerTests.cs`, `OperationsGuideTests.cs`; CI 53256604778 do PR 72 |
+| UT-07 | Só sai uma frase da tabela | PASS | `PublishWorkflowContractTests.cs`, `PublishWorkflowRunTests.cs`; CI 53256604778 do PR 72 |
+| IT-01 | Ela responde, o que ela mudou no `site.caddy` aparece pela entrada, uma linha gravada antes continua lá, `.env`, porteiro e `assinantes` têm os mesmos bytes e só… | PASS | `FakeGitHubTests.cs`, `PublishJourneyTests.cs`; CI 53256604778 do PR 72 |
+| IT-02 | `v1.0.0` responde de novo com os arquivos dela, a saída é 3, a resposta é só a frase da tabela e um segundo site na entrada não cai; com a anterior também quebrada, a… | PASS | `PublishSwapTests.cs`, `UpdateExitCodeTests.cs`; CI 53256604778 do PR 72 |
+| IT-03 | Cada uma é recusada com a frase dela, a versão no ar não reinicia, o segundo site não cai, e a assinada certa passa | PASS | `RefusedVersionTests.cs`; CI 53256604778 do PR 72 |
+| IT-04 | Tudo é recusado; `situacao` funciona | PASS | `PublishAccessTests.cs`, `PublishSwapTests.cs`, `PublisherSetupTests.cs`; CI 53256604778 do PR 72 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — Uma publicação por vez, com a mesma trava da cópia do banco (IT-03); SSH cortado não interrompe a troca (IT-02); recusa com menos de 5 GB livres (IT-03); nenhum valor do `.env` no registro (IT-03); registro de 30 dias; custo zero. Os tempos de 5 minutos para publicar e 2 para voltar serão medidos no servidor de verdade
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — `AGENTS.md`, `docs/operations.md` e `docs/ci.md` nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova ainda. ACH-17 a ACH-19 são menores e vão para a pessoa como proposta, junto com os da SPEC-0059, depois da SPEC-0062: um teste para quando o Docker não responde, a frase do registro com a entrada parada e a proteção de um segundo app posto à mão. Na mesma proposta: o `conferir-servidor.sh` avisar de arquivo de site com erro, que derrubaria todos os sites no próximo reinício. A publicação pelo GitHub de verdade, com ambiente, GHCR e atestado, só é provada na primeira vez, com a pessoa (IMP-04 da SPEC-0006).
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 72, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova ainda. ACH-17 a ACH-19 são menores e vão para a pessoa como proposta, junto com os da SPEC-0059, depois da SPEC-0062: um teste para quando o Docker não responde, a frase do registro com a entrada parada e a proteção de um segundo app posto à mão. Na mesma proposta: o `conferir-servidor.sh` avisar de arquivo de site com erro, que derrubaria todos os sites no próximo reinício. A publicação pelo GitHub de verdade, com ambiente, GHCR e atestado, só é provada na primeira vez, com a pessoa (IMP-04 da SPEC-0006).
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0060`. -->
