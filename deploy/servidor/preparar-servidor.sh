@@ -149,7 +149,7 @@ Isto prepara este servidor para o app $app. O que já estiver certo fica como es
   3. pastas $apps, $apps/$app e $entrada: do root, e só o grupo sudo lê
   4. firewall ligado, aberto só para o SSH (${ssh//$'\n'/, }) e para o site (80 e 443)$aviso_do_ssh
      Portas abertas hoje que vão fechar:$vao_fechar
-  5. correções de segurança automáticas, com reinício às 07:00 quando precisar; horário de São Paulo; cópia do $app às 04:30
+  5. correções de segurança automáticas, com reinício às 07:00 quando precisar; horário de São Paulo; cópia do $app às 04:30, com o programa age, que a cifra
   6. rede entrada-$app, e a entrada nas portas 80 e 443. Se ela já está no ar, os sites param por uns 2 segundos
   7. publicação: os programas porteiro e publicar-app, quem assina as versões do $app e a chave que o GitHub usa
 FIM
@@ -312,6 +312,8 @@ por "$temporaria/apt" /etc/apt/apt.conf.d/90servidor
 systemctl enable --quiet --now apt-daily.timer apt-daily-upgrade.timer
 [[ "$(timedatectl show --property=Timezone --value)" == America/Sao_Paulo ]] || timedatectl set-timezone America/Sao_Paulo
 
+# Cifra a cópia antes de ela sair daqui.
+instalado age || instalar age
 copia="$apps/$app/servidor/copia-diaria.sh"
 cat > "$temporaria/service" << FIM
 [Unit]
