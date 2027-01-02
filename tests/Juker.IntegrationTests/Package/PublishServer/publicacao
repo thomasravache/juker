@@ -410,7 +410,9 @@ mudanca_pronta() { # versão, comandos
   sed -n '/^jobs:/,$s/^  \([a-z0-9_-]*\):.*/\1/p' /falso/workflows/ci.yml > /tmp/jobs
   jq --arg commit "$commit" --arg codigo "$codigo" --rawfile manifesto /tmp/manifesto --rawfile jobs /tmp/jobs '
     .imagens[$commit] = [$manifesto]
-    | .atestados += [{imagem: $codigo, commit: $commit, workflow: ".github/workflows/ci.yml", ref: "refs/heads/main", repositorio}]
+    | .atestados += [{
+        imagem: $codigo, commit: $commit, workflow: ".github/workflows/ci.yml", ref: "refs/heads/main", repositorio, maquina: "github-hosted"
+      }]
     | .execucoes += [{
         id: 1001, nome: "ci", arquivo: ".github/workflows/ci.yml", titulo: "a mudança", evento: "push", ramo: "main", commit: $commit,
         status: "completed", conclusao: "success", em: "2027-01-01T10:00:00Z", registro: [],
