@@ -425,18 +425,19 @@ limpar() {
 }
 
 # O sinal bom vai vazio; o de falha leva só o nome do passo. O endereço é segredo, e por isso o erro do curl não aparece. Falha só
-# quando o endereço não existe mais, que a pessoa precisa consertar: nesse caso, o Healthchecks.io também responde 200, com
-# "OK (not found)".
+# quando alguém apagou a verificação no site, que a pessoa precisa consertar: o Healthchecks.io também responde 200, e só o texto diz.
 avisar() { # nome do passo, ou nada
-  local codigo=0 dito
-  dito="$(printf 'url = "%s"\n' "$sinal${1:+/fail}" |
-    curl -q --config - --silent --fail-with-body --globoff --max-time 20 --retry 2 --data-raw "${1:-}" 2> /dev/null)" || codigo=$?
-  if [[ "$dito" == *"not found"* ]]; then
+  local dito
+  # Só o começo da resposta, que não vai para a tela. O resto é lido e jogado fora, para o curl não acusar um erro.
+  if ! dito="$(printf 'url = "%s"\n' "$sinal${1:+/fail}" |
+    curl -q --config - --silent --fail --globoff --max-time 20 --retry 2 --data-raw "${1:-}" 2> /dev/null |
+    { head -c 100 | tr -d '\0\r\n'; cat > /dev/null; })"; then
+    echo "O sinal não chegou ao serviço de avisos." >&2
+  elif [[ "$dito" == "OK (not found)" ]]; then
     echo "O endereço do sinal da busca não existe mais no Healthchecks.io, e nenhum aviso chega." \
-      "Ponha outro, como em \"Trocar segredos\", no docs/operations.md." >&2
+      "O que fazer está em \"Cópias e restauração\", no docs/operations.md." >&2
     return 1
   fi
-  ((codigo == 0)) || echo "O sinal não chegou ao serviço de avisos." >&2
 }
 
 ler_configuracao() {
