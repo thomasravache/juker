@@ -47,7 +47,7 @@ internal sealed class NightlyBackup
         load.ExitCode.Should().Be(0, "as migrations precisam entrar no banco. Tela:\n{0}", load.Screen);
         (await backup.ShellAsync("banco juker -c 'select (select count(*) from venues.venues), (select count(*) from venues.staff)' < /dev/null", cancellationToken))
             .Should().Be("2|3");
-        await backup.ShellAsync("rm -rf \"$pasta/copias\"", cancellationToken);
+        await backup.ShellAsync("rm -rf \"$pasta/copias\" && mkdir -m 700 \"$pasta/copias\"", cancellationToken);
         await backup.SetAsync(cancellationToken, ("JUKER_ALERTS_URL", ""));
         return backup;
     }

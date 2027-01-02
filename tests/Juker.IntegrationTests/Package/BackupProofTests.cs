@@ -60,7 +60,7 @@ public sealed class BackupProofTests(SharedPublishServer shared)
         inbox.ShouldNotAppearIn(screen);
 
         // E do banco descartável não sobra nada, nem os dados
-        (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(WithBackupFolder(before));
+        (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(before);
     }
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
@@ -113,7 +113,7 @@ public sealed class BackupProofTests(SharedPublishServer shared)
             inbox.ShouldNotAppearIn(result.Screen);
 
             // E nada sobra
-            (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(WithBackupFolder(before), what);
+            (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(before, what);
         }
 
         // Quando a causa some, então a próxima dá certo
@@ -137,10 +137,6 @@ public sealed class BackupProofTests(SharedPublishServer shared)
         // Quando chega a vez seguinte, então ela funciona, e não sobra nada das duas
         var next = await backup.RunAsync(Cancellation);
         next.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", next.Screen);
-        (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(WithBackupFolder(before));
+        (await backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(before);
     }
-
-    // A primeira cópia cria a pasta dela.
-    private static IEnumerable<string> WithBackupFolder(string[] before) =>
-        before.Append("/srv/apps/juker/copias d 700 root").Order(StringComparer.Ordinal);
 }
