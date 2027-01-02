@@ -31,7 +31,7 @@ public sealed class ServerPackageTests(SharedPackage shared) : IClassFixture<Sha
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0006:IT-02")]
-    public async Task Publica_no_servidor_e_a_copia_baixada_refaz_o_bar_em_outro()
+    public async Task Publica_no_servidor_e_a_copia_guardada_fora_refaz_o_bar_em_outro()
     {
         // Dado a imagem já testada nesta máquina e um servidor só com os arquivos do pacote e o .env do preparar.sh
         var machine = await shared.OnAirAsync(TestContext.Current.CancellationToken);
