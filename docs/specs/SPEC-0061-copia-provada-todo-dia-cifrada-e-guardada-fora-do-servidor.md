@@ -227,7 +227,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.82); suítes afetadas 7/14: web exit 0 (duration: 10s 990ms); it_produto exit 0 (duration: 4s 787ms); pacote exit 0 (duration: 20m 42s 545ms); e2e exit 0 (duration: 7m 43s 841ms); arquitetura exit 0 (duration: 3s 880ms); ci exit 0 (duration: 1m 31s 711ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — e14c43f | 2027-01-02 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 190ms) — e14c43f | 2027-01-02 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em dac4711, na segunda rodada, e confirmado em e14c43f; ACH-01 a ACH-12 e ACH-15 a ACH-17 fechados; ACH-13, ACH-14 e ACH-18, minor, vão para a pessoa como proposta — e14c43f | 2027-01-02 |
-| G5 Integração & CI | PENDING | | |
+| G5 Integração & CI | FAIL | a bateria local passou em 66097fb, mas a CI do PR 73 reprovou o job integration (84 de 1460): BackupTimerTests exigia tela vazia do systemd-analyze, e JukerSchema lia os assemblies que DiscoveredTests carrega por um instante; defeitos dos testes, não do produto | 2027-01-02 |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
@@ -237,6 +237,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 - G2 FAIL 2027-01-02 — build exit 0 (Time Elapsed 00:01:03.79); suítes afetadas 7/14: web exit 0 (duration: 11s 398ms); it_produto exit 0 (duration: 4s 796ms); pacote exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 7m 44s 755ms); arquitetura exit 0 (duration: 3s 978ms); ci exit 0 (duration: 1m 28s 598ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — dac4711
 - G2 PASS 2027-01-02 — depois de 1 reprovação(ões)
 - G4 PASS 2027-01-02 — depois de 1 reprovação(ões)
+- G5 FAIL 2027-01-02 — a bateria local passou em 66097fb, mas a CI do PR 73 reprovou o job integration (84 de 1460): BackupTimerTests exigia tela vazia do systemd-analyze, e JukerSchema lia os assemblies que DiscoveredTests carrega por um instante; defeitos dos testes, não do produto — 66097fb
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
