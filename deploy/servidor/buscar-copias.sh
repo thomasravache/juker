@@ -237,7 +237,7 @@ criar_no_b2() { # segunda via, ou nada
   fi
   balde="$campo"
 
-  # A limpeza esconde com 21 dias e apaga 1 dia depois. A trava é a que ninguém encurta, nem a conta da pessoa.
+  # A limpeza esconde com 21 dias e apaga 1 dia depois. A trava é a que ninguém encurta: só fechar a conta acaba com ela.
   regras='{bucketType: "allPrivate", defaultRetention: {mode: "compliance", period: {duration: 14, unit: "days"}},
     lifecycleRules: [{fileNamePrefix: "", daysFromUploadingToHiding: 21, daysFromHidingToDeleting: 1}]}'
   pedir b2_update_bucket "$(jq -nc --arg conta "$conta" --arg balde "$balde" \
@@ -268,15 +268,11 @@ parar_no_b2() {
 
 # Toda outra chave que só alcança este balde: as do computador de antes e as de uma instalação que parou no meio.
 apagar_chaves_antigas() {
-  local corpo antigas="" id
-  corpo="$(jq -nc --arg conta "$conta" '{accountId: $conta, maxKeyCount: 1000}')"
-  while [[ -n "$corpo" ]]; do
-    pedir b2_list_keys "$corpo" || parar_no_b2
-    antigas+="$(printf '%s' "$resposta" | jq -r --arg balde "$balde" --arg grava "$grava_id" --arg le "$le_id" \
-      '.keys[] | select(.bucketIds == [$balde]) | .applicationKeyId | select(. != $grava and . != $le)')"$'\n' || parar_no_b2
-    corpo="$(printf '%s' "$resposta" | jq -c --arg conta "$conta" \
-      '.nextApplicationKeyId // empty | {accountId: $conta, maxKeyCount: 1000, startApplicationKeyId: .}')"
-  done
+  local antigas id
+  # 10.000 é o máximo de uma resposta, e uma conta destas tem meia dúzia.
+  pedir b2_list_keys "$(jq -nc --arg conta "$conta" '{accountId: $conta, maxKeyCount: 10000}')" || parar_no_b2
+  antigas="$(printf '%s' "$resposta" | jq -r --arg balde "$balde" --arg grava "$grava_id" --arg le "$le_id" \
+    '.keys[] | select(.bucketIds == [$balde]) | .applicationKeyId | select(. != $grava and . != $le)')" || parar_no_b2
   while read -r id; do
     [[ -z "$id" ]] || pedir b2_delete_key "$(jq -nc --arg id "$id" '{applicationKeyId: $id}')" || parar_no_b2
   done <<< "$antigas"
@@ -326,15 +322,25 @@ ler_nome() { # nome; a hora fica em $feita
     feita="$(TZ=America/Sao_Paulo date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}" +%s 2> /dev/null)"
 }
 
-# A cópia mais nova daqui: o nome em $mais_nova e a idade em $idade. Sem nenhuma, o nome fica vazio.
+# O nome de uma cópia termina com o SHA-256 dos bytes dela.
+esta_inteira() { # arquivo, nome
+  local soma
+  soma="$(sha256sum < "$1")" && [[ "$2" == *"-${soma%% *}.dump.age" ]]
+}
+
+# A cópia mais nova daqui, sem contar as que se estragaram no disco: o nome em $mais_nova e a idade em $idade. Sem nenhuma, o nome
+# fica vazio.
 achar_mais_nova() {
-  local arquivo feita
-  mais_nova="" idade=0
-  for arquivo in "$pasta"/juker-*.dump.age; do
-    if [[ -e "$arquivo" && "${arquivo##*/}" > "$mais_nova" ]] && ler_nome "${arquivo##*/}"; then
-      mais_nova="${arquivo##*/}" idade=$((agora - feita))
+  local arquivos feita nome i
+  arquivos=("$pasta"/juker-*.dump.age)
+  for ((i = ${#arquivos[@]} - 1; i >= 0; i--)); do
+    nome="${arquivos[i]##*/}"
+    if ler_nome "$nome" && esta_inteira "${arquivos[i]}" "$nome"; then
+      mais_nova="$nome" idade=$((agora - feita))
+      return
     fi
   done
+  mais_nova="" idade=0
 }
 
 recusar() { # nome, motivo. O nome veio de fora: o %q não deixa nada nele mexer com a tela.
@@ -360,14 +366,12 @@ listar() {
   versoes="$(printf '%s' "$versoes" | sort -s -r -t $'\t' -k3,3)"
 }
 
-# Traz uma versão. Ela chega com outro nome e só ganha o dela depois de conferida: o que se chama juker-*.dump.age está inteiro.
+# Traz uma versão. Ela chega com outro nome e só ganha o dela depois de conferida.
 baixar() { # código, nome
-  local soma
   pela_metade="$(mktemp "$pasta/.incompleta-XXXXXX")" || desistir busca "Não consegui gravar em $pasta." || return
   conversar "header = \"Authorization: $passe\"" --speed-limit 1 --speed-time "$ESPERA_PARADA" --output "$pela_metade" \
     "$entrega/b2api/v4/b2_download_file_by_id?fileId=$1" || return
-  soma="$(sha256sum < "$pela_metade")"
-  if [[ "$2" == *"-${soma%% *}.dump.age" ]]; then
+  if esta_inteira "$pela_metade" "$2"; then
     { sync -- "$pela_metade" && mv -fT -- "$pela_metade" "$pasta/$2"; } || desistir busca "Não consegui gravar em $pasta." || return
     echo "Chegou $2."
   else
@@ -377,10 +381,9 @@ baixar() { # código, nome
   pela_metade=""
 }
 
-# Traz as que faltam, da mais nova para a mais antiga, e apaga daqui as de mais de 21 dias. Para no primeiro erro, e então não apaga
-# nada.
+# Traz as que faltam e as que se estragaram aqui, da mais nova para a mais antiga. Para no primeiro erro.
 trazer() {
-  local enviada id nome distancia arquivo
+  local enviada id nome distancia feita
   { mkdir -p -- "$pasta" && chmod 700 -- "$pasta" && rm -f -- "$pasta"/.incompleta-*; } ||
     desistir busca "Não consegui gravar em $pasta." || return
   entrar_no_b2 "$le_id" "$le" || return
@@ -393,32 +396,47 @@ trazer() {
       recusar "$nome" "o nome não é de uma cópia"
       continue
     fi
-    [[ ! -e "$pasta/$nome" ]] || continue
+    if [[ -e "$pasta/$nome" ]] && esta_inteira "$pasta/$nome" "$nome"; then continue; fi
     distancia=$((feita - enviada / 1000))
     if ((distancia > DIA || distancia < -DIA)); then
       recusar "$nome" "a data do nome está longe da data do envio"
       continue
     fi
     # Uma que já passou do prazo só interessa se aqui não houver outra mais nova: senão, ela iria e voltaria todo dia.
-    achar_mais_nova
-    if ((agora - feita > PRAZO)) && [[ "$nome" < "$mais_nova" ]]; then continue; fi
+    if ((agora - feita > PRAZO)); then
+      achar_mais_nova
+      [[ ! "$nome" < "$mais_nova" ]] || continue
+    fi
     baixar "$id" "$nome" || return
   done <<< "$versoes"
+}
 
-  achar_mais_nova
+# Apaga daqui as de mais de 21 dias, menos a mais nova que está inteira. Não depende do B2, porque o aviso de privacidade promete o
+# prazo. Sem nenhuma inteira, não apaga: pode ser o disco que não deixa ler.
+limpar() {
+  local arquivo nome feita
+  [[ -n "$mais_nova" ]] || return 0
   for arquivo in "$pasta"/juker-*.dump.age; do
     nome="${arquivo##*/}"
     if [[ "$nome" != "$mais_nova" ]] && ler_nome "$nome" && ((agora - feita > PRAZO)); then
-      rm -f -- "$arquivo" || desistir busca "Não consegui apagar $arquivo." || return
+      rm -f -- "$arquivo" || desistir busca "Não consegui apagar $arquivo." || true
     fi
   done
 }
 
-# O sinal bom vai vazio; o de falha leva só o nome do passo. O endereço é segredo, e por isso o erro do curl não aparece.
+# O sinal bom vai vazio; o de falha leva só o nome do passo. O endereço é segredo, e por isso o erro do curl não aparece. Falha só
+# quando o endereço não existe mais, que a pessoa precisa consertar: nesse caso, o Healthchecks.io também responde 200, com
+# "OK (not found)".
 avisar() { # nome do passo, ou nada
-  printf 'url = "%s"\n' "$sinal${1:+/fail}" |
-    curl -q --config - --silent --fail --globoff --max-time 20 --retry 2 --output /dev/null --data-raw "${1:-}" 2> /dev/null ||
-    echo "O sinal não chegou ao serviço de avisos." >&2
+  local codigo=0 dito
+  dito="$(printf 'url = "%s"\n' "$sinal${1:+/fail}" |
+    curl -q --config - --silent --fail-with-body --globoff --max-time 20 --retry 2 --data-raw "${1:-}" 2> /dev/null)" || codigo=$?
+  if [[ "$dito" == *"not found"* ]]; then
+    echo "O endereço do sinal da busca não existe mais no Healthchecks.io, e nenhum aviso chega." \
+      "Ponha outro, como em \"Trocar segredos\", no docs/operations.md." >&2
+    return 1
+  fi
+  ((codigo == 0)) || echo "O sinal não chegou ao serviço de avisos." >&2
 }
 
 ler_configuracao() {
@@ -432,25 +450,28 @@ ler_configuracao() {
 }
 
 buscar() {
-  local recusada="" passo=""
+  local recusada="" passo="" sem_sinal=""
   ler_configuracao
   printf -v agora '%(%s)T' -1
   trazer || true
+  # Nesta ordem: a que acabou de chegar já conta como a mais nova.
+  achar_mais_nova
+  limpar
 
   # O motivo que diz o que consertar vem primeiro. Com o B2 fora, só avisa se a mais nova daqui já estiver velha.
-  achar_mais_nova
   if [[ "$erro" == busca ]]; then
     passo=busca
   elif [[ -z "$erro" && -n "$recusada" ]]; then
     passo=recusada
   elif [[ -z "$mais_nova" ]] || ((idade > NOVA_O_BASTANTE)); then
     passo=velha
-    echo "Aqui não há cópia de até 2 dias. A mais nova: ${mais_nova:-nenhuma}." >&2
+    echo "Aqui não há cópia inteira de até 2 dias. A mais nova: ${mais_nova:-nenhuma}." >&2
   elif [[ -n "$erro" ]]; then
     falhar "Não trouxe tudo. Amanhã a busca tenta de novo."
   fi
-  avisar "$passo"
+  avisar "$passo" || sem_sinal=sim
   [[ -z "$passo" ]] || falhar "A busca não terminou bem. O que fazer está em \"Cópias e restauração\", no docs/operations.md: $passo."
+  [[ -z "$sem_sinal" ]] || falhar "As cópias estão aqui, e a mais nova é $mais_nova. Falta consertar o sinal."
   echo "Tudo certo. A mais nova é $mais_nova."
 }
 
