@@ -195,7 +195,7 @@ ter_imagem() {
 # 5. Os arquivos de deploy/ do commit assinado, em $novos.
 novos="$temporaria/arquivos"
 conferir_arquivos() {
-  local estranhos projeto de_quem prova="$temporaria/prova" caddy
+  local estranhos projeto donos dono prova="$temporaria/prova" caddy
   # Só arquivos comuns: um link poderia levar o root para fora da pasta.
   estranhos="$(do_repositorio ls-tree -r "$commit:deploy" | sed -E '/^100(644|755) blob /d')" || return 1
   [[ -z "$estranhos" ]] || { anotar "Em deploy/ há algo que não é um arquivo comum: $estranhos"; return 1; }
@@ -215,11 +215,13 @@ conferir_arquivos() {
     return 1
   fi
   # O Compose só separa os apps pelo nome do projeto. Com o de outro, tirar o que sobra desta versão tiraria do ar o outro.
-  projeto="$(do_compose "$espera_docker" docker compose config 2> /dev/null | sed -n 's/^name: //p' | tr -d '"')"
-  while IFS= read -r de_quem; do
-    [[ "$de_quem" != "$apps"/* || "$de_quem" == "$pasta" ]] ||
-      { anotar "O nome do projeto no compose.yaml, $projeto, já é o do app em $de_quem."; return 1; }
-  done <<< "$(docker ps -a --filter "label=com.docker.compose.project=$projeto" --format '{{.Label "com.docker.compose.project.working_dir"}}')"
+  projeto="$(do_compose "$espera_docker" docker compose config 2> /dev/null | sed -n 's/^name: //p' | tr -d '"')" || exit 1
+  donos="$(com_limite "$espera_docker" docker ps -a --filter "label=com.docker.compose.project=$projeto" \
+    --format '{{.Label "com.docker.compose.project.working_dir"}}')" || exit 1
+  while IFS= read -r dono; do
+    [[ "$dono" != "$apps"/* || "$dono" == "$pasta" ]] ||
+      { anotar "O nome do projeto no compose.yaml, $projeto, já é o do app em $dono."; return 1; }
+  done <<< "$donos"
   # As outras imagens chegam agora: depois, uma que não viesse prenderia a troca.
   do_compose "$espera_imagem" docker compose pull -q --policy missing ||
     recusar "Não consegui baixar a imagem dessa versão. Nada mudou."
@@ -293,6 +295,13 @@ por_site() {
     (cd "$entrada" && a_parte timeout -k 10 "$espera_docker" docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile)
 }
 
+# Na volta, vale a versão que responde: um erro no site de outro app também faz a entrada recusar a recarga, e não pode prender esta.
+# O arquivo dela fica no lugar, para valer assim que a entrada recarregar.
+por_site_na_volta() {
+  por_site ||
+    anotar "A entrada não recarregou, e mostra os sites como antes. O motivo está logo acima. Conserte o arquivo antes de reiniciar a entrada ou o servidor: com o erro, ela não sobe."
+}
+
 # O serviço que só a versão que saiu tinha continuaria rodando. Tira só ele: não cria, não refaz nem liga nenhum outro. A nova já
 # responde, e não volta atrás por isto.
 tirar_sobras() {
@@ -304,7 +313,7 @@ tirar_sobras() {
 por_no_ar() { # imagem, de onde vêm os arquivos
   por_arquivos "$2" || return 3
   atualizar "$1" || return
-  por_site || return 3
+  if [[ "$pedido" == voltar ]]; then por_site_na_volta; else por_site || return 3; fi
   tirar_sobras
 }
 
@@ -317,7 +326,7 @@ devolver() {
   # para não ficar com a porta de ninguém.
   (cd "$pasta" && a_parte timeout -k 10 "$espera_imagem" docker compose up -d --remove-orphans) ||
     anotar "O Compose não subiu tudo. Pode haver um serviço da outra versão ainda rodando: veja com docker ps."
-  atualizar "${imagem_de_antes:-$a_mao}" && por_site
+  atualizar "${imagem_de_antes:-$a_mao}" && por_site_na_volta
 }
 
 # Tira do ar o que uma primeira versão subiu, com os arquivos dela ainda na pasta. Os volumes, com os dados, ficam. Um banco que ela
@@ -335,12 +344,11 @@ como_antes_da_primeira() {
   por_arquivos "$guardados/$de_antes" && return "$codigo"
 }
 
-# A imagem do .env, se há algo do app rodando. Sem ela, o Compose nem lê os arquivos.
+# A imagem do .env, se há algo do app rodando. Sem a resposta do Docker, falha: dizer que não há nada tiraria do ar o que houvesse.
 posta_a_mao() {
-  local posta
-  posta="$(valor "$variavel" "$pasta/.env" | tr -d "\"' ")"
-  [[ -n "$posta" && -n "$(cd "$pasta" && a_parte timeout -k 10 "$espera_docker" docker compose ps -q)" ]] || return 0
-  echo "$posta"
+  local rodando
+  rodando="$(a_parte timeout -k 10 "$espera_docker" docker ps -q --filter "label=com.docker.compose.project.working_dir=$pasta")" || return 1
+  [[ -z "$rodando" ]] || valor "$variavel" "$pasta/.env" | tr -d "\"' "
 }
 
 # Ficam a imagem e os arquivos da anterior, para voltar.
@@ -360,7 +368,7 @@ de_antes="${de_antes:-nenhuma}"
 # Uma primeira cortada no meio não tem para onde voltar, e é desfeita aqui.
 if [[ -z "$no_ar" && -n "$cortada" ]] && como_antes_da_primeira; then cortada=""; fi
 if [[ -z "$cortada" ]]; then
-  [[ -n "$no_ar" ]] || a_mao="$(posta_a_mao)"
+  [[ -n "$no_ar" ]] || a_mao="$(posta_a_mao)" || exit 1
   guardar_arquivos "$de_antes"
 fi
 trocando="$versao"
