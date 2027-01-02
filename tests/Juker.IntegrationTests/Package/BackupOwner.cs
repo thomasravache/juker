@@ -22,6 +22,9 @@ internal sealed class BackupOwner : IAsyncDisposable
     /// <summary>A primeira linha de um arquivo cifrado pelo <c>age</c>.</summary>
     private const string EncryptedHeader = "age-encryption.org/v1";
 
+    /// <summary>Quantos segundos o programa dos testes espera por uma resposta do B2 e por um download parado.</summary>
+    public const int Patience = 5;
+
     // O código de saída de quem o timeout precisou matar
     private const int Killed = 137;
 
@@ -150,7 +153,7 @@ internal sealed class BackupOwner : IAsyncDisposable
     {
         // Quem escreve é o root; o arquivo continua sendo da pessoa
         await _computer.ShellAsync(
-            $"bash /falso/instalar.sh /codigo/deploy/servidor/buscar-copias.sh '{Program}' 'B2={address}' ESPERA_RESPOSTA=5 ESPERA_PARADA=5 && chown {User}: '{Program}'", Cancellation);
+            $"bash /falso/instalar.sh /codigo/deploy/servidor/buscar-copias.sh '{Program}' 'B2={address}' ESPERA_RESPOSTA={Patience} ESPERA_PARADA={Patience} && chown {User}: '{Program}'", Cancellation);
     }
 
     /// <summary>Roda o programa num terminal de verdade, respondendo ao que ele pergunta.</summary>
@@ -228,10 +231,11 @@ internal sealed class BackupOwner : IAsyncDisposable
 
     public B2Bucket Bucket() => B2.Buckets.Single();
 
-    /// <summary>As cinco linhas que vão para o <c>.env</c> do servidor, sem as aspas, e o arquivo em que estão.</summary>
+    /// <summary>As cinco linhas que vão para o <c>.env</c> do servidor, sem as aspas, e o arquivo em que estão. O modelo do pacote, com
+    /// elas vazias, não conta.</summary>
     public async Task<(string File, IReadOnlyDictionary<string, string> Values)> ServerLinesAsync()
     {
-        var file = (await LinesAsync($"grep -rl '^COPIA_B2_CHAVE=' {Home}")).Should().ContainSingle("as linhas do servidor ficam num arquivo só").Subject;
+        var file = (await LinesAsync($"grep -rl '^COPIA_B2_CHAVE=.' {Home}")).Should().ContainSingle("as linhas do servidor ficam num arquivo só").Subject;
         var values = (await LinesAsync($"grep = '{file}' | grep -v '^#'")).Select(line => line.Split('=', 2))
             .ToDictionary(pair => pair[0], pair => pair[1].Trim('\'', '"'), StringComparer.Ordinal);
         return (file, values);
