@@ -34,16 +34,31 @@ do_env() { sed -n "s/^$1=//p" .env 2> /dev/null | tail -n 1 | tr -d "\"' \r" || 
 # mostrado.
 chamar() { # endereço, opções do curl
   printf 'url = "%s"\n' "${1//\\/\\\\}" |
-    curl --disable --config - --silent --fail --globoff --max-time 10 --output /dev/null "${@:2}" 2> /dev/null
+    curl --disable --config - --silent --fail --globoff --max-time 10 "${@:2}" 2> /dev/null
+}
+
+# Para uma verificação que alguém apagou no site, o Healthchecks.io também responde 200, e só o texto diz que ninguém foi avisado.
+# Saída: 0 = chegou | 1 = não chegou | 2 = o endereço não existe
+dar_sinal() { # endereço, opções do curl
+  local dito
+  # Só o começo da resposta, que não vai para a tela. O resto é lido e jogado fora, para o curl não acusar um erro.
+  dito="$(chamar "$@" --retry 3 | { head -c 100 | tr -d '\0\r\n'; cat > /dev/null; })" || return 1
+  [[ "$dito" == "OK (not found)" ]] || return 0
+  echo "O endereço que está em COPIA_SINAL_URL não existe mais no Healthchecks.io, e o sinal não avisa ninguém." >&2 || true
+  return 2
 }
 
 # shellcheck disable=SC2329 # quem a chama é o ao_sair
 avisar() {
+  local codigo=0
   if [[ -n "$sinal" ]]; then
-    chamar "${sinal%/}/fail" --retry 3 --data "$passo"
-  elif [[ -n "$avisos" ]]; then
-    chamar "$avisos" --header 'Content-Type: application/json' --data '{ "text": "A cópia de segurança do Juker falhou." }'
+    dar_sinal "${sinal%/}/fail" --data "$passo" || codigo=$?
+    # Com um endereço que não existe, o sinal não está ligado: vale o de antes.
+    [[ "$codigo" -eq 2 ]] || return "$codigo"
   fi
+  [[ -z "$avisos" ]] ||
+    chamar "$avisos" --output /dev/null --header 'Content-Type: application/json' \
+      --data '{ "text": "A cópia de segurança do Juker falhou." }'
 }
 
 limpar() {
@@ -57,7 +72,7 @@ ao_sair() {
   local codigo=$?
   trap '' INT TERM HUP PIPE
   limpar
-  [[ "$codigo" -eq 0 ]] || avisar || echo "O aviso da falha não chegou ao destino." >&2 || true
+  [[ "$codigo" -eq 0 || -z "$passo" ]] || avisar || echo "O aviso da falha não chegou ao destino." >&2 || true
   exit "$codigo"
 }
 
@@ -201,6 +216,7 @@ enviar() {
 # --- Os passos, na ordem. O nome do que falha vai no aviso ---
 
 passos() {
+  local codigo=0
   limpar
   copiar
   passo=prova
@@ -218,7 +234,14 @@ passos() {
 
   # Ela já chegou: daqui em diante nada vira aviso de falha.
   trap '' INT TERM HUP PIPE
-  [[ -z "$sinal" ]] || chamar "$sinal" --retry 3 || echo "A cópia foi enviada, mas o sinal não chegou ao destino." >&2 || true
+  passo=""
+  [[ -n "$sinal" ]] || return 0
+  dar_sinal "$sinal" || codigo=$?
+  case "$codigo" in
+    1) echo "A cópia foi enviada, mas o sinal não chegou ao destino." >&2 || true ;;
+    # O systemd mostra a falha, e a pessoa conserta o endereço.
+    2) exit 1 ;;
+  esac
 }
 
 principal() {
