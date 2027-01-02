@@ -335,10 +335,12 @@ como_antes_da_primeira() {
   por_arquivos "$guardados/$de_antes" && return "$codigo"
 }
 
-# A imagem do .env, se há algo do app rodando.
+# A imagem do .env, se há algo do app rodando. Sem ela, o Compose nem lê os arquivos.
 posta_a_mao() {
-  [[ -n "$(cd "$pasta" && a_parte timeout -k 10 "$espera_docker" docker compose ps -q)" ]] || return 0
-  valor "$variavel" "$pasta/.env" | tr -d "\"' "
+  local posta
+  posta="$(valor "$variavel" "$pasta/.env" | tr -d "\"' ")"
+  [[ -n "$posta" && -n "$(cd "$pasta" && a_parte timeout -k 10 "$espera_docker" docker compose ps -q)" ]] || return 0
+  echo "$posta"
 }
 
 # Ficam a imagem e os arquivos da anterior, para voltar.
