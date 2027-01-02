@@ -92,6 +92,9 @@ public sealed class RefusedVersionTests(SharedPublishServer shared)
         ["compose.yaml torto"] = ("versao v1.1.0 'echo \"  torto: [\" >> compose.yaml'", BadFiles),
         ["compose.yaml que pede o que o .env não tem"] =
             ("versao v1.1.0 'sed -i \"s|^    read_only: true$|&\\n    hostname: \\\"\\${NAO_EXISTE:?falta}\\\"|\" compose.yaml; grep -q NAO_EXISTE compose.yaml'", BadFiles),
+        // O zero no fim faz o Compose repetir o valor inteiro no erro, seja qual for a senha sorteada.
+        ["compose.yaml com a senha do banco onde cabe um tamanho"] =
+            ("versao v1.1.0 'sed -i \"s|^    read_only: true$|&\\n    shm_size: \\\"\\${JUKER_DB_PASSWORD}0\\\"|\" compose.yaml; grep -q shm_size compose.yaml'", BadFiles),
         ["site torto"] = ("versao v1.1.0 'echo diretiva_que_nao_existe >> site.caddy'", BadFiles),
 
         ["sem assinantes"] = (Signed + "rm /etc/apps/juker/assinantes", NotPrepared),
@@ -199,5 +202,7 @@ public sealed class RefusedVersionTests(SharedPublishServer shared)
         var answers = (await Server.ShellAsync("vigiar_fim", Cancellation)).Split(' ');
         answers[1].Should().Be("0", "nenhum pedido ao outro site falhou");
         (await Server.LinesAsync("retrato", Cancellation)).Should().Equal(before, "nada muda numa recusa");
+        (await Server.RunAsync("test ! -e /srv/apps/juker/.env || /teste/publicacao vazou_no_registro", Cancellation)).Screen.Trim()
+            .Should().BeEmpty("nenhum valor do .env vai para o registro");
     }
 }

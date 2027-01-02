@@ -154,6 +154,69 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         }
     }
 
+    [Theory(Timeout = TestTimeoutMilliseconds)]
+    [InlineData("não fica pronta")]
+    [InlineData("sai com o voltar")]
+    [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Servico_a_mais_de_uma_versao_some_com_ela_e_nada_mais_e_refeito(string end)
+    {
+        // Dado uma versão que traz um serviço a mais, e um contêiner de outro app no mesmo servidor
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync("versao v1.1.0 servico_a_mais; subir_vizinho", Cancellation);
+        try
+        {
+            var back = end is "sai com o voltar";
+            if (back)
+            {
+                await shared.ShouldAnswerAsync("publicar v1.1.0", 0, "Versão v1.1.0 no ar.", Cancellation);
+                (await Server.LinesAsync("servicos", Cancellation)).Should().Equal("ajudante", "caddy", "juker", "postgres");
+            }
+
+            var (database, neighbour) = (await RunOfAsync("postgres"), await RunOfAsync("outro", "outro"));
+            await Server.ShellAsync("anotar_criados", Cancellation);
+
+            // Quando ela sai do ar
+            if (back)
+            {
+                await shared.ShouldAnswerAsync("voltar", 0, $"Versão {First} no ar.", Cancellation);
+            }
+            else
+            {
+                await Server.ShellAsync("touch /chave/quebrada-v1.1.0", Cancellation);
+                await shared.ShouldAnswerAsync("publicar v1.1.0", 3, $"A versão v1.1.0 não ficou pronta. Continua no ar a {First}.", Cancellation);
+            }
+
+            // Então o serviço dela foi embora, e a de antes responde
+            var created = await Server.LinesAsync("cat /criados", Cancellation);
+            created.Contains("ajudante", StringComparer.Ordinal).Should().Be(!back, "a versão que não fica pronta chega a criar o serviço, e o voltar não");
+            (await Server.LinesAsync("servicos", Cancellation)).Should().Equal(["caddy", "juker", "postgres"], "o serviço a mais era só da v1.1.0");
+            await shared.ShouldBeOnAirAsync(First, Cancellation);
+
+            // E o Juker só foi refeito uma vez para cada imagem que entrou, e o banco e o outro app, nenhuma
+            created.Count(service => service is "juker").Should().Be(back ? 1 : 2);
+            (await RunOfAsync("postgres")).Should().Be(database, "o banco não reinicia");
+            (await RunOfAsync("outro", "outro")).Should().Be(neighbour, "o outro app não é tocado");
+        }
+        finally
+        {
+            await Server.ShellAsync("tirar_vizinho", CancellationToken.None);
+        }
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Versao_que_estraga_a_saude_do_banco_devolve_a_de_antes_com_o_banco_saudavel()
+    {
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync("versao v1.1.0 banco_torto", Cancellation);
+
+        await shared.ShouldAnswerAsync("publicar v1.1.0", 3, $"A versão v1.1.0 não ficou pronta. Continua no ar a {First}.", Cancellation);
+
+        // Então o banco também voltou a ser o da versão que está no ar
+        await shared.ShouldBeOnAirAsync(First, Cancellation);
+        (await Server.ShellAsync("docker inspect --format '{{.State.Health.Status}}' juker-postgres-1", Cancellation)).Should().Be("healthy");
+    }
+
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0060:IT-02")]
     public async Task Com_a_anterior_tambem_quebrada_a_saida_e_4_e_a_proxima_boa_conserta()
@@ -188,6 +251,25 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         await shared.ShouldAnswerAsync("situacao", 0, "No ar: v1.1.0. Não há anterior.", Cancellation);
         await shared.ShouldAnswerAsync("voltar", 1, NoPrevious, Cancellation);
         await shared.ShouldBeOnAirAsync("v1.1.0", Cancellation);
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Primeira_versao_com_o_banco_torto_e_consertada_pela_seguinte_sem_perder_os_dados()
+    {
+        // Dado um servidor em que nada foi publicado, com um volume de dados que já existia
+        await shared.EmptyAsync(TestContext.Current.CancellationToken);
+        const string Mark = "$(docker volume inspect --format '{{.Mountpoint}}' juker_banco)/marca-do-teste";
+        await Server.ShellAsync($"versao v1.0.0 banco_torto; versao v1.0.1 compose_de_antes; touch \"{Mark}\"", Cancellation);
+
+        // Quando a primeira sobe um banco que nunca fica saudável
+        await shared.ShouldAnswerAsync("publicar v1.0.0", 4, NoneReady, Cancellation);
+
+        // Então a corrigida entra no ar, com o mesmo volume
+        await shared.ShouldAnswerAsync("publicar v1.0.1", 0, "Versão v1.0.1 no ar.", Cancellation);
+        await shared.ShouldBeOnAirAsync("v1.0.1", Cancellation);
+        await shared.ShouldAnswerAsync("situacao", 0, "No ar: v1.0.1. Não há anterior.", Cancellation);
+        await Server.ShellAsync($"rm \"{Mark}\"", Cancellation);
     }
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
@@ -446,6 +528,6 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
         answers[1].Should().Be("0", "nenhum pedido ao outro site falhou");
     }
 
-    private Task<string> RunOfAsync(string service) =>
-        Server.ShellAsync($"docker inspect --format '{{{{.Id}}}} {{{{.State.StartedAt}}}} {{{{.RestartCount}}}}' juker-{service}-1", Cancellation);
+    private Task<string> RunOfAsync(string service, string project = "juker") =>
+        Server.ShellAsync($"docker inspect --format '{{{{.Id}}}} {{{{.State.StartedAt}}}} {{{{.RestartCount}}}}' {project}-{service}-1", Cancellation);
 }

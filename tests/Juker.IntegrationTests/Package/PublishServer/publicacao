@@ -40,6 +40,18 @@ mudar() { # versão, comandos
   git rev-parse HEAD
 }
 
+# Para os comandos do mudar: um serviço a mais no compose.yaml, e a conferência de saúde do banco que nunca dá certo, com prazos curtos
+# para o teste não esperar os dois minutos dos de verdade.
+servico_a_mais() {
+  sed -i "s#^  caddy:\$#  ajudante:\n    image: $(< /teste/imagem-do-caddy)\n    command: [caddy, respond, --listen, ':9999', oi]\n&#" compose.yaml
+  grep -q '^  ajudante:$' compose.yaml || exit 1
+}
+banco_torto() {
+  sed -i 's/"pg_isready", /"pg_nao_existe", /; s/start_period: 60s/start_period: 1s/; s/interval: 5s/interval: 1s/; s/retries: 12/retries: 1/' compose.yaml
+  [[ "$(grep -cE 'pg_nao_existe|start_period: 1s|interval: 1s|retries: 1$' compose.yaml)" == 5 ]] || exit 1
+}
+compose_de_antes() { cp /codigo/deploy/compose.yaml compose.yaml; }
+
 # O programa pequeno que faz o papel do Juker: responde na 8080 a qualquer endereço, menos com /chave/quebrada-<versão>.
 montar_base() {
   local montagem
@@ -123,6 +135,18 @@ diferencas() { # versão
 }
 executaveis() { find . -path ./copias -prune -o -type f -perm -100 -print | sort; }
 
+# Os serviços do Juker que têm contêiner, rodando ou não.
+servicos() { docker ps --all --filter label=com.docker.compose.project=juker --format '{{.Label "com.docker.compose.service"}}' | sort; }
+
+# Os nomes das variáveis do .env com o valor escrito no registro. A imagem pode estar lá; um valor curto, como uma porta, não diz nada.
+vazou_no_registro() {
+  local nome valor
+  while IFS='=' read -r nome valor; do
+    [[ "$nome" != JUKER_IMAGE && ${#valor} -ge 8 ]] || continue
+    ! grep -rqsF -- "$valor" /var/log/publicar-app || echo "$nome"
+  done < <(grep -E '^[A-Z_]+=' "$pasta/.env")
+}
+
 imagens() { docker image ls --digests --format '{{.Repository}}@{{.Digest}}' | { grep "^$imagem_do_app@" || true; } | sort; }
 
 # O que uma recusa não pode mudar: os contêineres, os arquivos dos apps e da entrada, o que ela carregou e quem manda publicar.
@@ -166,7 +190,7 @@ repor() { # nome
     while IFS= read -r atual; do
       docker image inspect "$atual" > /dev/null 2>&1 || docker pull -q "$atual" > /dev/null
     done < "/guardado-$1.imagens"
-    (cd "$pasta" && docker compose up --detach > /dev/null 2>&1)
+    (cd "$pasta" && docker compose up --detach --remove-orphans > /dev/null 2>&1)
   fi
   (cd /srv/apps/entrada && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null > /dev/null 2>&1)
   for atual in $(imagens); do
@@ -195,6 +219,19 @@ vigiar_fim() {
   while [[ ! -e /vigia/parou ]]; do sleep 0.05; done
   echo "$(cat /vigia/sim 2> /dev/null | wc -l) $(cat /vigia/nao 2> /dev/null | wc -l)"
 }
+
+# Anota, daqui em diante, o serviço de cada contêiner do Juker que é criado. Para no repor.
+anotar_criados() {
+  (docker events --since "$(date +%s.%N)" --filter type=container --filter event=create --filter label=com.docker.compose.project=juker \
+    --format '{{index .Actor.Attributes "com.docker.compose.service"}}' > /criados 2> /dev/null < /dev/null &)
+}
+
+# Um contêiner de outro projeto do Compose, com o nome do outro app.
+subir_vizinho() {
+  printf 'name: outro\nservices:\n  outro:\n    image: %s\n    command: [caddy, respond, oi]\n' "$(< /teste/imagem-do-caddy)" |
+    docker compose --file - up --detach > /dev/null 2>&1
+}
+tirar_vizinho() { docker compose --project-name outro down --timeout 0 > /dev/null 2>&1; }
 
 # Falta luz: tudo o que uma publicação tem rodando morre de uma vez, sem poder limpar nada. Ficam o Docker, com os contêineres, que
 # voltariam com ele, e o que já estava no servidor.
