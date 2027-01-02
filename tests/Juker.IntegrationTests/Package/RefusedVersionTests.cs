@@ -125,6 +125,26 @@ public sealed class RefusedVersionTests(SharedPublishServer shared)
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0060:IT-03")]
+    public async Task Versao_com_o_nome_do_projeto_de_outro_app_e_recusada_e_o_outro_continua()
+    {
+        // Dado outro app rodando, e uma versão assinada que usa o nome dele no compose.yaml
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync(
+            "versao v1.1.0 'sed -i \"s/^name: juker$/name: outro/\" compose.yaml; grep -qx \"name: outro\" compose.yaml'; subir_vizinho", Cancellation);
+        try
+        {
+            // Então ela não entra, e o retrato, que tem o contêiner do outro, é o mesmo
+            (await Server.LinesAsync("retrato", Cancellation)).Should().ContainSingle(line => line.StartsWith("/outro-outro-1 ", StringComparison.Ordinal));
+            await ShouldRefuseAsync(Request, BadFiles);
+        }
+        finally
+        {
+            await Server.ShellAsync("tirar_vizinho", CancellationToken.None);
+        }
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-03")]
     public async Task Versao_mais_antiga_que_a_do_ar_e_volta_sem_anterior_sao_recusadas()
     {
         // Dado uma assinada de verdade, na main, que nunca entrou e tem número menor

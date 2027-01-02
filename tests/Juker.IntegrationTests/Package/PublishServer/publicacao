@@ -226,12 +226,16 @@ anotar_criados() {
     --format '{{index .Actor.Attributes "com.docker.compose.service"}}' > /criados 2> /dev/null < /dev/null &)
 }
 
-# Um contêiner de outro projeto do Compose, com o nome do outro app.
+# Outro app rodando na pasta dele, com um contêiner só.
 subir_vizinho() {
-  printf 'name: outro\nservices:\n  outro:\n    image: %s\n    command: [caddy, respond, oi]\n' "$(< /teste/imagem-do-caddy)" |
-    docker compose --file - up --detach > /dev/null 2>&1
+  mkdir /srv/apps/outro
+  printf 'name: outro\nservices:\n  outro:\n    image: %s\n    command: [caddy, respond, oi]\n' "$(< /teste/imagem-do-caddy)" > /srv/apps/outro/compose.yaml
+  (cd /srv/apps/outro && docker compose up --detach > /dev/null 2>&1)
 }
-tirar_vizinho() { docker compose --project-name outro down --timeout 0 > /dev/null 2>&1; }
+tirar_vizinho() {
+  docker compose --project-name outro down --volumes --timeout 0 > /dev/null 2>&1
+  rm -rf /srv/apps/outro
+}
 
 # Falta luz: tudo o que uma publicação tem rodando morre de uma vez, sem poder limpar nada. Ficam o Docker, com os contêineres, que
 # voltariam com ele, e o que já estava no servidor.
