@@ -596,9 +596,16 @@ O bar continua no ar, e o servidor continua mandando as cópias para o B2. Você
 2. No site do GitHub, troque a senha. Em **Settings → Sessions**, tire o computador antigo. Em **Settings → Applications → Authorized OAuth Apps**, ache o **GitHub CLI** e escolha **Revoke**. Em **Settings → SSH and GPG keys**, apague as chaves dele, se houver.
 3. Troque a senha no provedor do servidor, no Registro.br, no Google, no Backblaze e no Healthchecks.io. Onde houver a opção, saia dos outros aparelhos.
 4. No site do B2, em **Application Keys**, apague a chave `juker-copias-le`, que estava no computador. A `juker-copias-grava` é a do servidor: deixe.
-5. Entre no servidor pelo console do provedor, com a sua conta e a senha dela. Abra `nano ~/.ssh/authorized_keys`, apague a linha da chave antiga com Ctrl+K, salve com Ctrl+O e Enter, e feche com Ctrl+X. Daqui até o item 7, só o console entra.
+5. Entre no servidor pelo console do provedor, com a sua conta e a senha dela. Não use `sudo` nem a conta `publicador`, que é a do GitHub. Rode a linha abaixo. Ela tira da sua conta todas as chaves SSH, também a de outro computador seu, e não mostra nada. Até o item 7, que põe a chave nova, você só entra pelo console.
+   ```bash
+   truncate -s 0 ~/.ssh/authorized_keys
+   ```
 
-Havia no computador uma cópia aberta, com nome que termina em `.dump`? Ou a senha das cópias era curta, ou estava anotada nele? Então conte com os dados dos clientes na mão de quem o levou: avise o dono do bar e fale com um advogado no mesmo dia.
+Havia no computador uma cópia aberta, com nome que termina em `.dump`? Ou a senha das cópias era curta, ou estava anotada nele? Então conte com os dados dos clientes e da equipe na mão de quem o levou. Avise o dono do bar no mesmo dia e fale logo com um advogado: o prazo para comunicar é de poucos dias úteis. No mesmo dia, dê uma senha nova a cada pessoa da equipe e entregue em mãos. No servidor, pelo console do item 5, rode `cd /srv/apps/juker` e depois a linha abaixo, uma vez para cada pessoa, com o nome dela no lugar de `ana`:
+
+```bash
+sudo docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana
+```
 
 Com o computador novo na mão, e com o bar fechado:
 
@@ -679,7 +686,7 @@ A prova de cada 3 meses e o teste de uma versão nova usam o Juker nesta máquin
 
 Tudo volta do cofre de senhas, do GitHub e do B2. **Não deixe para depois:** ninguém mais manda cópias, e as que estão no B2 somem em cerca de 3 semanas. Sem a senha das cópias e o arquivo `chave-das-copias.age`, que estão no cofre, os dados não voltam.
 
-1. Foi roubo? Faça antes os itens 1 a 4 de "O computador foi roubado", no título "Perdi o computador".
+1. Foi roubo? Faça antes os itens 1 a 4 de "O computador foi roubado", no título "Perdi o computador". Leia também o que vem logo depois do item 5, sobre os dados dos clientes e da equipe: o aviso ao dono e o advogado são para hoje, e as senhas da equipe ficam para o item 18.
 2. Faça "O computador novo", no mesmo título.
 3. Crie a chave SSH desta máquina, como em "A chave SSH", no título "Servidor".
 4. Ponha o programa `publicar`, pela parte 1 de "Ligar a publicação".
@@ -690,8 +697,8 @@ Tudo volta do cofre de senhas, do GitHub e do B2. **Não deixe para depois:** ni
 9. No DNS do domínio, troque o valor do registro `A` pelo IPv4 novo. Se havia `AAAA`, troque pelo IPv6 novo ou apague. Espere uns 10 minutos e confira com `getent ahosts juker.meubar.com.br`: aparece o endereço novo.
 10. De "Primeira publicação", faça só a parte "No servidor". A chave do YouTube e o endereço dos avisos não estão no cofre? Crie outros, nos sites deles.
 11. Faça a parte 6 de "Ligar a publicação", inteira, com o endereço do servidor novo.
-12. Nesta máquina, rode `publicar juker`. Ele pergunta o repositório, `dono/juker`, e a conta, `dono`. Se ele perguntar se é para pôr a mesma versão no ar, digite `sim`. O site abre, ainda sem o bar.
-13. No site do B2, gere uma chave mestra, como no item 2 da parte 3 de "Ligar as cópias".
+12. Nesta máquina, rode `publicar juker`. Ele pergunta o repositório, `dono/juker`, e a conta, `dono`. Se ele perguntar se é para pôr a mesma versão no ar, digite `sim`. O site abre, ainda sem o bar. Foi roubo? Com a chave de assinar nova, ele mostra a lista desde o começo e um aviso para cada versão antiga: é esperado.
+13. No site do B2, gere uma chave mestra, como no item 2 da parte 3 de "Ligar as cópias". Foi roubo? No Healthchecks.io, crie também duas verificações novas, `copia` e `busca`, como na parte 2, e apague as antigas.
 14. Tire do cofre o arquivo `chave-das-copias.age`. Nesta máquina, na pasta `deploy`, rode a linha abaixo, com o lugar em que ele ficou. Os endereços de sinal estão no site do Healthchecks.io.
     ```bash
     ./servidor/buscar-copias.sh instalar ~/Downloads/chave-das-copias.age
@@ -699,7 +706,10 @@ Tudo volta do cofre de senhas, do GitHub e do B2. **Não deixe para depois:** ni
 15. Traga as cópias do B2 com `./servidor/buscar-copias.sh buscar`. O aviso de que a mais nova está velha, aqui, é esperado. Se ele falar só do B2 ou da internet, espere e rode de novo.
 16. Ponha os dados no servidor: faça os itens 6 a 11 de "Perdi o servidor".
 17. Ligue o envio: faça as partes 5 e 6 de "Ligar as cópias" e, depois, o "Conferir tudo" dela.
-18. Foi roubo, e a senha das cópias era curta ou estava no computador? Siga "Senha das cópias", no título "Trocar segredos".
+18. Foi roubo, e havia no computador uma cópia aberta, ou a senha das cópias era curta ou estava nele? Dê uma senha nova a cada pessoa da equipe, porque a cópia trouxe de volta as antigas. No servidor, em `/srv/apps/juker`, rode a linha abaixo, uma vez para cada pessoa, com o nome dela no lugar de `ana`. Se o problema era a senha das cópias, siga também "Senha das cópias", no título "Trocar segredos".
+    ```bash
+    sudo docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana
+    ```
 19. Apague desta máquina o que você tirou do cofre, com `rm ~/Downloads/chave-das-copias.age` e, se você a usou, `rm ~/Downloads/chave`.
 20. Apague o servidor antigo no site do provedor, se ele ainda estiver lá. Ele continua sendo cobrado.
 
