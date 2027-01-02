@@ -98,6 +98,41 @@ public sealed class PublisherSetupTests
         static string? Filled(string? answer) => answer?.Replace("KEY", PublisherAnswers.RandomKey(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0060:IT-04")]
+    public async Task Chave_solta_na_conta_que_publica_para_no_passo_7_e_a_de_outro_app_continua()
+    {
+        // Dado um servidor já preparado, com a linha de outro app, um comentário e uma linha vazia, então ele roda e os deixa
+        await using var server = await StartAsync();
+        await PrepareAsync(server, Script, PublisherAnswers.All);
+        var others = $"# de outro app\n\nrestrict,command=\"/usr/local/bin/porteiro outro\" {PublisherAnswers.RandomKey()} outro\n";
+        await WriteKeysAsync(others);
+        await PrepareAsync(server, Script, PublisherAnswers.All);
+        (await server.ShellAsync($"cat {KeyFile}", Cancellation)).Should().StartWith(others).And.Contain(KeyOf(PublisherAnswers.GitHub));
+
+        // Quando há uma chave sem a linha de restrições inteira, seja a do GitHub ou outra, então ela abriria um terminal nessa conta
+        foreach (var (options, key) in ((string, string)[])[
+            ("", KeyOf(PublisherAnswers.GitHub)),
+            ("", PublisherAnswers.RandomKey()),
+            ("command=\"/usr/local/bin/porteiro juker\" ", PublisherAnswers.RandomKey()),
+            ("restrict,pty ", PublisherAnswers.RandomKey())])
+        {
+            await WriteKeysAsync($"{others}{options}{key} ana\n");
+            var before = await server.SnapshotAsync(Cancellation);
+
+            var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
+
+            // E ele para, diz em que arquivo tirar a linha, não mostra a chave inteira e não muda nada
+            result.ExitCode.Should().Be(1, "a linha começa com '{0}'. Tela:\n{1}", options, result.Screen);
+            result.Screen.Should().MatchRegex(@"(?i)passo 7\b").And.MatchRegex(@"(?i)\b(tire|apague|remova)\b").And.Contain(KeyFile)
+                .And.NotContain(key.Split(' ')[1]);
+            (await server.SnapshotAsync(Cancellation)).Should().Equal(before);
+        }
+
+        async Task WriteKeysAsync(string lines) =>
+            (await server.RunAsync($"cat > {KeyFile}", Cancellation, lines)).ExitCode.Should().Be(0);
+    }
+
     private static string KeyOf(string line) => string.Join(' ', line.Split(' ')[..2]);
 
     private static bool IsSetting(string line) => !line.StartsWith('#');
