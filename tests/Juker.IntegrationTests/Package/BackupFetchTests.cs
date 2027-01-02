@@ -245,6 +245,24 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
 
     [Fact]
     [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task Download_lento_que_nao_para_chega_mesmo_passando_das_esperas()
+    {
+        // Dada uma cópia grande para a internet daqui: ela anda sempre, mas leva mais do que um download parado poderia esperar
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        var copy = BackupFile.From(0.5);
+        owner.Send(copy);
+        owner.B2.DownloadTime = TimeSpan.FromSeconds(BackupOwner.Patience + 3);
+
+        (await owner.FetchAsync()).ShouldSucceed();
+
+        // Então ela vem na primeira, inteira
+        await ShouldHaveAsync(owner, copy);
+        Downloads(owner).Should().Be(1);
+        owner.SearchPings.Should().Equal(Good);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-02")]
     public async Task Versao_forjada_de_uma_que_ja_esta_aqui_nao_e_trazida_nem_avisa()
     {
         // Dadas duas cópias que já vieram

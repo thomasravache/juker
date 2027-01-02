@@ -49,6 +49,8 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     private static readonly string[] ForbiddenUploadHeaders =
         ["Content-Disposition", "Content-Encoding", "Content-Language", "Content-Location", "Content-Range", "Expires"];
 
+    private static readonly TimeSpan SlowBeat = TimeSpan.FromMilliseconds(250);
+
     private readonly Lock _gate = new();
     private readonly B2Account _account = new();
     private readonly Dictionary<string, AccountToken> _tokens = new(StringComparer.Ordinal);
@@ -104,6 +106,9 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
     /// <summary>Cada download acaba no meio, com a conexão cortada.</summary>
     public bool CutsDownloads { get; set; }
+
+    /// <summary>Numa internet lenta: quanto tempo leva cada download, que nunca para de andar. Nulo: o que levar.</summary>
+    public TimeSpan? DownloadTime { get; set; }
 
     public static async Task<FakeBackblaze> StartAsync(CancellationToken cancellationToken)
     {
@@ -271,8 +276,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
             // Anota antes de responder: quem chamou pode acabar assim que ler a resposta, e o teste já vai olhar
             Record(StatusCodes.Status200OK, null);
-            var stop = reply.IsFile ? _held.GetValueOrDefault(MiddleOfDownload)?.Task : null;
-            await WriteAsync(http, reply.ContentType, reply.Body, reply.IsFile && CutsDownloads, stop);
+            await (reply.IsFile ? WriteFileAsync(http, reply) : WriteAsync(http, reply.ContentType, reply.Body, isCut: false, stop: null));
         }
         catch (B2Refusal refusal)
         {
@@ -313,6 +317,11 @@ internal sealed class FakeBackblaze : IAsyncDisposable
         return buffer.ToArray();
     }
 
+    // Um download, do jeito que o teste pediu: inteiro, devagar, cortado ou parado no meio.
+    private Task WriteFileAsync(HttpContext http, Reply reply) => DownloadTime is { } time
+        ? WriteSlowlyAsync(http, reply.ContentType, reply.Body, time)
+        : WriteAsync(http, reply.ContentType, reply.Body, CutsDownloads, _held.GetValueOrDefault(MiddleOfDownload)?.Task);
+
     // O tamanho anunciado é sempre o do arquivo inteiro: é assim que quem baixa percebe o corte.
     private static async Task WriteAsync(HttpContext http, string contentType, byte[] body, bool isCut, Task? stop)
     {
@@ -334,6 +343,20 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
         await stop.WaitAsync(http.RequestAborted);
         await http.Response.Body.WriteAsync(body.AsMemory(body.Length / 2), http.RequestAborted);
+    }
+
+    // Um pedaço a cada batida, do primeiro ao último byte.
+    private static async Task WriteSlowlyAsync(HttpContext http, string contentType, byte[] body, TimeSpan time)
+    {
+        http.Response.ContentType = contentType;
+        http.Response.ContentLength = body.Length;
+        using var beat = new PeriodicTimer(SlowBeat);
+        foreach (var piece in body.Chunk((int)Math.Ceiling(body.Length / (time / SlowBeat))))
+        {
+            await beat.WaitForNextTickAsync(http.RequestAborted);
+            await http.Response.Body.WriteAsync(piece, http.RequestAborted);
+            await http.Response.Body.FlushAsync(http.RequestAborted);
+        }
     }
 
     private byte[] Bytes(JsonNode json) => Encoding.UTF8.GetBytes(json.ToJsonString(new JsonSerializerOptions { WriteIndented = !HasCompactJson }) + (HasCompactJson ? "" : "\n"));
