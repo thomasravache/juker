@@ -17,6 +17,39 @@ refazer_banco() {
 
 banco_atende() { docker exec juker-postgres-1 pg_isready -q -h 127.0.0.1 -U juker; }
 
+# O servidor acabou de ligar: o contêiner do banco roda, e o Postgres dele ainda não. Continua quando o teste mandar ou, se ele morrer
+# antes disso, depois de um minuto, para não prender os outros testes.
+ligar_banco_devagar() {
+  local programa=/usr/local/bin/docker-entrypoint.sh
+  docker stop --time 5 juker-postgres-1 > /dev/null
+  docker cp -q "juker-postgres-1:$programa" /tmp/programa-do-banco
+  docker cp -q /tmp/programa-do-banco "juker-postgres-1:$programa.original"
+  cat > /tmp/programa-do-banco << FIM
+#!/bin/bash
+{
+  for ((vez = 0; vez < 600; vez++)); do [[ ! -e /tmp/pode ]] || break; sleep 0.1; done
+  rm -f /tmp/pode
+  mv $programa.original $programa
+  exec $programa "\$@"
+}
+FIM
+  docker cp -q /tmp/programa-do-banco "juker-postgres-1:$programa"
+  docker start juker-postgres-1 > /dev/null
+  [[ "$(docker inspect --format '{{.State.Health.Status}}' juker-postgres-1)" == starting ]]
+}
+soltar_o_banco() { docker exec juker-postgres-1 touch /tmp/pode; }
+
+# O Docker confere a saúde do banco mais duas vezes, com a cópia correndo ao lado.
+esperar_conferencias() {
+  local vez antes
+  for vez in 1 2; do
+    antes="$(conferencias)"
+    ate "a conferência $vez da saúde do banco" mudou_ou_fim "$antes"
+  done
+}
+conferencias() { docker inspect --format '{{range .State.Health.Log}}{{.End}} {{end}}' juker-postgres-1; }
+mudou_ou_fim() { [[ "$(conferencias)" != "$1" ]] || grep -q '^saiu com' /saida/tela; }
+
 # A cópia passa a ser a de um banco quase igual: o arquivo está inteiro, e o que há nele não é o que está no ar.
 copiar_outro_banco() { # a diferença, em SQL
   banco postgres -c 'drop database if exists juker_outro' -c 'create database juker_outro template juker' < /dev/null
