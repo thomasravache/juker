@@ -224,8 +224,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — 8fccdf9 | 2027-01-01 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 148ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 25 aviso(s)) — 01bc8ca | 2027-01-02 |
-| G2 Green | FAIL | build exit 0 (Time Elapsed 00:01:03.79); suítes afetadas 7/14: web exit 0 (duration: 11s 398ms); it_produto exit 0 (duration: 4s 796ms); pacote exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 7m 44s 755ms); arquitetura exit 0 (duration: 3s 978ms); ci exit 0 (duration: 1m 28s 598ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — dac4711 | 2027-01-02 |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:59.82); suítes afetadas 7/14: web exit 0 (duration: 10s 990ms); it_produto exit 0 (duration: 4s 787ms); pacote exit 0 (duration: 20m 42s 545ms); e2e exit 0 (duration: 7m 43s 841ms); arquitetura exit 0 (duration: 3s 880ms); ci exit 0 (duration: 1m 31s 711ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — e14c43f | 2027-01-02 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 190ms) — e14c43f | 2027-01-02 |
 | G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em bbed149, primeira rodada; 1 major (ACH-01) e 13 minor | 2027-01-02 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
@@ -235,6 +235,7 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 ### Histórico de reprovações
 - G4 FAIL 2027-01-02 — revisor independente: CHANGES_REQUESTED em bbed149, primeira rodada; 1 major (ACH-01) e 13 minor — 6fb9f1f
 - G2 FAIL 2027-01-02 — build exit 0 (Time Elapsed 00:01:03.79); suítes afetadas 7/14: web exit 0 (duration: 11s 398ms); it_produto exit 0 (duration: 4s 796ms); pacote exit 2 (Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); e2e exit 0 (duration: 7m 44s 755ms); arquitetura exit 0 (duration: 3s 978ms); ci exit 0 (duration: 1m 28s 598ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)); lint exit 0 () — dac4711
+- G2 PASS 2027-01-02 — depois de 1 reprovação(ões)
 
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
