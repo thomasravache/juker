@@ -226,16 +226,38 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 148ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 25 aviso(s)) — 01bc8ca | 2027-01-02 |
 | G2 Green | PENDING | | |
 | G3 Arquitetura | PENDING | | |
-| G4 Review | PENDING | | |
+| G4 Review | FAIL | revisor independente: CHANGES_REQUESTED em bbed149, primeira rodada; 1 major (ACH-01) e 13 minor | 2027-01-02 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
 | G6 Deploy | PENDING | | |
 | G7 Pronto & Docs | PENDING | | |
 
+### Histórico de reprovações
+- G4 FAIL 2027-01-02 — revisor independente: CHANGES_REQUESTED em bbed149, primeira rodada; 1 major (ACH-01) e 13 minor — 6fb9f1f
+
 ## 13. Registro de Impedimentos
 <!-- Toda parada é registrada pelo Architect com `spec_graph.py impede` e fechada com `resolve` — não edite à mão. Tipos: spec (spec errada/incompleta → resolve com Emenda) | decisão (só o humano decide → resposta ou ADR) | trabalho (falta algo que exige código → SPEC-NNNN nova) | externo (acesso, ambiente, terceiro → ação tomada) | falha (3 FAILs seguidos no mesmo gate → diagnóstico e decisão). Com impedimento aberto a spec aparece como parada no INDEX e não pode ser fechada. -->
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
+
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-02T09:20:00Z | review | major | prazo-de-dados | buscar-copias.sh: a limpeza das cópias com mais de 21 dias só roda quando a conversa com o B2 dá certo; com a chave recusada por dias, elas passam dos 30 dias prometidos |  |  |  |
+| ACH-02 | 2027-01-02T09:20:00Z | review | minor | roteiro-incompleto | docs/operations.md: o Healthchecks.io avisa uma vez quando o estado muda, e o roteiro diz que o aviso se repete todo dia |  |  |  |
+| ACH-03 | 2027-01-02T09:20:00Z | review | minor | falso-ok | com a chave pública errada no .env, os dois sinais saem bons para uma cópia que ninguém abre, e o roteiro não manda abrir uma para conferir |  |  |  |
+| ACH-04 | 2027-01-02T09:20:01Z | review | minor | falso-ok | buscar-copias.sh: a cópia que já está no computador nunca é conferida de novo; uma estragada aqui continua dando sinal bom |  |  |  |
+| ACH-05 | 2027-01-02T09:20:02Z | review | minor | falso-ok | um endereço de sinal que não existe mais também responde 200, e os dois scripts não leem a resposta |  |  |  |
+| ACH-06 | 2027-01-02T09:20:02Z | review | minor | roteiro-incompleto | docs/operations.md: a ordem dos passos para computador roubado manda fazer antes o que já foi feito |  |  |  |
+| ACH-07 | 2027-01-02T09:20:03Z | review | minor | roteiro-incompleto | docs/operations.md: um limite da conta do B2 manda trocar as chaves, o que não resolve |  |  |  |
+| ACH-08 | 2027-01-02T09:20:04Z | review | minor | roteiro-incompleto | docs/operations.md: Perdi o computador não diz como instalar o que falta, e não há o caso de perder o servidor e o computador juntos |  |  |  |
+| ACH-09 | 2027-01-02T09:20:05Z | review | minor | roteiro-incompleto | docs/operations.md: as cópias abertas que o baixar-copia.sh deixou no computador não vencem mais, e o roteiro não manda apagar |  |  |  |
+| ACH-10 | 2027-01-02T09:20:05Z | review | minor | regra-sem-teste | buscar-copias.sh: nenhum teste segura o endereço https do B2 e os tempos de espera |  |  |  |
+| ACH-11 | 2027-01-02T09:20:06Z | review | minor | regra-sem-teste | buscar-copias.sh: os prazos de 2 e de 21 dias podem mudar em um dia sem nenhum teste falhar |  |  |  |
+| ACH-12 | 2027-01-02T09:20:06Z | review | minor | comportamento-sem-teste | espera pelo Postgres ao ligar, reserva contra duas vezes ao mesmo tempo, limpeza dos nomes de segredo e conferência da trava não têm teste |  |  |  |
+| ACH-13 | 2027-01-02T09:20:06Z | review | minor | spec-lacuna | a chave que só grava pode esconder uma cópia no B2 e encurtar a guarda de 22 para cerca de 15 dias, nunca abaixo da trava de 14; a seção 4 diz que não pode encurtar |  |  |  |
+| ACH-14 | 2027-01-02T09:20:06Z | review | minor | mensagem-imprecisa | copia-diaria.sh: com o banco no ar sem nenhum bar, a cópia sai como provada, porque zero é igual a zero |  |  |  |
 
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
