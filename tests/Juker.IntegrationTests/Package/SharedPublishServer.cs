@@ -153,5 +153,10 @@ public sealed class SharedPublishServer : IAsyncLifetime
         await ShouldBeOnAirAsync(First, CancellationToken.None);
         await ShouldAnswerAsync("situacao", 0, $"No ar: {First}. Não há anterior.", CancellationToken.None);
         await Server.ShellAsync($"guardar {First}", CancellationToken.None);
+
+        // E o banco tem as tabelas que o Juker de verdade criaria ao subir: a cópia da madrugada as confere
+        var tables = await Server.RunAsync(
+            "docker exec -i juker-postgres-1 psql -X -q -v ON_ERROR_STOP=1 -U juker -d juker -f - > /dev/null", CancellationToken.None, JukerSchema.Script);
+        tables.ExitCode.Should().Be(0, "as migrations precisam entrar no banco. Tela:\n{0}", tables.Screen);
     }
 }

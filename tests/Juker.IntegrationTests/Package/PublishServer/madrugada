@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# O que os testes da cópia da madrugada fazem no servidor. É lido depois do publicacao, e usa o que ele tem.
+# shellcheck disable=SC2154 # pasta é do publicacao
+
+# --- O banco ---
+
+# Roda SQL no banco do Juker, ou noutro do mesmo Postgres.
+banco() { # banco, opções do psql
+  docker exec -i juker-postgres-1 psql -X -q -A -t -v ON_ERROR_STOP=1 -U juker -d "$@"
+}
+
+# O banco do Juker de novo, só com o que chega pela entrada. Os dados de outro teste não contam.
+refazer_banco() {
+  banco postgres -c 'drop database if exists juker_outro' -c 'drop database if exists juker with (force)' -c 'create database juker' < /dev/null
+  banco juker -f - > /dev/null
+}
+
+# A cópia passa a ser a de um banco quase igual: o arquivo está inteiro, e o que há nele não é o que está no ar.
+copiar_outro_banco() { # a diferença, em SQL
+  banco postgres -c 'drop database if exists juker_outro' -c 'create database juker_outro template juker' < /dev/null
+  banco juker_outro -c "$1" < /dev/null
+  sed 's/ -Fc juker / -Fc juker_outro /' /codigo/deploy/copia.sh > "$pasta/copia.sh"
+  grep -q ' -Fc juker_outro ' "$pasta/copia.sh" || { echo 'O copia.sh mudou, e o teste não sabe mais trocar o banco dele' >&2; exit 1; }
+}
+
+# O disco estraga o arquivo depois de conferido.
+estragar_copia() {
+  # shellcheck disable=SC2016 # é o texto do script, sem nenhum valor
+  { cat /codigo/deploy/copia.sh; echo 'head -c 4000 /dev/urandom | dd of="$copia" bs=1 seek=$(($(stat -c %s "$copia") / 2)) conv=notrunc status=none'; } > "$pasta/copia.sh"
+}
+# Uma tabela com uma conferência que depende do search_path: o pg_dump aceita, e o pg_restore para no meio.
+tabela_que_nao_restaura() {
+  banco juker > /dev/null << 'FIM'
+create function public.dobro(int) returns int language sql immutable as 'select $1 * 2';
+create function public.quatro(int) returns int language sql immutable as 'select dobro(dobro($1))';
+create table public.nao_restaura (x int check (public.quatro(x) > 0));
+insert into public.nao_restaura values (1);
+FIM
+}
+consertar_copia() { cat /codigo/deploy/copia.sh > "$pasta/copia.sh"; }
+
+# --- A cópia ao lado do teste ---
+
+# Como o systemd a roda: na raiz, sem pasta pessoal e sem entrada.
+relogio=(env -C / -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 "$pasta/servidor/copia-diaria.sh")
+copiar_ao_lado() {
+  rm -rf /saida && mkdir /saida
+  ({ "${relogio[@]}" && echo 'saiu com 0' || echo "saiu com $?"; } > /saida/tela 2>&1 < /dev/null &)
+}
+esperar_copia() {
+  (ate 'a cópia terminar' grep -q '^saiu com' /saida/tela) || { echo "A cópia mostrou: $(< /saida/tela)" >&2; exit 1; }
+  cat /saida/tela
+}
+
+# --- O banco descartável ---
+
+# Congela o próximo assim que ele nasce. O Docker continua a responder sobre ele, e quem espera por ele continua a esperar.
+congelar_a_prova() {
+  rm -f /parar/prova.chegou
+  # shellcheck disable=SC2016 # quem troca é o bash de dentro
+  (setsid bash -c '
+    docker events --since "$1" --filter type=container --filter event=start --filter container=juker-prova --format x |
+      { read -r _ && kill -STOP "$(docker inspect --format "{{.State.Pid}}" juker-prova)" && touch /parar/prova.chegou; }
+  ' bash "$(date +%s.%N)" > /dev/null 2>&1 < /dev/null &)
+}
+esperar_a_prova() {
+  (ate 'começar o banco descartável, com o nome juker-prova' prova_ou_fim) && [[ -e /parar/prova.chegou ]] ||
+    { echo "Nenhum banco descartável com o nome juker-prova. A cópia mostrou: $(< /saida/tela)" >&2; exit 1; }
+}
+prova_ou_fim() { [[ -e /parar/prova.chegou ]] || grep -q '^saiu com' /saida/tela; }
+soltar_a_prova() { kill -CONT "$(docker inspect --format '{{.State.Pid}}' juker-prova)"; }
+
+# Anota daqui em diante cada contêiner que nasce com esse nome. Para no repor.
+anotar_provas() {
+  : > /provas
+  (setsid docker events --since "$(date +%s.%N)" --filter type=container --filter event=create --filter container=juker-prova \
+    --format '{{.Actor.ID}}' >> /provas 2> /dev/null < /dev/null &)
+}
+
+# --- O que fica para trás ---
+
+# O que o servidor tem além das cópias prontas: contêineres, volumes, redes e arquivos.
+o_que_ha() {
+  docker ps --all --format 'contêiner {{.Names}}' | sort
+  docker volume ls --format 'volume {{.Name}}' | sort
+  docker network ls --format 'rede {{.Name}}' | sort
+  find "$pasta" /tmp /var/tmp /dev/shm -mindepth 1 ! -path "$pasta/copias/juker-*.dump" -printf '%p %y %m %u\n' | sort
+}
