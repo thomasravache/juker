@@ -500,7 +500,12 @@ A mais nova do servidor e a daqui não somem sozinhas. Uma cópia aberta tem dad
 
 **Chegou um aviso?** Ele chega uma vez, quando a verificação fica vermelha. Depois vem só o lembrete de cada dia, até ela voltar ao verde. O Healthchecks.io diz qual verificação falhou. O nome do passo está no registro dela, no site: abra a linha vermelha mais nova. Sem nome nenhum, o sinal é que não chegou: veja se o servidor ou este computador está ligado e com internet. Se o servidor está sem a linha `COPIA_SINAL_URL`, o aviso dele chega pelo `JUKER_ALERTS_URL`, sem o nome do passo.
 
-**Apareceu que o endereço do sinal não existe mais?** Alguém apagou a verificação no Healthchecks.io, e nenhum aviso chega. Siga "Chaves do B2 e endereços de sinal", no título "Trocar segredos".
+**Apareceu que um endereço de sinal não existe mais?** Alguém apagou a verificação no Healthchecks.io. A cópia está boa, mas ninguém recebe aviso se a próxima falhar:
+
+1. No site, crie a verificação de novo, como na parte 2 de "Ligar as cópias", e copie o endereço dela.
+2. A frase fala em `COPIA_SINAL_URL`? É a verificação `copia`. No servidor, abra `sudo nano /srv/apps/juker/.env`, troque o que vem depois de `COPIA_SINAL_URL=` e salve. Confira com `sudo systemctl start juker-copia.service`.
+3. A frase fala no sinal da busca? É a verificação `busca`. Nesta máquina, abra `nano ~/.config/juker-copias/configuracao`, troque o que vem depois de `sinal=`, sem mexer no resto, e salve. Confira com `./servidor/buscar-copias.sh buscar`, na pasta `deploy`.
+4. No site, a verificação nova fica verde.
 
 - `copia`: o servidor não conseguiu copiar o banco: ele estava parado, o disco encheu ou uma versão entrava no ar na mesma hora. No servidor, leia o motivo com `sudo journalctl -u juker-copia.service -n 30` e veja o espaço com `df -h /`. Faça outra cópia com `sudo systemctl start juker-copia.service`. Falhou de novo? Mostre ao agente no mesmo dia.
 - `prova`: a cópia foi feita, mas não abriu ou não ficou igual ao banco, e por isso não saiu do servidor. Faça outra com `sudo systemctl start juker-copia.service`. Falhou de novo? Não conte com a cópia desse dia nem apague as antigas, e mostre ao agente o que aparece com `sudo journalctl -u juker-copia.service -n 30`.
@@ -682,7 +687,7 @@ Tudo volta do cofre de senhas, do GitHub e do B2. **Não deixe para depois:** ni
 6. Crie outra chave do GitHub, pela parte 3 de "Ligar a publicação".
 7. Crie o servidor pelas partes "Servidor novo" e "Preparar" do título "Servidor". O item 1 de "Preparar" você já fez. As duas chaves públicas que o script pede aparecem nesta máquina com `cat ~/.config/publicar/chave.pub` e `cat ~/chave-do-github.pub`.
 8. Siga "Proteger o acesso". A chave SSH já tem senha: comece pela parte 2.
-9. No DNS do domínio, troque o valor do registro `A` pelo IPv4 novo. Se havia `AAAA`, troque pelo IPv6 novo ou apague.
+9. No DNS do domínio, troque o valor do registro `A` pelo IPv4 novo. Se havia `AAAA`, troque pelo IPv6 novo ou apague. Espere uns 10 minutos e confira com `getent ahosts juker.meubar.com.br`: aparece o endereço novo.
 10. De "Primeira publicação", faça só a parte "No servidor". A chave do YouTube e o endereço dos avisos não estão no cofre? Crie outros, nos sites deles.
 11. Faça a parte 6 de "Ligar a publicação", inteira, com o endereço do servidor novo.
 12. Nesta máquina, rode `publicar juker`. Ele pergunta o repositório, `dono/juker`, e a conta, `dono`. Se ele perguntar se é para pôr a mesma versão no ar, digite `sim`. O site abre, ainda sem o bar.
