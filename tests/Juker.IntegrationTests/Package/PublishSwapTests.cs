@@ -399,6 +399,22 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Falta_luz_antes_de_a_entrada_ler_o_site_novo_e_a_seguinte_com_o_mesmo_site_o_poe()
+    {
+        // Dado uma publicação morta com o site novo já na pasta da entrada, que ainda serve o de antes
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync("versao v1.1.0; versao v1.2.0 'git checkout -q v1.1.0 -- site.caddy'", Cancellation);
+        await PowerLossAsync("site", "publicar v1.1.0");
+        (await Server.ShellAsync("grep '^header X-Versao' /srv/apps/entrada/sites/juker/site.caddy", Cancellation)).Should().Be("header X-Versao v1.1.0");
+        (await Server.LinesAsync("pagina", Cancellation)).Should().Equal("sou a v1.1.0", First);
+
+        // Quando entra outra com esse mesmo site, então a entrada o serve
+        await shared.ShouldAnswerAsync("publicar v1.2.0", 0, "Versão v1.2.0 no ar.", Cancellation);
+        (await Server.LinesAsync("pagina", Cancellation)).Should().Equal("sou a v1.2.0", "v1.1.0");
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-02")]
     public async Task Conexao_que_cai_no_meio_da_troca_nao_a_interrompe()
     {
         // Dado um pedido por SSH, parado na espera pela versão nova
@@ -561,7 +577,13 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
     // Faz o pedido e mata tudo o que ele tem rodando quando ele chega ao ponto.
     private async Task PowerLossAsync(string point, string request)
     {
-        var watched = point switch { "arquivos" => "$pasta", "entrada" => "/srv/apps/entrada/sites/juker", _ => null };
+        var watched = point switch
+        {
+            "arquivos" => "$pasta",
+            "entrada" => "/srv/apps/entrada/sites/juker",
+            "site" => "/srv/apps/entrada/sites/juker/site.caddy",
+            _ => null,
+        };
         await Server.ShellAsync(
             watched is null
             ? $"touch /parar/{point}; pedir_ao_lado '{request}'; esperar_parada {point}; queda"

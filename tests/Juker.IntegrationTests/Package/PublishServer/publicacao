@@ -277,7 +277,8 @@ queda() {
   done
   rm -f /parar/*
 }
-# Falta luz assim que algo muda num arquivo ou numa pasta: quem olha não espera, e para na hora o programa que mudou.
+# Falta luz assim que algo muda num arquivo ou numa pasta: quem olha não espera, e para na hora o programa que mudou e o
+# que ele acabou de chamar. Três vezes, porque um pode nascer enquanto os outros param.
 queda_ao_mudar() { # arquivo ou pasta
   touch /parar/olhando
   perl -MFile::Find -MTime::HiRes=stat,time -e '
@@ -286,9 +287,11 @@ queda_ao_mudar() { # arquivo ou pasta
     my ($antes, $fim) = ($ver->(), time + 60);
     open my $f, ">", "/parar/olhando.chegou"; close $f;
     1 while $ver->() eq $antes && time < $fim;
-    for my $lugar (glob "/proc/[0-9]*") {
-      open my $c, "<", "$lugar/comm" or next;
-      kill "STOP", $lugar =~ /(\d+)/ if (<$c> // "") =~ /^(publicar-app|atualizar)/;
+    for my $vez (1 .. 3) {
+      for my $lugar (glob "/proc/[0-9]*") {
+        open my $c, "<", "$lugar/comm" or next;
+        kill "STOP", $lugar =~ /(\d+)/ if (<$c> // "") =~ /^(publicar-app|atualizar|setsid$|timeout$|docker(-compose)?$)/;
+      }
     }
     exit(time < $fim ? 0 : 1);
   ' "$1"
