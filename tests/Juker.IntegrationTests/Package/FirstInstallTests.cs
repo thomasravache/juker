@@ -35,7 +35,7 @@ public sealed class FirstInstallTests : IAsyncLifetime
         var install = await folder.RunAsync("atualizar.sh", [first], cancellationToken, environment: ShortWait);
         install.Error.Should().Contain(
             $"A imagem {first} não ficou pronta em 5 s e não há versão anterior. Veja: docker compose logs juker");
-        install.ExitCode.Should().Be(1);
+        install.ExitCode.Should().Be(4, "nenhuma ficou pronta");
         _package.Image.Should().Be(first);
 
         // Quando a segunda entra com tudo parado, então a cópia sai e a anterior também não fica pronta
@@ -43,7 +43,7 @@ public sealed class FirstInstallTests : IAsyncLifetime
         var update = await folder.RunAsync("atualizar.sh", [second], cancellationToken, environment: ShortWait);
         update.Error.Should().Contain(
             $"A imagem {second} não ficou pronta em 5 s, e {first} também não. Veja: docker compose logs juker");
-        update.ExitCode.Should().Be(1);
+        update.ExitCode.Should().Be(4, "nenhuma ficou pronta");
         _package.Image.Should().Be(first);
         var backup = Directory.GetFiles(folder.Backups, "juker-*.dump").Should().ContainSingle("há uma cópia antes de atualizar").Subject;
 

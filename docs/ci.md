@@ -1,12 +1,13 @@
 # CI do Juker
 
 Pipeline de integração contínua no GitHub Actions (SPEC-0005; ADR-0009, ADR-0011, ADR-0013, ADR-0014, ADR-0016 e
-ADR-0017). São dois workflows:
+ADR-0017) e publicação (SPEC-0060; ADR-0028). São três workflows:
 
 | Workflow | Quando roda | Bloqueia PR? |
 |---|---|---|
 | `.github/workflows/ci.yml` | todo PR para a `main` e todo push na `main` | pela política: só há merge com todos os checks verdes (ver abaixo) |
 | `.github/workflows/mutation.yml` | só sob demanda (Actions → mutation → Run workflow) | não |
+| `.github/workflows/publicar.yml` | só sob demanda e só da `main`: quem o chama é o comando `publicar` (ver "Publicar") | não |
 
 Hoje o bloqueio é de processo, não da plataforma: pela política `h2_policy: auto-on-green` do
 `docs/specs/sdd-config.yml`, um PR só é mesclado com todos os checks do `ci.yml` verdes. A proteção da `main` pelo
@@ -31,12 +32,12 @@ O nome de cada check é o id do job no `ci.yml`. São estes 10 os checks que a p
 | `security` | `dotnet list package --vulnerable --include-transitive` e `gitleaks detect` | pacote com vulnerabilidade High/Critical ou segredo no histórico |
 | `coverage` | ReportGenerator junta a cobertura do `unit` e do `integration`; `diff-cover --compare-branch=origin/main --fail-under=80 --exclude '*/src/Web/*'` | menos de 80% das linhas alteradas do PR cobertas, sem contar as telas (`src/Web/**`), que o `e2e` prova |
 | `sdd` | `spec_graph.py validate --exclude-drafts` e, no PR, `spec_graph.py pr-check` | spec inválida; PR sem spec aprovada, sem gates, fora do `touches` ou com título fora do padrão |
-| `image` | imagem do `Juker.Host` pelo SDK container, só para conferir que ela é montada; não publica (seção "Pacote no GHCR") | falha ao montar a imagem (só roda depois de todos os outros) |
+| `image` | imagem do `Juker.Host` pelo SDK container, só para conferir que ela é montada; com `PUBLISH_IMAGE` ligada, no push na `main`, também publica e atesta (seção "Pacote no GHCR") | falha ao montar a imagem (só roda depois de todos os outros) |
 
 Renomear ou remover um job exige atualizar a lista de checks obrigatórios na proteção da branch (seção
 "Ativar a proteção da main"); um check obrigatório que não existe mais deixa todo PR esperando para sempre.
 
-O `mutation.yml` não é check obrigatório.
+O `mutation.yml` e o `publicar.yml` não são checks obrigatórios.
 
 ## Como ler uma falha
 
@@ -127,7 +128,7 @@ voltar a ser privado no GitHub Free: 2.000 minutos de Actions por mês e 500 MB 
   até o fim;
 - artefatos com `retention-days: 7`; o `playwright-traces` só existe quando o `e2e` falha;
 - `actions/cache` para `~/.nuget/packages` e `~/.cache/ms-playwright` (o cache do Actions tem cota própria de 10 GB e
-  não conta nos 500 MB);
+  não conta nos 500 MB). O job `image` não usa cache: a imagem que se assina baixa os pacotes do nuget.org a cada vez;
 - a saída do build (~900 MB) não vira artefato: cada job compila o que usa;
 - mutation só sob demanda, sem execução agendada; Dependabot agrupado, no máximo 2 PRs por ecossistema.
 
@@ -187,14 +188,34 @@ Pela proteção clássica, o caminho equivalente é **Settings → Branches → 
 **Branch name pattern** `main`, **Require a pull request before merging**, **Require status checks to pass before
 merging** (com os mesmos 10 checks) e **Do not allow bypassing the above settings**.
 
-Ao mudar um nome de job no `ci.yml`, atualize a lista de checks no mesmo PR (e o `docs/ci.md`).
+Ao mudar um nome de job no `ci.yml`, atualize no mesmo PR a lista de checks, o `docs/ci.md` e o `CHECAGENS` do
+`deploy/servidor/publicar.sh`, que exige os mesmos 10 verdes antes de assinar.
 
 ## Pacote no GHCR
 
-O job `image` monta a imagem e **não a publica** (decisão de 2026-12-24): o repositório é público e o pacote também
-seria. Nenhum merge põe nada no GHCR.
+Sem a variável de repositório `PUBLISH_IMAGE`, o job `image` só monta a imagem: **nenhum merge põe nada no GHCR**. Esse é o
+estado de hoje. O repositório é público, e o pacote também precisa ser.
 
-Para voltar a publicar `ghcr.io/<owner>/juker:<sha>` no push na `main`, crie a variável de repositório `PUBLISH_IMAGE`
-com o valor `true` (**Settings → Secrets and variables → Actions → Variables**). O job usa o `GITHUB_TOKEN`
-(`packages: write` apenas nele), e o label `org.opencontainers.image.source` liga o pacote ao repositório. As imagens
-publicadas até 2026-10-15 continuam no GHCR até alguém apagá-las na página do pacote.
+Com `PUBLISH_IMAGE` igual a `true` (**Settings → Secrets and variables → Actions → Variables**), cada push na `main` com todos os
+outros jobs verdes publica `ghcr.io/<owner>/juker:<sha>` e um atestado de origem (`actions/attest`), que diz de que workflow, ramo
+e commit ela saiu. O job usa o `GITHUB_TOKEN`, e só ele tem `packages: write`, `id-token: write` e `attestations: write`. O label
+`org.opencontainers.image.source` liga o pacote ao repositório. As imagens publicadas até 2026-10-15 não têm atestado e continuam
+no GHCR até alguém apagá-las na página do pacote.
+
+Uma imagem publicada não está no ar: falta a assinatura.
+
+## Publicar
+
+O passo a passo de quem publica está no `docs/operations.md`, em "Ligar a publicação" e "Publicar e voltar". O caminho:
+
+1. No computador da pessoa, `publicar juker` mostra o que mudou e confere a CI, a imagem e o atestado. Com a senha dela, assina a
+   etiqueta `vX.Y.Z`, que leva o código da imagem, e chama o `publicar.yml`.
+2. O `publicar.yml` faz um pedido por SSH: `publicar vX.Y.Z`, `voltar` ou `situacao`. Depois confere o site de fora: `/` e
+   `/privacidade` dão 200, e `/health/ready` dá 404.
+3. O servidor confere a assinatura, troca a versão e responde com uma frase.
+
+O `publicar.yml` só usa o ambiente `producao`, que só a `main` alcança, com os segredos `PUBLICAR_CHAVE`, `PUBLICAR_SERVIDOR` e
+`PUBLICAR_KNOWN_HOSTS` e a variável `PUBLICAR_SITE`. O registro dele é público e só recebe linhas `resposta: <frase>`, com as frases
+da SPEC-0060. Erro do `ssh` nunca aparece, porque mostraria o endereço do servidor; o detalhe fica no servidor, em
+`/var/log/publicar-app`. Uma execução vermelha quer dizer que o pedido não deu certo, que o
+site não respondeu de fora ou que não se sabe o que aconteceu: a frase diz qual, e `situacao` tira a dúvida.

@@ -8,7 +8,7 @@ namespace Juker.CiTests.Workflows;
 /// <summary>
 /// SPEC-0005:UT-01 — os workflows passam no <c>actionlint</c> (binário fixado em <c>tools/ci/ci-tools.sh</c>) e toda
 /// action externa está fixada por SHA de 40 caracteres (ADR-0017). Também cobre o NFR de segurança verificado pelo
-/// UT-01: permissões mínimas (<c>contents: read</c>; <c>packages: write</c> só no job <c>image</c>) e nenhum gatilho
+/// UT-01: permissões mínimas (<c>contents: read</c>; escrever, só o job <c>image</c>, o pacote e o atestado dele) e nenhum gatilho
 /// que exponha segredos a PRs de fork (<c>pull_request_target</c>).
 /// </summary>
 [Trait("Category", "Unit")]
@@ -19,8 +19,12 @@ public sealed partial class WorkflowLintTests
 
     private static readonly string[] ContractWorkflows = [Workflow.CiFile, Workflow.MutationFile];
 
+    // O pacote é da SPEC-0005; a identidade e o atestado, da SPEC-0060.
+    private static readonly string[] ImageScopes = ["packages: write", "id-token: write", "attestations: write"];
+
     [Fact(Timeout = ActionlintTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0005:UT-01")]
+    [Trait("Spec", "SPEC-0060:UT-01")]
     public async Task Workflows_passam_no_actionlint_sem_erros()
     {
         // Dado o ci.yml e o mutation.yml em .github/workflows
@@ -37,6 +41,7 @@ public sealed partial class WorkflowLintTests
 
     [Fact]
     [Trait("Spec", "SPEC-0005:UT-01")]
+    [Trait("Spec", "SPEC-0060:UT-01")]
     public void Toda_action_externa_esta_fixada_por_SHA_de_40_caracteres()
     {
         // Dado os workflows do repositório
@@ -54,6 +59,7 @@ public sealed partial class WorkflowLintTests
 
     [Fact]
     [Trait("Spec", "SPEC-0005:UT-01")]
+    [Trait("Spec", "SPEC-0060:UT-01")]
     public void Permissoes_sao_minimas_e_so_o_job_image_escreve_no_GHCR()
     {
         // Dado os workflows do repositório
@@ -81,13 +87,13 @@ public sealed partial class WorkflowLintTests
                     violations.Add($"{workflow.RelativePath}: job '{jobId}' sem 'contents: read' explícito (no job ou no workflow)");
                 }
 
-                // E nenhum job escreve, exceto o image do ci.yml, que só ganha packages: write
+                // E nenhum job escreve, exceto o image do ci.yml, que publica a imagem e atesta a origem dela
                 var allowed = string.Equals(workflow.RelativePath, $".github/workflows/{Workflow.CiFile}", StringComparison.Ordinal)
                     && string.Equals(jobId, "image", StringComparison.Ordinal)
-                    ? "packages: write"
-                    : null;
+                    ? ImageScopes
+                    : [];
                 violations.AddRange(WriteScopes(job.Child("permissions"))
-                    .Where(scope => !string.Equals(scope, allowed, StringComparison.Ordinal))
+                    .Where(scope => !allowed.Contains(scope, StringComparer.Ordinal))
                     .Select(scope => $"{workflow.RelativePath}: job '{jobId}' com {scope}"));
             }
         }

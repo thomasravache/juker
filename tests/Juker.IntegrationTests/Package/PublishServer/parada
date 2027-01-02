@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Um ponto em que o teste pode parar o atualizar.sh: com /parar/<nome>, avisa que chegou e fica até o arquivo sumir.
+# Depois de 60 s segue sozinho: quem não devia ter chegado até aqui faz o teste falhar, e não ficar preso.
+set -euo pipefail
+[[ -e "/parar/$1" ]] || exit 0
+touch "/parar/$1.chegou"
+while [[ -e "/parar/$1" ]] && ((SECONDS < 60)); do sleep 0.05; done

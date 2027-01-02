@@ -1,0 +1,4 @@
+#!/bin/bash -p
+# Um programa que não devia ser chamado por ninguém. Quem o chama deixa o nome dele aqui ao lado.
+echo "${0##*/}" >> "$(/usr/bin/dirname -- "$(/usr/bin/readlink -f -- "$0")")/chamadas"
+exit 1

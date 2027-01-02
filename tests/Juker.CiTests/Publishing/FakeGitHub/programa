@@ -1,0 +1,11 @@
+#!/bin/bash -p
+# Fica no lugar do git, do curl e do ssh-keygen: anota como foi chamado e chama o de verdade, com tudo igual.
+mundo="$(/usr/bin/dirname -- "$(/usr/bin/dirname -- "$(/usr/bin/readlink -f -- "$0")")")"
+nome="${0##*/}"
+{
+  printf '%s' "$nome"
+  printf ' %q' "$@"
+  printf '\n'
+} >> "$mundo/programas.log"
+/usr/bin/env -0 | /usr/bin/grep -zi '=.*estranho' | /usr/bin/tr '\0' '\n' | /usr/bin/sed "s/^/$nome: /" >> "$mundo/ambiente-estranho.log"
+exec "/usr/bin/$nome" "$@"

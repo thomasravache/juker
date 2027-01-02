@@ -43,7 +43,7 @@ public sealed class InterruptedScriptsTests
         // Então a boa volta ao .env e ao ar, e a tela diz isso
         ShouldBeBackToGood(package);
         result.Screen.Should().Contain(BackToGood);
-        result.ExitCode.Should().NotBe(0);
+        result.ExitCode.Should().Be(3, "a anterior voltou");
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class InterruptedScriptsTests
 
         ShouldBeBackToGood(package);
         result.Screen.Should().Contain(BackToGood);
-        result.ExitCode.Should().NotBe(0);
+        result.ExitCode.Should().Be(3, "a anterior voltou");
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class InterruptedScriptsTests
         result.Error.Should().Contain(
             "A atualização foi interrompida, e juker:boa não ficou pronta em 1 s. Veja: docker compose logs juker");
         ShouldBeBackToGood(package);
-        result.ExitCode.Should().Be(1);
+        result.ExitCode.Should().Be(4, "nenhuma ficou pronta");
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class InterruptedScriptsTests
 
         package.Image.Should().Be("juker:ruim");
         result.Screen.Should().Contain("A atualização foi interrompida e não há versão anterior. Rode ./atualizar.sh de novo.");
-        result.ExitCode.Should().NotBe(0);
+        result.ExitCode.Should().Be(4, "nenhuma ficou pronta");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class InterruptedScriptsTests
         // Então quem volta é a boa, e não a que nunca ficou pronta
         result.Error.Should().Contain("O Juker voltou para juker:boa.");
         ShouldBeBackToGood(package);
-        result.ExitCode.Should().Be(1);
+        result.ExitCode.Should().Be(3, "a anterior voltou");
     }
 
     [Theory]

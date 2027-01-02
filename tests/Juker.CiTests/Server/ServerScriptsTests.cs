@@ -29,6 +29,14 @@ public sealed class ServerScriptsTests
     public Task Script_que_prepara_ou_confere_e_executavel_valido_e_nao_apaga_nada_do_servidor(string name) =>
         ShouldBeSafeAsync(name, DangerousInUse);
 
+    // O publicar-app.sh troca os arquivos do app e tira as imagens antigas dele: só os dados estão fora do alcance.
+    [Theory]
+    [InlineData("porteiro.sh")]
+    [InlineData("publicar-app.sh")]
+    [Trait("Spec", "SPEC-0060:UT-03")]
+    public Task Script_que_publica_e_executavel_valido_e_nao_apaga_dado_nenhum(string name) =>
+        ShouldBeSafeAsync(name, ["down -v", "--volumes", "volume rm", "prune", "userdel"]);
+
     private static async Task ShouldBeSafeAsync(string name, string[] forbidden)
     {
         var script = RepositoryPaths.Combine("deploy", "servidor", name);

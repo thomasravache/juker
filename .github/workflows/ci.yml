@@ -122,7 +122,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60 # os testes da publicação sobem um servidor inteiro, e sem eles já eram 24 min (SPEC-0060)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -398,7 +398,10 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write # só usado com PUBLISH_IMAGE ligada, no push na main (publicação no GHCR)
+      # Estas três só são usadas com PUBLISH_IMAGE ligada, no push na main: publicar no GHCR e atestar de onde a imagem saiu.
+      packages: write
+      id-token: write
+      attestations: write
     outputs:
       image_digest: ${{ steps.container.outputs.digest }}
     env:
@@ -413,11 +416,7 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json', 'nuget.config', '.config/dotnet-tools.json') }}
-          restore-keys: nuget-${{ runner.os }}-
+      # Sem cache: é esta a imagem que se assina, e o que outro job gravou nele entraria nela (SPEC-0060).
       - name: Restore (uma nova tentativa em falha de rede)
         run: dotnet restore src/Juker.Host || { echo "::warning::restore falhou; tentando de novo"; dotnet restore src/Juker.Host; }
       - name: Login no GHCR (só com PUBLISH_IMAGE ligada, no push na main)
@@ -444,3 +443,10 @@ jobs:
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           if [[ "$PUBLISH" == "true" ]]; then where="publicada em $image"; else where="construída sem publicar ($image)"; fi
           echo "Imagem $where — digest \`$digest\`" | tee -a "$GITHUB_STEP_SUMMARY"
+      # O publicar só assina uma imagem com este atestado, que diz o workflow, o ramo e o commit dela (SPEC-0060).
+      - name: Atestado de origem (só com PUBLISH_IMAGE ligada, no push na main)
+        if: env.PUBLISH == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/juker
+          subject-digest: ${{ steps.container.outputs.digest }}

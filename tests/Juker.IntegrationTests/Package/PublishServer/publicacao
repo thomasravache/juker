@@ -1,0 +1,472 @@
+#!/usr/bin/env bash
+# O que os testes de publicação fazem no servidor, no papel da pessoa, do GitHub ou do azar.
+#
+# Uso: publicacao <comando> [argumentos]; os comandos são as funções daqui.
+set -Eeuo pipefail
+# A falha do teste mostra onde parou.
+trap 'echo "publicacao, linha $LINENO: $BASH_COMMAND" >&2' ERR
+github=/github/bar/juker.git
+trabalho=/trabalho/juker
+imagem_do_app=127.0.0.1:5000/bar/juker
+pasta=/srv/apps/juker
+export HOME=/trabalho GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=Pessoa GIT_AUTHOR_EMAIL=pessoa@exemplo.com GIT_COMMITTER_NAME=Pessoa GIT_COMMITTER_EMAIL=pessoa@exemplo.com
+
+# --- O repositório e as versões ---
+
+comecar_repositorio() {
+  mkdir -p /trabalho
+  git init -q -b main "$trabalho"
+  cd "$trabalho"
+  git remote add origin "$github"
+  cp -r /codigo/deploy deploy
+  echo '# Juker' > README.md
+  git add -A
+  git commit -q -m 'feat: começo'
+  git push -q origin main
+}
+
+# Um commit na main com os arquivos de uma versão. Os comandos rodam em deploy/.
+mudar() { # versão, comandos
+  cd "$trabalho/deploy"
+  echo "$1" > prova.txt
+  sed -i '/^header X-Versao /d' site.caddy
+  echo "header X-Versao $1" >> site.caddy
+  eval "${2:-}"
+  cd "$trabalho"
+  git add -A -f
+  git commit -q -m "feat: $1"
+  git push -q origin HEAD:main
+  git rev-parse HEAD
+}
+
+# Para os comandos do mudar: um serviço a mais no compose.yaml, e a conferência de saúde do banco que nunca dá certo, com prazos curtos
+# para o teste não esperar os dois minutos dos de verdade.
+servico_a_mais() {
+  sed -i "s#^  caddy:\$#  ajudante:\n    image: $(< /teste/imagem-do-caddy)\n    command: [caddy, respond, --listen, ':9999', oi]\n&#" compose.yaml
+  grep -q '^  ajudante:$' compose.yaml || exit 1
+}
+banco_torto() {
+  sed -i 's/"pg_isready", /"pg_nao_existe", /; s/start_period: 60s/start_period: 1s/; s/interval: 5s/interval: 1s/; s/retries: 12/retries: 1/' compose.yaml
+  [[ "$(grep -cE 'pg_nao_existe|start_period: 1s|interval: 1s|retries: 1$' compose.yaml)" == 5 ]] || exit 1
+}
+compose_de_antes() { cp /codigo/deploy/compose.yaml compose.yaml; }
+
+# O programa pequeno que faz o papel do Juker: responde na 8080 a qualquer endereço, menos com /chave/quebrada-<versão>.
+montar_base() {
+  local montagem
+  montagem="$(mktemp -d)"
+  cat > "$montagem/servir" << 'FIM'
+#!/bin/sh
+porta=8080
+[ ! -e "/chave/quebrada-$1" ] || porta=9090
+[ ! -e "/chave/demora-$1" ] || sleep 4
+exec /programa respond --listen ":$porta" "sou a $1"
+FIM
+  chmod 755 "$montagem/servir"
+  # A cópia não leva o poder de abrir porta baixa, que o compose.yaml do Juker não dá: com ele, o programa nem começaria.
+  printf 'FROM %s\nRUN cp /usr/bin/caddy /programa\nCOPY servir /servir\n' "$(< /teste/imagem-do-caddy)" > "$montagem/Dockerfile"
+  docker build -q -t base:teste "$montagem" > /dev/null 2>&1
+  rm -r "$montagem"
+}
+
+# Envia ao registro a imagem de uma versão e a tira daqui: quem a baixa de novo é a publicação.
+imagem() { # versão
+  local conteiner
+  conteiner="$(docker create base:teste)"
+  docker commit --change "CMD [\"/servir\", \"$1\"]" "$conteiner" "$imagem_do_app:$1" > /dev/null
+  docker rm "$conteiner" > /dev/null
+  enviar_imagem "$1"
+}
+enviar_imagem() { # etiqueta
+  local codigo
+  docker push -q "$imagem_do_app:$1" > /dev/null
+  docker image rm "$imagem_do_app:$1" > /dev/null
+  codigo="$(curl -fsSI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "http://127.0.0.1:5000/v2/${imagem_do_app#*/}/manifests/$1" | tr -d '\r' | sed -nE 's/^docker-content-digest: //Ip')"
+  [[ "$codigo" =~ ^sha256:[0-9a-f]{64}$ ]]
+  echo "$imagem_do_app@$codigo"
+}
+
+# A etiqueta como o publicar a faz. CHAVE, TITULO e LINHA trocam uma parte dela.
+assinar() { # versão, commit, imagem
+  cd "$trabalho"
+  printf '%s\n\n%b\n' "${TITULO-juker $1}" "${LINHA-imagem: $3}" > /tmp/mensagem
+  git -c gpg.format=ssh -c user.signingkey="${CHAVE:-/chaves/assina}" tag -f -s -F /tmp/mensagem "$1" "$2" > /dev/null
+  git push -q -f origin "refs/tags/$1"
+}
+
+# Uma etiqueta escrita à mão: o texto dela chega pela entrada, e o nome é o de fora.
+etiqueta_crua() { # versão
+  git -C "$github" update-ref "refs/tags/$1" "$(git -C "$github" hash-object -t tag -w --stdin)"
+}
+
+versao() { # versão, comandos
+  local commit
+  commit="$(mudar "$1" "${2:-}")"
+  assinar "$1" "$commit" "$(imagem "$1")"
+}
+
+# --- O que está no ar ---
+
+# A primeira linha é o que o app responde, e a segunda, o que o site.caddy que está na entrada acrescenta. Passa pela entrada.
+pagina() {
+  curl -sk --max-time 10 --resolve juker.internal:443:127.0.0.1 -D /tmp/cabecalhos https://juker.internal/ || true
+  echo
+  tr -d '\r' < /tmp/cabecalhos | sed -nE 's/^x-versao: //Ip'
+}
+exemplo() { curl -sk --max-time 5 --resolve exemplo.internal:443:127.0.0.1 https://exemplo.internal/; }
+
+exemplo_abriu() { [[ "$(exemplo || true)" == 'pagina do exemplo' ]]; }
+
+# No que a pasta do app é diferente dos arquivos de deploy/ de uma versão, ou de como o preparar-servidor.sh a deixa: do root, e quem
+# está no grupo sudo lê. Nada, ou uma linha por diferença.
+diferencas() { # versão
+  local esperada
+  esperada="$(mktemp -d)"
+  git -C "$github" archive "$1" deploy | tar -C "$esperada" -xf -
+  rm -rf "$esperada/deploy/.env" "$esperada/deploy/.versao-anterior" "$esperada/deploy/copias"
+  diff -r --no-dereference --exclude=.env --exclude=.versao-anterior --exclude=copias "$esperada/deploy" "$pasta" || true
+  diff <(cd "$esperada/deploy" && executaveis) <(cd "$pasta" && executaveis) || true
+  rm -r "$esperada"
+  [[ "$(stat -c '%U:%G %a' "$pasta")" == 'root:sudo 750' ]] || stat -c '%n é de %U:%G, %a' "$pasta"
+  find "$pasta" -path "$pasta/copias" -prune -o \( ! -user root -o -perm /022 \) -printf '%p é de %u:%g, %m\n'
+  runuser -u ana -- find "$pasta" -path "$pasta/copias" -prune -o -type f ! -name '.*' ! -readable -printf '%p a ana não lê\n'
+}
+executaveis() { find . -path ./copias -prune -o -type f -perm -100 -print | sort; }
+
+# Os serviços do Juker que têm contêiner, rodando ou não.
+servicos() { docker ps --all --filter label=com.docker.compose.project=juker --format '{{.Label "com.docker.compose.service"}}' | sort; }
+
+# Os nomes das variáveis do .env com o valor escrito no registro. A imagem pode estar lá; um valor curto, como uma porta, não diz nada.
+vazou_no_registro() {
+  local nome valor
+  while IFS='=' read -r nome valor; do
+    [[ "$nome" != JUKER_IMAGE && ${#valor} -ge 8 ]] || continue
+    ! grep -rqsF -- "$valor" /var/log/publicar-app || echo "$nome"
+  done < <(grep -E '^[A-Z_]+=' "$pasta/.env")
+}
+
+imagens() { docker image ls --digests --format '{{.Repository}}@{{.Digest}}' | { grep "^$imagem_do_app@" || true; } | sort; }
+
+# O que uma recusa não pode mudar: os contêineres, os arquivos dos apps e da entrada, o que ela carregou e quem manda publicar.
+retrato() {
+  docker ps --all --quiet --no-trunc | sort | xargs docker inspect --format '{{.Name}} {{.Id}} {{.State.StartedAt}} {{.RestartCount}} {{.State.Running}}'
+  arquivos_do_servidor
+  (cd /srv/apps/entrada && docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/config/ < /dev/null | sha256sum)
+}
+arquivos_do_servidor() {
+  find /srv/apps /etc/apps /etc/sudoers.d /home/publicador /usr/local/bin /usr/local/sbin -path "$pasta/copias" -prune -o -printf '%p %y %m %u:%g %l\n' | sort
+  find /srv/apps /etc/apps /etc/sudoers.d /home/publicador /usr/local/bin /usr/local/sbin -path "$pasta/copias" -prune -o -type f -exec sha256sum {} + | sort -k 2
+}
+
+# --- Guardar o servidor e voltar a ele ---
+
+# A pasta de cada um continua a mesma, porque a entrada a tem montada, e a trava é nela: só o que está dentro é trocado. Aqui está
+# tudo o que uma publicação, ou o preparar-servidor.sh rodando de novo, muda.
+guardados=(
+  /srv/apps/juker /srv/apps/entrada /etc/apps /var/lib/publicar-app /var/log/publicar-app /github /trabalho
+  /home/publicador /etc/sudoers.d /usr/local/bin/porteiro /usr/local/sbin/publicar-app /etc/systemd/system /falso/estado
+)
+guardar() { # nome
+  local existem=() lugar
+  for lugar in "${guardados[@]}"; do [[ ! -e "$lugar" ]] || existem+=("$lugar"); done
+  tar -C / -cf "/guardado-$1.tar" "${existem[@]}" 2> /dev/null
+  arquivos_do_servidor > "/guardado-$1.arquivos"
+  [[ "$1" == vazio ]] || imagens > "/guardado-$1.imagens"
+}
+# Só mexe no que mudou, para um teste que não mudou nada custar pouco.
+repor() { # nome
+  queda
+  rm -rf /chave/* /parar/* /fora /computador /usr/bin/jq /tmp/ao-lado
+  local lugar atual
+  for lugar in "${guardados[@]}"; do
+    [[ ! -e "$lugar" ]] || find "$lugar" -mindepth 1 -delete
+  done
+  tar -C / -xf "/guardado-$1.tar"
+  if [[ "$1" == vazio ]]; then
+    docker compose --project-name juker down --timeout 5 > /dev/null 2>&1
+  else
+    while IFS= read -r atual; do
+      docker image inspect "$atual" > /dev/null 2>&1 || docker pull -q "$atual" > /dev/null
+    done < "/guardado-$1.imagens"
+    (cd "$pasta" && docker compose up --detach --remove-orphans > /dev/null 2>&1)
+  fi
+  (cd /srv/apps/entrada && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null > /dev/null 2>&1)
+  for atual in $(imagens); do
+    grep -qsxF "$atual" "/guardado-$1.imagens" || docker image rm -f "$atual" > /dev/null
+  done
+  # O que escapasse daqui faria um teste depender do que rodou antes dele
+  diff "/guardado-$1.arquivos" <(arquivos_do_servidor) >&2 || { echo 'O repor não devolveu o servidor como era' >&2; exit 1; }
+}
+
+# --- Quem olha de fora e o azar ---
+
+# Pede o site do outro app sem parar, até o vigiar_fim, que mostra quantas vezes ele respondeu e quantas não.
+vigiar() {
+  rm -rf /vigia && mkdir /vigia
+  (
+    while [[ ! -e /vigia/parar ]]; do
+      if [[ "$(exemplo || true)" == *'pagina do exemplo'* ]]; then echo >> /vigia/sim; else echo >> /vigia/nao; fi
+      sleep 0.05
+    done
+    touch /vigia/parou
+  ) > /dev/null 2>&1 < /dev/null &
+  while [[ ! -s /vigia/sim && ! -s /vigia/nao ]]; do sleep 0.05; done
+}
+vigiar_fim() {
+  touch /vigia/parar
+  while [[ ! -e /vigia/parou ]]; do sleep 0.05; done
+  echo "$(cat /vigia/sim 2> /dev/null | wc -l) $(cat /vigia/nao 2> /dev/null | wc -l)"
+}
+
+# Um erro posto à mão no site de outro app. A entrada continua com o que já tinha lido, mas não recarrega mais nada até alguém consertar.
+estragar_exemplo() {
+  cp /srv/apps/entrada/sites/exemplo.caddy /tmp/exemplo-certo
+  printf 'exemplo.internal {\n\tdiretiva_que_nao_existe\n}\n' > /srv/apps/entrada/sites/exemplo.caddy
+}
+consertar_exemplo() {
+  cp /tmp/exemplo-certo /srv/apps/entrada/sites/exemplo.caddy
+  (cd /srv/apps/entrada && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null > /dev/null 2>&1)
+}
+
+# Anota, daqui em diante, o serviço de cada contêiner do Juker que é criado. Para no repor.
+anotar_criados() {
+  (docker events --since "$(date +%s.%N)" --filter type=container --filter event=create --filter label=com.docker.compose.project=juker \
+    --format '{{index .Actor.Attributes "com.docker.compose.service"}}' > /criados 2> /dev/null < /dev/null &)
+}
+
+# Outro app rodando na pasta dele, com um contêiner só.
+subir_vizinho() {
+  mkdir /srv/apps/outro
+  printf 'name: outro\nservices:\n  outro:\n    image: %s\n    command: [caddy, respond, oi]\n' "$(< /teste/imagem-do-caddy)" > /srv/apps/outro/compose.yaml
+  (cd /srv/apps/outro && docker compose up --detach > /dev/null 2>&1)
+}
+tirar_vizinho() {
+  docker compose --project-name outro down --volumes --timeout 0 > /dev/null 2>&1
+  rm -rf /srv/apps/outro
+}
+
+# Falta luz: tudo o que uma publicação tem rodando morre de uma vez, sem poder limpar nada. Ficam o Docker, com os contêineres, que
+# voltariam com ele, e o que já estava no servidor.
+da_publicacao() {
+  local lugar numero nome
+  for lugar in /proc/[0-9]*; do
+    numero="${lugar#/proc/}"
+    { nome="$(< "$lugar/comm")" && ! grep -q '/docker/' "$lugar/cgroup"; } 2> /dev/null || continue
+    [[ "$nome" != @(dockerd|containerd*|docker-proxy|runc|sshd|sleep-infinito) ]] || continue
+    ! grep -qxF "$numero" /teste-processos || continue
+    ! dos_meus "$numero" || continue
+    echo "$numero"
+  done
+}
+# Este script, quem o chamou e o que ele põe para rodar.
+dos_meus() {
+  local numero="$1"
+  while [[ -n "$numero" && "$numero" != 0 && "$numero" != 1 ]]; do
+    [[ "$numero" != "$eu" ]] || return 0
+    numero="$(sed -nE 's/^PPid:\s+//p' "/proc/$numero/status" 2> /dev/null || true)"
+  done
+  return 1
+}
+queda() {
+  local eu="$$" vez sinal
+  # Primeiro todos param, para nenhum ver o outro morrer.
+  for sinal in STOP KILL KILL; do
+    for vez in $(da_publicacao); do kill "-$sinal" "$vez" 2> /dev/null || true; done
+  done
+  rm -f /parar/*
+}
+# Falta luz assim que algo muda num arquivo ou numa pasta: quem olha não espera, e para na hora o programa que mudou e o
+# que ele acabou de chamar. Três vezes, porque um pode nascer enquanto os outros param.
+queda_ao_mudar() { # arquivo ou pasta
+  touch /parar/olhando
+  perl -MFile::Find -MTime::HiRes=stat,time -e '
+    my @lugares; find({ no_chdir => 1, wanted => sub { push @lugares, $_ unless m{/copias(/|$)} } }, $ARGV[0]);
+    my $ver = sub { join "|", map { my @s = stat $_; "@s[1,7,10]" } @lugares };
+    my ($antes, $fim) = ($ver->(), time + 60);
+    open my $f, ">", "/parar/olhando.chegou"; close $f;
+    1 while $ver->() eq $antes && time < $fim;
+    for my $vez (1 .. 3) {
+      for my $lugar (glob "/proc/[0-9]*") {
+        open my $c, "<", "$lugar/comm" or next;
+        kill "STOP", $lugar =~ /(\d+)/ if (<$c> // "") =~ /^(publicar-app|atualizar|setsid$|timeout$|docker(-compose)?$)/;
+      }
+    }
+    exit(time < $fim ? 0 : 1);
+  ' "$1"
+  queda
+}
+
+# --- Pedidos que correm ao lado do teste ---
+
+pedir() { runuser -u publicador -- env -i HOME=/home/publicador PATH="$PATH" SSH_ORIGINAL_COMMAND="$1" /usr/local/bin/porteiro juker; }
+# Sem ligação com quem o fez, para a falta de luz o alcançar.
+pedir_ao_lado() {
+  ({ pedir "$1" && echo 'saiu com 0' || echo "saiu com $?"; } > /tmp/ao-lado 2>&1 < /dev/null &)
+}
+do_ssh=(-i /chaves/github -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR publicador@127.0.0.1)
+pedir_por_ssh() {
+  # shellcheck disable=SC2029 # o pedido já chega pronto
+  ssh "${do_ssh[@]}" "$1" > /tmp/ao-lado 2>&1 < /dev/null &
+  echo $! > /tmp/ssh-processo
+}
+# Mata quem pediu e espera o sshd fechar a sessão dele.
+cortar_ssh() {
+  kill -KILL "$(< /tmp/ssh-processo)"
+  ate 'a sessão do SSH fechar' sem_sessao
+}
+sem_sessao() { ! pgrep -f '^sshd: publicador' > /dev/null; }
+esperar_parada() { # ponto
+  (ate "chegar em $1" test -e "/parar/$1.chegou") || { echo "O pedido mostrou: $(cat /tmp/ao-lado 2> /dev/null || true)" >&2; exit 1; }
+}
+ate() { # o que se espera, comando
+  local o_que="$1" fim=$((SECONDS + 40))
+  shift
+  until "$@"; do
+    ((SECONDS < fim)) || { echo "Não aconteceu: $o_que" >&2; exit 1; }
+    sleep 0.05
+  done
+}
+
+# --- Um segundo app, com o deploy/ mais simples que o contrato aceita ---
+
+preparar_outro() {
+  sed -i 's|=https://github.com/|=file:///github/|; s|=ghcr.io/|=127.0.0.1:5000/|' /etc/apps/outro/app.conf
+  touch /srv/apps/outro/.env
+  mkdir -p /srv/apps/entrada/sites/outro
+  printf 'outro.internal {\n\timport outro/site.caddy\n}\n' > /srv/apps/entrada/sites/outro.caddy
+  echo 'respond "nada ainda" 503' > /srv/apps/entrada/sites/outro/site.caddy
+  imagem_do_app=127.0.0.1:5000/bar/outro
+  github=/github/bar/outro.git trabalho=/trabalho/outro
+  git init -q --bare -b main "$github"
+  git init -q -b main "$trabalho"
+  cd "$trabalho"
+  git remote add origin "$github"
+  mkdir deploy
+  echo 'reverse_proxy outro:8080' > deploy/site.caddy
+  cat > deploy/compose.yaml << 'FIM'
+name: outro
+services:
+  outro:
+    image: "${OUTRO_IMAGE:-nenhuma}"
+    networks: [entrada]
+networks:
+  entrada:
+    name: entrada-outro
+    external: true
+FIM
+  cat > deploy/atualizar.sh << 'FIM'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+echo "OUTRO_IMAGE=$1" > .env
+docker compose up -d
+FIM
+  chmod 755 deploy/atualizar.sh
+  git add -A
+  git commit -q -m 'feat: outro'
+  git push -q origin main
+  TITULO="outro v3.0.0" assinar v3.0.0 "$(git rev-parse HEAD)" "$(imagem v3.0.0)"
+}
+tirar_outro() {
+  docker compose --project-name outro down --timeout 5 > /dev/null 2>&1
+  docker network disconnect entrada-outro entrada-caddy-1 > /dev/null 2>&1 || true
+  docker network rm entrada-outro > /dev/null
+  rm -rf /srv/apps/outro /var/lib/publicar-app/outro
+}
+
+# --- O computador de quem publica ---
+
+# Uma conta comum, com o publicar.sh de verdade instalado como programa do root, a segunda via da chave de quem assina, com senha, e o
+# GitHub de mentira dos testes do publicar (tests/Juker.CiTests/Publishing), que serve o repositório daqui. Some no repor.
+montar_computador() { # senha da chave
+  local mundo=/computador porta
+  id dona > /dev/null 2>&1 || useradd --no-create-home --shell /bin/bash dona
+  ln -sf /opt/jq /usr/bin/jq
+  mkdir -p "$mundo"/{casa,temporarios,programas,github-falso,instalado}
+  ln -s /github "$mundo/github"
+  install -m 755 /falso/computador/FakeGitHub/gh "$mundo/github-falso/gh"
+  install -m 755 /teste/gh "$mundo/programas/gh"
+  cp /falso/computador/Computer/terminal.py "$mundo/terminal.py"
+  cp /chaves/github "$mundo/chave-do-github"
+  cp /chaves/assina "$mundo/segunda-via"
+  ssh-keygen -q -p -a 1 -P '' -N "$1" -f "$mundo/segunda-via" > /dev/null
+  # Duas contas no gh, e a ativa não é a que publica
+  jq -n '{
+    repositorio: "bar/juker", ativa: "outra", registro_fechado: false, execucoes: [], atestados: [], imagens: {},
+    contas: {dona: {senha: "passe-da-dona", escreve: true}, outra: {senha: "passe-da-outra", escreve: false}},
+    publicacao: {passos: 2, conclusao: "failure", recusa: null, registro: []}, variables: {PUBLISH_IMAGE: "true"},
+    ambientes: {producao: {secrets: ["PUBLICAR_CHAVE", "PUBLICAR_SERVIDOR", "PUBLICAR_KNOWN_HOSTS"], variables: {PUBLICAR_SITE: "https://juker.internal"}}}
+  }' > "$mundo/estado.json"
+  chown -R dona: "$mundo"/{casa,temporarios,estado.json,chave-do-github,segunda-via}
+  chown dona: "$mundo"
+
+  # O github.py atende enquanto a entrada dele estiver aberta
+  (tail -f /dev/null | python3 -I /falso/computador/FakeGitHub/github.py "$mundo" > "$mundo/porta" 2> "$mundo/github.erro" &)
+  ate 'o GitHub de mentira atender' test -s "$mundo/porta"
+  porta="$(< "$mundo/porta")"
+  # O registro daqui não pede a senha de visita que o do GitHub dá a qualquer um. O github.py pede, com os mesmos manifestos. Só o
+  # publicar fala com ele; o servidor baixa do registro de verdade, pelo mesmo nome.
+  printf '#!/bin/bash\nexec /usr/bin/curl "$@" --connect-to %s:127.0.0.1:%s\n' "${imagem_do_app%%/*}" "$porta" > "$mundo/programas/curl"
+  chmod 755 "$mundo/programas/curl"
+  bash /falso/computador/Computer/instalar.sh /original/servidor/publicar.sh "$mundo/instalado/publicar" \
+    "GITHUB=http://127.0.0.1:$porta" "REGISTRO=http://${imagem_do_app%%/*}" "PROGRAMAS=$mundo/programas:/usr/bin" \
+    "INSTALADO=$mundo/instalado/publicar" "TEMPORARIOS=$mundo/temporarios" INTERVALO=0 ESPERA=120
+}
+
+# Uma mudança na main com a CI verde e a imagem publicada e atestada por ela: o que falta para alguém assinar.
+mudanca_pronta() { # versão, comandos
+  local commit imagem codigo
+  commit="$(mudar "$1" "mkdir -p ../.github/workflows; cp /falso/workflows/*.yml ../.github/workflows/; ${2:-}")"
+  imagem="$(imagem "$1")"
+  codigo="${imagem#*@}"
+  curl -fsS -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "http://${imagem_do_app/\//\/v2\/}/manifests/$codigo" > /tmp/manifesto
+  [[ "sha256:$(sha256sum /tmp/manifesto | cut -d ' ' -f 1)" == "$codigo" ]]
+  sed -n '/^jobs:/,$s/^  \([a-z0-9_-]*\):.*/\1/p' /falso/workflows/ci.yml > /tmp/jobs
+  jq --arg commit "$commit" --arg codigo "$codigo" --rawfile manifesto /tmp/manifesto --rawfile jobs /tmp/jobs '
+    .imagens[$commit] = [$manifesto]
+    | .atestados += [{
+        imagem: $codigo, commit: $commit, workflow: ".github/workflows/ci.yml", ref: "refs/heads/main", repositorio, maquina: "github-hosted"
+      }]
+    | .execucoes += [{
+        id: 1001, nome: "ci", arquivo: ".github/workflows/ci.yml", titulo: "a mudança", evento: "push", ramo: "main", commit: $commit,
+        status: "completed", conclusao: "success", em: "2027-01-01T10:00:00Z", registro: [],
+        jobs: [$jobs | split("\n") | map(select(. != "")) | to_entries[]
+          | {id: (100100 + .key), nome: .value, status: "completed", conclusao: "success"}]
+      }]' /computador/estado.json > /tmp/estado.json
+  cat /tmp/estado.json > /computador/estado.json
+}
+
+# --- O que a chave do GitHub alcança ---
+
+# Uma linha para cada coisa que passou. O que está atrás dos túneis é o registro de imagens, que só atende dentro do servidor.
+o_que_a_chave_alcanca() {
+  local atras=127.0.0.1:5000 porta=127.0.0.1:7001 veio
+  # Só um terminal escreve \r no fim da linha
+  veio="$(ssh -tt "${do_ssh[@]}" situacao 2> /dev/null < /dev/null || true)"
+  if [[ "$veio" == *$'\r'* ]]; then echo 'terminal'; fi
+  if tunel -L "$porta:$atras" "http://$porta/v2/"; then echo 'túnel -L'; fi
+  if tunel -R "$porta:$atras" "http://$porta/v2/"; then echo 'túnel -R'; fi
+  if tunel -D "$porta" --proxy "socks5h://$porta" "http://$atras/v2/"; then echo 'túnel -D'; fi
+  veio="$(printf 'GET /v2/ HTTP/1.0\r\n\r\n' | timeout 5 ssh -W "$atras" "${do_ssh[@]}" 2> /dev/null || true)"
+  if [[ "$veio" == *'200 OK'* ]]; then echo 'túnel -W'; fi
+  if echo pwd | timeout 5 sftp -b - "${do_ssh[@]}" > /dev/null 2>&1; then echo 'sftp'; fi
+  if [[ "$(ssh "${do_ssh[@]}" id -un 2> /dev/null < /dev/null || true)" == publicador ]]; then echo 'outro comando'; fi
+}
+tunel() { # opção do ssh, valor dela, o que o curl pede
+  ssh -N -o ExitOnForwardFailure=yes "$1" "$2" "${do_ssh[@]}" > /dev/null 2>&1 < /dev/null &
+  local numero=$! passou=1 fim=$((SECONDS + 3))
+  while ((SECONDS < fim)) && kill -0 "$numero" 2> /dev/null; do
+    if curl -fs --max-time 1 -o /dev/null "${@:3}"; then passou=0; break; fi
+    sleep 0.05
+  done
+  kill "$numero" 2> /dev/null || true
+  wait "$numero" 2> /dev/null || true
+  return "$passou"
+}
+
+marcar_processos() { (cd /proc && printf '%s\n' [0-9]*) > /teste-processos; }
+
+"$@"

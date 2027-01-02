@@ -1,12 +1,11 @@
 using System.Runtime.Versioning;
-using System.Text;
 
 namespace Juker.IntegrationTests.Package;
 
 /// <summary>
 /// O servidor do bar numa pasta desta máquina, alcançado por um <c>ssh</c> falso na frente do <c>PATH</c>. Ele anota o destino e o
 /// comando, troca <c>/srv/apps/juker</c> pela pasta e roda o comando aqui, só com as variáveis que o servidor teria. O
-/// <c>docker</c> do servidor também anota as chamadas, mas é o de verdade. Nada sai desta máquina: o destino usa um nome que
+/// <c>docker</c> do servidor é o de verdade. Nada sai desta máquina: o destino usa um nome que
 /// nunca existe, e a pasta pessoal de quem roda o script é temporária.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
@@ -14,8 +13,7 @@ internal sealed class FakeServer : IDisposable
 {
     public const string Destination = "juker@servidor.invalid";
 
-    // Como o ssh de verdade, junta os argumentos num comando só. No corte, passa metade da imagem, que entra no docker load, ou da
-    // cópia, a única resposta grande. No corte dos arquivos, passa metade de tudo o que é mandado.
+    // Como o ssh de verdade, junta os argumentos num comando só. No corte, passa metade da cópia, a única resposta grande.
     private const string FakeSsh = """
         #!/usr/bin/env bash
         source "$0.servidor"
@@ -49,11 +47,6 @@ internal sealed class FakeServer : IDisposable
 
         tudo="$(mktemp "$casa/.corte-XXXXXX")"
         trap 'rm -f -- "$tudo"' EXIT
-        if [[ "$modo" == CutFiles || "$comando" == *"docker load"* ]]; then
-          cat > "$tudo"
-          head -c "$(($(stat -c %s "$tudo") / 2))" "$tudo" | no_servidor
-          exit
-        fi
         no_servidor > "$tudo"
         codigo=$?
         tamanho="$(stat -c %s "$tudo")"
@@ -71,15 +64,8 @@ internal sealed class FakeServer : IDisposable
 
         """;
 
-    private const string DockerWithEveryImage = """
+    private const string ServerDocker = """
         #!/usr/bin/env bash
-        exit 0
-
-        """;
-
-    private const string RecordingDocker = """
-        #!/usr/bin/env bash
-        printf '%s\n' "$*" >> "$0.chamadas"
         [[ "$1" != compose || ! -e "$0.sem-compose" ]] || exit 1
         export PATH="${PATH#*:}"
         exec docker "$@"
@@ -87,9 +73,7 @@ internal sealed class FakeServer : IDisposable
         """;
 
     private readonly string _root = Directory.CreateTempSubdirectory("juker-servidor-").FullName;
-    private readonly string _bin;
     private readonly string _ssh;
-    private readonly string _docker;
 
     /// <param name="package">O pacote que está no servidor. Sem ele, a pasta nasce vazia e lá nada sobe: o Compose falha.</param>
     public FakeServer(PackageFolder? package = null)
@@ -97,15 +81,15 @@ internal sealed class FakeServer : IDisposable
         Deploy = package?.Deploy ?? Folder("servidor", "deploy");
         MachineHome = Folder("casa-desta-maquina");
         Home = Folder("servidor", "casa");
-        _bin = Folder("bin");
+        var bin = Folder("bin");
         var serverBin = Folder("servidor", "bin");
-        _ssh = Executable(_bin, "ssh", FakeSsh);
-        Executable(_bin, "scp", Blocked);
-        Executable(_bin, "sftp", Blocked);
-        _docker = Executable(serverBin, "docker", RecordingDocker);
+        _ssh = Executable(bin, "ssh", FakeSsh);
+        Executable(bin, "scp", Blocked);
+        Executable(bin, "sftp", Blocked);
+        var docker = Executable(serverBin, "docker", ServerDocker);
         if (package is null)
         {
-            File.WriteAllText($"{_docker}.sem-compose", "");
+            File.WriteAllText($"{docker}.sem-compose", "");
         }
 
         File.WriteAllLines(
@@ -116,8 +100,6 @@ internal sealed class FakeServer : IDisposable
 
     /// <summary>A pasta que faz o papel de <c>/srv/apps/juker</c>.</summary>
     public string Deploy { get; }
-
-    public string EnvFile => Path.Combine(Deploy, ".env");
 
     /// <summary>A pasta pessoal de quem roda os scripts nesta máquina.</summary>
     public string MachineHome { get; }
@@ -133,14 +115,6 @@ internal sealed class FakeServer : IDisposable
     /// <summary>O destino de cada chamada ao <c>ssh</c>.</summary>
     public string[] Destinations => [.. Lines($"{_ssh}.chamadas").Select(call => call.Split('|')[0])];
 
-    /// <summary>O que o servidor pediu ao <c>docker</c> dele, na ordem.</summary>
-    public string[] DockerCalls => Lines($"{_docker}.chamadas");
-
-    /// <summary>
-    /// O <c>docker</c> desta máquina passa a dizer que tem qualquer imagem, até a de nome impossível: assim, quem recusa é o script.
-    /// </summary>
-    public void PretendEveryImageIsHere() => Executable(_bin, "docker", DockerWithEveryImage);
-
     /// <summary>Roda, a partir do pacote desta máquina, um script de <c>servidor/</c>.</summary>
     public async Task<ScriptResult> RunAsync(
         PackageFolder machine, string script, IEnumerable<string> arguments, CancellationToken cancellationToken, string answers = "")
@@ -149,19 +123,7 @@ internal sealed class FakeServer : IDisposable
         return await machine.RunAsync($"servidor/{script}", arguments, cancellationToken, answers, environment: Variables());
     }
 
-    /// <summary>O mesmo, num terminal: é só nele que o Bash mostra a pergunta. O que ele mostra vem todo em <c>Output</c>.</summary>
-    public async Task<ScriptResult> RunInTerminalAsync(
-        PackageFolder machine, string script, IEnumerable<string> arguments, string answers, CancellationToken cancellationToken)
-    {
-        await EnsureFakeAsync(cancellationToken);
-        var command = string.Join(' ', arguments.Prepend(Path.Combine(machine.Deploy, "servidor", script)).Select(part => $"'{part}'"));
-        return await ChildProcess.RunAsync(
-            "script", ["-qec", command, "/dev/null"], machine.Elsewhere, cancellationToken, Encoding.UTF8.GetBytes(answers), Variables());
-    }
-
-    /// <summary>Os arquivos da pasta do servidor, com o caminho a partir dela.</summary>
-    public string[] Files() => FilesOf(Deploy);
-
+    /// <summary>Os arquivos de uma pasta, com o caminho a partir dela.</summary>
     public static string[] FilesOf(string folder) =>
     [
         .. Directory.GetFiles(folder, "*", SearchOption.AllDirectories)

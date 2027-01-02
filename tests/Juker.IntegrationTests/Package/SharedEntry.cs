@@ -22,8 +22,6 @@ public sealed partial class SharedEntry : IAsyncLifetime
     internal const string BackupSecret = "segredo-da-copia";
     internal const string SampleSecret = "segredo-do-exemplo";
 
-    private const string Yes = "PREPARAR\n";
-
     // Uma página só, sem nada do Juker.
     private const string SampleCompose = $$"""
         services:
@@ -237,7 +235,7 @@ public sealed partial class SharedEntry : IAsyncLifetime
         await using var server = await UbuntuServer.StartAsync("limpo", CancellationToken.None);
         foreach (var app in (string[])["juker", "exemplo"])
         {
-            var prepared = await server.RunAsync($"/codigo/deploy/servidor/preparar-servidor.sh {app}", CancellationToken.None, Yes);
+            var prepared = await server.RunAsync($"/codigo/deploy/servidor/preparar-servidor.sh {app}", CancellationToken.None, PublisherAnswers.All);
             prepared.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", prepared.Screen);
             (await server.ShellAsync($"cat /falso/estado/redes/entrada-{app}", CancellationToken.None))
                 .Should().StartWith("nao|sim|", "a rede entre a entrada e o app não sai para a internet e tem IPv6");
