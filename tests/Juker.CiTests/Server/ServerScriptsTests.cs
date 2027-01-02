@@ -29,6 +29,11 @@ public sealed class ServerScriptsTests
     public Task Script_que_prepara_ou_confere_e_executavel_valido_e_nao_apaga_nada_do_servidor(string name) =>
         ShouldBeSafeAsync(name, DangerousInUse);
 
+    [Theory]
+    [InlineData("buscar-copias.sh")]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public Task Script_que_busca_as_copias_e_executavel_valido_e_nao_apaga_volume_nem_imagem(string name) => ShouldBeSafeAsync(name, Dangerous);
+
     // O publicar-app.sh troca os arquivos do app e tira as imagens antigas dele: só os dados estão fora do alcance.
     [Theory]
     [InlineData("porteiro.sh")]
