@@ -19,14 +19,15 @@ public sealed class BackupSignalTests(SharedPersonComputer computer)
         // Toda chamada do BackupOwner confere, além disto, que nenhum segredo está na tela nem nos argumentos dos programas
         await using var owner = await BackupOwner.InstalledAsync(computer);
 
-        // busca: o B2 não responde
-        owner.B2.Fail(FakeBackblaze.ListOperation, 503, "service_unavailable");
-        await owner.FetchAsync();
-        owner.B2.Recover();
-
         // velha: tudo certo, mas a cópia nova não chega
         owner.Send(BackupFile.From(4));
         await owner.FetchAsync();
+
+        // busca: com uma de ontem aqui, o B2 recusa a chave
+        await owner.PutCopyAsync(BackupFile.From(1));
+        owner.B2.Fail(FakeBackblaze.AuthorizeOperation, 401, "unauthorized");
+        await owner.FetchAsync();
+        owner.B2.Recover();
 
         // recusada: chegou uma com os bytes trocados
         var copy = BackupFile.From(0.5);
@@ -38,7 +39,7 @@ public sealed class BackupSignalTests(SharedPersonComputer computer)
         owner.Send(copy);
         (await owner.FetchAsync()).ShouldSucceed();
 
-        owner.SearchPings.Should().Equal(("fail", "busca"), ("fail", "velha"), ("fail", "recusada"), ("", ""));
+        owner.SearchPings.Should().Equal(("fail", "velha"), ("fail", "busca"), ("fail", "recusada"), ("", ""));
 
         // Então o serviço não sabe de que bar, servidor, balde ou arquivo se trata, nem quem é a pessoa
         string[] unknown =

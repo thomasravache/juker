@@ -14,6 +14,12 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
 {
     private const string Intruder = "invadida";
 
+    // O que acontece numa busca, além de um código de erro do B2
+    private const string NoConnection = "sem conexão";
+    private const string NoPermissionHere = "sem permissão para gravar aqui";
+    private const int NeverAnswers = -1;
+    private const int MakesNoSense = 200;
+
     private static readonly (string Kind, string Body) Good = ("", "");
     private static readonly (string Kind, string Body) Search = ("fail", "busca");
     private static readonly (string Kind, string Body) Refused = ("fail", "recusada");
@@ -80,15 +86,15 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
         await ShouldHaveAsync(owner, fresh, hidden, rewritten);
         owner.SearchPings.Should().Equal(Refused);
 
-        // E as verdadeiras não são trazidas de novo
+        // E de novo avisa das forjadas, sem baixar outra vez nenhuma versão com o nome das que já estão aqui
         owner.Signals.Forget();
         BackupFile[] real = [fresh, hidden, rewritten];
-        var good = owner.B2.Versions.Where(version => real.Any(
-            copy => string.Equals(copy.Name, version.Name, StringComparison.Ordinal) && copy.Content.AsSpan().SequenceEqual(version.Content))).ToList();
+        var known = owner.B2.Versions.Where(version => real.Any(copy => string.Equals(copy.Name, version.Name, StringComparison.Ordinal))).ToList();
         var calls = owner.B2.Calls.Count;
         await owner.FetchAsync();
         await ShouldHaveAsync(owner, fresh, hidden, rewritten);
-        owner.B2.Calls.Skip(calls).Should().NotContain(call => call.Operation == FakeBackblaze.DownloadOperation && good.Exists(version => call.Fields.Contains(version.Id)));
+        owner.B2.Calls.Skip(calls).Should().NotContain(call => call.Operation == FakeBackblaze.DownloadOperation && known.Exists(version => call.Fields.Contains(version.Id)));
+        owner.SearchPings.Should().Equal(Refused);
     }
 
     [Fact]
@@ -144,9 +150,9 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
         // Quando a conexão cai na metade, então também não fica nada, nem o pedaço
         owner.Signals.Forget();
         (owner.B2.OnTheWay, owner.B2.CutsDownloads) = (null, true);
-        await owner.FetchAsync();
+        (await owner.FetchAsync()).ShouldFail();
         await ShouldHaveAsync(owner, kept);
-        owner.SearchPings.Should().ContainSingle().Which.Should().BeOneOf(Search, Refused);
+        owner.SearchPings.Should().BeEmpty("é o B2 fora, e amanhã tenta de novo");
 
         // Quando o programa morre na metade, então a vez seguinte limpa e traz
         owner.Signals.Forget();
@@ -158,41 +164,132 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
     }
 
     [Theory]
-    [InlineData(FakeBackblaze.AuthorizeOperation, 503, "service_unavailable")]
-    [InlineData(FakeBackblaze.AuthorizeOperation, 401, "unauthorized")]
-    [InlineData(FakeBackblaze.ListOperation, 503, "service_unavailable")]
-    [InlineData(FakeBackblaze.DownloadOperation, 403, "download_cap_exceeded")]
-    [InlineData("fora do ar", 0, "")]
+    [InlineData(NoConnection, 0)]
+    [InlineData(FakeBackblaze.AuthorizeOperation, 503)]
+    [InlineData(FakeBackblaze.ListOperation, 500)]
+    [InlineData(FakeBackblaze.ListOperation, 429)]
+    [InlineData(FakeBackblaze.DownloadOperation, 503)]
+    [InlineData(FakeBackblaze.ListOperation, NeverAnswers)]
+    [InlineData(FakeBackblaze.MiddleOfDownload, NeverAnswers)]
     [Trait("Spec", "SPEC-0061:IT-02")]
-    public async Task B2_fora_nao_da_sinal_bom_nao_mexe_nas_daqui_e_no_dia_seguinte_da_certo(string operation, int status, string code)
+    public async Task B2_fora_ou_sem_resposta_nao_da_sinal_nenhum_nao_mexe_nas_daqui_e_no_dia_seguinte_da_certo(string operation, int status)
     {
-        // Dada uma cópia de ontem aqui, e a de hoje no B2, que não responde
+        // Dada uma cópia de ontem aqui, e a de hoje num B2 que não atende
         await using var owner = await BackupOwner.InstalledAsync(computer);
         var (here, copy) = (BackupFile.From(1.2), BackupFile.From(0.2));
         await owner.PutCopyAsync(here);
         owner.Send(copy);
-        if (status == 0)
-        {
-            await owner.SetAddressAsync("http://127.0.0.1:9");
-        }
-        else
-        {
-            owner.B2.Fail(operation, status, code);
-        }
+        await BreakAsync(owner, operation, status);
 
+        // Quando busca, então termina sozinho, diz o que houve, e não avisa ninguém: amanhã tenta de novo
         var result = await owner.FetchAsync();
-
-        // Então a de ontem fica, mas não faz as vezes da que não veio
-        await ShouldHaveAsync(owner, here);
-        owner.SearchPings.Should().Equal(Search);
+        result.ShouldFail();
         result.Screen.Should().NotBeNullOrWhiteSpace("o registro diz o que houve");
+        owner.SearchPings.Should().BeEmpty();
+        await ShouldHaveAsync(owner, here);
 
         // E no dia seguinte vem
-        owner.B2.Recover();
-        await owner.SetAddressAsync(owner.B2.AddressFromContainer);
+        await RepairAsync(owner);
+        (await owner.FetchAsync()).ShouldSucceed();
+        await ShouldHaveAsync(owner, here, copy);
+        owner.SearchPings.Should().Equal(Good);
+    }
+
+    [Theory]
+    [InlineData(NoConnection, 0)]
+    [InlineData(FakeBackblaze.ListOperation, 503)]
+    [InlineData(FakeBackblaze.ListOperation, NeverAnswers)]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task B2_fora_com_a_mais_nova_daqui_ja_velha_da_o_sinal_de_velha(string operation, int status)
+    {
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        var here = BackupFile.From(3);
+        await owner.PutCopyAsync(here);
+        await BreakAsync(owner, operation, status);
+
+        (await owner.FetchAsync()).ShouldFail();
+
+        owner.SearchPings.Should().Equal(Old);
+        await ShouldHaveAsync(owner, here);
+    }
+
+    [Theory]
+    [InlineData(FakeBackblaze.AuthorizeOperation, 401)]
+    [InlineData(FakeBackblaze.ListOperation, 400)]
+    [InlineData(FakeBackblaze.DownloadOperation, 403)]
+    [InlineData(FakeBackblaze.AuthorizeOperation, MakesNoSense)]
+    [InlineData(FakeBackblaze.ListOperation, MakesNoSense)]
+    [InlineData(NoPermissionHere, 0)]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task O_que_nao_se_conserta_sozinho_da_o_sinal_de_busca(string operation, int status)
+    {
+        // Dada uma cópia nova o bastante aqui, e a de hoje num B2 que recusa a chave ou o pedido, ou responde sem nada do que se pediu
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        var (here, copy) = (BackupFile.From(1.2), BackupFile.From(0.2));
+        await owner.PutCopyAsync(here);
+        owner.Send(copy);
+        await BreakAsync(owner, operation, status);
+
+        var result = await owner.FetchAsync();
+        result.ShouldFail();
+        result.Screen.Should().NotBeNullOrWhiteSpace("o registro diz o que houve");
+        owner.SearchPings.Should().Equal(Search);
+        await ShouldHaveAsync(owner, here);
+
+        // E depois do conserto, vem
+        await RepairAsync(owner);
         (await owner.FetchAsync()).ShouldSucceed();
         await ShouldHaveAsync(owner, here, copy);
         owner.SearchPings.Should().Equal(Search, Good);
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task Versao_forjada_de_uma_que_ja_esta_aqui_nao_e_trazida_nem_avisa()
+    {
+        // Dadas duas cópias que já vieram
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        BackupFile[] copies = [BackupFile.From(0.5), BackupFile.From(5)];
+        Array.ForEach(copies, copy => owner.Send(copy));
+        (await owner.FetchAsync()).ShouldSucceed();
+        var downloads = Downloads(owner);
+
+        // Quando alguém grava outros bytes com o nome delas, uma no prazo do envio e outra fora dele
+        foreach (var copy in copies)
+        {
+            owner.B2.AddFile(owner.Bucket(), copy.Name, RandomNumberGenerator.GetBytes(50_000), TimeProvider.System.GetUtcNow());
+        }
+
+        (await owner.FetchAsync()).ShouldSucceed();
+
+        Downloads(owner).Should().Be(downloads);
+        await ShouldHaveAsync(owner, copies);
+        owner.SearchPings.Should().Equal(Good, Good);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task Nome_estranho_ou_copia_nova_forjada_avisa_todo_dia_ate_sair_do_B2(bool isStrangeName)
+    {
+        await using var owner = await BackupOwner.InstalledAsync(computer);
+        var fresh = BackupFile.From(0.5);
+        owner.Send(fresh);
+        var name = isStrangeName ? "../../.bashrc" : BackupFile.From(0.6).Name;
+        owner.B2.AddFile(owner.Bucket(), name, RandomNumberGenerator.GetBytes(50_000), TimeProvider.System.GetUtcNow());
+
+        // Duas vezes seguidas, e a boa vem na primeira
+        (await owner.FetchAsync()).ShouldFail();
+        (await owner.FetchAsync()).ShouldFail();
+        owner.SearchPings.Should().Equal(Refused, Refused);
+        await ShouldHaveAsync(owner, fresh);
+
+        // Quando ela sai do B2, então o sinal volta a ser bom
+        owner.B2.Empty();
+        owner.Send(fresh);
+        (await owner.FetchAsync()).ShouldSucceed();
+        owner.SearchPings.Should().Equal(Refused, Refused, Good);
     }
 
     [Theory]
@@ -309,6 +406,32 @@ public sealed class BackupFetchTests(SharedPersonComputer computer)
             $"juker-{date}-{hash}.dump.agé",
             "*",
         ];
+    }
+
+    private async Task BreakAsync(BackupOwner owner, string operation, int status)
+    {
+        switch (operation, status)
+        {
+            case (NoConnection, _):
+                await owner.SetAddressAsync("http://127.0.0.1:9");
+                break;
+            case (NoPermissionHere, _):
+                await computer.ShellAsync($"chown root {owner.Copies} && chmod 755 {owner.Copies}", TestContext.Current.CancellationToken);
+                break;
+            case (_, NeverAnswers):
+                owner.B2.Hold(operation);
+                break;
+            default:
+                owner.B2.Fail(operation, status, "falha_do_teste");
+                break;
+        }
+    }
+
+    private async Task RepairAsync(BackupOwner owner)
+    {
+        owner.B2.Recover();
+        await owner.SetAddressAsync(owner.B2.AddressFromContainer);
+        await computer.ShellAsync($"chown {owner.User} {owner.Copies} && chmod 700 {owner.Copies}", TestContext.Current.CancellationToken);
     }
 
     private static int Downloads(BackupOwner owner) => owner.B2.Calls.Count(call => string.Equals(call.Operation, FakeBackblaze.DownloadOperation, StringComparison.Ordinal));
