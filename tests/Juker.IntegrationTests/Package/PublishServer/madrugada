@@ -15,6 +15,8 @@ refazer_banco() {
   banco juker -f - > /dev/null
 }
 
+banco_atende() { docker exec juker-postgres-1 pg_isready -q -h 127.0.0.1 -U juker; }
+
 # A cópia passa a ser a de um banco quase igual: o arquivo está inteiro, e o que há nele não é o que está no ar.
 copiar_outro_banco() { # a diferença, em SQL
   banco postgres -c 'drop database if exists juker_outro' -c 'create database juker_outro template juker' < /dev/null
@@ -40,6 +42,11 @@ FIM
 consertar_copia() { cat /codigo/deploy/copia.sh > "$pasta/copia.sh"; }
 
 # --- A cópia ao lado do teste ---
+
+# O copia-diaria.sh do repositório com outras constantes. Falha se ele não tiver uma delas.
+instalar_copia() { # NOME=valor...
+  bash /falso/computador/Computer/instalar.sh /codigo/deploy/servidor/copia-diaria.sh "$pasta/servidor/copia-diaria.sh" "$@"
+}
 
 # Como o systemd a roda: na raiz, sem pasta pessoal e sem entrada.
 relogio=(env -C / -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 "$pasta/servidor/copia-diaria.sh")
