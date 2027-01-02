@@ -247,6 +247,29 @@ public sealed class FakeBackblazeTests : IAsyncLifetime
         signals.Pings.Should().HaveCount(3, "o endereço errado também fica anotado");
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-03")]
+    public async Task Verificacao_que_nao_existe_responde_200_no_sinal_bom_e_no_de_falha_e_so_o_corpo_conta()
+    {
+        // Dada uma verificação que alguém apagou no site
+        await using var signals = await FakeSignals.StartAsync(Cancellation);
+        var check = signals.NewCheck();
+        var address = signals.AddressOf(check);
+        signals.DeleteCheck(check);
+
+        foreach (var arguments in (string[][])[[address], ["--data", "busca", $"{address}/fail"]])
+        {
+            var answer = await CurlAsync(["--fail", .. arguments]);
+            (answer.ExitCode, answer.Status, answer.Body).Should().Be((0, 200, "OK (not found)"));
+        }
+
+        (await CurlAsync(["--data", "texto", $"{address}/log"])).Status.Should().Be(404);
+
+        // Então o serviço não sabe de sinal nenhum, mas o teste sabe
+        signals.Pings.Should().BeEmpty();
+        signals.Lost.Select(ping => (ping.Check, ping.Kind, ping.Body)).Should().Equal((check, "", ""), (check, "fail", "busca"), (check, "log", "texto"));
+    }
+
     private static JsonObject Retention(string mode, int days) =>
         new() { ["mode"] = mode, ["period"] = new JsonObject { ["duration"] = days, ["unit"] = "days" } };
 
