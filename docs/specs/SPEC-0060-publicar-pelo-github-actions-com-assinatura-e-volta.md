@@ -293,8 +293,8 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 |---|---|---|---|
 | G0 Spec | PASS | validate: 0 erro(s) — b92c251 | 2027-01-01 |
 | G1 Red | PASS | verify G1: PASS; suítes afetadas 5/14: it_produto exit 0 (verde: duration: 4s 813ms); pacote exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); arquitetura exit 0 (verde: duration: 4s 564ms); ci exit 2 (red: Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exit); docs exit 0 (verde: G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 24 aviso(s)) — 4511c94 | 2027-01-01 |
-| G2 Green | PENDING | | |
-| G3 Arquitetura | PENDING | | |
+| G2 Green | PASS | build exit 0 (Time Elapsed 00:00:46.54); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 769ms); pacote exit 0 (duration: 15m 36s 687ms); arquitetura exit 0 (duration: 3s 981ms); ci exit 0 (duration: 1m 28s 079ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 23 aviso(s)); lint exit 0 () — 55878ff | 2027-01-02 |
+| G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 571ms) — 55878ff | 2027-01-02 |
 | G4 Review | FAIL | rodada 2 em 4cad079: 1 major e 3 minor (ACH-13 a ACH-16); os achados da rodada 1 confirmados como resolvidos | 2027-01-02 |
 | G5 Integração & CI | PENDING | | |
 | H2 Integração aprovada | PENDING | | |
