@@ -44,6 +44,22 @@ public sealed class PrivacyPageTests(PostgresFixture db)
     }
 
     [Fact]
+    [Trait("Spec", "SPEC-0061:IT-04")]
+    public async Task Por_quanto_tempo_conta_das_copias_fora_do_servidor_com_os_mesmos_prazos()
+    {
+        await using var site = await GuestSite.OpenAsync(db);
+        using var phone = site.Phone();
+
+        (await phone.GetAsync("/privacidade")).ShouldBeOk().Section("Por quanto tempo").Should()
+            .StartWith(
+                "Por quanto tempo Por até 30 dias, e até mais 30 dias nas cópias de segurança. Os registros de acesso ficam 6 meses. Depois tudo é "
+                + "apagado sozinho.")
+            .And.Contain(
+                "As cópias que saem do servidor ficam cifradas num serviço de armazenamento fora do Brasil, e só o responsável pelo Juker consegue "
+                + "abrir.");
+    }
+
+    [Fact]
     [Trait("Spec", "SPEC-0039:IT-08")]
     public async Task O_que_guardamos_conta_das_buscas_que_nao_acharam_nada()
     {
