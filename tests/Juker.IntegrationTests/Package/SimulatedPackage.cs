@@ -8,8 +8,9 @@ namespace Juker.IntegrationTests.Package;
 /// <summary>
 /// Os scripts de verdade, com um <c>docker</c> e um <c>dotnet</c> falsos na frente do <c>PATH</c>: nada sobe. Os falsos anotam
 /// o que receberam e param ou falham onde o teste manda, e assim um sinal chega sempre no mesmo ponto do script. Uma imagem
-/// <c>juker:ruim…</c> nunca fica pronta, e uma cópia inteira do banco é um arquivo com a palavra <c>dados</c>. O <c>sleep</c> também é falso: dorme pouco entre uma pergunta e outra, sem mudar os
-/// prazos, que os scripts contam no relógio.
+/// <c>juker:ruim…</c> nunca fica pronta, e uma cópia inteira do banco é um arquivo com a palavra <c>dados</c>. Toda consulta a um banco
+/// responde 1. O <c>sleep</c> também é falso: dorme pouco entre uma pergunta e outra, sem mudar os prazos, que os scripts contam no
+/// relógio.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 internal sealed class SimulatedPackage : IDisposable
@@ -48,6 +49,7 @@ internal sealed class SimulatedPackage : IDisposable
           *"create database juker_nova"*) touch "$0.estado/juker_nova" ;;
           "compose stop juker") rm -f "$0.estado/no-ar" ;;
           *printenv*) echo https://juker.internal ;;
+          *" psql "*[Ss][Ee][Ll][Ee][Cc][Tt]*) echo 1 ;;
         esac
 
         if [[ -e "$0.servidor" ]]; then

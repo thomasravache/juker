@@ -142,6 +142,112 @@ public sealed partial class OperationsGuideTests
         guide.Should().NotContain("SPEC-0060").And.NotContain("não consegue gravar na pasta do servidor");
     }
 
+    [Theory]
+    [InlineData("copia")]
+    [InlineData("prova")]
+    [InlineData("cifra")]
+    [InlineData("envia")]
+    [InlineData("busca")]
+    [InlineData("recusada")]
+    [InlineData("velha")]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Cada_nome_de_passo_que_chega_num_aviso_tem_uma_linha_que_diz_o_que_fazer(string step)
+    {
+        // Então há uma linha só que começa por ele: um item, com o nome e o que fazer
+        var line = ReadGuide().Split('\n').Where(line => StepLine().Match(line) is { Success: true } match && string.Equals(match.Groups["step"].Value, step, StringComparison.Ordinal))
+            .Should().ContainSingle("quem recebe '{0}' procura esse nome no roteiro", step).Subject;
+        StepLine().Match(line).Groups["advice"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Should().HaveCountGreaterThan(5, "a linha diz o que houve e o que fazer");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_ensina_a_ligar_as_copias_com_os_prazos_dos_sinais_a_conferencia_e_como_desligar()
+    {
+        var section = Section(ReadGuide(), "Ligar as cópias");
+
+        // As duas contas, sem cartão que alguém possa gastar, e os dois sinais com os prazos deles
+        section.Should().ContainAll("Backblaze", "Healthchecks.io", "26 horas", "3 dias");
+        section.Should().MatchRegex("(?i)limite.*zero|limite.*\\b0\\b");
+
+        // No computador, e depois as cinco linhas no servidor, sem deixar o arquivo delas para trás
+        section.Should().Contain("buscar-copias.sh instalar").And.MatchRegex(@"install.*\bage\b");
+        section.Should().ContainAll("COPIA_CHAVE_PUBLICA", "COPIA_B2_BALDE", "COPIA_B2_CHAVE_ID", "COPIA_B2_CHAVE", "COPIA_SINAL_URL");
+        section.Should().MatchRegex("(?i)apag").And.MatchRegex("(?i)segunda via").And.MatchRegex("(?i)cofre");
+        section.Should().MatchRegex("(?i)chave mestra", "ela foi digitada, e é trocada no site do B2");
+
+        section.Should().MatchRegex("(?i)confer|confir|confira").And.MatchRegex("(?i)deslig");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_ensina_o_que_fazer_sem_o_computador_perdido_ou_roubado()
+    {
+        var section = Section(ReadGuide(), "Perdi o computador");
+
+        // A chave das cópias e a da assinatura voltam da segunda via
+        section.Should().MatchRegex("(?i)segunda via").And.MatchRegex("(?i)cofre").And.Contain("buscar-copias.sh instalar").And.Contain("publicar");
+
+        // Roubado: outra assinatura, e as chaves do GitHub e do B2
+        section.Should().MatchRegex("(?i)roubad").And.ContainAll("publicar criar-chave", "assinantes", "GitHub", "B2");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Restaurar_parte_da_copia_do_B2_aberta_no_computador_e_o_jeito_antigo_saiu()
+    {
+        var guide = ReadGuide();
+
+        // De 3 em 3 meses, com a cópia do B2, e o arquivo aberto some no fim. Depois de uma invasão, uma de antes dela
+        var copies = Section(guide, "Cópias e restauração");
+        copies.Should().Contain("buscar-copias.sh abrir").And.Contain("3 meses").And.Contain("restaurar.sh").And.Contain("B2");
+        copies.Should().MatchRegex(@"\brm\b.*\.dump").And.MatchRegex("(?i)invas|invad");
+        Section(guide, "Perdi o servidor").Should().Contain("buscar-copias.sh abrir");
+
+        // A mais nova não some sozinha: a revisão do mês e quem desliga o Juker cuidam dela
+        Section(guide, "Todo mês").Should().Contain("30 dias").And.Contain("juker-copias");
+        guide.Should().MatchRegex(@"(?i)deslig\w* o Juker");
+
+        guide.Should().NotContain("SPEC-0061").And.NotContain("baixar-copia.sh").And.NotContain("scp maria@juker.meubar.com.br:juker-");
+    }
+
+    [Theory]
+    [InlineData("busca")]
+    [InlineData("envia")]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Limite_da_conta_do_B2_esta_explicado_nos_dois_passos_que_ele_para(string step)
+    {
+        // O B2 tem mais de um: download_cap_exceeded, transaction_cap_exceeded, storage_cap_exceeded
+        ReadGuide().Split('\n').Where(line => StepLine().Match(line).Groups["step"].Value is var name && string.Equals(name, step, StringComparison.Ordinal))
+            .Should().ContainSingle().Which.Should().Contain("cap_exceeded");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Conferir_tudo_termina_abrindo_uma_copia()
+    {
+        var part = CheckEverything().Match(Section(ReadGuide(), "Ligar as cópias"));
+
+        part.Success.Should().BeTrue("'Ligar as cópias' tem a parte 'Conferir tudo'");
+        part.Value.Should().Contain("buscar-copias.sh abrir", "só uma cópia que abre prova que a senha e a chave servem");
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_ensina_o_que_fazer_sem_o_servidor_e_sem_o_computador()
+    {
+        ReadGuide().Split('\n').Should().ContainSingle(line => LostBoth().IsMatch(line));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:UT-02")]
+    public void Roteiro_nao_promete_que_o_aviso_se_repete_todo_dia()
+    {
+        // O Healthchecks.io avisa quando a verificação muda de estado. Repetir é com os lembretes, que a pessoa liga
+        DailyPromise().Matches(ReadGuide()).Select(match => match.Value).Where(promise => !promise.Contains("lembrete", StringComparison.OrdinalIgnoreCase))
+            .Should().BeEmpty();
+    }
+
     private static string ReadGuide() => File.ReadAllText(RepositoryPaths.Combine("docs", "operations.md"));
 
     // Do título até o próximo do mesmo nível.
@@ -170,6 +276,20 @@ public sealed partial class OperationsGuideTests
 
     [GeneratedRegex(@"\b(cat|less|nano|more|xclip|wl-copy)\b", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Show();
+
+    // Do título da parte até a parte seguinte, que também começa em negrito ou é um título
+    [GeneratedRegex(@"^(#+ |\*\*)Conferir tudo.*?(?=^(#+ |\*\*)|\z)", RegexOptions.ExplicitCapture | RegexOptions.Multiline | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex CheckEverything();
+
+    [GeneratedRegex(@"^#{2,3} Perdi o servidor e o computador\s*$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex LostBoth();
+
+    [GeneratedRegex(@"\baviso\b[^.\n]*(?<!\bnão )\bse repete\b[^.\n]*\b(todo dia|todos os dias|por dia)\b[^.\n]*", RegexOptions.ExplicitCapture | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DailyPromise();
+
+    // Um item de lista, uma linha de tabela ou um parágrafo que começa pelo nome do passo, entre crases
+    [GeneratedRegex(@"^\s*([-*|]\s*)?(\*\*)?`(?<step>[a-z]+)`(?<advice>.*)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex StepLine();
 
     [GeneratedRegex(@"[\w./-]+\.sh\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Script();

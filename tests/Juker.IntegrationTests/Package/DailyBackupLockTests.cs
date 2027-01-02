@@ -62,7 +62,8 @@ public sealed class DailyBackupLockTests
 
         refused!.Error.Should().Contain(Busy);
         refused.ExitCode.Should().Be(1);
-        daily.ExitCode.Should().Be(0, "a cópia continua. Tela:\n{0}", daily.Screen);
+        // Quem prova a cópia é o Postgres de verdade (BackupProofTests). Aqui, ela só precisa ter sido feita
+        daily.Output.Should().Contain("Cópia pronta", "a cópia continua. Tela:\n{0}", daily.Screen);
         package.Image.Should().Be("juker:boa");
     }
 }

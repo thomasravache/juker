@@ -18,7 +18,6 @@ public sealed class ServerScriptsTests
     [Theory]
     [InlineData("publicar.sh")]
     [InlineData("copia-diaria.sh")]
-    [InlineData("baixar-copia.sh")]
     [Trait("Spec", "SPEC-0006:UT-03")]
     public Task Script_do_servidor_e_executavel_valido_e_nao_apaga_volume_nem_imagem(string name) => ShouldBeSafeAsync(name, Dangerous);
 
@@ -28,6 +27,25 @@ public sealed class ServerScriptsTests
     [Trait("Spec", "SPEC-0059:UT-03")]
     public Task Script_que_prepara_ou_confere_e_executavel_valido_e_nao_apaga_nada_do_servidor(string name) =>
         ShouldBeSafeAsync(name, DangerousInUse);
+
+    [Theory]
+    [InlineData("buscar-copias.sh")]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public Task Script_que_busca_as_copias_e_executavel_valido_e_nao_apaga_volume_nem_imagem(string name) => ShouldBeSafeAsync(name, Dangerous);
+
+    // Os outros testes instalam uma cópia com outros valores: só este vê os de verdade.
+    [Theory]
+    [InlineData("B2", "https://api.backblazeb2.com")]
+    [InlineData("ESPERA_RESPOSTA", "60")]
+    [InlineData("ESPERA_PARADA", "60")]
+    [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task Busca_das_copias_fala_com_o_B2_de_verdade_e_espera_60_segundos(string name, string value)
+    {
+        var script = await File.ReadAllLinesAsync(RepositoryPaths.Combine("deploy", "servidor", "buscar-copias.sh"), TestContext.Current.CancellationToken);
+
+        script.Where(line => line.TrimStart().StartsWith($"{name}=", StringComparison.Ordinal) || line.Contains($" {name}=", StringComparison.Ordinal))
+            .Should().Equal([$"{name}={value}"], "ela é dada uma vez só");
+    }
 
     // O publicar-app.sh troca os arquivos do app e tira as imagens antigas dele: só os dados estão fora do alcance.
     [Theory]
