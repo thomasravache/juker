@@ -1,8 +1,10 @@
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Juker.IntegrationTests.Package.Backblaze;
+using Juker.IntegrationTests.Tooling;
 using Xunit;
 
 namespace Juker.IntegrationTests.Package;
@@ -11,7 +13,7 @@ namespace Juker.IntegrationTests.Package;
 [Trait("Category", "Integration")]
 [Collection(PersonComputerTestRun.Name)]
 [UnsupportedOSPlatform("windows")]
-public sealed class BackupSetupTests(SharedPersonComputer computer)
+public sealed partial class BackupSetupTests(SharedPersonComputer computer)
 {
     private const string WrongPassword = "outra senha qualquer";
 
@@ -152,6 +154,48 @@ public sealed class BackupSetupTests(SharedPersonComputer computer)
 
     [Fact]
     [Trait("Spec", "SPEC-0061:IT-02")]
+    public async Task Balde_que_o_B2_responde_sem_a_trava_nao_vale_como_pronto()
+    {
+        // Dado um B2 que aceita a trava e não a guarda
+        await using var owner = await BackupOwner.StartAsync(computer);
+        owner.B2.ForgetsTheLock = true;
+
+        var install = await owner.InstallAsync();
+
+        // Então a pessoa fica sabendo, e nenhuma chave vai para o servidor
+        install.ShouldFail();
+        install.Screen.Should().MatchRegex("(?i)trava");
+        owner.B2.Keys.Should().BeEmpty();
+        (await owner.LinesAsync($"grep -rl '^COPIA_B2_CHAVE=.' {owner.Home} || true")).Should().BeEmpty();
+
+        // E quando ele guarda, termina
+        owner.B2.ForgetsTheLock = false;
+        (await owner.InstallAsync()).ShouldSucceed();
+        owner.Bucket().Retention.Should().Be(new B2Retention("compliance", 14, "days"));
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-03")]
+    public async Task Variavel_que_a_pessoa_ja_exportava_nao_leva_segredo_ao_ambiente_dos_programas()
+    {
+        // Dadas, já exportadas, variáveis com o nome de todas as que o programa usa
+        await using var owner = await BackupOwner.StartAsync(computer);
+        var program = await File.ReadAllTextAsync(RepositoryPaths.Combine("deploy", "servidor", "buscar-copias.sh"), TestContext.Current.CancellationToken);
+        owner.Exported = Variable().Matches(program).Select(match => match.Groups["name"].Value).Distinct(StringComparer.Ordinal)
+            .ToDictionary(name => name, _ => "de-quem-chama", StringComparer.Ordinal);
+        owner.Exported.Should().NotBeEmpty();
+
+        // Quando ela instala, busca e abre, então tudo funciona. O BackupOwner confere o ambiente de cada programa chamado
+        (await owner.InstallAsync()).ShouldSucceed();
+        var copy = BackupFile.From(0.5, await owner.EncryptAsync("dados"u8.ToArray()));
+        owner.Send(copy);
+        (await owner.FetchAsync()).ShouldSucceed();
+        (await owner.RunAsync(["abrir", $"{owner.Copies}/{copy.Name}", "aberta.dump"], owner.Answers())).ShouldSucceed();
+        (await owner.ReadAsync($"{owner.Home}/aberta.dump")).Should().Equal("dados"u8.ToArray());
+    }
+
+    [Fact]
+    [Trait("Spec", "SPEC-0061:IT-02")]
     public async Task Instalar_de_novo_diz_que_ja_esta_e_nao_troca_nada()
     {
         await using var owner = await BackupOwner.InstalledAsync(computer, keepsClock: true);
@@ -243,6 +287,9 @@ public sealed class BackupSetupTests(SharedPersonComputer computer)
         result.Screen.Should().ContainAll("instalar", "buscar", "abrir");
         owner.B2.Calls.Should().BeEmpty();
     }
+
+    [GeneratedRegex(@"\$\{?(?<name>[a-z_][a-z0-9_]*)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Variable();
 
     // A tela pode mostrar a pasta pessoal inteira ou com o til.
     private static string InHome(string text, BackupOwner owner) => text.Replace(owner.Home, "~", StringComparison.Ordinal);
