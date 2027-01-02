@@ -162,11 +162,16 @@ casa="$(getent passwd publicador | cut -d: -f6 || true)"
 chaves="${casa:=/home/publicador}/.ssh/authorized_keys"
 # O começo da linha da chave que só fala deste app.
 do_app="restrict,command=\"/usr/local/bin/porteiro $app\" "
-# Uma linha sem isso inteiro, no começo, abriria um terminal na conta. A chave pode ser a de alguém, e quem a tira é a pessoa.
-solta="$(LC_ALL=C grep -anEv -m 1 '^[[:space:]]*(#|$)|^restrict,command="/usr/local/bin/porteiro [a-z][a-z0-9-]*" ' "$chaves" 2> /dev/null |
-  cut -d: -f1 || true)"
-[[ -z "$solta" ]] ||
-  falhar "Passo 7: a linha $solta de $chaves é uma chave que não passa pelo porteiro. Apague essa linha e rode de novo. Nada foi mudado."
+# Uma linha que não passa pelo porteiro abriria um terminal na conta. A chave pode ser a de alguém, e quem a tira é a pessoa.
+sem_solta() { # arquivo, o que serve além de comentário e linha vazia
+  local solta
+  solta="$(LC_ALL=C grep -anEv -m 1 "^[[:space:]]*(#|$)${2:+|$2}" "$1" 2> /dev/null | cut -d: -f1 || true)"
+  [[ -z "$solta" ]] ||
+    falhar "Passo 7: a linha $solta de $1 é uma chave que não passa pelo porteiro. Apague essa linha e rode de novo. Nada foi mudado."
+}
+sem_solta "$chaves" '^restrict,command="/usr/local/bin/porteiro [a-z][a-z0-9-]*" '
+# O sshd também lê este, e as linhas dos apps ficam só no outro: aqui, nenhuma serve.
+sem_solta "${chaves}2" ""
 perguntar() { # o que é, o valor de hoje
   [[ -z "$2" ]] || echo "Hoje: $2"
   read -rp "$1: " resposta || true

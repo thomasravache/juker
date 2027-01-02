@@ -249,7 +249,7 @@ sudo cat /home/publicador/.ssh/authorized_keys
 
 Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro juker"`. Cada outro app tem a sua, com o nome dele.
 
-O script parou no passo 7 por causa de outra linha nesse arquivo? Ela deixaria alguém entrar sem passar pelo porteiro. Mostre a linha ao agente, apague-a com `sudo nano /home/publicador/.ssh/authorized_keys` e rode o script de novo.
+O script parou no passo 7 por causa de outra linha? Ela deixaria alguém entrar sem passar pelo porteiro. Ele diz o número da linha e o arquivo, que é `/home/publicador/.ssh/authorized_keys` ou `/home/publicador/.ssh/authorized_keys2`. Mostre a linha ao agente, abra esse arquivo com `sudo nano` e o caminho dele, apague a linha, salve e rode o script de novo.
 
 **5. O ambiente no GitHub.** No site, no repositório do Juker:
 
