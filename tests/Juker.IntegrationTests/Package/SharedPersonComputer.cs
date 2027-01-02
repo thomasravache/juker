@@ -63,6 +63,13 @@ public sealed class SharedPersonComputer : IAsyncLifetime
             cancellationToken,
             input);
 
+    /// <summary>Um comando num contêiner novo desta imagem, sem rede e sem o systemd rodando, que some em seguida.</summary>
+    internal static async Task<ScriptResult> RunApartAsync(string command, CancellationToken cancellationToken, string input = "") =>
+        await DockerAsync(
+            ["run", "--rm", "--interactive", "--network", "none", await BuildImageAsync(), "bash", "-c", command],
+            cancellationToken,
+            Encoding.UTF8.GetBytes(input));
+
     private async Task StartAsync()
     {
         // Sem ele, o resto não prova nada
