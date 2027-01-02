@@ -49,6 +49,7 @@ public sealed class RefusalToSignTests
         ["do ci.yml de outro ramo"] = (github, image, commit) => github.Attest(image, commit, reference: "refs/heads/outro"),
         ["do ci.yml de uma etiqueta chamada main"] = (github, image, commit) => github.Attest(image, commit, reference: "refs/tags/main"),
         ["do ci.yml da main, mas de outro commit"] = (github, image, _) => github.Attest(image, new string('1', 40)),
+        ["do ci.yml da main, mas feito na máquina de alguém"] = (github, image, commit) => github.Attest(image, commit, runner: "self-hosted"),
         ["de outro repositório"] = (github, image, commit) => github.Attest(image, commit, repository: "estranho/juker"),
     };
 

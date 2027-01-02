@@ -416,11 +416,7 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json', 'nuget.config', '.config/dotnet-tools.json') }}
-          restore-keys: nuget-${{ runner.os }}-
+      # Sem cache: é esta a imagem que se assina, e o que outro job gravou nele entraria nela (SPEC-0060).
       - name: Restore (uma nova tentativa em falha de rede)
         run: dotnet restore src/Juker.Host || { echo "::warning::restore falhou; tentando de novo"; dotnet restore src/Juker.Host; }
       - name: Login no GHCR (só com PUBLISH_IMAGE ligada, no push na main)

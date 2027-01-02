@@ -79,7 +79,7 @@ Agora crie a sua conta nele. No lugar de `203.0.113.10`, ponha o IPv4 do servido
 
 Agora siga "Proteger o acesso", que termina com a conferência.
 
-**Outro app no mesmo servidor:** rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` com o nome dele no fim. Ele ganha pasta vazia, rede e horário de cópia, e os outros continuam no ar. Só a entrada para, por uns 2 segundos. Um arquivo com erro em `/srv/apps/entrada/sites` faz o script parar antes de mexer nela, e ele diz qual é.
+**Outro app no mesmo servidor:** rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` com o nome dele no fim. O script pede o repositório desse app e as duas chaves públicas. A de quem assina pode ser a mesma. A do GitHub, não: cada app tem a sua, criada como na parte 3 de "Ligar a publicação" e guardada no repositório dele, como nas partes 5 e 6. O app ganha pasta vazia, rede e horário de cópia, e os outros continuam no ar. Só a entrada para, por uns 2 segundos. Um arquivo com erro em `/srv/apps/entrada/sites` faz o script parar antes de mexer nela, e ele diz qual é.
 
 **Como voltar.** Para tirar só a entrada do ar, rode `cd /srv/apps/entrada` e `sudo docker compose down`. Para abrir de novo uma porta que fechou, `sudo ufw allow 3000/tcp`, com o número dela.
 
@@ -175,7 +175,7 @@ Na primeira vez em que você usar o nome no lugar do número, o `ssh` pergunta d
 2. Com `sudo nano /srv/apps/entrada/sites/juker.caddy`, mude o nome que vem antes da chave `{`.
 3. Rode `cd /srv/apps/juker` e `sudo docker compose up -d`.
 4. Rode `cd /srv/apps/entrada` e `sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Apareceu a palavra `error`? **Não saia assim.** Os sites ainda abrem, com a configuração de antes, mas o próximo reinício derrubaria todos. A mensagem diz o arquivo e a linha, com a pasta como o Caddy a vê: `/etc/caddy/sites` é a `/srv/apps/entrada/sites` do servidor. Conserte e rode de novo, ou volte como está abaixo.
-5. Confira: o nome novo abre no celular, fora do Wi-Fi, sem aviso de certificado. Troque também o endereço no atalho da TV.
+5. Confira: o nome novo abre no celular, fora do Wi-Fi, sem aviso de certificado. Troque também o endereço no atalho da TV, na verificação de fora e, no GitHub, na variável `PUBLICAR_SITE` do ambiente `producao`.
 
 Para voltar, ponha o nome antigo nas duas linhas e repita os passos 3 e 4, até o passo 4 não mostrar `error`. Não apague o nome antigo antes de o novo funcionar.
 
@@ -217,8 +217,8 @@ O agente não digita a sua senha nem vê as chaves. Ele pode ficar ao lado e exp
 
 1. Instale o `gh`, o programa do GitHub, pelo repositório oficial: siga a parte do Linux em `https://cli.github.com`. Outro jeito de instalar não serve: ele precisa estar numa pasta do root.
 2. Confira com `ls -l /usr/bin/gh`. A linha mostra `root root`.
-3. Entre com a conta que publica: `gh auth login`. Escolha `GitHub.com`, `HTTPS` e o navegador. Já entrou com ela antes? Pule.
-4. Na pasta do código, com a `main` atualizada (`git switch main` e `git pull`), instale o programa:
+3. Entre com a conta que publica: `gh auth login`. Escolha `GitHub.com`, `HTTPS` e o navegador, e responda sim à pergunta sobre o Git. Já entrou com ela antes, como mostra o `gh auth status`? Pule. O `gh` passa a usar a conta em que você entrou por último; para voltar à outra, `gh auth switch`.
+4. Vá para a pasta do código, a de cima da `deploy`: se você está na `deploy`, rode `cd ..`. Traga o código novo com `git switch main` e `git pull`, e instale o programa:
    ```bash
    sudo install -m 755 deploy/servidor/publicar.sh /usr/local/bin/publicar
    ```
@@ -229,7 +229,7 @@ O agente não digita a sua senha nem vê as chaves. Ele pode ficar ao lado e exp
 2. Copie a linha que começa com `ssh-ed25519` e termina com `publicar`. É a chave pública de quem assina, e não é segredo.
 3. Guarde a segunda via no cofre de senhas: a senha e, como anexo, o arquivo `~/.config/publicar/chave`. Sem ela, um computador quebrado obriga você a criar outra chave.
 
-Num computador novo, não crie outra: tire o arquivo do cofre, rode `publicar criar-chave ~/Downloads/chave`, com o lugar em que ele ficou, e apague esse arquivo com `rm ~/Downloads/chave`.
+Num computador novo, faça a parte 1 e não crie outra chave: tire o arquivo do cofre, rode `publicar criar-chave ~/Downloads/chave`, com o lugar em que ele ficou, e apague esse arquivo com `rm ~/Downloads/chave`.
 
 **3. A chave do GitHub.** Nesta máquina:
 
@@ -247,7 +247,9 @@ Confira no servidor:
 sudo cat /home/publicador/.ssh/authorized_keys
 ```
 
-Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro juker"`.
+Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro juker"`. Cada outro app tem a sua, com o nome dele.
+
+O script parou no passo 7 por causa de outra linha nesse arquivo? Ela deixaria alguém entrar sem passar pelo porteiro. Mostre a linha ao agente, apague-a com `sudo nano /home/publicador/.ssh/authorized_keys` e rode o script de novo.
 
 **5. O ambiente no GitHub.** No site, no repositório do Juker:
 
@@ -265,7 +267,7 @@ Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro ju
    ```bash
    gh secret set PUBLICAR_CHAVE --env producao --repo dono/juker < ~/chave-do-github
    ```
-3. Rode a linha abaixo. Quando ele pedir, cole `publicador@203.0.113.10:22`, com o endereço do seu servidor e a porta do SSH:
+3. Rode a linha abaixo. Quando ele pedir, cole `publicador@203.0.113.10:22`, com o IPv4 do seu servidor e a porta do SSH, e tecle Enter. Na tela aparecem só asteriscos:
    ```bash
    gh secret set PUBLICAR_SERVIDOR --env producao --repo dono/juker
    ```
@@ -274,7 +276,7 @@ Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro ju
    echo "203.0.113.10 $(cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
    ```
    O SSH atende em outra porta, como 2222? No lugar de `203.0.113.10`, escreva `[203.0.113.10]:2222`.
-5. De volta a esta máquina, rode e cole essa linha:
+5. De volta a esta máquina, na mesma janela do item 1, rode a linha abaixo e cole o que você copiou:
    ```bash
    gh secret set PUBLICAR_KNOWN_HOSTS --env producao --repo dono/juker
    ```
@@ -291,9 +293,9 @@ Aparece uma linha, que começa com `restrict,command="/usr/local/bin/porteiro ju
 3. Na página do repositório, à direita, abra **Packages → juker → Package settings**. Em **Change visibility**, deixe o pacote **Public**. Ele nasce fechado, e o servidor baixa a imagem sem conta. Ela tem o mesmo código que já é público, e nenhum segredo.
 4. Ligue a proteção da `main`, como no título "Ativar a proteção da main" do `docs/ci.md`.
 
-**Conferir tudo.** No site do GitHub, abra **Actions → publicar → Run workflow**, deixe `situacao` e confirme. Abra a execução e o passo "Falar com o servidor". Ele termina com `resposta: Nada no ar ainda.` Apareceu `Não sei o que aconteceu no servidor`? O GitHub não conseguiu entrar: confira as partes 4 e 6.
+**Conferir tudo.** No site do GitHub, abra **Actions → publicar → Run workflow**, deixe `situacao` e confirme. Abra a execução e o passo "Falar com o servidor". Ele termina com `resposta: Nada no ar ainda.` ou, se você já publicou, com a versão que está no ar. Apareceu `Não sei o que aconteceu no servidor`? O GitHub não conseguiu entrar: confira as partes 4 e 6.
 
-**Desligar tudo.** No servidor, abra `sudo nano /home/publicador/.ssh/authorized_keys`, apague a linha do `porteiro juker` e salve. Na mesma hora, o GitHub não pede mais nada. Quem está no ar continua no ar. Para ligar de novo, rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh`.
+**Desligar tudo.** No servidor, abra `sudo nano /home/publicador/.ssh/authorized_keys`, apague a linha do `porteiro juker` e salve. Na mesma hora, o GitHub não pede mais nada. Quem está no ar continua no ar. Para ligar de novo, crie outra chave, como em "Chave que o GitHub usa", no título "Trocar segredos": a antiga não está mais em nenhum lugar onde você possa copiá-la.
 
 ## Publicar e voltar
 
@@ -305,23 +307,29 @@ Só com o bar fechado: o site para por alguns segundos.
 2. Leia a lista. Ela mostra tudo o que entrou na `main` desde a última versão que você assinou. À parte, ela mostra o que mexe no banco, em `.github/` e em `deploy/`, que roda como root no servidor. Não reconhece uma linha? Aperte Ctrl+C e pergunte ao agente. Nada foi publicado.
 3. Ele confere a CI e a imagem. Se algo falta, diz o quê e para.
 4. Aceite o número da versão com Enter.
-5. Digite a senha da chave de assinar. Este é o seu sim: depois dela, a versão vai para o servidor.
+5. Digite a senha da chave de assinar. Este é o seu sim: depois dela, a versão vai para o servidor. Versão assinada está valendo, mesmo que não tenha entrado no ar: desistiu de uma? Publique outra por cima.
 6. Espere a resposta, que leva até 5 minutos. Antes de trocar, o servidor copia o banco. Se a versão nova não ficar pronta, ele volta sozinho para a de antes.
 
 | Apareceu | O que fazer |
 |---|---|
 | `Versão v1.2.0 no ar.` | Abra o site no celular, fora do Wi-Fi, e confira o que mudou. |
 | `A versão v1.2.0 não ficou pronta. Continua no ar a v1.1.0.` | O bar pode abrir, com a versão de antes. Mostre a frase ao agente. |
-| `Nenhuma versão ficou pronta. Entre no servidor.` | O site está fora do ar. Entre no servidor e chame o agente. O motivo está em `/var/log/publicar-app`. |
+| `Nenhuma versão ficou pronta. Entre no servidor.` | O site está fora do ar. Entre no servidor e chame o agente. O motivo está no arquivo mais novo: veja o nome com `sudo ls -l /var/log/publicar-app` e abra com `sudo less`. |
 | `Versão v1.2.0 no ar, mas o site não respondeu de fora.` | Abra o site no celular. Não abriu? Volte, como está abaixo. |
 | `Não sei o que aconteceu no servidor. Peça a situação.` | Peça a situação, como está abaixo. A troca pode ter terminado. |
 | outra frase | Nada foi publicado, e a frase diz o motivo. Conserte e rode de novo. |
 
+**Apareceu um aviso de etiqueta antes da lista?** Alguém criou no GitHub uma versão que você não assinou. Ela não vai para o ar, mas mostre ao agente. Só é esperado depois de trocar a chave de assinar: as versões antigas, da outra chave, aparecem todas.
+
 **Faltou luz ou o servidor reiniciou no meio?** Publique de novo, com o número seguinte. Não há nada novo na `main`? Ele pergunta se é para pôr a mesma no ar: digite `sim`.
 
-**Pedir a situação.** No site do GitHub, **Actions → publicar → Run workflow**, com `situacao`. A resposta está no passo "Falar com o servidor", como `No ar: v1.2.0. Anterior: v1.1.0.`
+**Pedir a situação.** No site do GitHub, **Actions → publicar → Run workflow**, com `situacao`. A resposta está no passo "Falar com o servidor", como `No ar: v1.2.0. Anterior: v1.1.0.` Ela também é `Não sei o que aconteceu no servidor`? O GitHub não conseguiu entrar. Pergunte no servidor:
 
-**Voltar para a versão anterior.** No mesmo lugar, escolha `voltar`. Ele não pede senha, porque a anterior já foi assinada, e leva até 2 minutos. Os dados do bar continuam os de agora. Só dá para voltar uma vez. Para pôr de novo no ar a que saiu, rode `publicar juker`, que assina o mesmo código com o número seguinte.
+```bash
+sudo publicar-app juker situacao
+```
+
+**Voltar para a versão anterior.** No mesmo lugar, escolha `voltar`. Ele não pede senha, porque a anterior já foi assinada, e leva até 2 minutos. Os dados do bar continuam os de agora. Só dá para voltar uma vez. Para pôr de novo no ar a que saiu, rode `publicar juker` e digite `sim`: ele assina o mesmo código com o número seguinte. Se algo novo já entrou na `main`, não há pergunta, e o que vai é o novo.
 
 O GitHub está fora do ar? Volte pelo servidor:
 
@@ -331,7 +339,13 @@ sudo publicar-app juker voltar
 
 **Trocar o programa do seu computador.** O `publicar juker` avisa quando o programa instalado não é o da última versão assinada. Ele continua funcionando. Para trocar, rode `publicar atualizar`, que pede a senha do `sudo`.
 
-**Trocar os programas do servidor.** Uma publicação nunca troca o `porteiro` nem o `publicar-app`. Quem os troca é o `preparar-servidor.sh`, na revisão do título "Todo mês".
+**Trocar os programas do servidor.** Uma publicação nunca troca o `porteiro` nem o `publicar-app` instalados. Apareceu na lista `deploy/servidor/porteiro.sh`, `deploy/servidor/publicar-app.sh`, `deploy/servidor/preparar-servidor.sh`, `deploy/geral.caddy` ou algo de `deploy/entrada/`? Depois que a versão estiver no ar, rode no servidor:
+
+```bash
+sudo /srv/apps/juker/servidor/preparar-servidor.sh
+```
+
+Ele pede de novo o repositório e as duas chaves públicas, e mostra os valores de hoje: copie e cole cada um.
 
 ## Bar, equipe e catálogo
 
@@ -418,7 +432,7 @@ O servidor copia os dados toda madrugada, às 04:30, e guarda as 14 cópias mais
 **Restaurar no servidor**, em `/srv/apps/juker`, troca os dados de agora pelos daquele dia. Faça só com o bar fechado:
 
 1. Veja as cópias com `sudo ls -l copias`.
-2. Rode `sudo ./restaurar.sh copias/juker-2026-12-24-0430.dump`, com a cópia que você quer, e digite `RESTAURAR`. No fim, ele mostra como desfazer.
+2. Rode `sudo ./restaurar.sh copias/juker-2026-12-24-0430.dump`, com a cópia que você quer, e digite `RESTAURAR`. No fim, ele mostra como desfazer: rode essa linha com `sudo` na frente.
 3. A cópia traz de volta também as pessoas e as senhas daquele dia. Para cada pessoa que saiu da equipe ou trocou a senha desde então, gere uma senha nova. Não entregue a de quem saiu.
    ```bash
    sudo docker compose exec -T juker dotnet Juker.Host.dll admin staff --venue rock --user ana
@@ -428,10 +442,10 @@ O servidor copia os dados toda madrugada, às 04:30, e guarda as 14 cópias mais
 
 A meta é voltar em até 4 horas, com os dados da última cópia que você baixou.
 
-1. Crie outro servidor e prepare-o, pelos títulos "Servidor" e "Proteger o acesso".
+1. Crie outro servidor e prepare-o, pelos títulos "Servidor" e "Proteger o acesso". Das partes 1 a 3 de "Ligar a publicação", faça só a 3, que cria outra chave do GitHub. A de assinar continua a mesma: a parte pública dela aparece com `cat ~/.config/publicar/chave.pub`, nesta máquina.
 2. No DNS do domínio, troque o valor do registro `A` pelo IPv4 novo. Se havia `AAAA`, troque pelo IPv6 novo ou apague.
 3. Nesta máquina, esqueça a impressão digital do servidor antigo com `ssh-keygen -R juker.meubar.com.br`. Sem isso, o `ssh` se recusa a entrar.
-4. Publique, pelo título "Primeira publicação". A chave do YouTube e o endereço dos avisos são digitados de novo no `.env`. Em "Ligar a publicação", a chave de assinar é a mesma, e a parte pública dela está em `~/.config/publicar/chave.pub`. Refaça a chave do GitHub, o servidor e os segredos, nas partes 3, 4 e 6. Ao publicar, não há nada novo: digite `sim`.
+4. Publique, pelo título "Primeira publicação". A chave do YouTube e o endereço dos avisos são digitados de novo no `.env`. De "Ligar a publicação", faça só a parte 6, com o endereço do servidor novo. Ao publicar, se não há nada novo na `main`, digite `sim`.
 5. Nesta máquina, veja a cópia mais nova com `ls -l ~/juker-copias` e mande-a para a sua pasta pessoal do servidor:
    ```bash
    scp ~/juker-copias/juker-2026-12-24-0430.dump maria@juker.meubar.com.br:
@@ -464,14 +478,18 @@ Troque todos uma vez por ano, e na hora o que vazar. Faça com o bar fechado: ca
 4. Confira. Para a chave, rode `sudo docker compose exec -T juker dotnet Juker.Host.dll admin check-catalog`. Para os avisos, rode o mesmo com `admin test-alert`.
 5. Deu certo? Só então apague o antigo.
 
-**Chave que o GitHub usa**, também na hora se alguém entrou na conta do GitHub. Faça as partes 3 e 6 de "Ligar a publicação", e entre elas rode no servidor `sudo /srv/apps/juker/servidor/preparar-servidor.sh`, com a chave pública nova. A antiga deixa de valer na mesma hora.
+**Chave que o GitHub usa**, também na hora se alguém entrou na conta do GitHub. São três passos:
+
+1. Nesta máquina, crie outra, como na parte 3 de "Ligar a publicação".
+2. No servidor, rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh`. Repita o repositório e a chave de quem assina, que ele mostra, e cole a chave pública nova do GitHub. A antiga deixa de valer na mesma hora.
+3. Nesta máquina, faça os itens 1, 2 e 7 da parte 6, e depois "Conferir tudo".
 
 **Chave de assinar.** Mudar só a senha: nesta máquina, `ssh-keygen -p -f ~/.config/publicar/chave`, e guarde a segunda via nova no cofre. Alguém pode ter copiado a chave, ou você a perdeu sem segunda via?
 
-1. Nesta máquina, tire a antiga do lugar com `mv ~/.config/publicar/chave ~/.config/publicar/chave-antiga` e rode `publicar criar-chave`.
+1. Nesta máquina, rode `ls ~/.config/publicar/chave`. A antiga está lá? Tire-a do lugar com `mv ~/.config/publicar/chave ~/.config/publicar/chave-antiga`. Depois rode `publicar criar-chave` e guarde a segunda via.
 2. No servidor, rode `sudo /srv/apps/juker/servidor/preparar-servidor.sh` e cole a chave pública nova no lugar da de quem assina. Daí em diante, a antiga não assina mais nada.
-3. Na próxima vez, o `publicar juker` mostra a lista desde o começo, porque nenhuma versão tem a assinatura nova.
-4. Apague a antiga com `rm ~/.config/publicar/chave-antiga`.
+3. Na próxima vez, o `publicar juker` mostra a lista desde o começo e um aviso para cada versão antiga, porque nenhuma tem a assinatura nova. Não apague as etiquetas delas.
+4. A antiga ainda estava aqui? Apague-a com `rm ~/.config/publicar/chave-antiga`.
 
 **Chave SSH**:
 
@@ -532,7 +550,7 @@ O Docker e a entrada, no servidor. Os apps param por alguns segundos:
 
 1. O provedor faz snapshot? Faça um: é o jeito mais fácil de voltar.
 2. Rode `sudo apt update` e depois `sudo apt full-upgrade`. Leia a lista e confirme.
-3. Atualize a entrada com a linha abaixo e digite `PREPARAR`. Ela pede de novo o repositório e as duas chaves públicas, e mostra os valores de hoje: copie e cole cada um. Depois diz qual arquivo trocou; sem novidade, nada muda. Mas ela abre o SSH de novo para qualquer endereço: se você o limita a alguns, limite outra vez depois.
+3. Atualize a entrada com a linha abaixo e digite `PREPARAR`. Ela pede de novo o repositório e as duas chaves públicas, e mostra os valores de hoje: copie e cole cada um. Depois diz qual arquivo trocou; sem novidade, nada muda. Mas ela abre o SSH de novo para qualquer endereço: não o limite a alguns, aqui nem no site do provedor, porque o GitHub entra para publicar por endereços que sempre mudam.
    ```bash
    sudo /srv/apps/juker/servidor/preparar-servidor.sh
    ```
@@ -549,7 +567,7 @@ O Caddy, nesta máquina:
 2. É a mesma que está no `compose.yaml`? Não há o que fazer.
 3. Rode `docker pull caddy:2.11.9-alpine`, com o número novo. Copie o que aparece depois de `Digest:`.
 4. No `compose.yaml` e no `entrada/compose.yaml`, na linha `image: caddy:`, troque o número e o que vem depois de `@`. Os dois ficam iguais. Peça ao agente para guardar a troca no repositório.
-5. Rode `./atualizar.sh`, abra `https://localhost` e confira. Ela chega ao servidor na próxima publicação.
+5. Rode `./atualizar.sh`, abra `https://localhost` e confira. Ela chega ao servidor na próxima publicação, e a entrada só a usa depois do passo 3 de "O Docker e a entrada", aqui em cima.
 
 **Algo não voltou?** Rode `sudo docker compose up -d` na pasta do app, em `/srv/apps`. Se não bastar, volte para o snapshot, no site do provedor, e fale com o agente. O que foi pedido no bar depois do snapshot se perde.
 

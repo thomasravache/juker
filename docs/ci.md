@@ -128,7 +128,7 @@ voltar a ser privado no GitHub Free: 2.000 minutos de Actions por mês e 500 MB 
   até o fim;
 - artefatos com `retention-days: 7`; o `playwright-traces` só existe quando o `e2e` falha;
 - `actions/cache` para `~/.nuget/packages` e `~/.cache/ms-playwright` (o cache do Actions tem cota própria de 10 GB e
-  não conta nos 500 MB);
+  não conta nos 500 MB). O job `image` não usa cache: a imagem que se assina baixa os pacotes do nuget.org a cada vez;
 - a saída do build (~900 MB) não vira artefato: cada job compila o que usa;
 - mutation só sob demanda, sem execução agendada; Dependabot agrupado, no máximo 2 PRs por ecossistema.
 

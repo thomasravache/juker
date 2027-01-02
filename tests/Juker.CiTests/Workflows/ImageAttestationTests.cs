@@ -75,6 +75,20 @@ public sealed class ImageAttestationTests : IDisposable
         }
     }
 
+    [Fact]
+    [Trait("Spec", "SPEC-0060:UT-01")]
+    public void O_job_image_nao_restaura_cache_e_os_outros_continuam_com_o_deles()
+    {
+        // Dado o ci.yml, em que um job de PR ou de outro ramo também pode gravar cache
+        var jobs = Workflow.Load(Workflow.CiFile).Jobs;
+
+        // Então a imagem que se assina nasce só do código e do que vem do registro de pacotes
+        CachesOf(LoadImage()).Should().BeEmpty("o que outro job deixou no cache entraria na imagem assinada");
+
+        // E os outros jobs com .NET seguem guardando os pacotes
+        jobs.Where(job => job.Key is not ("image" or "sdd")).Where(job => !CachesOf(job.Value).Any()).Select(job => job.Key).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("", false)]
     [InlineData("true", true)]
@@ -108,6 +122,13 @@ public sealed class ImageAttestationTests : IDisposable
         asked.Count(argument => argument.Contains("ContainerRegistry", StringComparison.Ordinal)).Should().Be(publishes ? 1 : 0);
         steps[0].Log.Should().Contain(Digest).And.Contain(publishes ? "publicada em" : "sem publicar");
     }
+
+    // Os passos que restauram cache: o actions/cache, inteiro ou só a parte de ler, e o cache embutido de outra action, como o setup-dotnet.
+    private static IEnumerable<string> CachesOf(YamlDotNet.RepresentationModel.YamlMappingNode job) =>
+        Workflow.Steps(job)
+            .Where(step => (step.Text("uses") ?? "").Split('@')[0].Contains("cache", StringComparison.OrdinalIgnoreCase)
+                || (step.Child("with").Text("cache") ?? "false") is not "false")
+            .Select(step => step.Text("uses") ?? "");
 
     private static YamlDotNet.RepresentationModel.YamlMappingNode LoadImage()
     {
