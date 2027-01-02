@@ -119,7 +119,8 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
 
         // Quando é o serviço de sinal que está fora, então a cópia é enviada do mesmo jeito, e o endereço dele não vai para a tela
         link.Signals.Status = 503;
-        await link.RunAsync(Cancellation);
+        var silent = await link.RunAsync(Cancellation);
+        silent.Screen.Should().NotContain("não existe", "fora do ar não é apagada");
         link.Arrived.Should().HaveCount(2);
 
         async Task ShouldFailAtAsync(string step)
@@ -133,6 +134,36 @@ public sealed class BackupSendingTests(SharedPublishServer shared)
             link.Arrived.Should().BeEmpty("nada é enviado");
             (await link.Backup.WhatIsThereAsync(Cancellation)).Should().BeEquivalentTo(before);
             link.Signals.Forget();
+        }
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0061:IT-03")]
+    public async Task Com_a_verificacao_apagada_a_copia_vale_como_enviada_e_a_tela_diz_que_o_endereco_do_sinal_nao_existe()
+    {
+        // Dado alguém que apagou a verificação no site: o endereço dela continua respondendo 200, e ninguém mais é avisado de nada
+        await using var link = await BackupLink.ReadyAsync(shared, TestContext.Current.CancellationToken);
+        link.Signals.DeleteCheck(link.Check);
+
+        // Quando a cópia dá certo, então ela foi enviada, e é o systemd que mostra a falha, com o motivo
+        var sent = await link.RunAsync(Cancellation);
+        await link.ShouldOpenAsync(link.Arrived.Should().ContainSingle().Subject, (await link.Backup.CopiesAsync(Cancellation))[^1], Cancellation);
+        sent.Output.Should().Contain("Cópia enviada");
+        ShouldSayTheAddressIsGone(sent);
+        link.Signals.Lost.Should().ContainSingle("a cópia não falhou, e um segundo sinal diria que sim").Which.IsGood.Should().BeTrue();
+
+        // Quando um passo falha, então o motivo também aparece
+        link.Signals.Forget();
+        await link.Backup.SetAsync(Cancellation, ("COPIA_CHAVE_PUBLICA", "age1-cortada"));
+        var failed = await link.RunAsync(Cancellation);
+        ShouldSayTheAddressIsGone(failed);
+        link.Signals.Lost.Should().ContainSingle().Which.Body.Should().Be("cifra");
+        link.Arrived.Should().ContainSingle();
+
+        static void ShouldSayTheAddressIsGone(ScriptResult result)
+        {
+            result.Screen.Should().Contain("COPIA_SINAL_URL").And.Contain("não existe");
+            result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
         }
     }
 
