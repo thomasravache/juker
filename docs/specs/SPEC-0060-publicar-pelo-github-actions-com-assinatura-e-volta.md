@@ -306,6 +306,23 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | ID | Aberto em | Fase/Gate | Tipo | Descrição | Tentativas | Responsável | Resolução | Fechado em |
 |---|---|---|---|---|---|---|---|---|
 
+## Registro de Achados
+<!-- Escrito só pela ferramenta: `finding` registra o achado e `guard` dá o destino — não edite à mão. -->
+| ID | Data | Origem | Severidade | Classe | Achado | Destino | Prova | Revisar em |
+|---|---|---|---|---|---|---|---|---|
+| ACH-01 | 2027-01-02T01:53:53Z | review | major | servico-orfao | publicar-app.sh: serviço que só existe na versão recusada, ou na que saiu, continua rodando depois da volta, do voltar e das publicações seguintes |  |  |  |
+| ACH-02 | 2027-01-02T01:53:53Z | review | major | comportamento-sem-teste | publicar-app.sh: nenhum teste prova que o site volta quando a versão nova estraga o banco; trocar o compose up da volta por nada deixa a suíte verde |  |  |  |
+| ACH-03 | 2027-01-02T01:53:53Z | review | minor | primeira-sem-saida | publicar-app.sh: uma primeira versão com o banco quebrado faz todas as seguintes serem recusadas na cópia do banco |  |  |  |
+| ACH-04 | 2027-01-02T01:53:53Z | review | minor | acesso-alargado | preparar-servidor.sh: linha antiga e sem restrição no authorized_keys do publicador sobrevive ao passo 7, e aquela chave abre um terminal |  |  |  |
+| ACH-05 | 2027-01-02T01:53:54Z | review | minor | teste-que-nao-prova | nenhum teste segura que o registro de publicar-app não recebe valor do .env |  |  |  |
+| ACH-06 | 2027-01-02T01:53:54Z | review | minor | regra-sem-teste | publicar-app.sh: a condição de recarregar a entrada depois de uma troca cortada não tem teste |  |  |  |
+| ACH-07 | 2027-01-02T01:53:55Z | review | minor | regra-sem-teste | publicar.sh: a recusa de atestado feito em máquina própria não tem teste |  |  |  |
+| ACH-08 | 2027-01-02T01:53:55Z | review | minor | mensagem-imprecisa | publicar.sh: uma etiqueta com número no máximo impede publicar, e a mensagem não diz qual apagar |  |  |  |
+| ACH-09 | 2027-01-02T01:53:56Z | review | minor | mensagem-imprecisa | publicar-app.sh: interrompido antes da troca, diz que não sabe o que aconteceu, e nada tinha mudado |  |  |  |
+| ACH-10 | 2027-01-02T01:53:56Z | review | minor | roteiro-incompleto | operations.md: a instalação do publicar não diz de qual pasta rodar; outro app no servidor não diz que o script pede repositório e chaves; falta dizer que versão assinada vale |  |  |  |
+| ACH-11 | 2027-01-02T01:53:56Z | review | minor | cache-na-publicacao | ci.yml: o job que publica e atesta a imagem usa cache de pacotes, que quem tem a conta inteira poderia adulterar |  |  |  |
+| ACH-12 | 2027-01-02T01:53:56Z | review | minor | spec-lacuna | publicar.sh: etiqueta sem assinatura abaixo da última versão válida não gera aviso |  |  |  |
+
 ## 14. Relatório de Entrega
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
