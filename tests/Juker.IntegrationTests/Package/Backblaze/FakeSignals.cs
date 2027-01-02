@@ -10,8 +10,9 @@ namespace Juker.IntegrationTests.Package.Backblaze;
 /// </summary>
 /// <remarks>
 /// Escrito a partir de "Pinging API" (https://healthchecks.io/docs/http_api/) e "Attaching Logs" (https://healthchecks.io/docs/attaching_logs/),
-/// lidas em 2027-01-02: aceita HEAD, GET e POST, guarda só o corpo de um POST, e até 100 kB; código desconhecido responde 200 com
-/// "OK (not found)"; endereço de outro jeito responde 400.
+/// lidas em 2027-01-02: aceita HEAD, GET e POST, guarda só o corpo de um POST, e até 100 kB; endereço de outro jeito responde 400. Uma
+/// verificação que não existe, ou que alguém apagou, responde 200 com "OK (not found)", no sinal bom e no de falha; só o <c>/log</c> dela
+/// responde 404. Quem olha só o status acha que o sinal chegou.
 /// </remarks>
 [UnsupportedOSPlatform("windows")]
 internal sealed class FakeSignals : IAsyncDisposable
@@ -21,7 +22,8 @@ internal sealed class FakeSignals : IAsyncDisposable
     private static readonly string[] Kinds = ["", "start", "fail", "log"];
 
     private readonly ConcurrentQueue<SignalPing> _pings = new();
-    private readonly HashSet<string> _checks = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<SignalPing> _lost = new();
+    private readonly ConcurrentDictionary<string, bool> _checks = new(StringComparer.Ordinal);
     private OutsideService _service = null!;
 
     private FakeSignals()
@@ -34,6 +36,9 @@ internal sealed class FakeSignals : IAsyncDisposable
     /// <summary>Os sinais de todas as verificações, na ordem de chegada.</summary>
     public IReadOnlyList<SignalPing> Pings => [.. _pings];
 
+    /// <summary>Os sinais para verificações que não existem. O serviço não os guarda: só o teste sabe deles.</summary>
+    public IReadOnlyList<SignalPing> Lost => [.. _lost];
+
     public static async Task<FakeSignals> StartAsync(CancellationToken cancellationToken)
     {
         var fake = new FakeSignals();
@@ -45,9 +50,12 @@ internal sealed class FakeSignals : IAsyncDisposable
     public string NewCheck()
     {
         var check = Guid.NewGuid().ToString();
-        _checks.Add(check);
+        _checks[check] = true;
         return check;
     }
+
+    /// <summary>Alguém apaga a verificação no site. O endereço dela continua respondendo 200.</summary>
+    public void DeleteCheck(string check) => _checks.TryRemove(check, out _);
 
     /// <summary>O endereço de uma verificação para quem roda nesta máquina.</summary>
     public string AddressOf(string check) => new Uri(_service.Here, check).AbsoluteUri;
@@ -59,7 +67,11 @@ internal sealed class FakeSignals : IAsyncDisposable
     public IReadOnlyList<SignalPing> PingsOf(string check) => [.. _pings.Where(ping => string.Equals(ping.Check, check, StringComparison.Ordinal))];
 
     /// <summary>Esquece o que já chegou.</summary>
-    public void Forget() => _pings.Clear();
+    public void Forget()
+    {
+        _pings.Clear();
+        _lost.Clear();
+    }
 
     public ValueTask DisposeAsync() => _service.DisposeAsync();
 
@@ -81,14 +93,16 @@ internal sealed class FakeSignals : IAsyncDisposable
         using var reader = new StreamReader(http.Request.Body);
         var sent = await reader.ReadToEndAsync(http.RequestAborted);
         var body = HttpMethods.IsPost(http.Request.Method) ? sent[..Math.Min(sent.Length, MostBytes)] : "";
-        var isKnown = _checks.Contains(parts[0]);
-        if (Status == StatusCodes.Status200OK && isKnown)
+        var isKnown = _checks.ContainsKey(parts[0]);
+        if (Status == StatusCodes.Status200OK)
         {
             var headers = string.Join('\n', http.Request.Headers.Select(header => $"{header.Key}: {header.Value}"));
-            _pings.Enqueue(new SignalPing(parts[0], kind, body, $"{http.Request.Method} {http.Request.Path}{http.Request.QueryString}\n{headers}\n{sent}"));
+            (isKnown ? _pings : _lost).Enqueue(new SignalPing(parts[0], kind, body, $"{http.Request.Method} {http.Request.Path}{http.Request.QueryString}\n{headers}\n{sent}"));
         }
 
-        http.Response.StatusCode = Status;
-        await http.Response.WriteAsync(isKnown ? "OK" : "OK (not found)", http.RequestAborted);
+        var isLog = string.Equals(kind, "log", StringComparison.Ordinal);
+        http.Response.StatusCode = Status == StatusCodes.Status200OK && isLog && !isKnown ? StatusCodes.Status404NotFound : Status;
+        http.Response.ContentType = "text/plain; charset=utf-8";
+        await http.Response.WriteAsync(isKnown ? "OK" : isLog ? "not found" : "OK (not found)", http.RequestAborted);
     }
 }
