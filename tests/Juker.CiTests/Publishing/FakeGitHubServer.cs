@@ -204,8 +204,10 @@ internal sealed class FakeGitHubServer : IAsyncDisposable
     public void PublishImage(string commit, params string[] manifests) => Edit(state =>
         state["imagens"]![commit] = new JsonArray([.. (manifests is [] ? [ManifestOf(commit)] : manifests).Select(text => JsonValue.Create(text))]));
 
+    /// <summary>Um atestado desta imagem. A máquina é a do GitHub (<c>github-hosted</c>) ou a de alguém (<c>self-hosted</c>).</summary>
     public void Attest(
-        string digest, string commit, string workflow = CiFile, string reference = "refs/heads/main", string repository = Repository) =>
+        string digest, string commit, string workflow = CiFile, string reference = "refs/heads/main", string repository = Repository,
+        string runner = "github-hosted") =>
         Edit(state => state["atestados"]!.AsArray().Add(new JsonObject
         {
             ["imagem"] = digest,
@@ -213,6 +215,7 @@ internal sealed class FakeGitHubServer : IAsyncDisposable
             ["workflow"] = workflow,
             ["ref"] = reference,
             ["repositorio"] = repository,
+            ["maquina"] = runner,
         }));
 
     public static string ManifestOf(string content) =>

@@ -343,6 +343,7 @@ def attestation(dados, argumentos):
             not valor("--source-ref") or atestado["ref"] == valor("--source-ref"),
             not valor("--source-digest") or atestado["commit"] == valor("--source-digest"),
             not valor("--signer-digest") or atestado["commit"] == valor("--signer-digest"),
+            valor("--deny-self-hosted-runners") != "true" or atestado["maquina"] == "github-hosted",
         ))
 
     achados = [atestado for atestado in dados["atestados"] if serve(atestado)]
@@ -353,7 +354,7 @@ def attestation(dados, argumentos):
             "subjectAlternativeName": f"https://github.com/{cada['repositorio']}/{cada['workflow']}@{cada['ref']}",
             "buildSignerURI": f"https://github.com/{cada['repositorio']}/{cada['workflow']}@{cada['ref']}",
             "sourceRepositoryURI": f"https://github.com/{cada['repositorio']}", "sourceRepositoryRef": cada["ref"],
-            "sourceRepositoryDigest": cada["commit"],
+            "sourceRepositoryDigest": cada["commit"], "runnerEnvironment": cada["maquina"],
         }}}} for cada in achados], opcoes)
     else:
         print("✓ Verification succeeded!", file=sys.stderr)

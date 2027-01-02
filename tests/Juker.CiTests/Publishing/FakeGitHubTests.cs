@@ -72,6 +72,28 @@ public sealed class FakeGitHubTests
         result.ExitCode.Should().Be(accepted ? 0 : 1, result.Output);
     }
 
+    [Theory]
+    [InlineData("self-hosted", "--source-ref refs/heads/main", true)]
+    [InlineData("self-hosted", "--source-ref refs/heads/main --deny-self-hosted-runners", false)]
+    [InlineData("self-hosted", "--source-ref refs/heads/main --deny-self-hosted-runners=false", true)]
+    [InlineData("github-hosted", "--source-ref refs/heads/main --deny-self-hosted-runners", true)]
+    [Trait("Spec", "SPEC-0060:UT-04")]
+    public async Task Atestado_da_maquina_de_alguem_so_e_recusado_por_quem_a_recusa(string runner, string options, bool accepted)
+    {
+        // Dada uma imagem atestada pelo ci.yml da main, nesta máquina
+        await using var github = await FakeGitHubServer.StartAsync();
+        github.AddProgram("gh", "gh");
+        github.Attest(FakeGitHubServer.DigestOf("abc"), "1111111111111111111111111111111111111111", runner: runner);
+
+        var result = await ProcessRunner.RunAsync(
+            Path.Combine(github.Folder, "programas", "gh"),
+            ["attestation", "verify", $"oci://{github.Image}@{FakeGitHubServer.DigestOf("abc")}", "--repo", FakeGitHubServer.Repository, .. options.Split(' ')],
+            TestContext.Current.CancellationToken,
+            environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["GH_TOKEN"] = github.TokenOf(FakeGitHubServer.Account) });
+
+        result.ExitCode.Should().Be(accepted ? 0 : 1, result.Output);
+    }
+
     [Fact]
     [Trait("Spec", "SPEC-0060:IT-01")]
     public async Task Terminal_responde_a_pergunta_da_ultima_linha_e_guarda_o_que_estava_na_tela()
