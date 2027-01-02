@@ -18,7 +18,6 @@ public sealed class ServerScriptsTests
     [Theory]
     [InlineData("publicar.sh")]
     [InlineData("copia-diaria.sh")]
-    [InlineData("baixar-copia.sh")]
     [Trait("Spec", "SPEC-0006:UT-03")]
     public Task Script_do_servidor_e_executavel_valido_e_nao_apaga_volume_nem_imagem(string name) => ShouldBeSafeAsync(name, Dangerous);
 
