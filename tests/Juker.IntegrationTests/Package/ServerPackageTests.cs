@@ -40,15 +40,11 @@ public sealed class ServerPackageTests(SharedPackage shared) : IClassFixture<Sha
         using var server = new FakeServer(bar.Folder);
         var env = EnvExceptImage(bar);
 
-        // Quando ela é publicada
-        var publish = await server.RunAsync(machine.Folder, "publicar.sh", [FakeServer.Destination], Cancellation, "PUBLICAR\n");
+        // Quando ela entra no ar lá. O caminho até o servidor, pela versão assinada, está no PublishSwapTests
+        var publish = await bar.Folder.RunAsync("atualizar.sh", [machine.Image!], Cancellation);
 
         // Então o site abre em HTTPS pelo nome, e do .env do servidor só a imagem mudou
         publish.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", publish.Screen);
-        publish.Screen.Should().Contain(
-            $"O Juker está no ar em {bar.PublicUrl} com a imagem {machine.Image}.", "o que o atualizar.sh do servidor diz aparece aqui");
-        server.Destinations.Should().NotBeEmpty().And.OnlyContain(destination => destination == FakeServer.Destination);
-        server.DockerCalls.Should().Contain(call => call.StartsWith("load", StringComparison.Ordinal), "a imagem vai por SSH");
         (await bar.HomeStatusAsync(Cancellation)).Should().Be(HttpStatusCode.OK);
         bar.Image.Should().Be(machine.Image);
         EnvExceptImage(bar).Should().Equal(env);

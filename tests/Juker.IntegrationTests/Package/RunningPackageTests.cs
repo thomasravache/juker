@@ -488,7 +488,7 @@ public sealed partial class RunningPackageTests(SharedPackage shared) : IClassFi
 
         // Então ele mostra o log dela, avisa e volta para a anterior
         result.Error.Should().Contain($"A imagem {bad} não ficou pronta em 40 s. O Juker voltou para {previous}.");
-        result.ExitCode.Should().Be(1);
+        result.ExitCode.Should().Be(3, "a anterior voltou");
         result.Screen.Should().Contain("serving initial configuration", "é o log da imagem que não ficou pronta");
         (await ImageOnAirAsync(package)).Should().Be(previous);
         package.Image.Should().Be(previous);

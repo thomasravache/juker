@@ -13,7 +13,6 @@ namespace Juker.IntegrationTests.Package;
 public sealed partial class PrepareUsedServerTests
 {
     private const string Script = "/codigo/deploy/servidor/preparar-servidor.sh";
-    private const string Yes = "PREPARAR\n";
     private const string Ready = "Pronto";
     private const string GoodPage = "sou o bom";
 
@@ -33,7 +32,7 @@ public sealed partial class PrepareUsedServerTests
         await using var server = await UsedServerAsync($"{SshOn22}; ufw {rule}");
         var start = await server.SnapshotAsync(Cancellation);
 
-        var result = await server.RunAsync(Script, Cancellation, Yes);
+        var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
 
         // Então ou o SSH continua a atender, ou nada mudou e ele diz qual é a regra
         if (result.ExitCode == 0)
@@ -162,7 +161,7 @@ public sealed partial class PrepareUsedServerTests
         var start = EntryOf(await server.SnapshotAsync(Cancellation));
 
         // Quando um terceiro app entra
-        var result = await server.RunAsync($"{Script} terceiro", Cancellation, Yes);
+        var result = await server.RunAsync($"{Script} terceiro", Cancellation, PublisherAnswers.All);
 
         // Então ele para e diz qual é o problema
         result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
@@ -184,7 +183,7 @@ public sealed partial class PrepareUsedServerTests
     {
         await using var server = await UsedServerAsync($"echo 27.5.1 > /falso/estado/docker-versao; echo {failure} > /falso/estado/rede-quebrada");
 
-        var result = await server.RunAsync(Script, Cancellation, Yes);
+        var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
 
         result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
         result.Screen.Should().MatchRegex(@"(?i)passo 6\b").And.MatchRegex("(?i)atualiz[^\n]*docker|docker[^\n]*atualiz");
@@ -268,7 +267,7 @@ public sealed partial class PrepareUsedServerTests
 
     private static async Task PrepareAsync(UbuntuServer server, string command = Script)
     {
-        var result = await server.RunAsync(command, Cancellation, Yes);
+        var result = await server.RunAsync(command, Cancellation, PublisherAnswers.All);
         result.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", result.Screen);
     }
 
@@ -277,7 +276,7 @@ public sealed partial class PrepareUsedServerTests
     {
         var start = await server.SnapshotAsync(Cancellation);
 
-        var result = await server.RunAsync(Script, Cancellation, Yes);
+        var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
 
         result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
         foreach (var text in texts)

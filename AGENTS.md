@@ -26,7 +26,8 @@ teste em casa (SPEC-0053) estão prontos; o que falta chega com o épico SPEC-00
 - Toda entidade de módulo tem `VenueId` e filtro por bar (ADR-0022). Exceções: `venues` e `media`.
 - O servidor decide o que toca e a TV obedece. "YouTube" aparece só em `Juker.Modules.Catalog.Infrastructure` (C#) e em
   `wwwroot/js/tv/youtube.js` (ADR-0007, ADR-0024).
-- Vai para o ar num pacote Docker Compose escrito à mão, sem registro de imagens nem deploy automático (ADR-0025).
+- Vai para o ar num pacote Docker Compose escrito à mão (ADR-0025). A CI da `main` publica a imagem no GHCR, quando ligada, e
+  nada entra no ar sozinho: a pessoa assina a versão com `publicar juker`, e o servidor confere a assinatura (ADR-0028).
 
 ## Onde fica cada coisa
 | Pasta | O que tem |
@@ -38,7 +39,7 @@ teste em casa (SPEC-0053) estão prontos; o que falta chega com o épico SPEC-00
 | `src/BuildingBlocks` | `Juker.SharedKernel` (`Result`, `Error`, `VenueId`) e `Juker.Infrastructure` (handlers, `ModuleDbContext`, `TenantScope`, comandos e tarefas diárias) |
 | `src/Aspire` | `Juker.AppHost` (sobe Postgres e host para desenvolver) e `Juker.ServiceDefaults` (saúde e telemetria) |
 | `tests` | um projeto de unidade por módulo, `Juker.IntegrationTests`, `Juker.E2ETests`, `Juker.ArchitectureTests`, `Juker.Fakes` (dublês dos módulos), `Juker.TestKit` e `Juker.TestKit.E2E` |
-| `deploy` | pacote de execução do bar |
+| `deploy` | pacote de execução do bar; em `servidor/`, o que prepara o servidor e publica uma versão (`docs/operations.md`) |
 | `docs/specs`, `docs/adr` | specs e decisões (só o Architect edita) |
 
 Módulos: **Venues** (bar, regras da noite, equipe), **Sessions** (código da TV, entrada da comanda), **Catalog** (músicas,

@@ -1,9 +1,9 @@
 # O que os scripts do pacote e os do servidor têm em comum. Não se roda sozinho: eles leem este arquivo.
 # shellcheck shell=bash
 
-falhar() {
-  echo "$1" >&2
-  exit 1
+falhar() { # o que houve, e a saída, se não for 1
+  echo "$1" >&2 || true
+  exit "${2:-1}"
 }
 
 # Só um entre atualizar.sh, copia.sh e restaurar.sh roda por vez. A reserva é um flock na própria pasta, pelo descritor 9, e

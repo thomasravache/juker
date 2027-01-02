@@ -5,7 +5,7 @@ tier: full
 type: foundation
 user_facing: false
 security: [acesso]
-status: in-progress
+status: implemented
 created: 2027-01-01
 parent: SPEC-0042
 depends_on: []
@@ -212,25 +212,25 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 
 ## 11. Checklist de Implementação
 **Fase 1: pacote com limites e site dividido**
-- [ ] Red: IT-03 e o `ComposeFileTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
-- [ ] Green: `compose.yaml`, `compose.servidor.yaml`, `site.caddy`, `geral.caddy` e `preparar.sh servidor`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-03 e o `ComposeFileTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [x] Green: `compose.yaml`, `compose.servidor.yaml`, `site.caddy`, `geral.caddy` e `preparar.sh servidor`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 2: preparar e conferir o servidor**
-- [ ] Red: UT-01, UT-02, UT-03 e IT-01, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
-- [ ] Green: `preparar-servidor.sh` e `conferir-servidor.sh`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: UT-01, UT-02, UT-03 e IT-01, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [x] Green: `preparar-servidor.sh` e `conferir-servidor.sh`
+- [x] Refactor e validação (G2/G3)
 
 **Fase 3: entrada comum e roteiro**
-- [ ] Red: IT-02 e o `OperationsGuideTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
-- [ ] Green: `deploy/entrada/`, `docs/operations.md` e `docs/piloto.md`
-- [ ] Refactor e validação (G2/G3)
+- [x] Red: IT-02 e o `OperationsGuideTests`, com a tag `SPEC-0059:<ID>`, falhando pelo motivo certo
+- [x] Green: `deploy/entrada/`, `docs/operations.md` e `docs/piloto.md`
+- [x] Refactor e validação (G2/G3)
 
 **Fase final: integração, entrega e documentação**
-- [ ] Review independente (G4)
-- [ ] Integração + CI verde (G5) e H2
-- [ ] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
-- [ ] Relatório de Entrega, docs raiz e CHANGELOG (G7)
+- [x] Review independente (G4)
+- [x] Integração + CI verde (G5) e H2
+- [x] G6: N/A, a conferência no servidor de verdade é da SPEC-0006, com a pessoa
+- [x] Relatório de Entrega, docs raiz e CHANGELOG (G7)
 
 ## 12. Registro de Gates
 <!-- Status: PENDING | PASS | FAIL | N/A. PASS e N/A exigem evidência (comando + resultado, SHA, execução de CI, veredito). -->
@@ -241,10 +241,10 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 | G2 Green | PASS | build exit 0 (Time Elapsed 00:00:06.63); suítes afetadas 5/14: it_produto exit 0 (duration: 4s 907ms); pacote exit 0 (duration: 7m 25s 617ms); arquitetura exit 0 (duration: 4s 230ms); ci exit 0 (duration: 46s 495ms); docs exit 0 (G0 [projeto inteiro, exceto 0 rascunho(s)]: PASS — 0 erro(s), 22 aviso(s)); lint exit 0 () — d83b601 | 2027-01-01 |
 | G3 Arquitetura | PASS | arch_test exit 0 (duration: 4s 574ms) — d83b601 | 2027-01-01 |
 | G4 Review | PASS | verify G1+G4: PASS; revisão: revisor independente: APPROVED em d83b601, sem achado novo; ACH-01 a ACH-12, ACH-14 a ACH-16 e ACH-18 a ACH-24 fechados; ACH-13 e ACH-17 passam do contrato aprovado e vão como proposta — d83b601 | 2027-01-01 |
-| G5 Integração & CI | PENDING | | |
-| H2 Integração aprovada | PENDING | | |
-| G6 Deploy | PENDING | | |
-| G7 Pronto & Docs | PENDING | | |
+| G5 Integração & CI | PASS | build exit 0 (Time Elapsed 00:00:04.69); test exit 0 (duration: 12m 22s 401ms); test_integration exit 0 (duration: 11m 20s 309ms); test_e2e exit 0 (duration: 7m 42s 957ms); arch_test exit 0 (duration: 4s 033ms); security_scan exit 0 ([90m5:54PM[0m [32mINF[0m [1mno leaks found[0m); dispensada: secrets (já roda no security_scan (gitleaks com --redact) e no job security do CI), dependencies (já roda no security_scan (dotnet list package --vulnerable) e no job security do CI), code (os analisadores do .NET rodam no build, com aviso tratado como erro), iac (sem infraestrutura como código até a SPEC-0006) — d40665c | 2027-01-01 |
+| H2 Integração aprovada | PASS | política auto-on-green (aprovada por thomas em 2026-10-13); G5 PASS | 2027-01-01 |
+| G6 Deploy | N/A | não há servidor no ar; o deploy depende da pessoa, na SPEC-0006 | 2027-01-01 |
+| G7 Pronto & Docs | PASS | Relatório de Entrega e Definição de Pronto: ok — 1d795c2 (árvore suja) | 2027-01-01 |
 
 ### Histórico de reprovações
 - G4 FAIL 2027-01-01 — revisor independente: CHANGES_REQUESTED em 3f5b823; 5 major e 13 minor, ACH-01 a ACH-18 — 2dacf64
@@ -292,38 +292,50 @@ Registrada no frontmatter (`approved_by`, `approved_at`) somente depois que o hu
 <!-- Preenchido no CLOSE (G7). Diz o que foi feito, como, e prova que foi resolvido. Para status implemented o validate exige todas as subseções preenchidas, todo teste do plano com PASS + evidência e a Definição de Pronto toda marcada. -->
 
 ### O que foi entregue
-<!-- comportamento entregue do ponto de vista do usuário/sistema -->
+Três coisas para o servidor do bar. O `preparar-servidor.sh` deixa um Ubuntu 24.04 pronto: Docker, firewall, correções automáticas, a conta `publicador` e a entrada comum dos sites. O `conferir-servidor.sh` diz, sem mudar nada, o que está certo, o que pede aviso e o que é grave. E a entrada, um Caddy só, recebe todos os sites e deixa cada app na própria rede. O Juker passa a caber num servidor dividido, com 512 MB para ele e 512 MB para o banco. O `docs/operations.md` tem o passo a passo.
 
 ### Como foi feito
-<!-- decisões de implementação, módulos/arquivos principais, desvios e emendas (com versão), dívidas assumidas -->
+Testes em `dc31b09`, `6c53007`, `74fc03a`, `01a8313`, `1a6d9df`, `1e67e1a` e `dd3a17a`; código em `28f6faf`, `812bfc7`, `3f5b823`, `3731dd7`, `74ca50f` e `d83b601`.
+
+- O script mostra o que vai mudar e só começa depois que a pessoa escreve PREPARAR. Rodar de novo não mexe no que já está certo.
+- Regra antiga do firewall que fecharia o SSH, outro firewall no lugar do `ufw` ou firewall sem IPv6: ele para antes de mudar algo e mostra a saída.
+- A configuração nova da entrada é validada num contêiner à parte antes de tocar na que está no ar: um site com erro não derruba os outros.
+- O `conferir-servidor.sh` nunca mostra o conteúdo de um segredo e não passa por links das pastas das contas.
+- Os testes usam um Ubuntu falso em contêiner. Por isso a revisão rodou tudo também com o systemd, o ufw, o sshd e o Docker de verdade, em contêineres descartáveis.
+- O G4 reprovou três vezes (ACH-01 a ACH-24). A pessoa autorizou a quarta rodada (IMP-01), que aprovou sem achado novo.
 
 ### Prova de Correção
-<!-- type fix: o teste de regressão falhou antes da correção (commit red + saída) e passa depois (commit green + execução). Outros tipos: "N/A". -->
+N/A — não é correção de defeito.
 
 ### Verificação
-<!-- Uma linha por teste do plano (todos os IDs da seção 7). Resultado: PASS. Evidência: execução de CI, commit ou relatório. -->
 | Teste | Comportamento | Resultado | Evidência |
 |---|---|---|---|
+| UT-01 | Cada linha da tabela sai no nível certo, o código de saída é o do pior nível e nenhum conteúdo de segredo aparece | PASS | `CheckServerScriptTests.cs`; CI 53193561539 do PR 71 |
+| UT-02 | Só os válidos passam | PASS | `SiteNameTests.cs`; CI 53193561539 do PR 71 |
+| UT-03 | São executáveis, passam em `bash -n` e não contêm `userdel`, `volume rm`, `prune`, `down -v` nem `rm -rf` | PASS | `ServerScriptsTests.cs`; CI 53193561539 do PR 71 |
+| IT-01 | A primeira vez não muda nada, a segunda faz os seis passos, a terceira não muda nada, a quarta troca só a entrada e a quinta só acrescenta, com o horário da cópia do… | PASS | `PrepareServerTests.cs`, `PrepareUsedServerTests.cs`; CI 53193561539 do PR 71 |
+| IT-02 | Cada um responde o seu; `/health/ready` e `/_test/ping` dão 404; dois clientes têm limites separados, em IPv4 e em IPv6, mesmo com `X-Forwarded-For` falso; o registro… | PASS | `OperationsGuideTests.cs`, `ComposeFileTests.cs`, `EntryTests.cs`; CI 53193561539 do PR 71 |
+| IT-03 | Passa; gravar na raiz do contêiner falha; e `docker inspect` mostra teto de memória e nenhum poder extra | PASS | `ComposeFileTests.cs`, `RehearsalTests.cs`; CI 53193561539 do PR 71 |
 
 ### Definição de Pronto
-- [ ] Todos os testes do plano passando e listados na Verificação
-- [ ] Todo comportamento do Mapa de Comportamentos coberto e verificado
-- [ ] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
-- [ ] Review independente sem achados blocker/major (G4)
-- [ ] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
-- [ ] Requisitos não-funcionais medidos com evidência (ou N/A justificado)
-- [ ] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6)
-- [ ] Observabilidade e rollback prontos conforme o Plano de Rollout
-- [ ] Documentação raiz e CHANGELOG atualizados (G7)
-- [ ] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7)
-- [ ] Pendências registradas como novas specs (ou nenhuma)
-- [ ] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
+- [x] Todos os testes do plano passando e listados na Verificação
+- [x] Todo comportamento do Mapa de Comportamentos coberto e verificado
+- [x] Suíte completa, arquitetura e CI verdes no resultado integrado (G5)
+- [x] Review independente sem achados blocker/major (G4)
+- [x] Padrão arquitetural existente mantido, ou desvio coberto por ADR aprovado
+- [x] Requisitos não-funcionais medidos com evidência (ou N/A justificado) — Juker e Postgres com até 512 MB cada um (IT-03; no ensaio de 01/01/2027, com esse teto, 150 celulares não tiveram erro); a segunda execução não muda nada, nem reinicia a entrada (IT-01); nenhum script mostra segredo (UT-01); o endereço do cliente fica só no registro de acesso da entrada (IT-02); custo zero
+- [x] Disponível no ambiente-alvo via pipeline, com smoke/E2E passando no ambiente (G6) — N/A: não há servidor no ar: ele depende da pessoa (SPEC-0006, G6); integrada à `main`
+- [x] Observabilidade e rollback prontos conforme o Plano de Rollout
+- [x] Documentação raiz e CHANGELOG atualizados (G7) — `docs/operations.md`, `docs/piloto.md` e `docs/ci.md` nesta entrega; a entrada do CHANGELOG sai no PR de versão (`index_policy: release`)
+- [x] Guia de jornadas e mapa do sistema atualizados quando a entrega muda uma jornada ou um componente (G7) — N/A: o projeto não tem esses dois documentos
+- [x] Pendências registradas como novas specs (ou nenhuma) — Nenhuma spec nova ainda. ACH-13 e ACH-17 passam do contrato aprovado e vão para a pessoa como proposta, depois da SPEC-0062: avisar de contêiner com poder demais e de conta no grupo `lxd`. Os scripts ainda não rodaram num servidor de verdade: isso está no IMP-04 da SPEC-0006. Até a SPEC-0060, o `publicar.sh` antigo não escreve na pasta nova do servidor, e o guia diz.
+- [x] Textos da interface em português do Brasil, sem conceitos fora do produto (contas, créditos, mesa, música ao vivo)
 
 ### Deploy
-<!-- ambiente(s), versão/tag, data, estratégia, estado da feature flag, execução do pipeline -->
+N/A — não há servidor no ar: ele depende da pessoa (SPEC-0006, G6). Integrada à `main` pelo PR 71, com merge commit.
 
 ### Pendências
-<!-- specs criadas para o que ficou de fora, ou "Nenhuma" -->
+Nenhuma spec nova ainda. ACH-13 e ACH-17 passam do contrato aprovado e vão para a pessoa como proposta, depois da SPEC-0062: avisar de contêiner com poder demais e de conta no grupo `lxd`. Os scripts ainda não rodaram num servidor de verdade: isso está no IMP-04 da SPEC-0006. Até a SPEC-0060, o `publicar.sh` antigo não escreve na pasta nova do servidor, e o guia diz.
 
 ## 15. Emendas
 <!-- Mudança em spec aprovada: uma linha por emenda. Mudou o contrato? Incremente `contract_version` e rode `spec_graph.py impacted SPEC-0059`. -->

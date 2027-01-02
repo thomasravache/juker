@@ -14,7 +14,6 @@ public sealed class PrepareServerTests
 {
     private const string Script = "/codigo/deploy/servidor/preparar-servidor.sh";
     private const string InstalledScript = "/srv/apps/juker/servidor/preparar-servidor.sh";
-    private const string Yes = "PREPARAR\n";
     private const string NothingChanged = "Nada foi mudado.";
     private const string OwnerAndMode = "root:sudo 750";
 
@@ -22,7 +21,7 @@ public sealed class PrepareServerTests
 
     [Fact]
     [Trait("Spec", "SPEC-0059:IT-01")]
-    public async Task Servidor_limpo_recebe_os_seis_passos_e_a_entrada_sobe_sem_nenhum_site()
+    public async Task Servidor_limpo_recebe_os_sete_passos_e_a_entrada_sobe_sem_nenhum_site()
     {
         // Dado um Ubuntu sem Docker e sem firewall
         await using var server = await StartAsync("limpo");
@@ -35,10 +34,11 @@ public sealed class PrepareServerTests
             .And.Contain(package => package == "docker.io" || package == "docker-ce");
         await server.ShellAsync("docker compose version", Cancellation);
 
-        // 2. E a conta que publica não tem senha, sudo nem Docker
+        // 2. E a conta que publica não tem senha nem Docker, e do sudo só tem o que o passo 7 dá
         (await server.ShellAsync("passwd -S publicador", Cancellation)).Split(' ')[1].Should().Be("L", "ela só entra por chave");
         (await server.ShellAsync("id -nG publicador", Cancellation)).Split(' ').Should().NotContain(["sudo", "docker", "adm", "root"]);
-        (await server.ShellAsync("grep -rs publicador /etc/sudoers /etc/sudoers.d || true", Cancellation)).Should().BeEmpty();
+        (await server.LinesAsync("grep -rhsv '^#' /etc/sudoers /etc/sudoers.d | grep -w publicador || true", Cancellation))
+            .Should().ContainSingle().Which.Should().EndWith("/usr/local/sbin/publicar-app");
 
         // 3. E as pastas são do root, e o grupo sudo só lê
         (await server.LinesAsync("stat -c '%U:%G %a' /srv/apps /srv/apps/juker /srv/apps/entrada", Cancellation))
@@ -159,7 +159,7 @@ public sealed class PrepareServerTests
         await server.ShellAsync("echo 26.1.3 > /falso/estado/docker-versao", Cancellation);
         var start = await server.SnapshotAsync(Cancellation);
 
-        var result = await server.RunAsync(Script, Cancellation, Yes);
+        var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
 
         result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
         result.Screen.Should().MatchRegex(@"(?i)passo 1\b").And.Contain("26").And.Contain("27");
@@ -173,7 +173,7 @@ public sealed class PrepareServerTests
         await using var server = await StartAsync("em-uso");
         await server.ShellAsync("echo '0.0.0.0|80|nginx|901' >> /falso/estado/portas", Cancellation);
 
-        var result = await server.RunAsync(Script, Cancellation, Yes);
+        var result = await server.RunAsync(Script, Cancellation, PublisherAnswers.All);
 
         result.ExitCode.Should().Be(1, "a tela mostrou:\n{0}", result.Screen);
         result.Screen.Should().MatchRegex(@"(?i)passo 6\b").And.MatchRegex(@"(?<!\d)80(?!\d)").And.Contain("nginx");
@@ -190,7 +190,7 @@ public sealed class PrepareServerTests
 
     private static async Task<ScriptResult> PrepareAsync(UbuntuServer server, string command = Script)
     {
-        var result = await server.RunAsync(command, Cancellation, Yes);
+        var result = await server.RunAsync(command, Cancellation, PublisherAnswers.All);
         result.ExitCode.Should().Be(0, "a tela mostrou:\n{0}", result.Screen);
         return result;
     }

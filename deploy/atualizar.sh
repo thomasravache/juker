@@ -4,6 +4,7 @@
 #
 # Uso: ./atualizar.sh           monta a imagem com o código da pasta acima (ou o da variável JUKER_REPO)
 #      ./atualizar.sh <imagem>  usa uma imagem que já está nesta máquina
+# Saída: 0 = no ar | 1 = nada mudou | 3 = não ficou pronta, e a anterior voltou | 4 = nenhuma ficou pronta
 set -euo pipefail
 # shellcheck source=comum.bash
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.bash"
@@ -45,21 +46,21 @@ ao_sair() {
 
   local problema="A imagem $nova não ficou pronta em $espera s"
   if [[ -z "$anterior" ]]; then
-    [[ -z "$interrompida" ]] || falhar "A atualização foi interrompida e não há versão anterior. Rode ./atualizar.sh de novo."
-    falhar "$problema e não há versão anterior. Veja: docker compose logs juker"
+    [[ -z "$interrompida" ]] || falhar "A atualização foi interrompida e não há versão anterior. Rode ./atualizar.sh de novo." 4
+    falhar "$problema e não há versão anterior. Veja: docker compose logs juker" 4
   fi
   echo "Voltando para $anterior. Espere." >&2 || true
   if gravar_imagem "$anterior"; then
     if subir; then
       rm -f -- "$registro"
-      [[ -z "$interrompida" ]] || falhar "A atualização foi interrompida. O Juker voltou para $anterior."
-      falhar "$problema. O Juker voltou para $anterior."
+      [[ -z "$interrompida" ]] || falhar "A atualização foi interrompida. O Juker voltou para $anterior." 3
+      falhar "$problema. O Juker voltou para $anterior." 3
     fi
     rm -f -- "$registro"
   fi
   [[ -z "$interrompida" ]] ||
-    falhar "A atualização foi interrompida, e $anterior não ficou pronta em $espera s. Veja: docker compose logs juker"
-  falhar "$problema, e $anterior também não. Veja: docker compose logs juker"
+    falhar "A atualização foi interrompida, e $anterior não ficou pronta em $espera s. Veja: docker compose logs juker" 4
+  falhar "$problema, e $anterior também não. Veja: docker compose logs juker" 4
 }
 trap ao_sair EXIT
 trap 'exit 1' INT TERM HUP PIPE
@@ -102,5 +103,6 @@ fi
 rm -f -- "$registro"
 trocando=""
 
-site="$(docker compose exec -T juker printenv Juker__PublicUrl < /dev/null)"
+# Ela já está no ar: não conseguir ler o endereço não é uma falha.
+site="$(docker compose exec -T juker printenv Juker__PublicUrl < /dev/null)" || site="(não consegui ler o endereço)"
 echo "O Juker está no ar em $site com a imagem $nova."
