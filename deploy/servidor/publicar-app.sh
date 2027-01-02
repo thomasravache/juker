@@ -75,16 +75,18 @@ trap 'exit 1' INT TERM HUP
 valor() { sed -n "/^$1=/{s///p;q}" "$2" 2> /dev/null || true; } # nome, arquivo
 
 # no_ar e anterior têm a versão e a imagem, como "v1.2.0 ghcr.io/...". ultima é a última que chegou a trocar algo, e trocando só
-# tem valor no meio de uma troca: se sobrou, ela foi cortada, e quem vale continua a ser o no_ar.
+# tem valor no meio de uma troca: se sobrou, ela foi cortada, e quem vale continua a ser o no_ar. a_mao só vale sem nenhuma no ar: é a
+# imagem que já rodava aqui, posta pela pessoa com o atualizar.sh.
 ler_estado() {
   no_ar="$(valor no-ar "$estado/situacao")"
   anterior="$(valor anterior "$estado/situacao")"
   ultima="$(valor ultima "$estado/situacao")"
   trocando="$(valor trocando "$estado/situacao")"
+  a_mao="$(valor a-mao "$estado/situacao")"
 }
 # Num arquivo só, que troca de uma vez.
 gravar_estado() {
-  printf '%s\n' "no-ar=$no_ar" "anterior=$anterior" "ultima=$ultima" "trocando=$trocando" > "$estado/situacao.novo" &&
+  printf '%s\n' "no-ar=$no_ar" "anterior=$anterior" "ultima=$ultima" "trocando=$trocando" "a-mao=$a_mao" > "$estado/situacao.novo" &&
     sync -- "$estado/situacao.novo" && mv -f -- "$estado/situacao.novo" "$estado/situacao" && sync -- "$estado"
 }
 
@@ -139,6 +141,10 @@ com_limite() { timeout -k 10 "$@" < /dev/null; } # segundos, comando
 repositorio_local="$temporaria/repositorio"
 do_repositorio() { git -C "$repositorio_local" "$@"; }
 
+# A variável do .env com a imagem do app, como JUKER_IMAGE.
+variavel="${app^^}"
+variavel="${variavel//-/_}_IMAGE"
+
 # 2. A etiqueta e a main, sem nenhuma configuração do git além da de fábrica.
 buscar_versao() {
   local etiqueta="refs/tags/$versao" sem_github="Não consegui falar com o GitHub. Nada mudou." existem
@@ -189,7 +195,7 @@ ter_imagem() {
 # 5. Os arquivos de deploy/ do commit assinado, em $novos.
 novos="$temporaria/arquivos"
 conferir_arquivos() {
-  local estranhos variavel prova="$temporaria/prova" caddy
+  local estranhos projeto de_quem prova="$temporaria/prova" caddy
   # Só arquivos comuns: um link poderia levar o root para fora da pasta.
   estranhos="$(do_repositorio ls-tree -r "$commit:deploy" | sed -E '/^100(644|755) blob /d')" || return 1
   [[ -z "$estranhos" ]] || { anotar "Em deploy/ há algo que não é um arquivo comum: $estranhos"; return 1; }
@@ -199,9 +205,7 @@ conferir_arquivos() {
   rm -rf -- "$novos/.env" "$novos/.versao-anterior" "$novos/copias"
   [[ -x "$novos/atualizar.sh" && -f "$novos/site.caddy" ]] || { anotar "Falta o atualizar.sh ou o site.caddy em deploy/."; return 1; }
 
-  # Com o .env daqui e a imagem nova, numa variável com o nome do app, como JUKER_IMAGE.
-  variavel="${app^^}"
-  variavel="${variavel//-/_}_IMAGE"
+  # Com o .env daqui e a imagem nova.
   do_compose() { (cd "$novos" && env "$variavel=$imagem" timeout -k 10 "$@" < /dev/null); }
   ln -s "$pasta/.env" "$novos/.env"
   if ! do_compose "$espera_docker" docker compose config -q > /dev/null 2>&1; then
@@ -210,6 +214,12 @@ conferir_arquivos() {
     do_compose "$espera_docker" docker compose config -q --no-interpolate > /dev/null || true
     return 1
   fi
+  # O Compose só separa os apps pelo nome do projeto. Com o de outro, tirar o que sobra desta versão tiraria do ar o outro.
+  projeto="$(do_compose "$espera_docker" docker compose config 2> /dev/null | sed -n 's/^name: //p' | tr -d '"')"
+  while IFS= read -r de_quem; do
+    [[ "$de_quem" != "$apps"/* || "$de_quem" == "$pasta" ]] ||
+      { anotar "O nome do projeto no compose.yaml, $projeto, já é o do app em $de_quem."; return 1; }
+  done <<< "$(docker ps -a --filter "label=com.docker.compose.project=$projeto" --format '{{.Label "com.docker.compose.project.working_dir"}}')"
   # As outras imagens chegam agora: depois, uma que não viesse prenderia a troca.
   do_compose "$espera_imagem" docker compose pull -q --policy missing ||
     recusar "Não consegui baixar a imagem dessa versão. Nada mudou."
@@ -277,12 +287,17 @@ atualizar() { # imagem
   a_parte "$pasta/atualizar.sh" "$1" > /dev/null
 }
 
-# O site que já está na entrada não precisa dela, menos depois de uma troca cortada: ela pode não o ter lido.
 por_site() {
   local destino="$entrada/sites/$app/site.caddy"
-  if [[ -z "$cortada" ]] && cmp -s -- "$pasta/site.caddy" "$destino"; then return 0; fi
   install -D -m 644 -- "$pasta/site.caddy" "$destino.novo" && mv -f -- "$destino.novo" "$destino" &&
     (cd "$entrada" && a_parte timeout -k 10 "$espera_docker" docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile)
+}
+
+# O serviço que só a versão que saiu tinha continuaria rodando. Tira só ele: não cria, não refaz nem liga nenhum outro. A nova já
+# responde, e não volta atrás por isto.
+tirar_sobras() {
+  (cd "$pasta" && a_parte timeout -k 10 "$espera_docker" docker compose up --no-start --no-recreate --remove-orphans) ||
+    anotar "Não consegui tirar o que só a outra versão tinha. Pode haver um serviço dela ainda rodando: veja com docker ps."
 }
 
 # Sai com 1 só quando o atualizar.sh diz que nada mudou.
@@ -290,15 +305,40 @@ por_no_ar() { # imagem, de onde vêm os arquivos
   por_arquivos "$2" || return 3
   atualizar "$1" || return
   por_site || return 3
+  tirar_sobras
 }
 
-# A versão que estava no ar, com a imagem e os arquivos dela.
+# O que estava no ar, com a imagem e os arquivos dele.
 devolver() {
-  anotar "Voltando para ${no_ar%% *}."
+  local nome="${no_ar%% *}" imagem_de_antes="${no_ar#* }"
+  anotar "Voltando para ${nome:-o que já rodava aqui}."
   por_arquivos "$guardados/$de_antes" || return 1
-  # O banco pode ter ficado com a configuração da outra, e o atualizar.sh só o liga, sem o refazer.
-  (cd "$pasta" && a_parte timeout -k 10 "$espera_imagem" docker compose up -d) || true
-  atualizar "${no_ar#* }" && por_site
+  # O banco pode ter ficado com a configuração da outra, e o atualizar.sh só o liga, sem o refazer. O que só a outra tinha sai antes,
+  # para não ficar com a porta de ninguém.
+  (cd "$pasta" && a_parte timeout -k 10 "$espera_imagem" docker compose up -d --remove-orphans) ||
+    anotar "O Compose não subiu tudo. Pode haver um serviço da outra versão ainda rodando: veja com docker ps."
+  atualizar "${imagem_de_antes:-$a_mao}" && por_site
+}
+
+# Tira do ar o que uma primeira versão subiu, com os arquivos dela ainda na pasta. Os volumes, com os dados, ficam. Um banco que ela
+# deixou torto faria falhar a cópia de todas as seguintes.
+derrubar() {
+  (cd "$pasta" && a_parte env "$variavel=$imagem" timeout -k 10 "$espera_docker" docker compose down --remove-orphans) ||
+    { anotar "Não consegui tirar do ar o que a primeira versão subiu."; return 1; }
+}
+
+# Antes da primeira versão pronta: ou volta o que a pessoa tinha posto à mão, ou nada fica no ar.
+como_antes_da_primeira() {
+  local codigo=0
+  if [[ -n "$a_mao" ]]; then devolver; return; fi
+  derrubar || codigo=1
+  por_arquivos "$guardados/$de_antes" && return "$codigo"
+}
+
+# A imagem do .env, se há algo do app rodando.
+posta_a_mao() {
+  [[ -n "$(cd "$pasta" && a_parte timeout -k 10 "$espera_docker" docker compose ps -q)" ]] || return 0
+  valor "$variavel" "$pasta/.env" | tr -d "\"' "
 }
 
 # Ficam a imagem e os arquivos da anterior, para voltar.
@@ -315,7 +355,12 @@ limpar() {
 cortada="$trocando"
 de_antes="${no_ar%% *}"
 de_antes="${de_antes:-nenhuma}"
-[[ -n "$cortada" ]] || guardar_arquivos "$de_antes"
+# Uma primeira cortada no meio não tem para onde voltar, e é desfeita aqui.
+if [[ -z "$no_ar" && -n "$cortada" ]] && como_antes_da_primeira; then cortada=""; fi
+if [[ -z "$cortada" ]]; then
+  [[ -n "$no_ar" ]] || a_mao="$(posta_a_mao)"
+  guardar_arquivos "$de_antes"
+fi
 trocando="$versao"
 [[ "$pedido" == voltar ]] || ultima="$versao"
 gravar_estado
@@ -333,6 +378,7 @@ case "$codigo" in
       anterior="$no_ar"
       [[ "$pedido" != voltar ]] || anterior=""
       no_ar="$alvo"
+      a_mao=""
     fi
     trocando=""
     gravar_estado
@@ -340,8 +386,10 @@ case "$codigo" in
     responder 0 "Versão $versao no ar."
     ;;
   1)
-    por_arquivos "$guardados/$de_antes"
     trocando="$cortada"
+    # Sem o que havia antes, o banco pode ser o desta. Se ele não sai, a troca fica em aberto, e a próxima tenta de novo.
+    [[ -n "$no_ar$a_mao" ]] || derrubar || trocando="$versao"
+    por_arquivos "$guardados/$de_antes"
     gravar_estado
     recusar "A cópia do banco falhou. Nada mudou."
     ;;
@@ -354,8 +402,7 @@ if [[ -n "$no_ar" ]]; then
     gravar_estado
     responder 3 "A versão $versao não ficou pronta. Continua no ar a ${no_ar%% *}."
   fi
-else
-  por_arquivos "$guardados/$de_antes" && por_site || true
+elif como_antes_da_primeira; then
   trocando=""
   gravar_estado
 fi
