@@ -31,6 +31,9 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     public const string AuthorizeOperation = "b2_authorize_account";
     public const string ListOperation = "b2_list_file_versions";
     public const string DownloadOperation = "b2_download_file_by_id";
+
+    /// <summary>Para o <see cref="Hold"/>: o download começa, entrega metade dos bytes e para ali, com a conexão aberta.</summary>
+    public const string MiddleOfDownload = "b2_download_file_by_id, no meio";
     public const string UploadOperation = "b2_upload_file";
 
     /// <summary>Uma chamada que este falso não conhece. Um teste em que ela aparece não prova nada.</summary>
@@ -51,14 +54,13 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     private readonly Dictionary<string, AccountToken> _tokens = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UploadTarget> _targets = new(StringComparer.Ordinal);
     private readonly List<Failure> _failures = [];
+    private readonly List<string> _secrets = [];
     private readonly ConcurrentDictionary<string, TaskCompletionSource> _held = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<string> _arrived = new();
     private readonly ConcurrentQueue<B2Call> _calls = new();
     private OutsideService _service = null!;
 
-    private FakeBackblaze()
-    {
-    }
+    private FakeBackblaze() => _secrets.Add(_account.Master.Secret);
 
     /// <summary>O endereço de entrada para quem roda nesta máquina, sem barra no fim: faz as vezes de <c>https://api.backblazeb2.com</c>.</summary>
     public string Address => Root(_service.Here);
@@ -84,6 +86,9 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
     /// <summary>As que foram recusadas, de propósito ou não.</summary>
     public IReadOnlyList<B2Call> Refused => [.. _calls.Where(call => call.Code is not null)];
+
+    /// <summary>Tudo o que esta conta já entregou e que ninguém pode mostrar: as chaves, mesmo apagadas, e os códigos de acesso.</summary>
+    public IReadOnlyList<string> Secrets => Locked(() => _secrets.ToList());
 
     /// <summary>A hora que o B2 marca nos próximos envios. Nula: a de verdade.</summary>
     public DateTimeOffset? UploadTime { get; set; }
@@ -123,6 +128,13 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
     /// <summary>Alguém esconde um arquivo que está lá.</summary>
     public void HideFile(B2Bucket bucket, string name, DateTimeOffset at) => Locked(() => _account.Hide(bucket.Id, name, at));
+
+    /// <summary>Some tudo o que está guardado. Os baldes e as chaves ficam.</summary>
+    public void Empty() => Locked(() =>
+    {
+        _account.Empty();
+        return true;
+    });
 
     /// <summary>A passada diária das regras de limpeza, como se fosse este instante.</summary>
     public void RunLifecycle(DateTimeOffset at) => Locked(() =>
@@ -259,7 +271,8 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
             // Anota antes de responder: quem chamou pode acabar assim que ler a resposta, e o teste já vai olhar
             Record(StatusCodes.Status200OK, null);
-            await WriteAsync(http, reply.ContentType, reply.Body, reply.IsFile && CutsDownloads);
+            var stop = reply.IsFile ? _held.GetValueOrDefault(MiddleOfDownload)?.Task : null;
+            await WriteAsync(http, reply.ContentType, reply.Body, reply.IsFile && CutsDownloads, stop);
         }
         catch (B2Refusal refusal)
         {
@@ -271,7 +284,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
             Record(refusal.Status, refusal.Code);
             var error = new JsonObject { ["code"] = refusal.Code, ["message"] = refusal.Message, ["status"] = refusal.Status };
-            await WriteAsync(http, "application/json;charset=utf-8", Bytes(error), isCut: false);
+            await WriteAsync(http, "application/json;charset=utf-8", Bytes(error), isCut: false, stop: null);
         }
         catch (Exception gone) when (gone is OperationCanceledException or IOException or BadHttpRequestException)
         {
@@ -301,11 +314,11 @@ internal sealed class FakeBackblaze : IAsyncDisposable
     }
 
     // O tamanho anunciado é sempre o do arquivo inteiro: é assim que quem baixa percebe o corte.
-    private static async Task WriteAsync(HttpContext http, string contentType, byte[] body, bool isCut)
+    private static async Task WriteAsync(HttpContext http, string contentType, byte[] body, bool isCut, Task? stop)
     {
         http.Response.ContentType = contentType;
         http.Response.ContentLength = body.Length;
-        if (!isCut)
+        if (!isCut && stop is null)
         {
             await http.Response.Body.WriteAsync(body, http.RequestAborted);
             return;
@@ -313,7 +326,14 @@ internal sealed class FakeBackblaze : IAsyncDisposable
 
         await http.Response.Body.WriteAsync(body.AsMemory(0, body.Length / 2), http.RequestAborted);
         await http.Response.Body.FlushAsync(http.RequestAborted);
-        http.Abort();
+        if (stop is null)
+        {
+            http.Abort();
+            return;
+        }
+
+        await stop.WaitAsync(http.RequestAborted);
+        await http.Response.Body.WriteAsync(body.AsMemory(body.Length / 2), http.RequestAborted);
     }
 
     private byte[] Bytes(JsonNode json) => Encoding.UTF8.GetBytes(json.ToJsonString(new JsonSerializerOptions { WriteIndented = !HasCompactJson }) + (HasCompactJson ? "" : "\n"));
@@ -399,6 +419,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
         var key = found ?? throw B2Refusal.Unauthorized("invalid applicationKeyId or applicationKey");
         var token = $"4_{key.Id}_{RandomNumberGenerator.GetHexString(8, lowercase: true)}_{RandomNumberGenerator.GetHexString(6, lowercase: true)}_acct_{NewTokenEnd()}";
         _tokens[token] = new AccountToken(key);
+        _secrets.Add(token);
         var root = $"{http.Request.Scheme}://{http.Request.Host}";
         var allowed = new JsonObject
         {
@@ -626,6 +647,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
         }
 
         var key = _account.CreateKey(fields.Text("keyName"), fields.Texts("capabilities")!, fields.Texts("bucketIds"), fields.OptionalText("namePrefix"));
+        _secrets.Add(key.Secret);
         var answer = Describe(key);
         answer.Insert(1, "applicationKey", key.Secret);
         return Json(answer);
@@ -670,6 +692,7 @@ internal sealed class FakeBackblaze : IAsyncDisposable
         var token = $"4_{key.Id}_{RandomNumberGenerator.GetHexString(8, lowercase: true)}_{RandomNumberGenerator.GetHexString(6, lowercase: true)}_upld_{NewTokenEnd()}";
         var path = $"{UploadHost}{Version}{UploadOperation}/{bucket.Id}/c005_v0001404_t{RandomNumberGenerator.GetInt32(1000, 9999).ToString(CultureInfo.InvariantCulture)}";
         _targets[token] = new UploadTarget(key, bucket.Id, path);
+        _secrets.Add(token);
         return Json(new JsonObject { ["authorizationToken"] = token, ["bucketId"] = bucket.Id, ["uploadUrl"] = $"{http.Request.Scheme}://{http.Request.Host}{path}" });
     }
 

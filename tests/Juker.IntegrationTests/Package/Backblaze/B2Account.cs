@@ -197,6 +197,8 @@ internal sealed partial class B2Account
         return version;
     }
 
+    public void Empty() => _versions.Clear();
+
     /// <summary>Muda a trava de um arquivo. Em <c>compliance</c>, ela só cresce, com qualquer chave.</summary>
     public B2Version ChangeLock(string id, string name, string? mode, DateTimeOffset? until, DateTimeOffset now, bool bypassGovernance)
     {
