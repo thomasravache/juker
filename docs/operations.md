@@ -339,13 +339,13 @@ sudo publicar-app juker voltar
 
 **Trocar o programa do seu computador.** O `publicar juker` avisa quando o programa instalado não é o da última versão assinada. Ele continua funcionando. Para trocar, rode `publicar atualizar`, que pede a senha do `sudo`.
 
-**Trocar os programas do servidor.** Uma publicação nunca troca o `porteiro` nem o `publicar-app` instalados. Apareceu na lista `deploy/servidor/porteiro.sh`, `deploy/servidor/publicar-app.sh`, `deploy/servidor/preparar-servidor.sh`, `deploy/geral.caddy` ou algo de `deploy/entrada/`? Depois que a versão estiver no ar, rode no servidor:
+**Trocar os programas do servidor.** Uma publicação nunca troca o `porteiro` nem o `publicar-app` instalados. Apareceu na lista `deploy/servidor/porteiro.sh`, `deploy/servidor/publicar-app.sh`, `deploy/servidor/preparar-servidor.sh`, `deploy/geral.caddy` ou algo de `deploy/entrada/`? Depois que a versão estiver no ar, e com o bar fechado, rode no servidor:
 
 ```bash
 sudo /srv/apps/juker/servidor/preparar-servidor.sh
 ```
 
-Ele pede de novo o repositório e as duas chaves públicas, e mostra os valores de hoje: copie e cole cada um.
+Ele mostra o que vai fazer e pede para digitar `PREPARAR`. Depois, pede de novo o repositório e as duas chaves públicas, e mostra os valores de hoje: copie e cole cada um.
 
 ## Bar, equipe e catálogo
 
