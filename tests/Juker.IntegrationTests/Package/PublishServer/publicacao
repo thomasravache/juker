@@ -220,6 +220,16 @@ vigiar_fim() {
   echo "$(cat /vigia/sim 2> /dev/null | wc -l) $(cat /vigia/nao 2> /dev/null | wc -l)"
 }
 
+# Um erro posto à mão no site de outro app. A entrada continua com o que já tinha lido, mas não recarrega mais nada até alguém consertar.
+estragar_exemplo() {
+  cp /srv/apps/entrada/sites/exemplo.caddy /tmp/exemplo-certo
+  printf 'exemplo.internal {\n\tdiretiva_que_nao_existe\n}\n' > /srv/apps/entrada/sites/exemplo.caddy
+}
+consertar_exemplo() {
+  cp /tmp/exemplo-certo /srv/apps/entrada/sites/exemplo.caddy
+  (cd /srv/apps/entrada && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null > /dev/null 2>&1)
+}
+
 # Anota, daqui em diante, o serviço de cada contêiner do Juker que é criado. Para no repor.
 anotar_criados() {
   (docker events --since "$(date +%s.%N)" --filter type=container --filter event=create --filter label=com.docker.compose.project=juker \

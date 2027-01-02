@@ -350,6 +350,55 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
 
     [Fact(Timeout = TestTimeoutMilliseconds)]
     [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Voltar_com_o_site_de_outro_app_torto_poe_a_anterior_no_ar_e_avisa_no_registro()
+    {
+        // Dado duas versões, cada uma com o site dela, e depois um erro no arquivo de outro app: a entrada não recarrega
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync("versao v1.1.0; versao v1.2.0", Cancellation);
+        await shared.ShouldAnswerAsync("publicar v1.1.0", 0, "Versão v1.1.0 no ar.", Cancellation);
+        await Server.ShellAsync("estragar_exemplo; vigiar", Cancellation);
+
+        // Quando a pessoa volta, então a de antes responde, e o que houve com a entrada fica no registro
+        await shared.ShouldAnswerAsync("voltar", 0, $"Versão {First} no ar.", Cancellation);
+        await ShouldWarnAboutTheEdgeAsync();
+        (await Server.LinesAsync("pagina", Cancellation))[0].Should().Be($"sou a {First}");
+        await shared.ShouldHaveFilesOfAsync(First, Cancellation);
+        await shared.ShouldAnswerAsync("situacao", 0, $"No ar: {First}. Não há anterior.", Cancellation);
+
+        // E uma versão nova continua recusada, antes da troca
+        var run = await RunOfAsync("juker");
+        await shared.ShouldAnswerAsync("publicar v1.2.0", 1, "Os arquivos dessa versão têm um erro. Nada mudou.", Cancellation);
+        (await RunOfAsync("juker")).Should().Be(run);
+        await ShouldNotHaveDroppedTheOtherSiteAsync();
+
+        // Quando alguém conserta o arquivo e recarrega a entrada, então ela tem o site da que está no ar
+        await Server.ShellAsync("consertar_exemplo", Cancellation);
+        await shared.ShouldBeOnAirAsync(First, Cancellation);
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-02")]
+    public async Task Versao_que_nao_fica_pronta_devolve_a_de_antes_mesmo_com_o_site_de_outro_app_torto()
+    {
+        // Dado uma versão ruim que já passou na conferência, e só então o erro no arquivo de outro app
+        await shared.OnAirAsync(TestContext.Current.CancellationToken);
+        await Server.ShellAsync(
+            "versao v1.1.0; touch /chave/quebrada-v1.1.0 /parar/antes; vigiar; pedir_ao_lado 'publicar v1.1.0'; esperar_parada antes; estragar_exemplo",
+            Cancellation);
+
+        await Server.ShellAsync("rm /parar/antes; ate 'a publicação terminar' grep -q '^saiu com' /tmp/ao-lado", Cancellation);
+
+        // Então a volta vale, e o que houve com a entrada fica no registro
+        (await Server.ShellAsync("cat /tmp/ao-lado", Cancellation))
+            .Should().Be($"A versão v1.1.0 não ficou pronta. Continua no ar a {First}.\nsaiu com 3");
+        await ShouldWarnAboutTheEdgeAsync();
+        await ShouldNotHaveDroppedTheOtherSiteAsync();
+        await shared.ShouldBeOnAirAsync(First, Cancellation);
+        await shared.ShouldAnswerAsync("situacao", 0, $"No ar: {First}. Não há anterior.", Cancellation);
+    }
+
+    [Fact(Timeout = TestTimeoutMilliseconds)]
+    [Trait("Spec", "SPEC-0060:IT-02")]
     public async Task Conexao_que_cai_no_meio_da_troca_nao_a_interrompe()
     {
         // Dado um pedido por SSH, parado na espera pela versão nova
@@ -520,6 +569,10 @@ public sealed class PublishSwapTests(SharedPublishServer shared)
             Cancellation);
         (await Server.ShellAsync("pgrep 'publicar-app|atualizar' || true", Cancellation)).Should().BeEmpty("nada da publicação continua rodando");
     }
+
+    // Uma linha do publicar-app, com a hora: a do Caddy não diz a quem lê o que isso muda.
+    private async Task ShouldWarnAboutTheEdgeAsync() =>
+        (await shared.LogAsync(Cancellation)).Should().MatchRegex(@"(?mi)^\d\d:\d\d:\d\d .*\bentrada\b");
 
     private async Task ShouldNotHaveDroppedTheOtherSiteAsync()
     {
